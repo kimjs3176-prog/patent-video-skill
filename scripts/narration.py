@@ -56,7 +56,7 @@ KEYS = {
 }
 CACHE = os.path.join(ROOT, "data", "voice_cache")
 UVX = "uvx.exe" if os.name == "nt" else "uvx"
-EDGE_TTS = "edge-tts==7.3.1"  # pinned: the package is fetched from PyPI at run time
+EDGE_TTS = "edge-tts==7.4.1"  # pinned: the package is fetched from PyPI at run time
 SYS_CERTS = "pip-system-certs==5.3"  # edge-tts trusts only certifi's roots; this makes it use the OS store (needs Python 3.10+)
 CHIRP3_HD = ("Achernar", "Achird", "Algenib", "Algieba", "Alnilam", "Aoede", "Autonoe", "Callirrhoe", "Charon", "Despina", "Enceladus", "Erinome",
              "Fenrir", "Gacrux", "Iapetus", "Kore", "Laomedeia", "Leda", "Orus", "Puck", "Pulcherrima", "Rasalgethi", "Sadachbia", "Sadaltager",
@@ -183,7 +183,8 @@ def speak(text):
         # 이산화탄소(CO₂)를: the name once, not twice. Only the bare name: 부산물(H₂O) keeps its aside (부산물, 물)
         t = re.sub(rf"(?<![가-힣]){k}\s*\(\s*{f}\s*\)|(?<![A-Za-z0-9{_SUB}]){f}\s*\(\s*{k}\s*\)", k, t)
         t = re.sub(rf"(?<![A-Za-z0-9{_SUB}]){f}(?![A-Za-z0-9{_SUB}])(?:{_PART})?", lambda m, k=k: _say(k, m.group(1)), t)
-    t = re.sub(r"(?<![A-Za-z])(OD|IC|EC|LD|ED|LC)([₀-₉]+)", lambda m: f"{m.group(1)} {_plain(m.group(2))}", t)  # OD₆₀₀, IC₅₀
+    t = re.sub(r"(?<=\d)\s*d(?=\s*(?:후|간|째|동안|이내|이상|이하)(?![A-Za-z]))", "일", t)  # 7 d 후 → 7일 후
+    t = re.sub(r"(?<![A-Za-z])(OD|IC|EC|LD|ED|LC|A)([₀-₉]+)", lambda m: f"{m.group(1)} {_plain(m.group(2))}", t)  # OD₆₀₀, IC₅₀
     t = re.sub(r"(?<=\d)\s*(k?)W\s*[·∙⋅]\s*h(?![A-Za-z])", r" \1Wh", t)  # 30 W·h → 30 Wh (와트시), not 와트, h
     t = re.sub(r"(?<![\d/.])([1-9])\s*/\s*([2-9])(?=\s*(?:MS|B5|N6|WPM|LS)(?![A-Za-z]))", r"\2분의 \1", t)  # 1/2 MS 배지
     t = re.sub(r"(?<![A-Za-z])(?:ca|approx)\.\s*(?=\d)|~\s*약\s*", "약 ", t)  # ca. 5배, ~약 30 → 약
@@ -209,7 +210,7 @@ def speak(text):
     # 1:10 비율 → 1 대 10 비율, 1:2:3 → 1 대 2 대 3, 1:0.5의 중량비, 1:1 (w/w); a bare 10:30 stays a time
     t = re.sub(r"\d+(?:\.\d+)?(?:\s*:\s*\d+(?:\.\d+)?)+(?=\s*(?:비율|비|의 비율|의 중량비|의 부피비|의 몰비|중량비|부피비|몰비|로 혼합|으로 혼합|\s*\(?(?:중량|부피) 대))",
                lambda m: re.sub(r"\s*:\s*", " 대 ", m.group()), t)
-    t = re.sub(r"(\d+)\s*회\s*/\s*(일|주|월)", lambda m: f'{dict(일="하루", 주="주", 월="월")[m.group(2)]} {m.group(1)}회', t)  # 1회/일 → 하루 1회
+    t = re.sub(r"(\d+)\s*회\s*/\s*(일|주|월|년)", lambda m: f'{dict(일="하루", 주="주", 월="월", 년="연")[m.group(2)]} {m.group(1)}회', t)  # 1회/일 → 하루 1회
     t = re.sub(r"(?<![\d/.])(\d)\s*/\s*(\d{1,2})(?=\s*(?:로|으로|수준|이하|이상|가량|정도|만큼))", r"\2분의 \1", t)  # 1/3로 → 3분의 1로
     t = re.sub(r"[Ø⌀]\s*(?=\d)", "지름 ", t)  # Ø 30 mm → 지름 30 밀리미터
     t = re.sub(r"(?<=[\d%배])\s*↑", " 증가", t)  # 2.5배↑ → 2.5배 증가 (an arrow after a figure)
@@ -269,7 +270,8 @@ def speak(text):
     t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|a|mL|L|kg|g|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|회|평|분|초|시간|일|{AREAS})(?:{_PART})?(?![A-Za-z가-힣])",
                lambda m: _say(("하루 " if m.group(2) == "일" else f"{PER.get(m.group(2), m.group(2))}당 ") + m.group(1), m.group(3)), t)
     # 2.5 g/L을 → 리터당 2.5 그램을, 2 L/분 → 분당 2 리터, 3 kg/일 → 하루 3 킬로그램
-    t = re.sub(r"([가-힣]+당 \d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*[가-힣]+)\s*/\s*(?:day|d|일)(?![A-Za-z가-힣])", r"하루 \1", t)  # 0.3 g/L/day
+    t = re.sub(r"([가-힣]+당 \d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*[가-힣]+)\s*/\s*(day|d|일|year|yr|년)(?![A-Za-z가-힣])",
+               lambda m: ("하루 " if m.group(2) in ("day", "d", "일") else "연간 ") + m.group(1), t)  # 0.3 g/L/day, 10 kg/ha/년
     t = re.sub(r"(\d(?:\.\d+)?)\s+-\s*(\d)", r"\1에서 \2", t)
     t = re.sub(r"(pH\s*\d+(?:\.\d+)?)\s*-\s*(?=\d)", r"\1에서 ", t)  # pH 6.5-7.0 (bare hyphens elsewhere stay: numbers, dates)
     t = re.sub(rf"(\d\s*(?:{spoken}))\s*[×xX]\s*(?=\d)", r"\1 곱하기 ", t)
