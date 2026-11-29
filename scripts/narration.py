@@ -700,10 +700,14 @@ def spoken(text):
     return " ".join(sentences(speak(text)))
 
 
-def fit(text, avail, voice, core=None):
+RATES = ("+0%", "+6%", "+12%", "+18%")
+
+
+def fit(text, avail, voice, core=None, fastest="+18%"):
     """Voice text so it lasts at most avail seconds: faster first, then drop trailing sentences.
     core: how many leading sentences are the line itself; any after them are optional extras (auto_extra), voiced only
-    when they fit at a natural pace (+0/+6 %) and dropped first, so an extra never speeds the line up."""
+    when they fit at a natural pace (+0/+6 %) and dropped first, so an extra never speeds the line up.
+    fastest: the highest rate tried (narrate tries a shorter stand-in at a natural pace before going past +12 %)."""
     parts = sentences(speak(text))
     core = len(parts) if core is None else max(1, min(core, len(parts)))
     for n in range(len(parts), core, -1):
@@ -715,7 +719,7 @@ def fit(text, avail, voice, core=None):
     parts = parts[:core]
     while parts:
         t = " ".join(parts)
-        for rate in ("+0%", "+6%", "+12%", "+18%"):  # natural pace first; speed up only as much as the scene needs
+        for rate in RATES[:RATES.index(fastest) + 1]:  # natural pace first; speed up only as much as the scene needs
             mp3, dur = synth(t, voice, rate)
             if dur <= avail:
                 return t, mp3, dur, rate
@@ -776,7 +780,14 @@ def narrate(out, c, voice=VOICE, lead=0.45, tail=0.55, captions=True):
         avail = max(1.0, nxt + 0.25 - start - tail)  # may run into the cross-fade, never past it
         core = len(sentences(speak(texts[sec])))
         source = texts[sec] + (" " + extra[sec] if extra.get(sec) else "")
-        got = fit(source, avail, voice, core)
+        got = fit(source, avail, voice, core, fastest="+12%")
+        for alt in ([] if got else shorts.get(sec, [])):  # a shorter line at a natural pace beats the full one at +18 %
+            got = fit(alt, avail, voice, fastest="+6%")
+            if got:
+                source = alt
+                break
+        if not got:
+            got = fit(source, avail, voice, core)  # no short line fits calmly: the full line as fast as it must go
         for alt in ([] if got else shorts.get(sec, [])):  # too long even spoken faster: a shorter line beats a silent scene
             got = fit(alt, avail, voice)
             if got:
