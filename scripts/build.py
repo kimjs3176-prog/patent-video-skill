@@ -11,9 +11,11 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gsapjs  # noqa: E402
 from icons import icon  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 AUDIO_MARK = "      <!-- audio -->"  # where layers and voice clips are mounted in index.html (before the sfx clips)
 
 
@@ -819,7 +821,7 @@ def index(c):
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1920, height=1080" />
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+    <script src="assets/vendor/gsap.min.js"></script>
     <style>
       @font-face {{ font-family: "NotoKR"; src: url("assets/fonts/NotoSansKR-VF.ttf") format("truetype"); font-weight: 100 900; }}
       * {{ margin: 0; padding: 0; box-sizing: border-box; }}
@@ -868,6 +870,7 @@ def build(path):
     for name, body in scenes.items():
         open(os.path.join(out, "compositions", name + ".html"), "w", encoding="utf-8").write(body)
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c))
+    gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)
     from visuals import add_transitions, copy_figures
     copy_figures(c, out)
     add_transitions(out, "A", SLOTS, TOTAL, 1920, 1080)

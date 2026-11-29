@@ -9,6 +9,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gsapjs  # noqa: E402
 from build import contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, rgba  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
@@ -339,7 +340,7 @@ def index(c):
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width={W}, height={H}" />
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+    <script src="assets/vendor/gsap.min.js"></script>
     <style>
       @font-face {{ font-family: "NotoKR"; src: url("assets/fonts/NotoSansKR-VF.ttf") format("truetype"); font-weight: 100 900; }}
       * {{ margin: 0; padding: 0; box-sizing: border-box; }}
@@ -382,6 +383,7 @@ def build(path, out_root="videos_b"):
     for sid, f, st, du in SLOTS:
         open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(SCENES[f](c, pal, du))
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c))
+    gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)
     copy_figures(c, out)
     add_transitions(out, "B", SLOTS, round(SLOTS[-1][2] + SLOTS[-1][3], 2), 1080, 1920)  # end fade
     print(slug, "built (B)")

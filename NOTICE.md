@@ -46,15 +46,24 @@ Suno plan at the time of creation. Replace the files if that does not hold.
 | faster-whisper (SYSTRAN) | 1.2.1 | MIT | speech recognition for `scripts/pronounce.py` |
 | Whisper "small" model (OpenAI, CTranslate2 conversion by SYSTRAN) | faster-whisper-small | MIT | downloaded once to the Hugging Face cache on first use |
 
-## Libraries loaded at render time (not redistributed)
+## GSAP (in this repository)
 
 | Library | Version | License | Use |
 |---|---|---|---|
-| GSAP | 3.15.1 | GreenSock standard license (no-charge) | scene timelines |
+| GSAP | 3.15.1 | GreenSock standard "no charge" license (https://gsap.com/standard-license) | scene timelines |
 
-It is fetched from jsDelivr by the rendering browser; no copy is included in this repository.
+`assets/vendor/gsap.min.js` is the unmodified `dist/gsap.min.js` of the npm package gsap@3.15.1 (identical to the jsDelivr
+file), SHA-256 `3d1bea374ab1b703cc5c4105358eec63c4465efdc573931dc116e34a0a190c1b`; its copyright header is kept. Each built
+video loads this copy; only when it is missing or changed does a video load the same version from jsDelivr, with an
+integrity hash (`scripts/gsapjs.py`).
+
+## Render check method
+
+`scripts/framecheck.py` (blank, low-contrast and frozen scenes in a render) follows the method and thresholds of the strip
+check in ReelForge (https://github.com/gongnyang/reelforge, `scripts/gallery-verify.mjs`, Copyright 2026 gongnyang,
+Apache-2.0). No ReelForge code is included; the check is written anew in Python.
 
 ## Not included
 
-The videos carry no background music. Sound effects are not redistributed (see README). Patent data fetched from KIPRIS is not part of this
+Sound effects are not redistributed (see README). Patent data fetched from KIPRIS is not part of this
 repository; the three example content files in `references/examples/` describe public Korean patents.
