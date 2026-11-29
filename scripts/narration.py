@@ -262,10 +262,14 @@ def speak(text):
     t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?)\s*"
                r"(?:CFU|cfu|PFU|pfu|cells?|개))\s*/\s*(g|mL|ml|L|well|plate)(?![A-Za-z])",
                lambda m: f"{PER.get(m.group(2), dict(well='웰', plate='플레이트').get(m.group(2)))}당 {m.group(1)}", t)
+    # a conductivity: 1×10⁻⁴ S/cm → 센티미터당 1 곱하기 10의 마이너스 4제곱 지멘스
+    t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?))\s*S\s*/\s*(cm|m)(?![A-Za-z])",
+               lambda m: f"{PER.get(m.group(2), '미터')}당 {m.group(1)} 지멘스", t)
     # a rate after a spoken unit: 3,250 킬로그램/10a → 10아르당 3,250 킬로그램, 2 밀리그램/L → 리터당 2 밀리그램
     t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|a|mL|L|kg|g|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|회|평|분|초|시간|일|{AREAS})(?:{_PART})?(?![A-Za-z가-힣])",
                lambda m: _say(("하루 " if m.group(2) == "일" else f"{PER.get(m.group(2), m.group(2))}당 ") + m.group(1), m.group(3)), t)
     # 2.5 g/L을 → 리터당 2.5 그램을, 2 L/분 → 분당 2 리터, 3 kg/일 → 하루 3 킬로그램
+    t = re.sub(r"([가-힣]+당 \d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*[가-힣]+)\s*/\s*(?:day|d|일)(?![A-Za-z가-힣])", r"하루 \1", t)  # 0.3 g/L/day
     t = re.sub(r"(\d(?:\.\d+)?)\s+-\s*(\d)", r"\1에서 \2", t)
     t = re.sub(r"(pH\s*\d+(?:\.\d+)?)\s*-\s*(?=\d)", r"\1에서 ", t)  # pH 6.5-7.0 (bare hyphens elsewhere stay: numbers, dates)
     t = re.sub(rf"(\d\s*(?:{spoken}))\s*[×xX]\s*(?=\d)", r"\1 곱하기 ", t)
@@ -696,10 +700,14 @@ def spoken(text):
     return " ".join(sentences(speak(text)))
 
 
-def fit(text, avail, voice, core=None):
+RATES = ("+0%", "+6%", "+12%", "+18%")
+
+
+def fit(text, avail, voice, core=None, fastest="+18%"):
     """Voice text so it lasts at most avail seconds: faster first, then drop trailing sentences.
     core: how many leading sentences are the line itself; any after them are optional extras (auto_extra), voiced only
-    when they fit at a natural pace (+0/+6 %) and dropped first, so an extra never speeds the line up."""
+    when they fit at a natural pace (+0/+6 %) and dropped first, so an extra never speeds the line up.
+    fastest: the highest rate tried (narrate tries a shorter stand-in at a natural pace before going past +12 %)."""
     parts = sentences(speak(text))
     core = len(parts) if core is None else max(1, min(core, len(parts)))
     for n in range(len(parts), core, -1):
@@ -711,7 +719,7 @@ def fit(text, avail, voice, core=None):
     parts = parts[:core]
     while parts:
         t = " ".join(parts)
-        for rate in ("+0%", "+6%", "+12%", "+18%"):  # natural pace first; speed up only as much as the scene needs
+        for rate in RATES[:RATES.index(fastest) + 1]:  # natural pace first; speed up only as much as the scene needs
             mp3, dur = synth(t, voice, rate)
             if dur <= avail:
                 return t, mp3, dur, rate
@@ -772,7 +780,15 @@ def narrate(out, c, voice=VOICE, lead=0.45, tail=0.55, captions=True):
         avail = max(1.0, nxt + 0.25 - start - tail)  # may run into the cross-fade, never past it
         core = len(sentences(speak(texts[sec])))
         source = texts[sec] + (" " + extra[sec] if extra.get(sec) else "")
-        got = fit(source, avail, voice, core)
+        got = fit(source, avail, voice, core, fastest="+12%")
+        calm = [] if got or sec == "hook" else shorts.get(sec, [])  # the hook keeps its headline: its stand-in is the bare name
+        for alt in calm:  # a shorter line at a natural pace beats the full one at +18 %
+            got = fit(alt, avail, voice, fastest="+6%")
+            if got:
+                source = alt
+                break
+        if not got:
+            got = fit(source, avail, voice, core)  # no short line fits calmly: the full line as fast as it must go
         for alt in ([] if got else shorts.get(sec, [])):  # too long even spoken faster: a shorter line beats a silent scene
             got = fit(alt, avail, voice)
             if got:
