@@ -22,6 +22,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gsapjs  # noqa: E402
 import build as A  # noqa: E402
 from build import E, PALETTES, ROOT, fit, gtext, rgba  # noqa: E402
 from icons import icon  # noqa: E402
@@ -1173,6 +1174,7 @@ def _write_scenes(c, pal, out, slots, total):
         open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(html)
     A.SLOTS, A.TOTAL = slots, total
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(A.index(c))
+    gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)
 
 
 if __name__ == "__main__":

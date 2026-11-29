@@ -208,6 +208,42 @@ class Telemetry(unittest.TestCase):
         self.assertEqual(os.environ.get("HYPERFRAMES_NO_TELEMETRY"), "1")
 
 
+class FrameCheck(unittest.TestCase):
+    """framecheck.judge on made-up grey frames (W x 20): a picture with text, a blank one, a flat one, one that moves."""
+    def frame(self, bg, mark=0, at=0):
+        from framecheck import W
+        px = bytearray([bg]) * (W * 20)
+        for k in range(at, at + mark):
+            px[W * 5 + k] = 255 - bg  # a few bright pixels in the top rows: the scene's content
+        return bytes(px)
+
+    def test_blank_flat_frozen_and_fine(self):
+        from framecheck import judge
+        self.assertEqual(judge([self.frame(0)] * 6, 20), ["blank"])
+        self.assertEqual(judge([self.frame(128)] * 6, 20)[0][:12], "low contrast")
+        self.assertTrue(judge([self.frame(30, 40)] * 6, 20)[0].startswith("frozen"))
+        moving = [self.frame(30, 40, at=i * 30) for i in range(6)]
+        self.assertEqual(judge(moving, 20), [])
+
+
+class Gsap(unittest.TestCase):
+    def test_local_copy_matches_its_hash_and_is_installed(self):
+        import shutil
+        import tempfile
+        import gsapjs
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+        self.assertEqual(gsapjs._sha256(os.path.join(root, "assets", "vendor", "gsap.min.js")), gsapjs.SHA256)
+        with tempfile.TemporaryDirectory() as out:
+            open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(gsapjs.TAG)
+            self.assertTrue(gsapjs.install(out, root))
+            self.assertEqual(gsapjs._sha256(os.path.join(out, "assets", "vendor", "gsap.min.js")), gsapjs.SHA256)
+            empty = os.path.join(out, "noskill")
+            os.makedirs(empty)
+            self.assertFalse(gsapjs.install(out, empty))  # no copy: the CDN with its integrity hash
+            self.assertIn('integrity="sha384-', open(os.path.join(out, "index.html"), encoding="utf-8").read())
+            shutil.rmtree(empty)
+
+
 class Narration(unittest.TestCase):
     def test_speak(self):
         for src, want in SPEAK:

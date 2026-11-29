@@ -145,6 +145,7 @@ import build_sig  # noqa: E402
 from validate import check as validate  # noqa: E402
 from export import captions_of, export  # noqa: E402
 import narration  # noqa: E402
+import framecheck  # noqa: E402
 import pronounce  # noqa: E402
 import music  # noqa: E402
 import postprocess  # noqa: E402
@@ -414,6 +415,11 @@ def one(path, render, want, prog):
         + ("" if ok else " " + ((r.stderr or "") + (r.stdout or ""))[-300:]))
     if not ok:
         return
+    try:  # blank, flat or frozen scenes: reported for a person to look at (never blocks), details in <mp4>.framecheck.txt
+        for sid, start, why in framecheck.check(out, mp4):
+            log(f"{slug} FRAME {sid} at {start:.1f}s: {'; '.join(why)} (look at this scene)")
+    except Exception as e:
+        log(f"{slug} frame check failed: {type(e).__name__}: {str(e)[:200]}")
     if NARRATE:  # remembers the voice of this render (see rendered_voice) and whether it has captions (see current)
         shutil.copyfile(os.path.join(out, "narration.txt"), mp4[:-4] + ".narration.txt")
         srt, side = os.path.join(out, "narration.srt"), mp4[:-4] + ".srt"
