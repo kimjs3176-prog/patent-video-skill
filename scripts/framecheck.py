@@ -32,7 +32,7 @@ def scenes(index_html):
     """[(scene id, start, duration)] from a built index.html (as narration.scenes, without its imports)."""
     return [(m.group(1), float(m.group(2)), float(m.group(3))) for m in re.finditer(
         r'<div id="([^"]+)" data-composition-id="[^"]+" data-composition-src="compositions/[^"]+" '
-        r'data-start="([\d.]+)" data-duration="([\d.]+)"', index_html) if m.group(1) != "tx"]
+        r'data-start="([\d.]+)" data-duration="([\d.]+)"', index_html) if m.group(1) not in ("tx", "cap")]
 
 
 def _size(mp4):
