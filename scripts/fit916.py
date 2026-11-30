@@ -1,0 +1,150 @@
+"""9:16 layout fit: enlarge each scene's content and centre it in the frame, so a short-form video does not leave the lower
+half of the screen empty (templates B, C and F place their content from the top).
+
+Each scene is captured at its end twice with `hyperframes snapshot`: as built, and with its text and icons made
+transparent. The pixels that differ are exactly the scene's content (text, numbers, icons, figures), whatever the
+background does. That box, with a margin for the cards around it, is scaled by up to MAX_SCALE and centred in the part
+of the frame the captions leave free; the move is written into the scene file as a fixed transform on a wrapper around the
+scene's content (its background stays full frame), so renders stay deterministic. A scene that cannot be measured keeps
+its layout. 16:9 projects are left alone.
+
+Usage: called by produce.py after a build; python -I tools/fit916.py videos_b/<slug>/ fits one built project.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from captions import BAND  # noqa: E402
+from framecheck import scenes  # noqa: E402
+
+MAX_SCALE = 1.3
+MARGIN = 60  # px kept free around the content box
+SIDE = 40  # px kept free left and right
+# the measuring copy: text, icons, pictures, and the cards' fills, borders and shadows inside the scene's full-frame
+# wrapper (#<scene>-in) gone; the wrapper's own background stays, so what differs is everything the scene shows on it
+HIDE = ("<style>#root * { color: transparent !important; -webkit-text-fill-color: transparent !important; "
+        "text-shadow: none !important; } #root svg, #root img, #root canvas { visibility: hidden !important; } "
+        "#root [id$='-in'] * { background: transparent !important; border-color: transparent !important; "
+        "box-shadow: none !important; outline: none !important; }</style>")
+MARK = "fit916"
+
+
+def _grey(png, w, h):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", png, "-vf", f"scale={w}:{h},format=gray", "-f", "rawvideo", "-"],
+                         capture_output=True, check=True).stdout
+    return raw
+
+
+def content_box(a, b, w, h, step=2):
+    """(x0, y0, x1, y1) of the pixels that differ between frames a and b (grey bytes, w x h), or None."""
+    xs, ys = [], []
+    for y in range(0, h, step):
+        row = y * w
+        for x in range(0, w, step):
+            if abs(a[row + x] - b[row + x]) > 6:  # a white card on a near-white page differs by ~10
+                xs.append(x)
+                ys.append(y)
+    if len(xs) < 20:
+        return None
+    return min(xs), min(ys), max(xs) + step, max(ys) + step
+
+
+def transform(box, w, h, top):
+    """(scale, tx, ty) that brings box to the middle of [top, h] at up to MAX_SCALE, or None when it would not help."""
+    x0, y0, x1, y1 = box
+    x0, y0, x1, y1 = max(0, x0 - MARGIN), max(0, y0 - MARGIN), min(w, x1 + MARGIN), min(h, y1 + MARGIN)
+    bw, bh = x1 - x0, y1 - y0
+    s = max(1.0, min(MAX_SCALE, (h - top) / bh, (w - 2 * SIDE) / bw))
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    tx, ty = w / 2 - s * cx, (top + h) / 2 - s * cy
+    if s < 1.02 and abs(ty) < 40:
+        return None
+    return round(s, 3), round(tx, 1), round(ty, 1)
+
+
+def _wrap(html, inner, s, tx, ty):
+    """Put the children of <div id="inner"> into a wrapper carrying the transform."""
+    m = re.search(rf'<div id="{re.escape(inner)}"[^>]*>', html)
+    if not m or MARK in html:
+        return None
+    depth, i = 1, m.end()
+    for t in re.finditer(r"<div\b|</div>", html[i:]):
+        depth += 1 if t.group() == "<div" else -1
+        if depth == 0:
+            end = i + t.start()
+            break
+    else:
+        return None
+    style = f"position: absolute; inset: 0; transform-origin: 0 0; transform: translate({tx}px, {ty}px) scale({s})"
+    return html[:i] + f'<div class="{MARK}" style="{style}">' + html[i:end] + "</div>" + html[end:]
+
+
+def fit(out, snapshot, captions=True):
+    """Fit the scenes of a built 9:16 project; snapshot(dir, times, outdir) captures frames. Returns {scene: (s, tx, ty)}."""
+    ip = os.path.join(out, "index.html")
+    index = open(ip, encoding="utf-8").read()
+    m = re.search(r'data-composition-id="main"[^>]*data-width="(\d+)" data-height="(\d+)"', index)
+    if not m:
+        return {}
+    w, h = int(m.group(1)), int(m.group(2))
+    if h <= w:
+        return {}
+    files = dict(re.findall(r'<div id="([^"]+)" data-composition-id="[^"]+" data-composition-src="(compositions/[^"]+)"', index))
+    sc = [(sid, start, dur) for sid, start, dur in scenes(index) if sid in files]
+    times = [round(start + dur - 0.75, 2) for _, start, dur in sc]
+    if not sc:
+        return {}
+    done = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        hidden = os.path.join(tmp, "hidden")
+        shutil.copytree(out, hidden, ignore=shutil.ignore_patterns(".hyperframes", "*.mp3", "*.mp4"))
+        for sid, _, _ in sc:
+            p = os.path.join(hidden, files[sid])
+            html = open(p, encoding="utf-8").read()
+            open(p, "w", encoding="utf-8").write(html.replace("<template>", "<template>" + HIDE, 1))
+        a, b = snapshot(out, times, os.path.join(tmp, "a")), snapshot(hidden, times, os.path.join(tmp, "b"))
+        sw, sh = 270, 480  # measured at a quarter size; boxes are scaled back
+        k = w / sw
+        top = BAND["tall"] if captions else 0
+        for (sid, _, _), t in zip(sc, times):
+            if t not in a or t not in b:
+                continue
+            box = content_box(_grey(a[t], sw, sh), _grey(b[t], sw, sh), sw, sh)
+            if not box:
+                continue
+            tr = transform(tuple(v * k for v in box), w, h, top)
+            if not tr:
+                continue
+            p = os.path.join(out, files[sid])
+            html = open(p, encoding="utf-8").read()
+            comp = re.search(r'data-composition-id="([^"]+)"', html)
+            new = _wrap(html, f"{comp.group(1) if comp else sid}-in", *tr)
+            if new:
+                open(p, "w", encoding="utf-8").write(new)
+                done[sid] = tr
+    return done
+
+
+def snapshot_with(cmd, env=None, timeout=600):
+    """A snapshot(dir, times, outdir) that runs `hyperframes snapshot` (cmd: the npx command list) and returns {time: png}."""
+    def run(d, times, outdir):
+        r = subprocess.run(cmd + ["snapshot", "--at", ",".join(f"{t:g}" for t in times), "--no-end", "--keep", "--output",
+                                  outdir, "--json"], cwd=d, capture_output=True, text=True, timeout=timeout, env=env)
+        try:
+            got = json.loads(r.stdout[r.stdout.index("{"):])
+        except ValueError:
+            return {}
+        return {round(f["time"], 2): f["path"] for f in got.get("frames", []) if os.path.exists(f.get("path", ""))}
+    return run
+
+
+if __name__ == "__main__":
+    from hfpin import HF, NPX
+    snap = snapshot_with([NPX, "--yes", HF], dict(os.environ, HYPERFRAMES_SKIP_SKILLS="1"))
+    for d in sys.argv[1:]:
+        print(d, fit(d, snap))

@@ -297,6 +297,26 @@ class SkillStamp(unittest.TestCase):
             self.assertNotEqual(produce.stamp(root), a)
 
 
+class Fit916(unittest.TestCase):
+    def test_content_is_enlarged_and_centred_below_the_caption_band(self):
+        from fit916 import transform, content_box, _wrap
+        s, tx, ty = transform((300, 200, 780, 700), 1080, 1920, 136)  # a 480 x 500 box near the top
+        self.assertEqual(s, 1.3)
+        self.assertAlmostEqual(tx + s * 540, 540, delta=1)  # its centre lands on the middle of the free area
+        self.assertAlmostEqual(ty + s * 450, (136 + 1920) / 2, delta=1)
+        self.assertIsNone(transform((40, 700, 1040, 1300), 1080, 1920, 136))  # already wide and centred: left alone
+        a, b = bytes(100 * 50), bytearray(100 * 50)
+        for y in range(10, 20):
+            for x in range(30, 60):
+                b[y * 100 + x] = 200
+        self.assertEqual(content_box(a, bytes(b), 100, 50), (30, 10, 60, 20))
+        html = '<div id="f1-in" class="blk"><div class="t">A</div><div><div>B</div></div></div><script></script>'
+        out = _wrap(html, "f1-in", 1.2, -10, 30)
+        self.assertIn('<div id="f1-in" class="blk"><div class="fit916"', out)
+        self.assertTrue(out.endswith("</div></div></div></div><script></script>"))
+        self.assertIsNone(_wrap(out, "f1-in", 1.2, -10, 30))  # fitted once only
+
+
 class Narration(unittest.TestCase):
     def test_speak(self):
         for src, want in SPEAK:
