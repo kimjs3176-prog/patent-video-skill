@@ -25,12 +25,15 @@ from framecheck import scenes  # noqa: E402
 MAX_SCALE = 1.3
 MARGIN = 60  # px kept free around the content box
 SIDE = 40  # px kept free left and right
-# the measuring copy: text, icons, pictures, and the cards' fills, borders and shadows inside the scene's full-frame
-# wrapper (#<scene>-in) gone; the wrapper's own background stays, so what differs is everything the scene shows on it
-HIDE = ("<style>#root * { color: transparent !important; -webkit-text-fill-color: transparent !important; "
-        "text-shadow: none !important; } #root svg, #root img, #root canvas { visibility: hidden !important; } "
-        "#root [id$='-in'] * { background: transparent !important; border-color: transparent !important; "
-        "box-shadow: none !important; outline: none !important; }</style>")
+# two measuring copies: text, icons and pictures gone; and those plus the cards' fills, borders and shadows inside the
+# scene's full-frame wrapper (#<scene>-in). The wrapper's own background and the decorations the templates mark
+# data-layout-ignore (B's glow blobs, C's ghost words) stay, so what differs is the scene's content. Where a scene paints
+# its colour field with a child element (C), hiding fills empties the whole frame: then the text-and-icons box is used.
+_SEL = ":not([data-layout-ignore], [data-layout-ignore] *)"
+HIDE_TEXT = (f"#root *{_SEL} {{ color: transparent !important; -webkit-text-fill-color: transparent !important; "
+             f"text-shadow: none !important; }} #root svg{_SEL}, #root img{_SEL}, #root canvas{_SEL} {{ visibility: hidden !important; }}")
+HIDE_FILLS = (f"#root [id$='-in'] *{_SEL} {{ background: transparent !important; border-color: transparent !important; "
+              "box-shadow: none !important; outline: none !important; }")
 MARK = "fit916"
 
 
@@ -101,20 +104,27 @@ def fit(out, snapshot, captions=True):
         return {}
     done = {}
     with tempfile.TemporaryDirectory() as tmp:
-        hidden = os.path.join(tmp, "hidden")
-        shutil.copytree(out, hidden, ignore=shutil.ignore_patterns(".hyperframes", "*.mp3", "*.mp4"))
-        for sid, _, _ in sc:
-            p = os.path.join(hidden, files[sid])
-            html = open(p, encoding="utf-8").read()
-            open(p, "w", encoding="utf-8").write(html.replace("<template>", "<template>" + HIDE, 1))
-        a, b = snapshot(out, times, os.path.join(tmp, "a")), snapshot(hidden, times, os.path.join(tmp, "b"))
+        copies = {}
+        for name, css in (("text", HIDE_TEXT), ("all", HIDE_TEXT + " " + HIDE_FILLS)):
+            d = copies[name] = os.path.join(tmp, name)
+            shutil.copytree(out, d, ignore=shutil.ignore_patterns(".hyperframes", "*.mp3", "*.mp4"))
+            for sid, _, _ in sc:
+                p = os.path.join(d, files[sid])
+                html = open(p, encoding="utf-8").read()
+                open(p, "w", encoding="utf-8").write(html.replace("<template>", f"<template><style>{css}</style>", 1))
+        a = snapshot(out, times, os.path.join(tmp, "a"))
+        b = snapshot(copies["all"], times, os.path.join(tmp, "b"))
+        c = snapshot(copies["text"], times, os.path.join(tmp, "c"))
         sw, sh = 270, 480  # measured at a quarter size; boxes are scaled back
         k = w / sw
         top = BAND["tall"] if captions else 0
         for (sid, _, _), t in zip(sc, times):
             if t not in a or t not in b:
                 continue
-            box = content_box(_grey(a[t], sw, sh), _grey(b[t], sw, sh), sw, sh)
+            ga = _grey(a[t], sw, sh)
+            box = content_box(ga, _grey(b[t], sw, sh), sw, sh)
+            if box and (box[2] - box[0]) * (box[3] - box[1]) > 0.85 * sw * sh and t in c:  # the fills were the background
+                box = content_box(ga, _grey(c[t], sw, sh), sw, sh)
             if not box:
                 continue
             tr = transform(tuple(v * k for v in box), w, h, top)
