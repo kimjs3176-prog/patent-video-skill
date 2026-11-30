@@ -820,7 +820,7 @@ def narrate(out, c, voice=VOICE, lead=0.45, tail=0.55, captions=True):
             b.write(a.read())
         clips.append(f'      <audio id="nar-{sid}" class="clip" src="assets/voice/{name}" data-start="{start:.2f}" data-duration="{dur:.2f}" '
                      f'data-track-index="{20 + len(clips) % 2}" data-volume="1"></audio>')
-        voiced.append((start, dur, caption_text(source, t)))  # captions in written form; narration.txt keeps what was said
+        voiced.append((start, dur, caption_text(source, t), sid))  # captions in written form; narration.txt keeps what was said
         report.append(f"{sid} [{sec}] {start:.1f}s +{dur:.1f}s/{avail:.1f}s rate {rate}{'' if t.startswith(spoken(texts[sec])) else ' (shortened)'}: {t}")
     block = "\n".join(clips)
     if AUDIO_MARK in html:
@@ -833,6 +833,7 @@ def narrate(out, c, voice=VOICE, lead=0.45, tail=0.55, captions=True):
     open(os.path.join(out, "narration.txt"), "w", encoding="utf-8").write("\n".join([f"voice: {voice}"] + report) + "\n")
     if captions:  # burned-in captions of exactly what was voiced, and narration.srt
         import captions as cap
+        json.dump(voiced, open(os.path.join(out, "captions.json"), "w", encoding="utf-8"), ensure_ascii=False)  # for retime()
         report.append(f"captions: {cap.mount(out, voiced)} cues")
     return report
 

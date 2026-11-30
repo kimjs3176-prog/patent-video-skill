@@ -182,6 +182,17 @@ class Captions(unittest.TestCase):
         self.assertEqual(caption_text(src, sentences(speak(src))[0]), "그 결과 로즈마린산 함량은 약 50배입니다.")
         self.assertEqual(caption_text(src, "다른 문장."), "다른 문장.")  # not from this line: shown as voiced
 
+    def test_caption_chunks_follow_the_voice(self):
+        from captions import cues
+        line = (10.0, 6.0, "그 결과 함량은 약 50배입니다. 또 생존율은 73.74%입니다.", "e4")
+        words = {"e4": [(0.0, 0.3, "그"), (0.3, 0.6, "결과"), (0.6, 1.2, "함량은"), (1.2, 1.4, "약"), (1.4, 2.2, "50배입니다."),
+                        (3.2, 3.4, "또"), (3.4, 4.0, "생존율은"), (4.0, 5.2, "칠십삼점칠사퍼센트입니다.")]}
+        (a0, a1, _), (b0, b1, _) = cues([line], 26, words)
+        self.assertEqual((a0, b0), (10.0, 13.2))  # the second sentence starts with its first word, after the pause
+        self.assertAlmostEqual(b1, 15.6)  # held 0.4 s after the last word
+        even = cues([line], 26)  # without word times: shares of the clip by length
+        self.assertNotEqual(even[1][0], 13.2)
+
     def test_caption_lines_keep_dependent_nouns_with_their_word(self):
         from captions import chunks
         self.assertEqual(chunks("이슬점 이하로 낮출 수 있는 장치입니다.", 12), ["이슬점 이하로", "낮출 수 있는 장치입니다."])

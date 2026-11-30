@@ -146,6 +146,7 @@ import build_sig  # noqa: E402
 from validate import check as validate  # noqa: E402
 from export import captions_of, export  # noqa: E402
 import narration  # noqa: E402
+import captions  # noqa: E402
 import framecheck  # noqa: E402
 import pronounce  # noqa: E402
 import music  # noqa: E402
@@ -419,6 +420,8 @@ def one(path, render, want, prog):
             try:
                 for sid, meant, heard, why in pronounce.check(out):
                     log(f"{slug} PRON {sid}: {why} - meant '{meant}' heard '{heard}' (listen to this scene)")
+                if CAPTIONS:  # the words' times are known now: each caption chunk appears when its first word is said
+                    captions.retime(out)
             except Exception as e:
                 log(f"{slug} pronunciation check failed: {type(e).__name__}: {str(e)[:200]}")
     errs, warns = check_project(out)
