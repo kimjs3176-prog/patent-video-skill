@@ -75,12 +75,51 @@ def chunks(text, maxlen):
     return merged
 
 
-def cues(lines, maxlen):
-    """[(start, end, text)] for voiced lines [(start, dur, text)]."""
+def _letters(s):
+    return len(re.sub(r"[^0-9A-Za-z가-힣]", "", s))
+
+
+def word_times(cs, words, start, dur):
+    """[(start, end)] of caption chunks cs from the recogniser's word times ([(s, e, word)] within the clip), or None.
+    The chunks are placed by their share of the line's letters along the heard words' letters: a misheard word still
+    takes about its length, so a chunk starts close to when its first word is said, and pauses at commas are kept."""
+    ws = [(s, e, max(1, _letters(w))) for s, e, w in words or [] if e > s]
+    if not ws:
+        return None
+    heard = sum(n for _, _, n in ws)
+
+    def at(frac):  # clip time where frac of the heard letters have been said
+        pos, done = frac * heard, 0
+        for s, e, n in ws:
+            if done + n >= pos:
+                return s + (e - s) * max(0.0, pos - done) / n
+            done += n
+        return ws[-1][1]
+    def snap(t):  # onto a word start near t, preferring one after a pause (a sentence or comma break the voice made)
+        near = [(abs(s - t) - (0.8 if s - pe >= 0.2 else 0), s) for (s, _, _), (_, pe, _) in zip(ws[1:], ws) if abs(s - t) <= 1.5]
+        return min(near)[1] if near else t
+    total = sum(_letters(c) for c in cs) or 1
+    marks, acc = [], 0
+    for c in cs:
+        marks.append(ws[0][0] if not marks else snap(at(acc / total)))
+        acc += _letters(c)
+    ends = marks[1:] + [min(ws[-1][1] + 0.4, dur)]  # the last chunk stays a moment after the voice ends
+    out = [(start + a, start + b) for a, b in zip(marks, ends)]
+    return out if all(b - a >= 0.5 for a, b in out) else None  # a flash shorter than half a second: keep the even split
+
+
+def cues(lines, maxlen, words=None):
+    """[(start, end, text)] for voiced lines [(start, dur, text[, clip id])]. With words ({clip id: [(s, e, word)]}, from the
+    pronunciation check) each chunk follows the voice; otherwise it gets a share of the clip by its length."""
     res = []
-    for start, dur, text in lines:
+    for line in lines:
+        start, dur, text = line[:3]
         cs = chunks(text, maxlen)
         if not cs:
+            continue
+        timed = word_times(cs, (words or {}).get(line[3]) if len(line) > 3 else None, start, dur)
+        if timed:
+            res += [(round(a, 2), round(b, 2), c) for (a, b), c in zip(timed, cs)]
             continue
         w = [_units(c) + (3 if c.rstrip()[-1:] in ".!?" else 1) for c in cs]  # a breath after a sentence
         t, tot = start + 0.05, sum(w)
@@ -173,8 +212,18 @@ def shift_scenes(html, band, w, h):
     return re.sub(r'<div id="[^"]+" data-composition-id="[^"]+" data-composition-src="(compositions/[^"]+)"[^>]*>', fix, html)
 
 
-def mount(out, lines):
-    """Write the captions layer and narration.srt for voiced lines [(start, dur, text)]; returns the cue count."""
+def retime(out):
+    """Mount the captions again, timed to the words the pronunciation check heard (voice_words.json); the cue count, or
+    None when there is nothing to retime (no captions, or no word times)."""
+    import json
+    cj, wj = os.path.join(out, "captions.json"), os.path.join(out, "voice_words.json")
+    if not (os.path.exists(cj) and os.path.exists(wj)):
+        return None
+    return mount(out, json.load(open(cj, encoding="utf-8")), json.load(open(wj, encoding="utf-8")))
+
+
+def mount(out, lines, words=None):
+    """Write the captions layer and narration.srt for voiced lines [(start, dur, text[, clip id])]; returns the cue count."""
     ip = os.path.join(out, "index.html")
     html = open(ip, encoding="utf-8").read()
     html = re.sub(r'\n?      <div id="cap" data-composition-id="cap"[^>]*></div>', "", html)
@@ -184,7 +233,7 @@ def mount(out, lines):
     total, w, h = float(m.group(1)), int(m.group(2)), int(m.group(3))
     # characters per cue (spaces aside): at 9:16, 24 still fit one line (42 px Pretendard, max 960 px, about 900 px used);
     # only a merged scrap (up to 1.25x, see chunks) wraps to the second line the 136 px band leaves room for
-    cs = cues(lines, 24 if h > w else 26)
+    cs = cues(lines, 24 if h > w else 26, words)
     open(os.path.join(out, "narration.srt"), "w", encoding="utf-8").write(srt(cs))
     cap = os.path.join(out, "compositions", "captions.html")
     lift_footers(out, on=False)  # older builds lifted footers instead; clean that up

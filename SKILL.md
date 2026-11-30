@@ -75,12 +75,17 @@ Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파�
   다시 받아 적어 대본과 비교한다. 숫자가 다르게 들리거나(예: 50배 → 5배) 글자 일치도가 0.7 미만이면 `produce.log`에 `PRON` 줄로 남기고
   프로젝트의 `pronounce.txt`에 장면별 결과를 적는다. 렌더는 막지 않으므로 `PRON` 장면만 사람이 들어 본다. 첫 사용 때 모델(약 480MB)을 한 번 받고,
   편당 약 30초가 늘어난다. 패키지가 없으면 한 줄 안내 후 건너뛴다. 따로 돌릴 때: `python -I tools/pronounce.py videos/<slug>/`.
+- **9:16 화면 맞춤**(B·C·F 빌드마다 자동, `fit916.py`): 장면마다 끝 무렵을 `hyperframes snapshot`으로 찍어 글자·아이콘·카드가 차지한 영역을 재고,
+  자막 띠를 뺀 화면 가운데로 옮기며 여유가 있으면 최대 1.3배 키운다. 배경·전체 화면 패널(C의 색 면)·`data-layout-ignore` 장식은 그대로 두고 내용만 움직인다.
+  쇼츠·릴스 앱 UI가 덮는 영역 경고(`layout:outside_safe_zone`)가 늘 수 있다(웹·유튜브 일반 영상에는 영향 없음). 측정에 실패한 장면은 원래 배치를 유지한다.
+- **영문 이름 읽기**: 코드네임 등 영문은 콘텐츠의 `"say": {"DEW POT": "듀 팟"}`대로 읽고 화면·자막은 영문 그대로 둔다(`CONTENT_SPEC` 나레이션 절).
 - **화면 검사**(렌더마다 자동): 장면마다 1초에 2장씩 프레임을 보고 빈 화면(거의 검정·흰색), 대비 부족, 등장 뒤 멈춘 화면(자막 띠 제외)을
   `produce.log`에 `FRAME` 줄로 남기고 `<영상>.framecheck.txt`에 장면별 결과를 적는다. 렌더는 막지 않으므로 `FRAME` 장면만 사람이 본다.
   편당 약 3초. 따로 돌릴 때: `python -I tools/framecheck.py videos/<slug>/ renders/<slug>.mp4`.
 - **자막**(나레이션과 함께 기본 포함, 끄려면 `--no-captions`): 실제로 읽힌 문장을 화면 하단에 자막으로 굽고(번들 Pretendard 흰 글씨, 숫자·단위는 음성처럼 풀어 쓰지 않고 화면과 같은 표기로: 음성 "약 오십 배" → 자막 "약 50배"),
   같은 내용을 `patents/{출원번호}.srt`로 내보낸다(유튜브 업로드·접근성용). 문장 → 쉼표 → 띄어쓰기 순으로 한 단위(16:9 26자, 9:16 24자 안팎, 공백 제외, 몇 글자짜리 조각은 이웃과 합침)씩 나누고,
-  음성 길이 안에서 글자 수 비율로 시간을 나눈다. 자막은 화면 맨 아래의 불투명한 어두운 전용 띠(#0b0b0f, 16:9 64px, 9:16 136px)에 들어가고, 장면은 그만큼 위로 올라가서
+  의존명사는 앞말과 떼지 않는다("낮출 수 있는"). 발음 검사가 돌면 인식된 단어 시점에 맞춰 자막 조각이 바뀌고(`captions.retime`, 평균 어긋남 약 0.1초),
+  발음 검사를 끄면 음성 길이 안에서 글자 수 비율로 시간을 나눈다. 자막은 화면 맨 아래의 불투명한 어두운 전용 띠(#0b0b0f, 16:9 64px, 9:16 136px)에 들어가고, 장면은 그만큼 위로 올라가서
   (맨 위 머리글이 있는 I는 위쪽 기준으로 약간 축소) 자막이 화면 글씨를 가리지 않는다(`captions.py`). 9:16 띠는 두 줄까지 들어가지만 24자 안팎의 한 단위는 보통 한 줄이고, 합친 단위만 두 줄이 된다.
 - **나레이션**(기본 포함, 끄려면 `--no-narrate`): `PROJ/.env`에 `GOOGLE_TTS_API_KEY=...`(Google Cloud Text-to-Speech API 키)가 있으면
   사람 성우에 가까운 Google Chirp 3 HD `ko-KR-Chirp3-HD-Aoede`로, 없으면 무료 edge-tts 선희 `ko-KR-SunHiNeural`로 읽는다.
@@ -182,7 +187,7 @@ python -I -X utf8 -u tools/produce.py --template S 101-200    # 다른 창에서
 python -I -X utf8 -u tools/produce.py --template C --no-render  # 빌드+검사만
 python -I -X utf8 -u tools/produce.py --template G --no-narrate 137  # 나레이션 없이
 ```
-- 인자는 `--template`·`--voice` 값, 플래그(`--no-render`·`--no-narrate`·`--no-captions`·`--no-music`·`--no-stt`, brief.json에서 끈 것을 다시 켤 때 `--narrate`·`--captions`·`--music`·`--stt`), 순번(`137`)과 구간(`1-100`, `101~205`)뿐이다. 그 밖의 인자(오타 `--templte`, 전각·긴 대시가 섞인 `1–100` 등)는
+- 인자는 `--template`·`--voice` 값, 플래그(`--no-render`·`--no-narrate`·`--no-captions`·`--no-music`·`--no-stt`·`--keep-renders`, brief.json에서 끈 것을 다시 켤 때 `--narrate`·`--captions`·`--music`·`--stt`), 순번(`137`)과 구간(`1-100`, `101~205`)뿐이다. 그 밖의 인자(오타 `--templte`, 전각·긴 대시가 섞인 `1–100` 등)는
   무시하지 않고 오류로 바로 멈춘다(예전처럼 '전체'로 처리되지 않음).
 - **산출물 파일 규칙**: 렌더링이 끝날 때마다 `patents/{출원번호}.mp4`(예: `patents/1020240012345.mp4`)와 썸네일 `patents/{출원번호}.jpg`(3초 지점 표지 프레임), 나레이션 자막 `patents/{출원번호}.srt`로 내보낸다(`tools/export.py`).
   템플릿별 작업 사본은 A `renders/<순번>-<출원번호>_nar.mp4`, 나머지 `renders_<t>/<순번>-<출원번호>_<t>_nar.mp4`로 남고, 같은 특허를 다른 템플릿으로 다시 렌더링하면 `patents/`의 파일은 최신 것으로 바뀐다.
@@ -208,6 +213,7 @@ S는 고정값이 없고 유형·데이터마다 40.5~56.5초이므로, 빌드 �
 
 ## 수정 요청 대응
 - 문구·수치: 해당 JSON 수정 → `produce.py`가 바뀐 것만 다시 렌더링.
+- 스킬 업데이트(도구·템플릿 변경) 뒤에는 이미 만든 영상도 새 버전으로 다시 렌더링한다(영상마다 `<영상>.skill`에 만든 버전을 기록). 대량 배치를 그대로 두려면 `--keep-renders`.
 - 엔딩 문구 일괄 변경: `branding.json` 수정 → JSON들의 수정 시각을 갱신(touch)하거나 mp4를 지운 뒤 `produce.py`.
 - 새 템플릿 디자인: `tools/build_*.py`에 장면 함수를 추가하고 `produce.py`의 `BUILDERS`에 등록. HyperFrames 규칙은 `/hyperframes` 스킬, 기성 효과는 `/hyperframes-registry`.
   스킬을 업데이트하며 setup을 다시 돌리면 이 파일들은 스킬 버전으로 바뀌고 고친 판은 `tools/<이름>.py.<시각>.bak`으로 남으므로, 고친 내용을 그 .bak에서 다시 옮긴다.

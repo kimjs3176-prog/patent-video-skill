@@ -1,13 +1,14 @@
 """Build, check and render every content JSON in production order. Resumable.
 
 Usage: python -I -u tools/produce.py [--template A..I|S] [--voice ko-KR-Chirp3-HD-Aoede | ko-KR-SunHiNeural] [--no-narrate]
-       [--no-captions] [--no-render] [order | N-M | N~M ...]
+       [--no-captions] [--no-render] [--keep-renders] [order | N-M | N~M ...]
 Orders pick contents by their file-name prefix (7 137 146); N-M or N~M is an inclusive range (1-100, 101~205), so two renderers
 can split a batch. An unknown argument stops the run instead of being ignored. Needs Node.js 22+ (hyperframes@0.9.107).
 Template A writes renders/<order>-<appno>.mp4; template X writes renders_x/... Every video gets a voice-over (suffix _nar)
 unless --no-narrate; its narration.txt (voice + lines) is kept beside the mp4, and a different --voice re-renders.
 Narrated videos carry burned-in captions (--no-captions to leave them out); the .srt goes beside the mp4 and to patents/,
-and turning captions on or off re-renders (the .srt beside the mp4 records which way it was made).
+and turning captions on or off re-renders (the .srt beside the mp4 records which way it was made). A render made by an older
+version of the skill (tools, templates) is made again; --keep-renders keeps it.
 Each successful render is also delivered as patents/{출원번호}.mp4 with a thumbnail patents/{출원번호}.jpg (tools/export.py).
 One log line per video in renders*/produce.log; RENDERED lines carry [i/N] and the estimated time left.
 Videos carry no background music: narration, captions and the transition sound effects only.
@@ -29,7 +30,7 @@ sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 from hfpin import HF, NPX  # noqa: E402
 
 FLAGS = {"--narrate", "--no-narrate", "--captions", "--no-captions", "--music", "--no-music", "--stt", "--no-stt", "--no-render",
-         "--no-3d"}  # --no-3d: no effect (3D cover removed)
+         "--no-3d", "--keep-renders"}  # --no-3d: no effect (3D cover removed); --keep-renders: see stamp()
 
 
 def die(msg):
@@ -145,6 +146,8 @@ import build_sig  # noqa: E402
 from validate import check as validate  # noqa: E402
 from export import captions_of, export  # noqa: E402
 import narration  # noqa: E402
+import captions  # noqa: E402
+import fit916  # noqa: E402
 import framecheck  # noqa: E402
 import pronounce  # noqa: E402
 import music  # noqa: E402
@@ -160,6 +163,8 @@ TEMPLATE = "A"
 NARRATE = True
 CAPTIONS = True
 MUSIC = True  # a background track from assets/music under every video (music.py); --no-music leaves it out
+STAMP = ""  # this skill version (stamp()), set by main()
+KEEP = False  # --keep-renders: renders made by an older version of the skill count as current (see stamp)
 STT = True  # pronunciation check of every narration clip (pronounce.py, faster-whisper); --no-stt or no package skips it
 VOICE = narration.VOICE
 BUILDERS = {"A": build_a, "B": build_b.build, "C": build_c.build,
@@ -270,11 +275,34 @@ def newest_input(path):
     return max(os.path.getmtime(p) for p in srcs if os.path.exists(p))
 
 
+def stamp(root=None):
+    """Fingerprint of the skill code that makes a video: the project's tools/*.py, template/ and the bundled GSAP. Written
+    beside each render (<mp4>.skill); a render made before the skill was updated (new icons, readings, layouts) no longer
+    matches and is made again, unless --keep-renders. A render from before stamps existed counts as made by an older skill."""
+    import hashlib
+    root = root or ROOT
+    h = hashlib.sha1()
+    files = sorted(glob.glob(os.path.join(root, "tools", "*.py")) + glob.glob(os.path.join(root, "template", "*"))
+                   + glob.glob(os.path.join(root, "assets", "vendor", "*")))
+    for f in files:
+        if os.path.isfile(f):
+            h.update(os.path.relpath(f, root).replace(os.sep, "/").encode())
+            h.update(open(f, "rb").read().replace(b"\r\n", b"\n"))  # a Windows checkout of the same code is the same code
+    return h.hexdigest()[:16]
+
+
+def stamped(mp4):
+    p = mp4[:-4] + ".skill"
+    return open(p, encoding="utf-8").read().strip() if os.path.exists(p) else None
+
+
 def current(path, mp4):
     """mp4 is an up-to-date render of path: newer than its content (edited content gets re-rendered), with the requested voice
     and captions (the .srt beside a narrated render is there exactly when it was made with captions). An .srt older than
     the mp4 (left by older code beside a captionless re-render) counts for neither way: the video is rendered again."""
     if not (os.path.exists(mp4) and os.path.getmtime(mp4) > newest_input(path)):
+        return False
+    if not KEEP and stamped(mp4) != STAMP:  # made by an older version of the skill
         return False
     caps = bool(captions_of(mp4)) if CAPTIONS else not os.path.exists(mp4[:-4] + ".srt")
     return not NARRATE or (rendered_voice(mp4) == VOICE and caps)
@@ -304,8 +332,9 @@ def progress(prog):
 
 
 def main():
-    global TEMPLATE, NARRATE, VOICE, CAPTIONS, STT, MUSIC
+    global TEMPLATE, NARRATE, VOICE, CAPTIONS, STT, MUSIC, KEEP, STAMP
     o = options(sys.argv[1:])
+    KEEP, STAMP = "--keep-renders" in o["flags"], stamp()
     TEMPLATE, VOICE = o["template"], o["voice"] or VOICE
     NARRATE = "--no-narrate" not in o["flags"]  # --narrate is the default (still accepted)
     CAPTIONS = "--no-captions" not in o["flags"]
@@ -370,6 +399,11 @@ def one(path, render, want, prog):
         pass
     out = BUILDERS[TEMPLATE](path)
     postprocess.run(out)  # pen draw-ons, font subsets
+    if TEMPLATE in "BCF":  # 9:16: each scene's content enlarged and centred instead of leaving the lower half empty
+        try:
+            fit916.fit(out, fit916.snapshot_with(HYPERFRAMES, ENV), CAPTIONS)
+        except Exception as e:  # a scene that cannot be measured keeps its layout; so does the video
+            log(f"{slug} 9:16 fit skipped: {type(e).__name__}: {str(e)[:200]}")
     if MUSIC:
         try:
             track = music.mount(out, appno)
@@ -392,6 +426,8 @@ def one(path, render, want, prog):
             try:
                 for sid, meant, heard, why in pronounce.check(out):
                     log(f"{slug} PRON {sid}: {why} - meant '{meant}' heard '{heard}' (listen to this scene)")
+                if CAPTIONS:  # the words' times are known now: each caption chunk appears when its first word is said
+                    captions.retime(out)
             except Exception as e:
                 log(f"{slug} pronunciation check failed: {type(e).__name__}: {str(e)[:200]}")
     errs, warns = check_project(out)
@@ -420,6 +456,7 @@ def one(path, render, want, prog):
             log(f"{slug} FRAME {sid} at {start:.1f}s: {'; '.join(why)} (look at this scene)")
     except Exception as e:
         log(f"{slug} frame check failed: {type(e).__name__}: {str(e)[:200]}")
+    open(mp4[:-4] + ".skill", "w", encoding="utf-8").write(STAMP + "\n")  # which skill version made it (see stamp)
     if NARRATE:  # remembers the voice of this render (see rendered_voice) and whether it has captions (see current)
         shutil.copyfile(os.path.join(out, "narration.txt"), mp4[:-4] + ".narration.txt")
         srt, side = os.path.join(out, "narration.srt"), mp4[:-4] + ".srt"

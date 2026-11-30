@@ -182,6 +182,17 @@ class Captions(unittest.TestCase):
         self.assertEqual(caption_text(src, sentences(speak(src))[0]), "그 결과 로즈마린산 함량은 약 50배입니다.")
         self.assertEqual(caption_text(src, "다른 문장."), "다른 문장.")  # not from this line: shown as voiced
 
+    def test_caption_chunks_follow_the_voice(self):
+        from captions import cues
+        line = (10.0, 6.0, "그 결과 함량은 약 50배입니다. 또 생존율은 73.74%입니다.", "e4")
+        words = {"e4": [(0.0, 0.3, "그"), (0.3, 0.6, "결과"), (0.6, 1.2, "함량은"), (1.2, 1.4, "약"), (1.4, 2.2, "50배입니다."),
+                        (3.2, 3.4, "또"), (3.4, 4.0, "생존율은"), (4.0, 5.2, "칠십삼점칠사퍼센트입니다.")]}
+        (a0, a1, _), (b0, b1, _) = cues([line], 26, words)
+        self.assertEqual((a0, b0), (10.0, 13.2))  # the second sentence starts with its first word, after the pause
+        self.assertAlmostEqual(b1, 15.6)  # held 0.4 s after the last word
+        even = cues([line], 26)  # without word times: shares of the clip by length
+        self.assertNotEqual(even[1][0], 13.2)
+
     def test_caption_lines_keep_dependent_nouns_with_their_word(self):
         from captions import chunks
         self.assertEqual(chunks("이슬점 이하로 낮출 수 있는 장치입니다.", 12), ["이슬점 이하로", "낮출 수 있는 장치입니다."])
@@ -251,6 +262,64 @@ class Gsap(unittest.TestCase):
             self.assertFalse(gsapjs.install(out, empty))  # no copy: the CDN with its integrity hash
             self.assertIn('integrity="sha384-', open(os.path.join(out, "index.html"), encoding="utf-8").read())
             shutil.rmtree(empty)
+
+
+class Readings(unittest.TestCase):
+    def test_say_map_voices_the_reading_and_captions_keep_the_name(self):
+        import narration
+        try:
+            narration.readings({"say": {"BORA CELL": "보라 셀", "DEW POT": "듀 팟"}})
+            self.assertEqual(speak("DEW |POT."), "듀 팟.")
+            self.assertEqual(speak("BORA CELL이 개발한 기술입니다."), "보라 셀이 개발한 기술입니다.")
+            self.assertEqual(speak("DEW POTS."), "DEW POTS.")  # a longer word is not this name
+            src = "BORA CELL은 약 50배입니다."
+            said = " ".join(sentences(speak(src)))
+            self.assertEqual(said, "보라 셀은 약 오십 배입니다.")
+            self.assertEqual(narration.caption_text(src, said), src)
+        finally:
+            narration.readings({})
+        self.assertEqual(speak("DEW POT."), "DEW POT.")
+
+
+class SkillStamp(unittest.TestCase):
+    def test_stamp_follows_the_code_not_line_endings(self):
+        import tempfile
+        import produce
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "tools"))
+            os.makedirs(os.path.join(root, "template"))
+            f = os.path.join(root, "tools", "build.py")
+            open(f, "wb").write(b"x = 1\n")
+            a = produce.stamp(root)
+            open(f, "wb").write(b"x = 1\r\n")
+            self.assertEqual(produce.stamp(root), a)
+            open(f, "wb").write(b"x = 2\n")
+            self.assertNotEqual(produce.stamp(root), a)
+
+
+class Fit916(unittest.TestCase):
+    def test_content_is_enlarged_and_centred_below_the_caption_band(self):
+        from fit916 import transform, content_box, _wrap
+        s, tx, ty = transform((300, 200, 780, 700), 1080, 1920, 136)  # a 480 x 500 box near the top
+        self.assertEqual(s, 1.3)
+        self.assertAlmostEqual(tx + s * 540, 540, delta=1)  # its centre lands on the middle of the free area
+        self.assertAlmostEqual(ty + s * 450, (136 + 1920) / 2, delta=1)
+        self.assertIsNone(transform((40, 700, 1040, 1300), 1080, 1920, 136))  # already wide and centred: left alone
+        a, b = bytes(100 * 50), bytearray(100 * 50)
+        for y in range(10, 20):
+            for x in range(30, 60):
+                b[y * 100 + x] = 200
+        self.assertEqual(content_box(a, bytes(b), 100, 50), (30, 10, 60, 20))
+        html = '<div id="f1-in" class="blk"><div class="t">A</div><div><div>B</div></div></div><script></script>'
+        out = _wrap(html, "f1-in", 1.2, -10, 30)
+        self.assertIn('<div id="f1-in" class="blk"><div class="fit916"', out)
+        self.assertTrue(out.endswith("</div></div></div></div><script></script>"))
+        self.assertIsNone(_wrap(out, "f1-in", 1.2, -10, 30))  # fitted once only
+        c = ('<style>.beat { position: absolute; inset: 0; }</style><div id="c3-in"><div class="beat" style="background: red">'
+             '<div class="ghost" data-layout-ignore>POP</div><div class="k">A</div><svg><path d="M0 0" /></svg></div></div>')
+        out = _wrap(c, "c3-in", 1.1, 0, 200)
+        self.assertIn('<div class="beat" style="background: red"><div class="ghost" data-layout-ignore>POP</div><div class="fit916"', out)
+        self.assertIn('<div class="k">A</div><svg><path d="M0 0" /></svg></div></div></div>', out)  # panel and decoration stay
 
 
 class Narration(unittest.TestCase):

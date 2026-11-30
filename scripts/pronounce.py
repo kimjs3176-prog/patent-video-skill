@@ -83,13 +83,15 @@ def check(out):
     if _model is None:
         from faster_whisper import WhisperModel
         _model = WhisperModel(MODEL, device="cpu", compute_type="int8")
-    found, report = [], []
+    found, report, times = [], [], {}
     for sid, meant in lines_of(out).items():
         mp3 = os.path.join(out, "assets", "voice", sid + ".mp3")
         if not os.path.exists(mp3):
             continue
-        segs, _ = _model.transcribe(_pcm(mp3), language="ko", beam_size=5)
+        segs, _ = _model.transcribe(_pcm(mp3), language="ko", beam_size=5, word_timestamps=True)
+        segs = list(segs)
         heard = " ".join(s.text.strip() for s in segs).strip()
+        times[sid] = [(round(x.start, 2), round(x.end, 2), x.word.strip()) for s in segs for x in (s.words or [])]
         ratio = difflib.SequenceMatcher(None, _letters(meant), _letters(heard)).ratio()
         why = []
         if _numbers(meant) != _numbers(heard):
@@ -100,6 +102,8 @@ def check(out):
         if why:
             found.append((sid, meant, heard, "; ".join(why)))
     open(os.path.join(out, "pronounce.txt"), "w", encoding="utf-8").write("\n".join(report) + "\n")
+    import json  # word times per clip, for captions timed to the voice (captions.retime)
+    json.dump(times, open(os.path.join(out, "voice_words.json"), "w", encoding="utf-8"), ensure_ascii=False)
     return found
 
 
