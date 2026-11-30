@@ -253,6 +253,39 @@ class Gsap(unittest.TestCase):
             shutil.rmtree(empty)
 
 
+class Readings(unittest.TestCase):
+    def test_say_map_voices_the_reading_and_captions_keep_the_name(self):
+        import narration
+        try:
+            narration.readings({"say": {"BORA CELL": "보라 셀", "DEW POT": "듀 팟"}})
+            self.assertEqual(speak("DEW |POT."), "듀 팟.")
+            self.assertEqual(speak("BORA CELL이 개발한 기술입니다."), "보라 셀이 개발한 기술입니다.")
+            self.assertEqual(speak("DEW POTS."), "DEW POTS.")  # a longer word is not this name
+            src = "BORA CELL은 약 50배입니다."
+            said = " ".join(sentences(speak(src)))
+            self.assertEqual(said, "보라 셀은 약 오십 배입니다.")
+            self.assertEqual(narration.caption_text(src, said), src)
+        finally:
+            narration.readings({})
+        self.assertEqual(speak("DEW POT."), "DEW POT.")
+
+
+class SkillStamp(unittest.TestCase):
+    def test_stamp_follows_the_code_not_line_endings(self):
+        import tempfile
+        import produce
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "tools"))
+            os.makedirs(os.path.join(root, "template"))
+            f = os.path.join(root, "tools", "build.py")
+            open(f, "wb").write(b"x = 1\n")
+            a = produce.stamp(root)
+            open(f, "wb").write(b"x = 1\r\n")
+            self.assertEqual(produce.stamp(root), a)
+            open(f, "wb").write(b"x = 2\n")
+            self.assertNotEqual(produce.stamp(root), a)
+
+
 class Narration(unittest.TestCase):
     def test_speak(self):
         for src, want in SPEAK:

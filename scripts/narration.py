@@ -172,6 +172,18 @@ def sino(n):
     return out + (_SINO[n] if n else "")
 
 
+_SAY = []  # [(written, said)] of the content being voiced: its "say" map, set by readings() for one narrate()/check()
+
+
+def readings(c):
+    """Use content c's "say" map ({"DEW POT": "듀 팟"}) in speak() from now on: brand and product names the voice would
+    spell out letter by letter are said as written there, while screen and captions keep the written name."""
+    global _SAY
+    say = (c or {}).get("say") or {}
+    _SAY = sorted(((w, r) for w, r in say.items() if isinstance(w, str) and isinstance(r, str) and w.strip() and r.strip()),
+                  key=lambda x: len(x[0]), reverse=True)  # longest first: "BORA CELL" before "BORA"
+
+
 def speak(text):
     """What the screen writes → what a narrator says. Authored lines already written for the ear pass through unchanged."""
     # only tag-shaped text goes (<br />, <b>): '수분 <5%, 순도 >99%' keeps its figures
@@ -179,6 +191,8 @@ def speak(text):
     # ①, ８, ⑩ → 1, 8, 10, so the rules below see a number. Sub- and superscripts stay as written (Fe₂O₃, NH₄⁺, SO₄²⁻, 95%¹):
     # the voice reads them as before and the caption keeps them, where plain digits ran into one number (SO42⁻)
     t = "".join(ch if ch in _SUP + _SUB else _plain(ch) for ch in t)
+    for w, r in _SAY:  # the content's own readings first: DEW POT → 듀 팟 (its particle re-picked: BORA CELL이 → 보라 셀이)
+        t = re.sub(rf"(?<![A-Za-z0-9가-힣]){re.escape(w)}(?![A-Za-z0-9])(?:{_PART})?", lambda m, r=r: _say(r, m.group(1)), t)
     for f, k in FORMULAS:  # CO₂ → 이산화탄소, H₂O₂ → 과산화수소 (not inside a longer formula or word)
         # 이산화탄소(CO₂)를: the name once, not twice. Only the bare name: 부산물(H₂O) keeps its aside (부산물, 물)
         t = re.sub(rf"(?<![가-힣]){k}\s*\(\s*{f}\s*\)|(?<![A-Za-z0-9{_SUB}]){f}\s*\(\s*{k}\s*\)", k, t)
@@ -755,6 +769,7 @@ def narrate(out, c, voice=VOICE, lead=0.45, tail=0.55, captions=True):
     # a bare name (Kore) is voiced and recorded in narration.txt under its full id. The Google key is checked per clip, not here,
     # so lines already in the voice cache still work without it (produce.py checks it once with check_voice)
     voice = voice_id(voice)
+    readings(c)
     ip = os.path.join(out, "index.html")
     html = open(ip, encoding="utf-8").read()
     html = re.sub(r'\s*<audio id="nar-[^>]*></audio>', "", html)
@@ -831,6 +846,7 @@ def check(paths, voice=VOICE, lead=0.45, tail=0.55):
     cut = 0
     for p in paths:
         c = json.load(open(p, encoding="utf-8"))
+        readings(c)
         if not c.get("signature"):
             print(os.path.basename(p), "- no signature (S only)")
             continue

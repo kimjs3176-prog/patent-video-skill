@@ -182,7 +182,7 @@ python -I -X utf8 -u tools/produce.py --template S 101-200    # 다른 창에서
 python -I -X utf8 -u tools/produce.py --template C --no-render  # 빌드+검사만
 python -I -X utf8 -u tools/produce.py --template G --no-narrate 137  # 나레이션 없이
 ```
-- 인자는 `--template`·`--voice` 값, 플래그(`--no-render`·`--no-narrate`·`--no-captions`·`--no-music`·`--no-stt`, brief.json에서 끈 것을 다시 켤 때 `--narrate`·`--captions`·`--music`·`--stt`), 순번(`137`)과 구간(`1-100`, `101~205`)뿐이다. 그 밖의 인자(오타 `--templte`, 전각·긴 대시가 섞인 `1–100` 등)는
+- 인자는 `--template`·`--voice` 값, 플래그(`--no-render`·`--no-narrate`·`--no-captions`·`--no-music`·`--no-stt`·`--keep-renders`, brief.json에서 끈 것을 다시 켤 때 `--narrate`·`--captions`·`--music`·`--stt`), 순번(`137`)과 구간(`1-100`, `101~205`)뿐이다. 그 밖의 인자(오타 `--templte`, 전각·긴 대시가 섞인 `1–100` 등)는
   무시하지 않고 오류로 바로 멈춘다(예전처럼 '전체'로 처리되지 않음).
 - **산출물 파일 규칙**: 렌더링이 끝날 때마다 `patents/{출원번호}.mp4`(예: `patents/1020240012345.mp4`)와 썸네일 `patents/{출원번호}.jpg`(3초 지점 표지 프레임), 나레이션 자막 `patents/{출원번호}.srt`로 내보낸다(`tools/export.py`).
   템플릿별 작업 사본은 A `renders/<순번>-<출원번호>_nar.mp4`, 나머지 `renders_<t>/<순번>-<출원번호>_<t>_nar.mp4`로 남고, 같은 특허를 다른 템플릿으로 다시 렌더링하면 `patents/`의 파일은 최신 것으로 바뀐다.
@@ -208,6 +208,7 @@ S는 고정값이 없고 유형·데이터마다 40.5~56.5초이므로, 빌드 �
 
 ## 수정 요청 대응
 - 문구·수치: 해당 JSON 수정 → `produce.py`가 바뀐 것만 다시 렌더링.
+- 스킬 업데이트(도구·템플릿 변경) 뒤에는 이미 만든 영상도 새 버전으로 다시 렌더링한다(영상마다 `<영상>.skill`에 만든 버전을 기록). 대량 배치를 그대로 두려면 `--keep-renders`.
 - 엔딩 문구 일괄 변경: `branding.json` 수정 → JSON들의 수정 시각을 갱신(touch)하거나 mp4를 지운 뒤 `produce.py`.
 - 새 템플릿 디자인: `tools/build_*.py`에 장면 함수를 추가하고 `produce.py`의 `BUILDERS`에 등록. HyperFrames 규칙은 `/hyperframes` 스킬, 기성 효과는 `/hyperframes-registry`.
   스킬을 업데이트하며 setup을 다시 돌리면 이 파일들은 스킬 버전으로 바뀌고 고친 판은 `tools/<이름>.py.<시각>.bak`으로 남으므로, 고친 내용을 그 .bak에서 다시 옮긴다.
