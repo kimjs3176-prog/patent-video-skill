@@ -70,21 +70,91 @@ def transform(box, w, h, top):
     return round(s, 3), round(tx, 1), round(ty, 1)
 
 
+_TAG = re.compile(r"<(/?)([A-Za-z][A-Za-z0-9-]*)\b([^>]*?)(/?)>")
+_VOID = {"img", "br", "hr", "input", "meta", "link", "source", "wbr", "path", "circle", "rect", "line", "polyline",
+         "polygon", "ellipse", "stop", "use"}  # svg shapes are usually written as <path ... /> but not always closed
+
+
+def _children(html, start, end):
+    """[(open start, close end, open tag)] of the elements directly inside html[start:end]."""
+    out, depth, cur = [], 0, None
+    for t in _TAG.finditer(html, start, end):
+        closing, selfclose = t.group(1), t.group(4) or t.group(2).lower() in _VOID
+        if closing and t.group(2).lower() in _VOID:  # </path> after a <path ...> already counted as closed
+            continue
+        if closing:
+            depth -= 1
+            if depth == 0 and cur is not None:
+                out.append((cur[0], t.end(), cur[1]))
+                cur = None
+        elif selfclose:
+            if depth == 0:
+                out.append((t.start(), t.end(), t.group(0)))
+        else:
+            if depth == 0:
+                cur = (t.start(), t.group(0))
+            depth += 1
+    return out
+
+
+def _full_frame(tag, full_classes):
+    """An element that covers the whole frame (C's .beat panels): its content is fitted, not the panel."""
+    if re.search(r"style=\"[^\"]*\binset:\s*0", tag):
+        return True
+    m = re.search(r'class="([^"]*)"', tag)
+    return bool(m and set(m.group(1).split()) & full_classes)
+
+
 def _wrap(html, inner, s, tx, ty):
-    """Put the children of <div id="inner"> into a wrapper carrying the transform."""
+    """Put the content inside <div id="inner"> into wrappers carrying the transform: runs of its children, descending into
+    full-frame panels (whose own fill must keep covering the frame) and leaving data-layout-ignore decorations in place."""
     m = re.search(rf'<div id="{re.escape(inner)}"[^>]*>', html)
     if not m or MARK in html:
         return None
-    depth, i = 1, m.end()
-    for t in re.finditer(r"<div\b|</div>", html[i:]):
-        depth += 1 if t.group() == "<div" else -1
-        if depth == 0:
-            end = i + t.start()
-            break
-    else:
-        return None
+    full = {c for c in re.findall(r"\.([A-Za-z][\w-]*)\s*\{[^}]*\binset:\s*0", html)}
     style = f"position: absolute; inset: 0; transform-origin: 0 0; transform: translate({tx}px, {ty}px) scale({s})"
-    return html[:i] + f'<div class="{MARK}" style="{style}">' + html[i:end] + "</div>" + html[end:]
+    opener = f'<div class="{MARK}" style="{style}">'
+    inserts = []  # (position, text), applied from the end
+
+    def close_of(open_end):
+        depth = 1
+        for t in _TAG.finditer(html, open_end):
+            name = t.group(2).lower()
+            if t.group(4) or name in _VOID:
+                continue
+            depth += -1 if t.group(1) else 1
+            if depth == 0:
+                return t.start()
+        return None
+
+    def wrap_inside(start, end, level=0):
+        run = None
+        for a, b, tag in _children(html, start, end):
+            keep = "data-layout-ignore" in tag
+            panel = level < 3 and _full_frame(tag, full) and not keep
+            if keep or panel:
+                if run:
+                    inserts.extend([(run[0], opener), (run[1], "</div>")])
+                    run = None
+                if panel:
+                    o = html.index(">", a) + 1
+                    c = close_of(o)
+                    if c is not None:
+                        wrap_inside(o, c, level + 1)
+                continue
+            run = (run[0], b) if run else (a, b)
+        if run:
+            inserts.extend([(run[0], opener), (run[1], "</div>")])
+
+    end = close_of(m.end())
+    if end is None:
+        return None
+    wrap_inside(m.end(), end)
+    if not inserts:
+        return None
+    for pos, text in sorted(inserts, key=lambda x: x[0], reverse=True):
+        html = html[:pos] + text + html[pos:]
+    return html
 
 
 def fit(out, snapshot, captions=True):

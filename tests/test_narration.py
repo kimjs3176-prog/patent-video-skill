@@ -315,6 +315,11 @@ class Fit916(unittest.TestCase):
         self.assertIn('<div id="f1-in" class="blk"><div class="fit916"', out)
         self.assertTrue(out.endswith("</div></div></div></div><script></script>"))
         self.assertIsNone(_wrap(out, "f1-in", 1.2, -10, 30))  # fitted once only
+        c = ('<style>.beat { position: absolute; inset: 0; }</style><div id="c3-in"><div class="beat" style="background: red">'
+             '<div class="ghost" data-layout-ignore>POP</div><div class="k">A</div><svg><path d="M0 0" /></svg></div></div>')
+        out = _wrap(c, "c3-in", 1.1, 0, 200)
+        self.assertIn('<div class="beat" style="background: red"><div class="ghost" data-layout-ignore>POP</div><div class="fit916"', out)
+        self.assertIn('<div class="k">A</div><svg><path d="M0 0" /></svg></div></div></div>', out)  # panel and decoration stay
 
 
 class Narration(unittest.TestCase):
