@@ -142,10 +142,11 @@ AREAS = "|".join(sorted({k for _, k in AREA}, key=len, reverse=True))  # 제곱�
 # formulas a narrator reads by name; with plain digits too (CO2) only for three or more symbols, since N2 or O2 can label a plot
 _CHEM = {"H₂O₂": "과산화수소", "CO₂": "이산화탄소", "H₂O": "물", "CH₄": "메탄", "NH₃": "암모니아", "N₂O": "아산화질소", "NO₂": "이산화질소",
          "SO₂": "이산화황", "O₂": "산소", "N₂": "질소", "H₂": "수소", "O₃": "오존",
-         "CaCO₃": "탄산칼슘", "CaCl₂": "염화칼슘"}
+         "CaCO₃": "탄산칼슘", "CaCl₂": "염화칼슘", "Na₂CO₃": "탄산나트륨", "KH₂PO₄": "인산이수소칼륨", "K₂HPO₄": "인산수소이칼륨",
+         "MgSO₄": "황산마그네슘"}
 FORMULAS = [(re.sub(f"[{_SUB}]", lambda m: f"[{m.group()}{_plain(m.group())}]", f) if len(f) > 2 else f, k) for f, k in _CHEM.items()]
 UNITS = AREA + [("mmHg", "밀리미터 수은주"), ("IU", "국제단위"), ("psi", "피에스아이"), ("kgf", "킬로그램힘"), ("atm", "기압"), ("bar", "바"), ("mesh", "메시"), ("MPa", "메가파스칼"), ("kPa", "킬로파스칼"), ("rpm", "알피엠"), ("mL", "밀리리터"), ("ml", "밀리리터"), ("μL", "마이크로리터"),
-         ("µL", "마이크로리터"), ("mg", "밀리그램"), ("kg", "킬로그램"), ("μg", "마이크로그램"), ("µg", "마이크로그램"), ("μm", "마이크로미터"),
+         ("µL", "마이크로리터"), ("ng", "나노그램"), ("pg", "피코그램"), ("mg", "밀리그램"), ("kg", "킬로그램"), ("μg", "마이크로그램"), ("µg", "마이크로그램"), ("μm", "마이크로미터"),
          ("µm", "마이크로미터"), ("㎛", "마이크로미터"), ("nm", "나노미터"), ("mm", "밀리미터"), ("cm", "센티미터"), ("bp", "염기쌍"),
          ("kDa", "킬로달톤"), ("Da", "달톤"), ("dS/m", "데시지멘스 퍼 미터"), ("kcal", "킬로칼로리"), ("μS", "마이크로지멘스"), ("µS", "마이크로지멘스"), ("mS", "밀리지멘스"), ("mPa·s", "밀리파스칼초"), ("N·m", "뉴턴미터"), ("GPa", "기가파스칼"), ("mPa", "밀리파스칼"),
          ("Pa", "파스칼"), ("mmol", "밀리몰"), ("μmol", "마이크로몰"), ("µmol", "마이크로몰"), ("mol", "몰"), ("cc", "시시"), ("ha", "헥타르"), ("kHz", "킬로헤르츠"), ("Hz", "헤르츠"), ("kWh", "킬로와트시"), ("Wh", "와트시"), ("kW", "킬로와트"), ("W", "와트"), ("V", "볼트"), ("min", "분"),
@@ -284,8 +285,9 @@ def speak(text):
     t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|a|mL|L|kg|g|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|회|평|분|초|시간|일|{AREAS})(?:{_PART})?(?![A-Za-z가-힣])",
                lambda m: _say(("하루 " if m.group(2) == "일" else f"{PER.get(m.group(2), m.group(2))}당 ") + m.group(1), m.group(3)), t)
     # 2.5 g/L을 → 리터당 2.5 그램을, 2 L/분 → 분당 2 리터, 3 kg/일 → 하루 3 킬로그램
-    t = re.sub(r"([가-힣]+당 \d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*[가-힣]+)\s*/\s*(day|d|일|year|yr|년)(?![A-Za-z가-힣])",
-               lambda m: ("하루 " if m.group(2) in ("day", "d", "일") else "연간 ") + m.group(1), t)  # 0.3 g/L/day, 10 kg/ha/년
+    t = re.sub(r"([가-힣]+당 \d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*[가-힣]+)\s*/\s*(day|d|일|year|yr|년|h|hr|min)(?![A-Za-z가-힣])",
+               lambda m: {"day": "하루 ", "d": "하루 ", "일": "하루 ", "h": "시간당 ", "hr": "시간당 ", "min": "분당 "}.get(m.group(2), "연간 ")
+               + m.group(1), t)  # 0.3 g/L/day, 10 kg/ha/년, 10 g/L/h
     t = re.sub(r"(\d(?:\.\d+)?)\s+-\s*(\d)", r"\1에서 \2", t)
     t = re.sub(r"(pH\s*\d+(?:\.\d+)?)\s*-\s*(?=\d)", r"\1에서 ", t)  # pH 6.5-7.0 (bare hyphens elsewhere stay: numbers, dates)
     t = re.sub(rf"(\d\s*(?:{spoken}))\s*[×xX]\s*(?=\d)", r"\1 곱하기 ", t)
