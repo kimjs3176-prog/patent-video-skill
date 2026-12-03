@@ -142,7 +142,7 @@ AREAS = "|".join(sorted({k for _, k in AREA}, key=len, reverse=True))  # 제곱�
 # formulas a narrator reads by name; with plain digits too (CO2) only for three or more symbols, since N2 or O2 can label a plot
 _CHEM = {"H₂O₂": "과산화수소", "CO₂": "이산화탄소", "H₂O": "물", "CH₄": "메탄", "NH₃": "암모니아", "N₂O": "아산화질소", "NO₂": "이산화질소",
          "SO₂": "이산화황", "O₂": "산소", "N₂": "질소", "H₂": "수소", "O₃": "오존",
-         "CaCO₃": "탄산칼슘", "CaCl₂": "염화칼슘", "Na₂CO₃": "탄산나트륨", "KH₂PO₄": "인산이수소칼륨", "K₂HPO₄": "인산수소이칼륨",
+         "CaCO₃": "탄산칼슘", "CaCl₂": "염화칼슘", "NaCl": "염화나트륨", "KCl": "염화칼륨", "Na₂CO₃": "탄산나트륨", "KH₂PO₄": "인산이수소칼륨", "K₂HPO₄": "인산수소이칼륨",
          "MgSO₄": "황산마그네슘"}
 FORMULAS = [(re.sub(f"[{_SUB}]", lambda m: f"[{m.group()}{_plain(m.group())}]", f) if len(f) > 2 else f, k) for f, k in _CHEM.items()]
 UNITS = AREA + [("Mpa", "메가파스칼"), ("kpa", "킬로파스칼"), ("kN", "킬로뉴턴"), ("mmHg", "밀리미터 수은주"), ("IU", "국제단위"), ("psi", "피에스아이"), ("kgf", "킬로그램힘"), ("atm", "기압"), ("bar", "바"), ("mesh", "메시"), ("MPa", "메가파스칼"), ("kPa", "킬로파스칼"), ("rpm", "알피엠"), ("mL", "밀리리터"), ("ml", "밀리리터"), ("μL", "마이크로리터"),
@@ -150,7 +150,7 @@ UNITS = AREA + [("Mpa", "메가파스칼"), ("kpa", "킬로파스칼"), ("kN", "
          ("µm", "마이크로미터"), ("㎛", "마이크로미터"), ("nm", "나노미터"), ("mm", "밀리미터"), ("cm", "센티미터"), ("bp", "염기쌍"),
          ("kDa", "킬로달톤"), ("Da", "달톤"), ("dS/m", "데시지멘스 퍼 미터"), ("kcal", "킬로칼로리"), ("μS", "마이크로지멘스"), ("µS", "마이크로지멘스"), ("mS", "밀리지멘스"), ("mPa·s", "밀리파스칼초"), ("Pa·s", "파스칼초"), ("W/m·K", "와트 퍼 미터 켈빈"), ("MJ", "메가줄"), ("kJ", "킬로줄"), ("N·m", "뉴턴미터"), ("GPa", "기가파스칼"), ("mPa", "밀리파스칼"),
          ("Pa", "파스칼"), ("mmol", "밀리몰"), ("μmol", "마이크로몰"), ("µmol", "마이크로몰"), ("mol", "몰"), ("cc", "시시"), ("ha", "헥타르"), ("kHz", "킬로헤르츠"), ("Hz", "헤르츠"), ("kWh", "킬로와트시"), ("Wh", "와트시"), ("kW", "킬로와트"), ("W", "와트"), ("V", "볼트"), ("min", "분"),
-         ("hr", "시간"), ("h", "시간"), ("kGy", "킬로그레이"), ("Gy", "그레이"), ("lux", "럭스"), ("lx", "럭스"), ("kV", "킬로볼트"), ("GHz", "기가헤르츠"), ("MHz", "메가헤르츠"), ("dB(A)", "데시벨 에이"), ("dB", "데시벨"), ("ppm", "피피엠"), ("ppb", "피피비"), ("t", "톤"), ("g", "그램"), ("L", "리터"), ("mM", "밀리몰"), ("μM", "마이크로몰"), ("µM", "마이크로몰"), ("M", "몰"),
+         ("hr", "시간"), ("h", "시간"), ("kGy", "킬로그레이"), ("Gy", "그레이"), ("lux", "럭스"), ("lx", "럭스"), ("kV", "킬로볼트"), ("GHz", "기가헤르츠"), ("MHz", "메가헤르츠"), ("dB(A)", "데시벨 에이"), ("dB", "데시벨"), ("ppm", "피피엠"), ("ppb", "피피비"), ("t", "톤"), ("g", "그램"), ("L", "리터"), ("mM", "밀리몰"), ("nM", "나노몰"), ("μM", "마이크로몰"), ("µM", "마이크로몰"), ("M", "몰"),
          ("s", "초"), ("m", "미터")]  # s and m last: every longer unit starting with them (min, mL, mg …) is read before
 
 
@@ -241,6 +241,7 @@ def speak(text):
     t = re.sub(r"(?<![\d.,])(\d{2,}|\d{1,3}(?:,\d{3})+)\s*배(?!양|지|율|수|추|아|합|출|열|치|관|송|터|선|분|포|경)",
                lambda m: sino(int(m.group(1).replace(",", ""))) + " 배", t)  # not 10배양 / 배지 / 배율 …
     t = re.sub(r"(\d)\s*‰", r"\1퍼밀", t)  # 35‰ (salinity)
+    t = re.sub(r"(?<![A-Za-z])([Ll]og)\s*₁₀", r"\1", t)  # log₁₀: the common logarithm, said as 로그
     # 3 log CFU/g → 그램당 3 로그 CFU (a log reduction of a count)
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*log\s*(CFU|cfu|PFU|pfu)\s*/\s*(g|mL|ml)(?![A-Za-z])", lambda m: f"{PER[m.group(3)]}당 {m.group(1)} 로그 {m.group(2)}", t)
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*log(?![A-Za-z])", r"\1 로그", t)
