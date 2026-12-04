@@ -838,7 +838,7 @@ def i3(c, pal, d):
     .br .lb {{ position: absolute; right: calc(100% + 24px); top: 0; height: 120px; width: 270px; display: flex; align-items: center; justify-content: flex-end; text-align: right; font-size: 30px; font-weight: 600; line-height: 1.3; }}
     .br .fl {{ position: absolute; left: 0; top: 34px; height: 52px; background: #a9a296; transform-origin: 0% 50%; }}
     .br.hi .fl {{ background: {NEWS_RED}; }}
-    .br .lb .me {{ display: block; font-size: 22px; font-weight: 700; color: {NEWS_RED}; letter-spacing: 0.04em; }}  /* 본 특허: under the label, not after the value (ran off the right edge) */
+    .br .lb .me {{ display: block; font-size: 30px; font-weight: 700; color: {NEWS_RED}; letter-spacing: 0.04em; }}  /* 본 특허: under the label, not after the value (ran off the right edge) */
     .br .vl {{ position: absolute; top: 34px; height: 52px; display: flex; align-items: center; font-size: 30px; white-space: nowrap; }}
     .br.hi .vl {{ color: {NEWS_RED}; font-weight: 700; }}
     .lg {{ display: grid; grid-template-columns: 76px 1fr; align-items: center; border-top: 1px solid #cfc9bb; height: 100px; }}
