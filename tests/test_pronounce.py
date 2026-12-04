@@ -1,0 +1,31 @@
+"""Pronunciation check comparisons, without the recogniser: what counts as heard right and what is reported.
+
+Run from the repository root:  python -I -X utf8 -m unittest discover -s tests
+"""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+
+from pronounce import _compare, _differ, _numbers  # noqa: E402
+
+
+class Compare(unittest.TestCase):
+    def test_numbers_read_either_way(self):
+        self.assertEqual(_numbers("기존 일곱 단계 가운데, 90도"), ["7", "90"])
+        self.assertEqual(_numbers("오십 배"), ["50"])
+
+    def test_same_line(self):
+        self.assertEqual(_compare("수율이 50퍼센트 오릅니다.", "수율이 50% 오릅니다")[1], [])
+
+    def test_wrong_number(self):
+        self.assertIn("numbers", _compare("생산성이 50배 높아집니다.", "생산성이 5배 높아집니다.")[1][0])
+
+    def test_one_swapped_word_passes_similarity(self):  # why the hinted pass needs an exact match
+        self.assertEqual(_compare("액화 공정 없이 완성하는 쌀맥주.", "액화 공정 없이 완성하는 쌀국수.")[1], [])
+        self.assertEqual(_differ("액화 공정 없이 완성하는 쌀맥주.", "액화 공정 없이 완성하는 쌀국수."), "'국수' for '맥주'")
+
+
+if __name__ == "__main__":
+    unittest.main()
