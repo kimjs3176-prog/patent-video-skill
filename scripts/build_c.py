@@ -100,11 +100,11 @@ def c1(c, pal, d):
         <div class="k" id="c1-meta" style="top: 1060px; font-size: 36px; font-weight: 800; color: {DARK}">{E(c.get("patlabel", "등록특허"))} 제{E(c["regno"])}호<br />{E(c["institute"])}</div>
       </div>"""
     js = ['    tl.fromTo("#c1-sub .w", { opacity: 0.35, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.32, ease: "expo.out", stagger: 0.1 }, 0.05);',
-          '    tl.fromTo("#c1-flood", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.4, ease: "power4.inOut" }, 2.0);',
-          '    tl.fromTo("#c1-flood .ch", { opacity: 0, y: 90 }, { opacity: 1, y: 0, duration: 0.36, ease: "expo.out", stagger: 0.03 }, 2.2);',
-          '    tl.to(["#c1-eye", "#c1-sub"], { opacity: 0, duration: 0.18, ease: "power2.in" }, 1.85);',
-          slam("#c1-meta", 2.7),
-          '    tl.fromTo("#c1-flood .ghost", { x: 100 }, { x: -60, duration: 3.0, ease: "none" }, 2.0);']
+          '    tl.fromTo("#c1-flood", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.4, ease: "power4.inOut" }, 2.2);',
+          '    tl.fromTo("#c1-flood .ch", { opacity: 0, y: 90 }, { opacity: 1, y: 0, duration: 0.36, ease: "expo.out", stagger: 0.03 }, 2.4);',
+          '    tl.to(["#c1-eye", "#c1-sub"], { opacity: 0, duration: 0.18, ease: "power2.in" }, 2.05);',  # the sub stays 2 s: a line under 2 s goes unread (hyperframes check line_unread)
+          slam("#c1-meta", 2.9),
+          '    tl.fromTo("#c1-flood .ghost", { x: 100 }, { x: -60, duration: 2.8, ease: "none" }, 2.2);']
     extra = "    .ch { display: inline-block; }\n    #c1-sub .w { margin-right: 0.18em; }"
     return page("c1", body, "\n".join(js), DARK, extra)
 

@@ -713,6 +713,8 @@ def h6(c, pal, d):
 
 
 # ======================================================================= I  Newsroom editorial
+# Small text is 30 px, not the 28 px floor of G and H: captions scale I's scenes by (1080 - 64) / 1080 (captions.SCALE_PREFIX),
+# and 28 px came out at 26.3 px, under what a phone can read (hyperframes check text_below_floor).
 NEWS_RED = "#a4161a"
 I_SLOTS = [("i1", "i1-front", 0.0, 8.5), ("i2", "i2-how", 8.0, 9.0), ("i3", "i3-chart", 16.5, 13.0),
            ("if", "if-figures", 29.0, 7.5), ("i4", "i4-facts", 36.0, 7.0), ("i5", "i5-index", 42.5, 7.0),
@@ -728,14 +730,14 @@ def i_css():
     .news {{ background: #f7f4ec; color: #121212; }}
     .serif {{ font-family: "SrcSerif", "NotoSerifKR", serif; }}
     .mono {{ font-family: "PlexMono", "Pretendard", monospace; }}
-    .kick {{ font-family: "PlexMono", "Pretendard", monospace; font-size: 28px; font-weight: 500; color: {NEWS_RED}; letter-spacing: 0.08em; }}
+    .kick {{ font-family: "PlexMono", "Pretendard", monospace; font-size: 30px; font-weight: 500; color: {NEWS_RED}; letter-spacing: 0.08em; }}
     .acc {{ color: {NEWS_RED}; }}
     .hd {{ font-family: "SrcSerif", "NotoSerifKR", serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1.22; }}
     .dek {{ font-size: 34px; font-weight: 500; color: #4d4d4d; line-height: 1.5; letter-spacing: -0.02em; }}
-    .mast {{ position: absolute; left: 120px; right: 120px; top: 40px; display: flex; justify-content: space-between; font-family: "PlexMono", "Pretendard", monospace; font-size: 28px; color: #555; white-space: nowrap; }}
+    .mast {{ position: absolute; left: 120px; right: 120px; top: 40px; display: flex; justify-content: space-between; font-family: "PlexMono", "Pretendard", monospace; font-size: 30px; color: #555; white-space: nowrap; }}
     .r2 {{ position: absolute; left: 120px; right: 120px; top: 96px; height: 7px; border-top: 3px solid #121212; border-bottom: 1px solid #121212; transform-origin: 0% 50%; }}
     .ft span:first-child {{ overflow: hidden; text-overflow: ellipsis; max-width: 1380px; }}
-    .ft {{ position: absolute; left: 120px; right: 120px; bottom: 36px; padding-top: 16px; border-top: 1px solid #cfc9bb; display: flex; justify-content: space-between; font-size: 28px; color: #555; white-space: nowrap; }}"""
+    .ft {{ position: absolute; left: 120px; right: 120px; bottom: 36px; padding-top: 16px; border-top: 1px solid #cfc9bb; display: flex; justify-content: space-between; font-size: 30px; color: #555; white-space: nowrap; }}"""
 
 
 def i_frame(sid, c, section):
@@ -766,10 +768,10 @@ def i1(c, pal, d):
         <div class="kick" id="i1-k">AGRI-TECH · {E(c["institute"])}</div>
         <div class="hd" id="i1-t" style="margin-top: 30px; font-size: {min(96, fit(hl, 96, 3000))}px">{accent(c["headline"], "acc")}</div>
         <div class="dek" id="i1-s" style="margin-top: 34px"><b style="color: #121212">{E(c["sub"])}</b> — {E(c["process"].get("note", ""))}</div>
-        <div id="i1-by" class="mono" style="margin-top: 40px; padding-top: 18px; border-top: 1px solid #121212; width: 560px; font-size: 28px; color: #333; white-space: nowrap">{plain(c["name"])}</div></div>
+        <div id="i1-by" class="mono" style="margin-top: 40px; padding-top: 18px; border-top: 1px solid #121212; width: 560px; font-size: 30px; color: #333; white-space: nowrap">{plain(c["name"])}</div></div>
       <div id="i1-vr" style="position: absolute; left: 1200px; top: 170px; width: 1px; height: 760px; background: #cfc9bb; transform-origin: 50% 0%"></div>
       <div id="i1-pl" style="position: absolute; left: 1260px; top: 170px; width: 540px; height: 660px; background: #efeadf; border: 1px solid #d8d3c7; display: flex; align-items: center; justify-content: center; overflow: hidden">{plate}</div>
-      <div id="i1-cap" class="serif" style="position: absolute; left: 1260px; top: 850px; width: 540px; font-size: 28px; color: #4d4d4d; line-height: 1.45"><b class="acc" style="font-weight: 700">그림 1.</b> {capt}</div>
+      <div id="i1-cap" class="serif" style="position: absolute; left: 1260px; top: 850px; width: 540px; font-size: 30px; color: #4d4d4d; line-height: 1.45"><b class="acc" style="font-weight: 700">그림 1.</b> {capt}</div>
       {i_foot("i1", c, "발명의 명칭 · " + c.get("title", c["sub"]))}"""
     css = i_css()
     js = fjs + [up("#i1-k", 0.35),
@@ -801,12 +803,12 @@ def i2(c, pal, d):
         {rows}</div>
       {i_foot("i2", c, c["process"].get("note", ""))}"""
     css = i_css() + f"""
-    .th {{ display: grid; grid-template-columns: 120px 100px 400px 360px 1fr; height: 64px; align-items: center; font-size: 28px; color: #555; border-bottom: 2px solid #121212; }}
+    .th {{ display: grid; grid-template-columns: 120px 100px 400px 360px 1fr; height: 64px; align-items: center; font-size: 30px; color: #555; border-bottom: 2px solid #121212; }}
     .tr {{ position: relative; display: grid; grid-template-columns: 120px 100px 400px 360px 1fr; align-items: center; border-bottom: 1px solid #cfc9bb; }}
     .tr .no {{ font-size: 44px; font-weight: 700; color: {NEWS_RED}; padding-left: 14px; }}
     .tr b {{ font-size: 36px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }}
     .tr .cv {{ font-weight: 700; white-space: nowrap; }}
-    .tr .cv small {{ font-size: 28px; color: #4d4d4d; font-weight: 400; }}
+    .tr .cv small {{ font-size: 30px; color: #4d4d4d; font-weight: 400; }}
     .tr .ds {{ font-size: 30px; color: #4d4d4d; white-space: nowrap; }}"""
     T = [1.1 + i * (6.6 / n) for i in range(n)]
     js = fjs + [up("#i2-k", 0.3), up("#i2-t", 0.45), up("#i2-h", 0.8, 0, 0.6, 14), up("#i2-ft", 1.2)]
@@ -831,18 +833,18 @@ def i3(c, pal, d):
     .big {{ font-family: "SrcSerif", "NotoSerifKR", serif; font-weight: 700; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }}
     .big small {{ font-size: 0.38em; margin-left: 6px; color: {NEWS_RED}; }}
     .gl {{ position: absolute; top: 0; bottom: 0; width: 1px; background: #cfc9bb; }}
-    .tk {{ position: absolute; top: -48px; width: 160px; margin-left: -80px; text-align: center; font-size: 28px; color: #555; }}
+    .tk {{ position: absolute; top: -48px; width: 160px; margin-left: -80px; text-align: center; font-size: 30px; color: #555; }}
     .br {{ position: absolute; left: 0; height: 120px; }}
-    .br .lb {{ position: absolute; right: calc(100% + 24px); top: 0; height: 120px; width: 270px; display: flex; align-items: center; justify-content: flex-end; text-align: right; font-size: 28px; font-weight: 600; line-height: 1.3; }}
+    .br .lb {{ position: absolute; right: calc(100% + 24px); top: 0; height: 120px; width: 270px; display: flex; align-items: center; justify-content: flex-end; text-align: right; font-size: 30px; font-weight: 600; line-height: 1.3; }}
     .br .fl {{ position: absolute; left: 0; top: 34px; height: 52px; background: #a9a296; transform-origin: 0% 50%; }}
     .br.hi .fl {{ background: {NEWS_RED}; }}
-    .br .lb .me {{ display: block; font-size: 22px; font-weight: 700; color: {NEWS_RED}; letter-spacing: 0.04em; }}  /* 본 특허: under the label, not after the value (ran off the right edge) */
+    .br .lb .me {{ display: block; font-size: 30px; font-weight: 700; color: {NEWS_RED}; letter-spacing: 0.04em; }}  /* 본 특허: under the label, not after the value (ran off the right edge) */
     .br .vl {{ position: absolute; top: 34px; height: 52px; display: flex; align-items: center; font-size: 30px; white-space: nowrap; }}
     .br.hi .vl {{ color: {NEWS_RED}; font-weight: 700; }}
     .lg {{ display: grid; grid-template-columns: 76px 1fr; align-items: center; border-top: 1px solid #cfc9bb; height: 100px; }}
     .lg b {{ font-family: "SrcSerif", "NotoSerifKR", serif; font-size: 40px; font-weight: 700; color: {NEWS_RED}; }}
     .lg .n {{ font-size: 34px; font-weight: 800; white-space: nowrap; }}
-    .lg .s {{ font-size: 28px; color: #4d4d4d; white-space: nowrap; }}"""
+    .lg .s {{ font-size: 30px; color: #4d4d4d; white-space: nowrap; }}"""
     if pr.get("kind") == "anatomy":
         fm_html, fm_js = fig_markers(c, pr, "i3", (30, 30, 760, 660), 1.4, 0.7, "#121212")
         parts = "".join(f'<div class="lg" id="i3-p{i}"><b>{E(str(p["ref"])) if p.get("ref") else "•"}</b>'
@@ -850,7 +852,7 @@ def i3(c, pal, d):
         body = f"""{fr}
       <div id="i3-ph" style="position: absolute; left: 120px; top: 150px; width: 820px; height: 720px; background: #fff; border: 1px solid #d8d3c7; overflow: hidden">
         <img id="i3-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; inset: 30px; width: 760px; height: 660px; object-fit: contain" />{fm_html}</div>
-      <div id="i3-cap" class="serif" style="position: absolute; left: 120px; top: 888px; width: 820px; font-size: 28px; color: #4d4d4d"><b class="acc">그림 2.</b> {E(pr.get("figcap", "대표 도면"))}</div>
+      <div id="i3-cap" class="serif" style="position: absolute; left: 120px; top: 888px; width: 820px; font-size: 30px; color: #4d4d4d"><b class="acc">그림 2.</b> {E(pr.get("figcap", "대표 도면"))}</div>
       <div style="position: absolute; left: 1020px; top: 150px; width: 780px">
         <div class="kick" id="i3-k">ANATOMY</div>
         <div class="hd" id="i3-t" style="margin: 14px 0 30px; font-size: {fit(plain(pr.get("title", "핵심 구성")), 58, 780)}px">{accent(pr.get("title", "핵심 |구성"), "acc")}</div>{parts}</div>
@@ -879,7 +881,7 @@ def i3(c, pal, d):
                 js.append(f'    tl.fromTo("#i3-v{i}-{j}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5 }}, {T[i] + 1.4 + j * 0.2:.2f});')
             right = (f'<div style="position: absolute; left: 1000px; top: 200px; width: 800px">'
                      f'<div style="font-size: 30px; font-weight: 800">{E(it["l"])}</div>'
-                     f'<div style="font-size: 28px; color: #555; margin-top: 4px">항목별 비교 · 명세서 수치</div></div>'
+                     f'<div style="font-size: 30px; color: #555; margin-top: 4px">항목별 비교 · 명세서 수치</div></div>'
                      f'<div style="position: absolute; left: 1290px; top: 400px; width: {W}px; height: {len(bars) * 130 - 10}px">{grid}{rows}</div>')
         else:
             right = (f'<div style="position: absolute; left: 1140px; top: 200px; width: 560px; height: 620px; background: #efeadf; border: 1px solid #d8d3c7; display: flex; align-items: center; justify-content: center">'
@@ -906,7 +908,7 @@ def i_fig(c, pal, d):
     css = i_css() + """
     .pl { position: absolute; background: #fff; border: 1px solid #d8d3c7; overflow: hidden; }
     .pl img { position: absolute; inset: 20px; width: calc(100% - 40px); height: calc(100% - 40px); object-fit: contain; }
-    .cap { position: absolute; font-size: 28px; color: #4d4d4d; white-space: nowrap; }"""
+    .cap { position: absolute; font-size: 30px; color: #4d4d4d; white-space: nowrap; }"""
     head = f"""
       <div style="position: absolute; left: 120px; top: 150px; width: 1680px">
         <div class="kick" id="if-k">{"FROM THE SPECIFICATION" if figs else "AT A GLANCE"}</div>
@@ -954,7 +956,7 @@ def i4(c, pal, d):
     .fx {{ display: grid; grid-template-columns: 360px 1fr; align-items: center; height: 180px; border-bottom: 1px solid #cfc9bb; }}
     .fx b {{ font-weight: 700; color: {NEWS_RED}; letter-spacing: -0.02em; white-space: nowrap; }}
     .fx h5 {{ font-size: 36px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }}
-    .fx span {{ display: block; margin-top: 6px; font-size: 28px; color: #4d4d4d; white-space: nowrap; }}"""
+    .fx span {{ display: block; margin-top: 6px; font-size: 30px; color: #4d4d4d; white-space: nowrap; }}"""
     js = fjs + [up("#i4-k", 0.3), up("#i4-t", 0.45), up(".fx", 0.9, 0.3, 0.7, 24), up("#i4-ft", 1.0),
                 '    tl.fromTo(".fx b", { x: 0 }, { x: 14, duration: 4.5, ease: "none" }, 2.5);']
     return iscene("i4", css, body, "\n".join(js))
@@ -978,7 +980,7 @@ def i5(c, pal, d):
     .ix b {{ font-size: 40px; font-weight: 800; letter-spacing: -0.03em; }}
     .ix i {{ flex: 1; height: 0; border-bottom: 3px dotted #a9a296; transform-origin: 0% 50%; }}
     .ix .ds {{ font-size: 30px; color: #4d4d4d; }}
-    .ix em {{ font-style: normal; width: 130px; text-align: center; font-size: 28px; color: {NEWS_RED}; border: 2px solid {NEWS_RED}; padding: 4px 0; }}"""
+    .ix em {{ font-style: normal; width: 130px; text-align: center; font-size: 30px; color: {NEWS_RED}; border: 2px solid {NEWS_RED}; padding: 4px 0; }}"""
     js = fjs + [up("#i5-k", 0.3), up("#i5-t", 0.45), up(".ix", 0.9, 0.3, 0.7, 20),
                 '    tl.fromTo(".ix i", { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: "expo.out", stagger: 0.3 }, 1.1);', up("#i5-ft", 1.0),
                 '    tl.fromTo(".ix .no", { scale: 1 }, { scale: 1.12, duration: 0.5, ease: "sine.inOut", stagger: 0.6, yoyo: true, repeat: 1 }, 3.0);']
@@ -997,11 +999,11 @@ def i6(c, pal, d):
         <div id="i6-s" class="serif" style="margin-top: 6px; font-size: 44px; font-weight: 600">{E(c["sub"])}</div></div>
       <div style="position: absolute; left: 260px; right: 260px; top: 560px; display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid #121212; border-bottom: 1px solid #121212">{ch}</div>
       <div id="i6-m" style="position: absolute; left: 0; right: 0; top: 790px; text-align: center; font-size: 30px; font-weight: 600; color: #4d4d4d">{E(holder_line(c))}</div>
-      <div id="i6-d" style="position: absolute; left: 200px; right: 200px; top: 850px; text-align: center; font-size: 28px; color: #555; line-height: 1.5">{E(disclaimer(c))}</div>"""
+      <div id="i6-d" style="position: absolute; left: 200px; right: 200px; top: 850px; text-align: center; font-size: 30px; color: #555; line-height: 1.5">{E(disclaimer(c))}</div>"""
     css = i_css() + """
     .cc { padding: 30px 0 34px; text-align: center; border-right: 1px solid #cfc9bb; }
     .cc:last-child { border: 0; }
-    .cc span { display: block; font-size: 28px; color: #555; }
+    .cc span { display: block; font-size: 30px; color: #555; }
     .cc b { display: block; margin-top: 10px; font-size: 44px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }"""
     js = "\n".join(['    tl.fromTo("#i6-top", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "expo.out" }, 0.1);', up("#i6-k", 0.4),
                     '    tl.fromTo("#i6-n", { opacity: 0.2, y: 24 }, { opacity: 1, y: 0, duration: 1.1, ease: "expo.out" }, 0.5);',

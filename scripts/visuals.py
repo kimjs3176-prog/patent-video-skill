@@ -468,9 +468,9 @@ def transitions(style, slots, total, w=1920, h=1080, pal=None):
     """Overlay composition that covers each scene boundary with a styled wipe."""
     cuts = [st for _, _, st, _ in slots][1:]
     if style == "G":
-        body = ('<div id="tx-a" style="position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: #0e0e0e"></div>'
-                '<div id="tx-b" style="position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: #d62f3a"></div>')
-        js = ['    tl.set("#tx-a, #tx-b", { xPercent: -101 }, 0);']
+        body = ('<div id="tx-a" data-layout-allow-overflow style="position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: #0e0e0e"></div>'
+                '<div id="tx-b" data-layout-allow-overflow style="position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: #d62f3a"></div>')
+        js = ['    gsap.set("#tx-a, #tx-b", { xPercent: -101 });']
         for t in cuts:
             js += [f'    tl.set("#tx-a, #tx-b", {{ xPercent: -101 }}, {t - 0.1:.2f});',
                    f'    tl.to("#tx-b", {{ xPercent: 0, duration: 0.28, ease: "power3.in" }}, {t - 0.08:.2f});',
@@ -479,9 +479,9 @@ def transitions(style, slots, total, w=1920, h=1080, pal=None):
                    f'    tl.to("#tx-a", {{ xPercent: 101, duration: 0.2, ease: "power3.out" }}, {t + 0.3:.2f});']
     elif style == "H":
         core, node = pal
-        body = (f'<div id="tx-c" style="position: absolute; left: {w / 2 - 1300}px; top: {h / 2 - 1300}px; width: 2600px; height: 2600px; border-radius: 50%; '
+        body = (f'<div id="tx-c" data-layout-allow-overflow style="position: absolute; left: {w / 2 - 1300}px; top: {h / 2 - 1300}px; width: 2600px; height: 2600px; border-radius: 50%; '
                 f'background: radial-gradient(circle, #f4efe6 55%, {node} 62%, transparent 64%)"></div>')
-        js = ['    tl.set("#tx-c", { scale: 0, opacity: 1 }, 0);']
+        js = ['    gsap.set("#tx-c", { scale: 0, opacity: 1 });']
         for t in cuts:
             js += [f'    tl.set("#tx-c", {{ scale: 0, opacity: 1 }}, {t - 0.14:.2f});',
                    f'    tl.to("#tx-c", {{ scale: 1, duration: 0.42, ease: "power2.in" }}, {t - 0.12:.2f});',
@@ -490,36 +490,37 @@ def transitions(style, slots, total, w=1920, h=1080, pal=None):
         body = ('<div id="tx-s" data-layout-allow-overflow style="position: absolute; top: -20%; bottom: -20%; left: 0; width: 70%; '
                 'background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.22) 45%, rgba(255,255,255,0.5) 50%, rgba(255,255,255,0.22) 55%, rgba(255,255,255,0) 100%)"></div>')
         # the band's bright centre rides the incoming scene's wipe edge (build.enter): same start, length and ease
-        js = ['    tl.set("#tx-s", { xPercent: -160, rotation: 8 }, 0);']
+        js = ['    gsap.set("#tx-s", { xPercent: -160, rotation: 8 });']
         for t in cuts:
             js += [f'    tl.set("#tx-s", {{ xPercent: -62 }}, {t - 0.02:.2f});',
                    f'    tl.to("#tx-s", {{ xPercent: 105, duration: 0.48, ease: "sine.inOut" }}, {t:.2f});',
                    f'    tl.to("#tx-s", {{ xPercent: 170, duration: 0.2, ease: "power1.out" }}, {t + 0.48:.2f});']  # leave the frame
+    # the wipe panels wait outside the frame between cuts, so they are marked data-layout-allow-overflow (as A's band)
     elif style == "D":  # mint wash: a pale panel rises with a rounded edge, then lifts away
-        body = ('<div id="tx-m" style="position: absolute; left: -5%; right: -5%; top: 0; height: 115%; background: #e8f3ec; border-radius: 0 0 50% 50% / 0 0 12% 12%"></div>')
-        js = ['    tl.set("#tx-m", { yPercent: 101 }, 0);']
+        body = ('<div id="tx-m" data-layout-allow-overflow style="position: absolute; left: -5%; right: -5%; top: 0; height: 115%; background: #e8f3ec; border-radius: 0 0 50% 50% / 0 0 12% 12%"></div>')
+        js = ['    gsap.set("#tx-m", { yPercent: 101 });']
         for t in cuts:
             js += [f'    tl.set("#tx-m", {{ yPercent: 101 }}, {t - 0.12:.2f});',
                    f'    tl.to("#tx-m", {{ yPercent: -8, duration: 0.36, ease: "power3.in" }}, {t - 0.1:.2f});',
                    f'    tl.to("#tx-m", {{ yPercent: -115, duration: 0.24, ease: "power3.out" }}, {t + 0.26:.2f});']
     elif style == "E":  # Apple-style dip: brief fade through black
         body = '<div id="tx-k" style="position: absolute; inset: 0; background: #000"></div>'
-        js = ['    tl.set("#tx-k", { opacity: 0 }, 0);']
+        js = ['    gsap.set("#tx-k", { opacity: 0 });']
         for t in cuts:
             js += [f'    tl.to("#tx-k", {{ opacity: 1, duration: 0.22, ease: "power1.in" }}, {t - 0.02:.2f});',
                    f'    tl.to("#tx-k", {{ opacity: 0, duration: 0.28, ease: "power1.out" }}, {t + 0.2:.2f});']
     elif style == "F":  # statement cuts: a quick dip through the deep navy of the style
         body = '<div id="tx-k" style="position: absolute; inset: 0; background: #0b1020"></div>'
-        js = ['    tl.set("#tx-k", { opacity: 0 }, 0);']
+        js = ['    gsap.set("#tx-k", { opacity: 0 });']
         for t in cuts:
             js += [f'    tl.to("#tx-k", {{ opacity: 1, duration: 0.16, ease: "power1.in" }}, {t - 0.02:.2f});',
                    f'    tl.to("#tx-k", {{ opacity: 0, duration: 0.3, ease: "power1.out" }}, {t + 0.16:.2f});']
     elif style in ("B", "C"):  # their scenes cut on their own; the overlay only carries the end fade
         body, js = "", []
     else:  # I
-        body = ('<div id="tx-p" style="position: absolute; left: 0; right: 0; top: 0; height: 100%; background: #f7f4ec">'
+        body = ('<div id="tx-p" data-layout-allow-overflow style="position: absolute; left: 0; right: 0; top: 0; height: 100%; background: #f7f4ec">'
                 '<div style="position: absolute; left: 0; right: 0; top: 0; height: 9px; border-top: 4px solid #121212; border-bottom: 1px solid #121212"></div></div>')
-        js = ['    tl.set("#tx-p", { yPercent: 101 }, 0);']
+        js = ['    gsap.set("#tx-p", { yPercent: 101 });']
         for t in cuts:
             js += [f'    tl.set("#tx-p", {{ yPercent: 101 }}, {t - 0.08:.2f});',
                    f'    tl.to("#tx-p", {{ yPercent: 0, duration: 0.32, ease: "power3.in" }}, {t - 0.06:.2f});',
@@ -531,6 +532,8 @@ def transitions(style, slots, total, w=1920, h=1080, pal=None):
   <div id="tx-root" data-composition-id="tx" data-width="{w}" data-height="{h}">{body}<div id="tx-end" style="position: absolute; inset: 0; background: #000; opacity: 0"></div></div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
+    // each style's first line is its resting state, set at once with gsap.set: a zero-length tl.set at 0 does not render
+    // while the playhead sits exactly at 0, so frame 0 (the thumbnail) showed the overlay un-hidden (hyperframes check)
 {chr(10).join(js)}
     tl.to("#tx-end", {{ opacity: 1, duration: 0.8, ease: "power2.in" }}, {total - 0.85:.2f});
     tl.set({{}}, {{}}, {total});
