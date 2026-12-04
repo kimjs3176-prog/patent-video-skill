@@ -6,6 +6,7 @@
 
 | 날짜(KST) | 샘플(특허·템플릿) | 빌드·check | NO-FIT | 결과 |
 |---|---|---|---|---|
+| 2026-12-04 (오후) | 137 · A (60.0초, -15.6 LUFS) · 도면: 시험용 대체 이미지 | 29/29 통과, 오류 0 (S·146 SKIP) | 0편, PRON 3(모두 인식기 오인식, 지난 회차와 같음), FRAME 0, 경고 A·137 0건 | 렌더 200초. 의존성 변화 없음(hyperframes 0.10.12 — Node 22.19+ 확인 대기). 읽기 추가: '1 g/kg BW/day' → '하루 체중 킬로그램당 1 그램', 'mg/kg BW' → '체중 킬로그램당', 'kJ/mol' → '몰당 … 킬로줄', 'dS m⁻¹' → '데시지멘스 퍼 미터' |
 | 2026-12-04 (새벽) | 137 · E (56.5초, -15.9 LUFS) · 도면: 시험용 대체 이미지 | 29/29 통과, 오류 0 (S·146 SKIP) | 0편, PRON 3(모두 인식기 오인식, 지난 회차와 같음), FRAME 0 | 렌더 171초. 의존성 변화 없음(hyperframes 0.10.10 — Node 22.19+ 확인 대기). 읽기 추가: nM → 나노몰, log₁₀ → 로그, NaCl·KCl → 염화나트륨·염화칼륨 |
 | 2026-12-03 (사용자 요청 정기 업데이트) | 146 · G (60.0초, -14.8 LUFS) · 도면: 시험용 대체 이미지 | 29/29 통과, 오류 0 (S·146 SKIP) | 0편, PRON 3(모두 인식기 오인식, 지난 회차와 같음), FRAME 0, 경고 G·146 3건 | 렌더 135초. 읽기 경계 입력 10건 모두 정상(고친 것 없음). 의존성 변화 없음(hyperframes 0.10.10 — Node 22.19+ 확인 대기). 외부: faceless-shorts(MIT, 영어 쇼츠 생성기)는 용도가 달라 검토 제외 |
 | 2026-12-03 (오후) | 007 · S 시그니처 loop (54.4초, -14.9 LUFS) · 도면: 시험용 대체 이미지 | 29/29 통과, 오류 0 (S·146 SKIP) | 0편, PRON 3(모두 인식기 오인식, 지난 회차와 같음), FRAME 0, 경고 S·007 1건 | 렌더 209초, 나레이션 6줄 모두 보통 속도. 의존성 변화 없음(hyperframes 0.10.10 — Node 22.19+ 확인 대기). 읽기 추가: °Bx·Bx → 브릭스, Mpa·kpa(오타 표기) → 메가·킬로파스칼, '1 bar = 100 kPa' → '1 바는 100 킬로파스칼'. 외부 검색 새 후보 없음 |
@@ -79,3 +80,4 @@
 | 2026-11-29 | sound-effect (github.com/flower0wine/sound-effect) | MIT | 보류 | 효과음 찾기·배치·라이선스 기록 스킬. 원본 합성 CC0 효과음을 만들 수 있어 재배포 불가인 현재 효과음(HyperFrames media-use, Pixabay)을 대체할 수 있으나, 소리가 바뀌므로 사용자 청취 비교와 결정이 필요(이전에 합성 음원 op55를 품질 미흡으로 거절함) |
 | 2026-12-01 | motionproof (github.com/producoestiagopaulino-source/motionproof) | MIT | 거절 | 모션 영상 품질 검사 스킬. 대비·안전 영역·잘림·정지 화면 검사는 HyperFrames check와 framecheck.py가 이미 함. 새로운 것은 깜빡임(광과민) 검사 정도라 필요해지면 참고 |
 | 2026-12-04 | explainer-studio (github.com/reedodev/explainer-studio) | MIT | 거절 | 손그림 8가지 스타일 설명 영상 스킬. HyperFrames가 아닌 자체 그리기 엔진이라 쓰려면 렌더 엔진 교체(여러 파일 설계 변경). 현재 템플릿 체계와 맞지 않음 |
+| 2026-12-04 | motion-director (github.com/LcpMarvel/motion-director) | MIT | 거절 | 모션 연출 지침 스킬(반 PPT·반 AI 티). 카드·패널 사용을 막는 원칙이 특허 정보 카드형 템플릿과 반대 방향이라 적용하려면 전면 재설계 필요(motionmaxxing·ReelForge 갤러리와 같은 판단) |
