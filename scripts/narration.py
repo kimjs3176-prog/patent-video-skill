@@ -117,12 +117,14 @@ ENDS = ".?!。…"  # a line or sentence that ends in one of these is ended: a t
 
 
 def _plain(ch):
-    """², ₂, ⁸, ①, ８, ⑩ … → the ASCII digits they stand for; any other character unchanged."""
+    """², ₂, ⁸, ①, ８, ⑩, Ⅱ … → the ASCII digits they stand for; any other character unchanged."""
     if ch.isascii() or not ch.isnumeric():
         return ch
     nf = unicodedata.normalize("NFKC", ch)
     if nf.isascii() and nf.isdigit():
         return nf
+    if "\u2160" <= ch <= "\u217f":  # Ⅱ, ⅲ → 2, 3: NFKC makes them the letters II, iii, which the voice spells out
+        return str(int(unicodedata.numeric(ch)))
     d = unicodedata.digit(ch, None)  # Arabic-Indic and other script digits, which NFKC leaves alone
     return ch if d is None else str(d)
 
@@ -149,6 +151,7 @@ _CHEM = {"H₂O₂": "과산화수소", "CO₂": "이산화탄소", "H₂O": "�
          "Ca²⁺": "칼슘 이온", "Mg²⁺": "마그네슘 이온", "Fe²⁺": "철 이온", "Fe³⁺": "철 이온", "K⁺": "칼륨 이온", "Na⁺": "나트륨 이온",
          "NO₂⁻-N": "아질산태 질소", "NO₂⁻": "아질산 이온", "SO₄²⁻": "황산 이온", "HPO₄²⁻": "인산수소 이온", "H₂PO₄⁻": "인산이수소 이온",
          "HCO₃⁻": "탄산수소 이온", "CO₃²⁻": "탄산 이온", "Cl⁻": "염화 이온", "OH⁻": "수산화 이온", "H⁺": "수소 이온",
+         "K₂O": "산화칼륨", "P₂O₅": "오산화인", "SiO₂": "이산화규소", "Fe₂O₃": "산화철", "CaO": "산화칼슘", "MgO": "산화마그네슘",
          "Cu²⁺": "구리 이온", "Zn²⁺": "아연 이온", "Mn²⁺": "망가니즈 이온", "Al³⁺": "알루미늄 이온"}  # the -N forms first: 질소 in that form, not the ion
 FORMULAS = [(re.sub(f"[{_SUB}]", lambda m: f"[{m.group()}{_plain(m.group())}]", f) if len(f) > 2 else f, k) for f, k in _CHEM.items()]
 UNITS = AREA + [("Mpa", "메가파스칼"), ("kpa", "킬로파스칼"), ("kN", "킬로뉴턴"), ("mmHg", "밀리미터 수은주"), ("IU", "국제단위"), ("psi", "피에스아이"), ("kgf", "킬로그램힘"), ("atm", "기압"), ("bar", "바"), ("mesh", "메시"), ("MPa", "메가파스칼"), ("kPa", "킬로파스칼"), ("rpm", "알피엠"), ("mL", "밀리리터"), ("ml", "밀리리터"), ("μL", "마이크로리터"),
@@ -200,6 +203,7 @@ def speak(text):
     t = "".join(ch if ch in _SUP + _SUB else _plain(ch) for ch in t)
     for w, r in _SAY:  # the content's own readings first: DEW POT → 듀 팟 (its particle re-picked: BORA CELL이 → 보라 셀이)
         t = re.sub(rf"(?<![A-Za-z0-9가-힣]){re.escape(w)}(?![A-Za-z0-9])(?:{_PART})?", lambda m, r=r: _say(r, m.group(1)), t)
+    t = re.sub(r"(?<![A-Za-z])C\s*/\s*N\s*(?:(비|율)|ratio(?![A-Za-z]))", lambda m: "탄질" + {"율": "률"}.get(m.group(1), m.group(1) or "비"), t)  # C/N 비 → 탄질비
     for f, k in FORMULAS:  # CO₂ → 이산화탄소, H₂O₂ → 과산화수소 (not inside a longer formula or word, nor an ion: NO₂⁻ is not NO₂)
         # 이산화탄소(CO₂)를: the name once, not twice. Only the bare name: 부산물(H₂O) keeps its aside (부산물, 물)
         t = re.sub(rf"(?<![가-힣]){k}\s*\(\s*{f}\s*\)|(?<![A-Za-z0-9{_SUB}]){f}\s*\(\s*{k}\s*\)", k, t)
