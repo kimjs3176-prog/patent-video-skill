@@ -146,7 +146,10 @@ _CHEM = {"H₂O₂": "과산화수소", "CO₂": "이산화탄소", "H₂O": "�
          "MgSO₄": "황산마그네슘", "HCl": "염산", "NaOH": "수산화나트륨", "KOH": "수산화칼륨", "H₂SO₄": "황산", "HNO₃": "질산",
          "NO₃⁻-N": "질산태 질소", "NH₄⁺-N": "암모늄태 질소", "NO₃-N": "질산태 질소", "NH₄-N": "암모늄태 질소",
          "NO₃⁻": "질산 이온", "NH₄⁺": "암모늄 이온", "PO₄³⁻": "인산 이온",
-         "Ca²⁺": "칼슘 이온", "Mg²⁺": "마그네슘 이온", "Fe²⁺": "철 이온", "Fe³⁺": "철 이온", "K⁺": "칼륨 이온", "Na⁺": "나트륨 이온"}  # the -N forms first: 질소 in that form, not the ion
+         "Ca²⁺": "칼슘 이온", "Mg²⁺": "마그네슘 이온", "Fe²⁺": "철 이온", "Fe³⁺": "철 이온", "K⁺": "칼륨 이온", "Na⁺": "나트륨 이온",
+         "NO₂⁻-N": "아질산태 질소", "NO₂⁻": "아질산 이온", "SO₄²⁻": "황산 이온", "HPO₄²⁻": "인산수소 이온", "H₂PO₄⁻": "인산이수소 이온",
+         "HCO₃⁻": "탄산수소 이온", "CO₃²⁻": "탄산 이온", "Cl⁻": "염화 이온", "OH⁻": "수산화 이온", "H⁺": "수소 이온",
+         "Cu²⁺": "구리 이온", "Zn²⁺": "아연 이온", "Mn²⁺": "망가니즈 이온", "Al³⁺": "알루미늄 이온"}  # the -N forms first: 질소 in that form, not the ion
 FORMULAS = [(re.sub(f"[{_SUB}]", lambda m: f"[{m.group()}{_plain(m.group())}]", f) if len(f) > 2 else f, k) for f, k in _CHEM.items()]
 UNITS = AREA + [("Mpa", "메가파스칼"), ("kpa", "킬로파스칼"), ("kN", "킬로뉴턴"), ("mmHg", "밀리미터 수은주"), ("IU", "국제단위"), ("psi", "피에스아이"), ("kgf", "킬로그램힘"), ("atm", "기압"), ("bar", "바"), ("mesh", "메시"), ("MPa", "메가파스칼"), ("kPa", "킬로파스칼"), ("rpm", "알피엠"), ("mL", "밀리리터"), ("ml", "밀리리터"), ("μL", "마이크로리터"),
          ("µL", "마이크로리터"), ("ng", "나노그램"), ("pg", "피코그램"), ("mg", "밀리그램"), ("kg", "킬로그램"), ("μg", "마이크로그램"), ("µg", "마이크로그램"), ("μm", "마이크로미터"),
@@ -197,10 +200,10 @@ def speak(text):
     t = "".join(ch if ch in _SUP + _SUB else _plain(ch) for ch in t)
     for w, r in _SAY:  # the content's own readings first: DEW POT → 듀 팟 (its particle re-picked: BORA CELL이 → 보라 셀이)
         t = re.sub(rf"(?<![A-Za-z0-9가-힣]){re.escape(w)}(?![A-Za-z0-9])(?:{_PART})?", lambda m, r=r: _say(r, m.group(1)), t)
-    for f, k in FORMULAS:  # CO₂ → 이산화탄소, H₂O₂ → 과산화수소 (not inside a longer formula or word)
+    for f, k in FORMULAS:  # CO₂ → 이산화탄소, H₂O₂ → 과산화수소 (not inside a longer formula or word, nor an ion: NO₂⁻ is not NO₂)
         # 이산화탄소(CO₂)를: the name once, not twice. Only the bare name: 부산물(H₂O) keeps its aside (부산물, 물)
         t = re.sub(rf"(?<![가-힣]){k}\s*\(\s*{f}\s*\)|(?<![A-Za-z0-9{_SUB}]){f}\s*\(\s*{k}\s*\)", k, t)
-        t = re.sub(rf"(?<![A-Za-z0-9{_SUB}]){f}(?![A-Za-z0-9{_SUB}])(?:{_PART})?", lambda m, k=k: _say(k, m.group(1)), t)
+        t = re.sub(rf"(?<![A-Za-z0-9{_SUB}]){f}(?![A-Za-z0-9{_SUB}{_SUP}⁺⁻])(?:{_PART})?", lambda m, k=k: _say(k, m.group(1)), t)
     t = re.sub(r"(?<=\d)\s*d(?=\s*(?:후|간|째|동안|이내|이상|이하)(?![A-Za-z]))", "일", t)  # 7 d 후 → 7일 후
     t = re.sub(r"(?<![A-Za-z])(OD|IC|EC|LD|ED|LC|TCID|CCID|A)([₀-₉]+)", lambda m: f"{m.group(1)} {_plain(m.group(2))}", t)  # OD₆₀₀, IC₅₀
     t = re.sub(r"(?<=\d)\s*(k?)W\s*[·∙⋅]\s*h(?![A-Za-z])", r" \1Wh", t)  # 30 W·h → 30 Wh (와트시), not 와트, h
