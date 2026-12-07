@@ -878,7 +878,9 @@ def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
         core = len(sentences(speak(texts[sec])))
         source = texts[sec] + (" " + extra[sec] if extra.get(sec) else "")
         got = fit(source, avail, voice, core, fastest="+12%")
-        calm = [] if got or sec == "hook" else shorts.get(sec, [])  # the hook keeps its headline: its stand-in is the bare name
+        # a shorter line at a natural pace beats the full one sped up. The hook's stand-ins are its headline, then the bare
+        # name: only the headline is said calmly in its place (a hook of the name alone is too thin to open on)
+        calm = [] if got else shorts.get(sec, [])[:1 if sec == "hook" else None]
         for alt in calm:  # a shorter line at a natural pace beats the full one at +18 %
             got = fit(alt, avail, voice, fastest="+6%")
             if got:
