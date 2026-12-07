@@ -699,6 +699,38 @@ def _edge(text, voice, rate, dst):
             raise RuntimeError(f"edge-tts timed out after 300 s (voice {voice})") from None
 
 
+VOICE_LUFS = -16.5  # every line at the same loudness: the voices come back 1-2 LU apart from line to line
+EDGE_SIL = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence={}"  # silence below -45 dB, keeping the given seconds
+
+
+def tidy(raw):
+    """The clip as voiced: the voice's own silence trimmed off both ends and its loudness set to VOICE_LUFS. The TTS services
+    pad every line with about 0.2 s before and 0.9 s after the speech, which took a second of each scene: lines were sped up to
+    +12-18 % to fit while the scene stayed silent. The scene's own lead and tail (narrate) now give the pause between lines.
+    Cached next to the raw clip; if ffmpeg cannot do it, the raw clip is used as before."""
+    out = raw[:-4] + ".t1.mp3"
+    if os.path.exists(out):
+        return out
+    trim = f"{EDGE_SIL.format(0.04)},areverse,{EDGE_SIL.format(0.15)},areverse"
+    try:
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", raw, "-af", trim + ",ebur128=peak=true", "-f", "null", "-"],
+                           capture_output=True, text=True, timeout=120)
+        lufs = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)[-1])
+        peak = float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r.stderr)[-1])
+        gain = max(-12.0, min(VOICE_LUFS - lufs, -1.5 - peak, 6.0))  # never past -1.5 dBTP, never more than 6 dB up
+        tmp = f"{out}.{os.getpid()}.part.mp3"
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", raw, "-af", f"{trim},volume={gain:.2f}dB",
+                        "-ar", "24000", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "2", tmp],  # VBR: a fixed rate low-passed it 0.5 LU quieter
+                       check=True, capture_output=True, timeout=120)
+        if played(tmp) < 0.3:  # a clip trimmed to nothing (a threshold above the voice): keep the raw one
+            os.remove(tmp)
+            return raw
+        os.replace(tmp, out)
+        return out
+    except (subprocess.SubprocessError, OSError, IndexError, ValueError, RuntimeError):
+        return raw
+
+
 def synth(text, voice, rate):
     os.makedirs(CACHE, exist_ok=True)
     h = hashlib.sha1(f"{voice}|{rate}|{text}".encode("utf-8")).hexdigest()[:16]
@@ -717,7 +749,16 @@ def synth(text, voice, rate):
                     os.remove(tmp)
                 except OSError:  # Windows: still held open; never hide the real error behind this one
                     pass
-    return mp3, duration(mp3)
+    mp3 = tidy(mp3)
+    return mp3, (played(mp3) if mp3.endswith(".t1.mp3") else duration(mp3))
+
+
+def played(path):
+    """Seconds of sound a re-encoded clip plays: its container length also counts the encoder's padding (+0.07 s), so the
+    slot ran past the media and hyperframes check warned clip_media_fit on every line."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", path, "-f", "s16le", "-ac", "1", "-ar", "24000", "-"],
+                       capture_output=True, timeout=120)
+    return len(r.stdout) / 48000 if r.returncode == 0 and r.stdout else duration(path)
 
 
 _NOEND = re.compile(r"(?:(?<![A-Za-z])(?:Fig|FIG|No|ca|vs|al|approx|e\.g|i\.e|cf)|(?<![\d.,])\d{1,2})\.(?=\s)")
@@ -802,7 +843,9 @@ def assign(slots, script):
     return texts
 
 
-def narrate(out, c, voice=VOICE, lead=0.45, tail=0.55, captions=True):
+# lead/tail: the pause before a line and before the next scene. The clips carry no silence of their own (tidy), so the voice
+# starts about when it did with the untrimmed clips (0.45 s + 0.2 s of padding) and ends at least 0.45 s before the cross-fade
+def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
     # a bare name (Kore) is voiced and recorded in narration.txt under its full id. The Google key is checked per clip, not here,
     # so lines already in the voice cache still work without it (produce.py checks it once with check_voice)
     voice = voice_id(voice)
@@ -830,12 +873,14 @@ def narrate(out, c, voice=VOICE, lead=0.45, tail=0.55, captions=True):
         if sec not in texts:
             continue
         nxt = slots[i + 1][2] if i + 1 < len(slots) else st + du
-        start = st + (0.6 if st == 0 else lead)
+        start = st + (0.75 if st == 0 else lead)
         avail = max(1.0, nxt + 0.25 - start - tail)  # may run into the cross-fade, never past it
         core = len(sentences(speak(texts[sec])))
         source = texts[sec] + (" " + extra[sec] if extra.get(sec) else "")
         got = fit(source, avail, voice, core, fastest="+12%")
-        calm = [] if got or sec == "hook" else shorts.get(sec, [])  # the hook keeps its headline: its stand-in is the bare name
+        # a shorter line at a natural pace beats the full one sped up. The hook's stand-ins are its headline, then the bare
+        # name: only the headline is said calmly in its place (a hook of the name alone is too thin to open on)
+        calm = [] if got else shorts.get(sec, [])[:1 if sec == "hook" else None]
         for alt in calm:  # a shorter line at a natural pace beats the full one at +18 %
             got = fit(alt, avail, voice, fastest="+6%")
             if got:
@@ -875,7 +920,7 @@ def narrate(out, c, voice=VOICE, lead=0.45, tail=0.55, captions=True):
     return report
 
 
-def check(paths, voice=VOICE, lead=0.45, tail=0.55):
+def check(paths, voice=VOICE, lead=0.6, tail=0.7):
     """Dry run for template S contents (no build needed): voice each scene line and report the ones that would be sped up
     past +6 % or cut. Fills the voice cache, so the later render reuses the clips. Returns the number of cut lines."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -895,7 +940,7 @@ def check(paths, voice=VOICE, lead=0.45, tail=0.55):
             if key not in texts:
                 continue
             nxt = slots[i + 1][2] if i + 1 < len(slots) else st + du
-            start = st + (0.6 if st == 0 else lead)
+            start = st + (0.75 if st == 0 else lead)
             avail = max(1.0, nxt + 0.25 - start - tail)
             got = fit(texts[key], avail, voice)
             if not got:
