@@ -722,7 +722,7 @@ def tidy(raw):
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", raw, "-af", f"{trim},volume={gain:.2f}dB",
                         "-ar", "24000", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "2", tmp],  # VBR: a fixed rate low-passed it 0.5 LU quieter
                        check=True, capture_output=True, timeout=120)
-        if duration(tmp) < 0.3:  # a clip trimmed to nothing (a threshold above the voice): keep the raw one
+        if played(tmp) < 0.3:  # a clip trimmed to nothing (a threshold above the voice): keep the raw one
             os.remove(tmp)
             return raw
         os.replace(tmp, out)
@@ -750,7 +750,15 @@ def synth(text, voice, rate):
                 except OSError:  # Windows: still held open; never hide the real error behind this one
                     pass
     mp3 = tidy(mp3)
-    return mp3, duration(mp3)
+    return mp3, (played(mp3) if mp3.endswith(".t1.mp3") else duration(mp3))
+
+
+def played(path):
+    """Seconds of sound a re-encoded clip plays: its container length also counts the encoder's padding (+0.07 s), so the
+    slot ran past the media and hyperframes check warned clip_media_fit on every line."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", path, "-f", "s16le", "-ac", "1", "-ar", "24000", "-"],
+                       capture_output=True, timeout=120)
+    return len(r.stdout) / 48000 if r.returncode == 0 and r.stdout else duration(path)
 
 
 _NOEND = re.compile(r"(?:(?<![A-Za-z])(?:Fig|FIG|No|ca|vs|al|approx|e\.g|i\.e|cf)|(?<![\d.,])\d{1,2})\.(?=\s)")
