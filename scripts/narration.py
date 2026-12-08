@@ -143,7 +143,9 @@ AREA = [(u + p, _POWER[_plain(p)] + k) for u, k in _LENGTH.items() for p in "²�
 AREAS = "|".join(sorted({k for _, k in AREA}, key=len, reverse=True))  # 제곱미터 … after a slash: kg/m² is per square metre
 # formulas a narrator reads by name; with plain digits too (CO2) only for three or more symbols, since N2 or O2 can label a plot
 _CHEM = {"H₂O₂": "과산화수소", "CO₂": "이산화탄소", "H₂O": "물", "CH₄": "메탄", "NH₃": "암모니아", "N₂O": "아산화질소", "NO₂": "이산화질소",
-         "SO₂": "이산화황", "O₂": "산소", "N₂": "질소", "H₂": "수소", "O₃": "오존",
+         "SO₂": "이산화황", "O₂": "산소", "N₂": "질소", "H₂": "수소", "O₃": "오존", "H₂S": "황화수소",
+         "C₂H₄": "에틸렌", "C₂H₅OH": "에탄올", "CH₃COOH": "아세트산", "KMnO₄": "과망가니즈산칼륨", "NaClO": "차아염소산나트륨", "ClO₂": "이산화염소",
+         "Ca₃(PO₄)₂": "인산칼슘",
          "CaCO₃": "탄산칼슘", "CaCl₂": "염화칼슘", "NaCl": "염화나트륨", "KCl": "염화칼륨", "Na₂CO₃": "탄산나트륨", "KH₂PO₄": "인산이수소칼륨", "K₂HPO₄": "인산수소이칼륨",
          "MgSO₄": "황산마그네슘", "Ca(OH)₂": "수산화칼슘", "Ca(NO₃)₂": "질산칼슘", "Mg(NO₃)₂": "질산마그네슘",
          "(NH₄)₂SO₄": "황산암모늄", "NH₄NO₃": "질산암모늄", "KNO₃": "질산칼륨", "H₃PO₄": "인산", "CuSO₄": "황산구리", "ZnSO₄": "황산아연", "HCl": "염산", "NaOH": "수산화나트륨", "KOH": "수산화칼륨", "H₂SO₄": "황산", "HNO₃": "질산",
