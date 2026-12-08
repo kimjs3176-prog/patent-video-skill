@@ -349,6 +349,9 @@ def speak(text):
     # a particle that does not change with the word (에, 의, 에서 …) keeps it and the aside follows: 세포(45%)에 → 세포에, 45%,
     t = re.sub(r"(\S+?)\s*\(([^()]*)\)(에서|에게|에|의|도|만|까지|부터|보다|간|동안)(?![가-힣])", r"\1\3, \2,", t)
     t = re.sub(r"\s*\(([^)]*)\)", r", \1,", t)  # asides in brackets become a short pause on each side
+    # a connective that opens a sentence gets its own short pause, the way a narrator breathes after it: 그 결과 수확량이 →
+    # 그 결과, 수확량이. Without the comma the voice runs it into the clause in one flat breath
+    t = re.sub(r"(^|[.?!]\s+)(그 결과|또한|특히|이를 통해|이를 바탕으로|따라서|즉|이처럼|게다가|무엇보다|덕분에|나아가)\s+(?=[^\s,])", r"\1\2, ", t)
     t = re.sub(r",\s*([,.?!])", r"\1", t)
     t = re.sub(r"\s+([,.?!])", r"\1", t)
     # a full stop put after an end mark goes: '흡입한다..' → '흡입한다.', '어렵다?.' → '어렵다?'; an ellipsis ('...') is a pause and stays
@@ -511,7 +514,7 @@ def auto_extra(c):
             if it.get("l") and has_words(val) or re.search(r"[0-9]", val):
                 lines.append(_value_line(it))
         if lines:
-            out["proof"] = "또 " + " ".join(lines)
+            out["proof"] = "또한 " + " ".join(lines)
     ft = c.get("features") or {}
     feats = cl((f.get("l") or f.get("t") or f.get("n")) for f in (ft.get("tiles") or ft.get("items") or []) if isinstance(f, dict))
     if len(feats) > 2:
@@ -822,7 +825,9 @@ def fit(text, avail, voice, core=None, fastest="+18%"):
     return None
 
 
-def assign(slots, script):
+def assign(slots, script, merged=None):
+    """Lines per voiced section. A section the template has no scene for joins the scene before it (merged, when given,
+    records which: {'hook': ['overview']} for template H)."""
     have = {section_of(f) for _, f, _, _ in slots}
     texts = {}
     for sec in ORDER:
@@ -841,7 +846,41 @@ def assign(slots, script):
         tgt = prev or nxt
         if tgt:
             texts[tgt] = (texts.get(tgt, "") + " " + line).strip()
+            if merged is not None:
+                merged.setdefault(tgt, []).append(sec)
     return texts
+
+
+SLOW = (("-10%", 2.5), ("-6%", 1.5))  # (rate, spare seconds a line at +0 % must leave for it)
+
+
+def settle(got, avail, voice):
+    """A line that fits at a natural pace with a lot of the scene left over is read a little slower, so it fills the scene
+    instead of ending early in a long silence, and keeps 0.3 s spare. Only from +0 %: a line already sped up has no room."""
+    t, mp3, dur, rate = got
+    if rate != "+0%":
+        return got
+    for slow, need in SLOW:
+        if avail - dur >= need:
+            m2, d2 = synth(t, voice, slow)
+            if d2 <= avail - 0.3:
+                return t, m2, d2, slow
+    return got
+
+
+def fill(got, source, avail, voice, alts):
+    """A line cut to fit (template H says hook and overview in one scene; the overview sentence is dropped first) gets the
+    dropped section's short stand-in back when it fits at a natural pace: '…기술입니다.' instead of a silent second half."""
+    t = got[0]
+    for alt in alts:
+        cand = t + " " + spoken(alt)
+        for r in ("+0%", "+6%"):
+            mp3, d = synth(cand, voice, r)
+            if d <= avail:
+                ws, n = written_sentences(source), len(sentences(t))
+                kept = " ".join(ws[:n]) if len(ws) == len(sentences(speak(source))) else t
+                return (cand, mp3, d, r), kept + " " + alt
+    return got, source
 
 
 # lead/tail: the pause before a line and before the next scene. The clips carry no silence of their own (tidy), so the voice
@@ -855,7 +894,7 @@ def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
     html = open(ip, encoding="utf-8").read()
     html = re.sub(r'\s*<audio id="nar-[^>]*></audio>', "", html)
     slots = scenes(html)
-    shorts, extra = {}, {}  # template S scenes are written to fit (signature.narration, checked by --check)
+    shorts, extra, merged = {}, {}, {}  # template S scenes are written to fit (signature.narration, checked by --check)
     if c.get("signature") and any(scene_key(f) in SIG_SCENES for _, f, _, _ in slots):
         texts, keyof = sig_script(c), scene_key
     else:
@@ -863,7 +902,8 @@ def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
         script = {k: v for k, v in {**auto_script(c), **authored}.items() if k not in SILENT}  # unwritten sections fall back
         if not pick_figures(c):  # the figures scene falls back to step pictograms: no line about drawings
             script.pop("figures", None)
-        texts, keyof = assign(slots, script), section_of
+        merged = {}
+        texts, keyof = assign(slots, script, merged), section_of
         shorts = short_script(c)
         extra = {k: v for k, v in auto_extra(c).items() if k not in authored}  # only after auto lines, not the author's
     vdir = os.path.join(out, "assets", "voice")
@@ -897,7 +937,13 @@ def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
         if not got:
             report.append(f"{sid}: no fit ({avail:.1f}s)")
             continue
+        if not got[0].startswith(spoken(texts[sec])):  # cut: a merged section's stand-in in place of its dropped sentence
+            got, source = fill(got, source, avail, voice, [a for m in merged.get(sec, []) for a in shorts.get(m, [])])
+        got = settle(got, avail, voice)
         t, mp3, dur, rate = got
+        # what is still left over is split: a little more breath before the line (at most 0.3 s), the rest after it
+        shift = min(0.3, max(0.0, avail - dur) * 0.25)
+        start, avail = start + shift, avail - shift
         name = f"{sid}.mp3"
         with open(mp3, "rb") as a, open(os.path.join(vdir, name), "wb") as b:
             b.write(a.read())
