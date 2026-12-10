@@ -211,6 +211,9 @@ def speak(text):
     # an equivalent written between the unit and its per-part (12 mg GAE/g: gallic acid equivalents per gram) moves after the
     # whole unit, so the per rules below read it: 그램당 12 밀리그램 GAE. Left as it was, the voice said 슬래시 g
     t = re.sub(r"(?<![A-Za-z])((?:m|μ|µ|n)?g)\s+([A-Z]{1,3}E)\s*/\s*(100\s*g|kg|g|mL|L)(?![A-Za-z])", r"\1/\3 \2", t)
+    t = re.sub(r"(?<=\d)\s*a(?=당)", "아르", t)  # 10 a당 → 10아르당 (the farm-area unit, read as a letter)
+    # moisture bases: 12% (w.b.) → 12퍼센트, 습량 기준; 8% d.b. → 8퍼센트 건량 기준
+    t = re.sub(r"(?<![A-Za-z])([wd])\.\s?b\.?(?![A-Za-z])", lambda m: {"w": "습량 기준", "d": "건량 기준"}[m.group(1)], t)
     t = re.sub(r"(?<![A-Za-z])C\s*/\s*N\s*(?:(비|율)|ratio(?![A-Za-z]))", lambda m: "탄질" + {"율": "률"}.get(m.group(1), m.group(1) or "비"), t)  # C/N 비 → 탄질비
     for f, k in FORMULAS:  # CO₂ → 이산화탄소, H₂O₂ → 과산화수소 (not inside a longer formula or word, nor an ion: NO₂⁻ is not NO₂)
         # 이산화탄소(CO₂)를: the name once, not twice. Only the bare name: 부산물(H₂O) keeps its aside (부산물, 물)
