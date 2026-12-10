@@ -214,6 +214,11 @@ def speak(text):
     t = re.sub(r"(?<=\d)\s*a(?=당)", "아르", t)  # 10 a당 → 10아르당 (the farm-area unit, read as a letter)
     # moisture bases: 12% (w.b.) → 12퍼센트, 습량 기준; 8% d.b. → 8퍼센트 건량 기준
     t = re.sub(r"(?<![A-Za-z])([wd])\.\s?b\.?(?![A-Za-z])", lambda m: {"w": "습량 기준", "d": "건량 기준"}[m.group(1)], t)
+    # colour and water activity: L*a*b* → L, a, b; a* 값 → a 값 (the star was read aloud); aw 0.85 → 수분활성도 0.85; 1,200 cP → 센티푸아즈
+    t = re.sub(r"(?<![A-Za-z0-9])L\*\s*a\*\s*b\*", "L, a, b", t)
+    t = re.sub(r"(?<![A-Za-z0-9*])([Lab])\*(?![A-Za-z0-9*])", r"\1", t)
+    t = re.sub(r"(?<![A-Za-z])[Aa][Ww](?![A-Za-z])(?=\s*(?:[\d<>≤≥]|값|가|이|는|은|를|을))", "수분활성도", t)
+    t = re.sub(r"(?<=\d)\s*cP(?![A-Za-z])", " 센티푸아즈", t)
     t = re.sub(r"(?<![A-Za-z])C\s*/\s*N\s*(?:(비|율)|ratio(?![A-Za-z]))", lambda m: "탄질" + {"율": "률"}.get(m.group(1), m.group(1) or "비"), t)  # C/N 비 → 탄질비
     for f, k in FORMULAS:  # CO₂ → 이산화탄소, H₂O₂ → 과산화수소 (not inside a longer formula or word, nor an ion: NO₂⁻ is not NO₂)
         # 이산화탄소(CO₂)를: the name once, not twice. Only the bare name: 부산물(H₂O) keeps its aside (부산물, 물)
