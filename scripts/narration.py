@@ -220,6 +220,12 @@ def speak(text):
     t = re.sub(r"(?<![A-Za-z])[Aa][Ww](?![A-Za-z])(?=\s*(?:[\d<>≤≥]|값|가|이|는|은|를|을))", "수분활성도", t)
     t = re.sub(r"(?<=\d)\s*cP(?![A-Za-z])", " 센티푸아즈", t)
     t = re.sub(r"(?<![A-Za-z])C\s*/\s*N\s*(?:(비|율)|ratio(?![A-Za-z]))", lambda m: "탄질" + {"율": "률"}.get(m.group(1), m.group(1) or "비"), t)  # C/N 비 → 탄질비
+    # a fertilizer rate: N-P₂O₅-K₂O = 10-5-8 kg/10a → 10아르당 질소, 인산, 칼리 각각 10, 5, 8 킬로그램 (the dashes were read as
+    # ranges and the oxides by their chemical names)
+    t = re.sub(r"(?<![A-Za-z])\(?\s*N\s*-\s*(?:P₂O₅|P2O5|P)\s*-\s*(?:K₂O|K2O|K)(?![A-Za-z0-9₀-₉])\s*\)?\s*(?:=|:)?\s*(?:\(([^()]*)\))?\s*"
+               r"(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)(?:\s*(kg|g)\s*/\s*(10a|ha|a)(?![A-Za-z]))?",
+               lambda m: (" " if m.group().startswith("(") else "") + (f"{PER[m.group(6)]}당 " if m.group(5) else "") + f"질소, 인산, 칼리 각각 {m.group(2)}, {m.group(3)}, {m.group(4)}"
+               + (f" {PER[m.group(5)]}" if m.group(5) else ""), t)
     for f, k in FORMULAS:  # CO₂ → 이산화탄소, H₂O₂ → 과산화수소 (not inside a longer formula or word, nor an ion: NO₂⁻ is not NO₂)
         # 이산화탄소(CO₂)를: the name once, not twice. Only the bare name: 부산물(H₂O) keeps its aside (부산물, 물)
         t = re.sub(rf"(?<![가-힣]){k}\s*\(\s*{f}\s*\)|(?<![A-Za-z0-9{_SUB}]){f}\s*\(\s*{k}\s*\)", k, t)
@@ -260,7 +266,7 @@ def speak(text):
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(mg|g|μg|µg)\s*/\s*kg\s*/\s*(?:day|d|일)(?![A-Za-z가-힣])",
                lambda m: f"하루 체중 킬로그램당 {m.group(1)} {DOSE[m.group(2)]}", t)
     # 1:10 비율 → 1 대 10 비율, 1:2:3 → 1 대 2 대 3, 1:0.5의 중량비, 1:1 (w/w); a bare 10:30 stays a time
-    t = re.sub(r"\d+(?:\.\d+)?(?:\s*:\s*\d+(?:\.\d+)?)+(?=\s*(?:비율|비|의 비율|의 중량비|의 부피비|의 몰비|중량비|부피비|몰비|로 혼합|으로 혼합|\s*\(?(?:중량|부피) 대))",
+    t = re.sub(r"\d+(?:\.\d+)?(?:\s*:\s*\d+(?:\.\d+)?)+(?=\s*(?:비율|비|의 비율|의 중량비|의 부피비|의 몰비|중량비|부피비|몰비|로 혼합|으로 혼합|\s*(?:(?:으로|로)\s*)?(?:혼합|희석|배합)|\s*\(?(?:중량|부피) 대))",
                lambda m: re.sub(r"\s*:\s*", " 대 ", m.group()), t)
     # a light/dark cycle: 16/8 h 광주기 → 16 대 8 시간 (the two add up to a day; 1/2 h stays a fraction)
     t = re.sub(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{1,2})\s*(?:h|hr|시간)(?![A-Za-z가-힣/])",
@@ -349,7 +355,7 @@ def speak(text):
                lambda m: f'{m.group(2)} {dict(zip("<>≤≥＜＞", ["미만", "초과", "이하", "이상", "미만", "초과"]))[m.group(1)]}', t)
     t = re.sub(r"(?<![\d.])-(\d+(?:\.\d+)?)도", r"영하 \1도", t)  # -40도 → 영하 40도
     t = re.sub(r"(?<![\d.])-(\d+(?:\.\d+)?)에서 (?=영하)", r"영하 \1에서 ", t)
-    t = re.sub(r"(\S+)\s*=\s*(?=\d)", lambda m: josa(m.group(1), "은는") + " ", t)  # 1 바 = 100 킬로파스칼 → 1 바는 100 …
+    t = re.sub(r"(\S+)\s*=\s*(?=\d|[가-힣]+당 \d)", lambda m: josa(m.group(1), "은는") + " ", t)  # 1 바 = 100 킬로파스칼 → 1 바는 100 …
     t = re.sub(r"\s*[·•ㆍ]\s*", ", ", t)  # 가열·가압 → 가열, 가압 (the voice breathes at the comma)
     t = re.sub(r"(\S+)\s+\+\s+", lambda m: josa(m.group(1), "과와") + " ", t)  # 팽화미 + 맥아 → 팽화미와 맥아
     t = re.sub(rf"(\d(?:[\d,]*\d)?(?:\.\d+)?\s*(?:{spoken})?)\s*[→⇒]\s*(?=\d)", r"\1에서 ", t)  # 23.6→14.6으로 → 23.6에서 14.6으로
