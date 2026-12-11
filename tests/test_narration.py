@@ -106,6 +106,9 @@ SPEAK = [
     ("L*a*b* 색도", "L, a, b 색도."),
     ("aw 0.6 이하", "수분활성도 0.6 이하."),
     ("점도 1,200 cP", "점도 1,200 센티푸아즈."),
+    ("0.5 h⁻¹ 속도", "시간당 0.5 속도."),
+    ("감소 속도 0.12 d⁻¹", "감소 속도 일당 0.12."),
+    ("Vit. C 함량", "비타민 C 함량."),
     ("수분 13% (w.b.)", "수분 13퍼센트, 습량 기준."),
     ("8% d.b.", "8퍼센트 건량 기준."),
     ("8.5 mg QE/g DW", "그램당 8.5 밀리그램 QE DW."),
@@ -394,6 +397,10 @@ class Fit916(unittest.TestCase):
         self.assertAlmostEqual(tx + s * 540, 540, delta=1)  # its centre lands on the middle of the free area
         self.assertAlmostEqual(ty + s * 450, (136 + 1920) / 2, delta=1)
         self.assertIsNone(transform((40, 700, 1040, 1300), 1080, 1920, 136))  # already wide and centred: left alone
+        from fit916 import keep_top  # C's hook: the cover measured at the end, TECH REVEAL at y 300 shown first
+        self.assertEqual(keep_top((1.0, 0.0, -170.0), (72, 300, 1000, 620), 136), (1.0, 0.0, -124.0))
+        self.assertEqual(keep_top((1.0, 0.0, -170.0), (72, 700, 1000, 900), 136), (1.0, 0.0, -170.0))  # early content lower
+        self.assertEqual(keep_top((1.2, 5.0, 80.0), None, 136), (1.2, 5.0, 80.0))
         a, b = bytes(100 * 50), bytearray(100 * 50)
         for y in range(10, 20):
             for x in range(30, 60):

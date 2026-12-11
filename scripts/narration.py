@@ -233,6 +233,9 @@ def speak(text):
     # a particle written after an acronym follows how it is read, letter by letter: PCR으로 → PCR로, ELISA을 → ELISA를
     t = re.sub(rf"(?<![A-Za-z])([A-Z][A-Z0-9]*[A-Z]){_PART}", lambda m: _say(m.group(1), m.group(2)), t)
     t = re.sub(r"\s*[·∙⋅]\s*(kg|g|L|mL|h|min|s|d)⁻¹(?![A-Za-z])", r"/\1", t)
+    # a rate on its own: 0.5 h⁻¹ → 시간당 0.5 (the superscript was left after 시간); Vit. C → 비타민 C
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(h|hr|min|s|d)⁻¹(?![A-Za-z])", lambda m: f"{ {'h': '시간', 'hr': '시간', 'min': '분', 's': '초', 'd': '일'}[m.group(2)]}당 {m.group(1)}", t)
+    t = re.sub(r"(?<![A-Za-z])[Vv]it\.?\s*(?=[A-EK](?![A-Za-z]))", "비타민 ", t)
     # light intensity (PPFD): 200 μmol/m²/s → 제곱미터 초당 200 마이크로몰
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*[μµ]mol\s*(?:/\s*m²\s*/\s*s|m⁻²\s*s⁻¹|·m⁻²·s⁻¹)", r"제곱미터 초당 \1 마이크로몰", t)
     t = re.sub(r"Δ\s*(?=[\dA-Za-z가-힣])", "델타 ", t)  # ΔE 2.5, Δ 3 → 델타

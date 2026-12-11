@@ -25,6 +25,7 @@ from framecheck import scenes  # noqa: E402
 MAX_SCALE = 1.3
 MARGIN = 60  # px kept free around the content box
 SIDE = 40  # px kept free left and right
+EDGE = 40  # px kept between content shown early in a scene and the top of the frame
 # two measuring copies: text, icons and pictures gone; and those plus the cards' fills, borders and shadows inside the
 # scene's full-frame wrapper (#<scene>-in). The wrapper's own background and the decorations the templates mark
 # data-layout-ignore (B's glow blobs, C's ghost words) stay, so what differs is the scene's content. Where a scene paints
@@ -157,6 +158,15 @@ def _wrap(html, inner, s, tx, ty):
     return html
 
 
+def keep_top(tr, early, top):
+    """tr with its upward move limited so content shown earlier in the scene (box `early`) stays EDGE px inside the
+    frame once the captions lift the scene by `top`."""
+    if not early:
+        return tr
+    s, tx, ty = tr
+    return s, tx, round(max(ty, top + EDGE - s * early[1]), 1)
+
+
 def fit(out, snapshot, captions=True):
     """Fit the scenes of a built 9:16 project; snapshot(dir, times, outdir) captures frames. Returns {scene: (s, tx, ty)}."""
     ip = os.path.join(out, "index.html")
@@ -170,6 +180,9 @@ def fit(out, snapshot, captions=True):
     files = dict(re.findall(r'<div id="([^"]+)" data-composition-id="[^"]+" data-composition-src="(compositions/[^"]+)"', index))
     sc = [(sid, start, dur) for sid, start, dur in scenes(index) if sid in files]
     times = [round(start + dur - 0.75, 2) for _, start, dur in sc]
+    # content shown early and faded before the end (C's hook: TECH REVEAL and the title before the cover) is not in the
+    # end frame; it is measured too, so the move does not push it above the frame
+    early = [round(start + min(1.0, dur / 3), 2) for _, start, dur in sc]
     if not sc:
         return {}
     done = {}
@@ -182,24 +195,30 @@ def fit(out, snapshot, captions=True):
                 p = os.path.join(d, files[sid])
                 html = open(p, encoding="utf-8").read()
                 open(p, "w", encoding="utf-8").write(html.replace("<template>", f"<template><style>{css}</style>", 1))
-        a = snapshot(out, times, os.path.join(tmp, "a"))
-        b = snapshot(copies["all"], times, os.path.join(tmp, "b"))
-        c = snapshot(copies["text"], times, os.path.join(tmp, "c"))
+        both = sorted(set(times + early))
+        a = snapshot(out, both, os.path.join(tmp, "a"))
+        b = snapshot(copies["all"], both, os.path.join(tmp, "b"))
+        c = snapshot(copies["text"], both, os.path.join(tmp, "c"))
         sw, sh = 270, 480  # measured at a quarter size; boxes are scaled back
         k = w / sw
         top = BAND["tall"] if captions else 0
-        for (sid, _, _), t in zip(sc, times):
+        def measure(t):
             if t not in a or t not in b:
-                continue
+                return None
             ga = _grey(a[t], sw, sh)
             box = content_box(ga, _grey(b[t], sw, sh), sw, sh)
             if box and (box[2] - box[0]) * (box[3] - box[1]) > 0.85 * sw * sh and t in c:  # the fills were the background
                 box = content_box(ga, _grey(c[t], sw, sh), sw, sh)
+            return tuple(v * k for v in box) if box else None
+
+        for (sid, _, _), t, e in zip(sc, times, early):
+            box = measure(t)
             if not box:
                 continue
-            tr = transform(tuple(v * k for v in box), w, h, top)
+            tr = transform(box, w, h, top)
             if not tr:
                 continue
+            tr = keep_top(tr, measure(e), top)
             p = os.path.join(out, files[sid])
             html = open(p, encoding="utf-8").read()
             comp = re.search(r'data-composition-id="([^"]+)"', html)
