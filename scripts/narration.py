@@ -293,6 +293,8 @@ def speak(text):
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?\s*(?:mm|cm|μm|µm|m))\s*[φΦ⌀Ø](?![A-Za-z])", r"지름 \1", t)  # 3 mm φ → 지름 3 밀리미터
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?\s*[A-Za-zμµ]+)\s*[×x]\s*(\d+)\s*회", r"\1씩 \2회", t)  # 10 mL × 3회 → 10 밀리리터씩 3회
     t = re.sub(r"(\d[\d,]*)\s*×(?!\s*[\dA-Za-z(])", r"\1배", t)  # 1,000× (a magnification) → 천 배
+    # an arrow before the same word says it twice: 3배↑ 증가 → 3배 증가 (not 3배 증가 증가)
+    t = re.sub(r"(?<=[\d%배])\s*[↑↓](?=\s*(?:증가|감소|상승|하락|향상|저하|개선|감축|줄|늘|높|낮))", "", t)
     t = re.sub(r"(?<=[\d%배])\s*↑", " 증가", t)  # 2.5배↑ → 2.5배 증가 (an arrow after a figure)
     t = re.sub(r"(?<=[\d%배])\s*↓", " 감소", t)
     # 50배 was voiced with the native numeral (쉰 배); a multiple of ten or more is said in Sino-Korean: 오십 배 (두 배 stays)
@@ -825,8 +827,66 @@ def tidy(raw):
         return raw
 
 
+# Supertonic reads digits and Latin letters poorly (2026-12 whisper check: 12,500 → "c2500", 0.35 → "0.3보", LED → "AD",
+# UV 처리 → "유비 철유"), while the same line in Hangul comes out right. So for Supertonic only, the line is spelled out first:
+# numbers in Sino-Korean (native before the counters below), and short Latin abbreviations by their letter names.
+_SINO = "영일이삼사오육칠팔구"
+_NATIVE1 = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"]
+_NATIVE10 = ["", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔"]
+_COUNTER = r"(?:개|가지|시간|명|마리|번|군데|곳|살|달|차례|줄|그루|포기|송이|켤레|벌|장|권|대|척|채|잔|병|봉지|상자|사람)"
+_LETTER = {"A": "에이", "B": "비", "C": "씨", "D": "디", "E": "이", "F": "에프", "G": "지", "H": "에이치", "I": "아이",
+           "J": "제이", "K": "케이", "L": "엘", "M": "엠", "N": "엔", "O": "오", "P": "피", "Q": "큐", "R": "알", "S": "에스",
+           "T": "티", "U": "유", "V": "브이", "W": "더블유", "X": "엑스", "Y": "와이", "Z": "제트"}
+
+
+def _sino(n):
+    """Sino-Korean reading of a whole number: 12500 → 만 이천오백, 10 → 십, 0 → 영."""
+    if n == 0:
+        return "영"
+    out = []
+    for unit, big in ((10 ** 12, "조"), (10 ** 8, "억"), (10 ** 4, "만"), (1, "")):
+        part, n = divmod(n, unit)
+        if not part:
+            continue
+        w = ""
+        for d, name in ((1000, "천"), (100, "백"), (10, "십"), (1, "")):
+            k, part = divmod(part, d)
+            if k:
+                w += ("" if k == 1 and name else _SINO[k]) + name
+        out.append("" if w == "일" and big == "만" else w)
+        out[-1] += big
+    return " ".join(out)
+
+
+def _native(n):
+    """Native Korean count, 1-99, in its form before a counter: 1 → 한, 20 → 스무, 72 → 일흔두."""
+    t, o = divmod(n, 10)
+    if t == 2 and o == 0:
+        return "스무"
+    return _NATIVE10[t] + _NATIVE1[o]
+
+
+def st_text(text):
+    """The line as Supertonic is given it: digits and short Latin abbreviations spelled in Hangul (captions keep the figures)."""
+    def num(m):
+        whole, frac, after = m.group(1).replace(",", ""), m.group(2), m.group(3)
+        n = int(whole)
+        if not frac and after.startswith("월") and n in (6, 10):
+            return "유" if n == 6 else "시"  # 유월, 시월
+        if not frac and after.startswith("번째") and 0 < n < 100:
+            return "첫 " if n == 1 else _native(n) + " "
+        if not frac and 0 < n < 100 and re.match(_COUNTER, after):
+            return _native(n) + " "
+        return _sino(n) + (" 점 " + "".join(_SINO[int(d)] for d in frac) if frac else "")
+    t = re.sub(r"(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?=\s*(\S*))", num, text)
+    t = re.sub(r"(?<![A-Za-z])(?=[A-Za-z]*[A-Z])[A-Za-z]{1,5}(?![A-Za-z])", lambda m: "".join(_LETTER[c.upper()] for c in m.group(0)), t)
+    return re.sub(r"\s{2,}", " ", t).strip()
+
+
 def synth(text, voice, rate):
     os.makedirs(CACHE, exist_ok=True)
+    if voice.startswith("Supertonic-"):
+        text = st_text(text)
     h = hashlib.sha1(f"{voice}|{rate}|{text}".encode("utf-8")).hexdigest()[:16]
     mp3 = os.path.join(CACHE, h + ".mp3")
     if not os.path.exists(mp3):

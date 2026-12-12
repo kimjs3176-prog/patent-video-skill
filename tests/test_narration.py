@@ -145,6 +145,8 @@ SPEAK = [
     ("0.1 wt%의", "0.1중량퍼센트의."),
     ("10~20 wt%", "10에서 20중량퍼센트."),
     ("2.5배↑", "2.5배 증가."),
+    ("최대 3배↑ 증가", "최대 3배 증가."),
+    ("10%↓ 줄어든", "10퍼센트 줄어든."),
     ("수율 30%↓", "수율 30퍼센트 감소."),
     # ranges
     ("50~90분", "50에서 90분."),
@@ -314,6 +316,16 @@ class Voices(unittest.TestCase):
         for bad in ("F6", "M0", "Supertonic"):
             self.assertRaises(ValueError, narration.voice_id, bad)
         self.assertEqual(narration.ST_FALLBACK, {"F": "ko-KR-SunHiNeural", "M": "ko-KR-InJoonNeural"})
+
+    def test_supertonic_gets_numbers_and_letters_in_hangul(self):
+        from narration import st_text
+        for t, want in (("만 원은 12,500원입니다.", "만 원은 만 이천오백원입니다."), ("값은 0.35 밀리몰", "값은 영 점 삼오 밀리몰"),
+                        ("10의 마이너스 3제곱", "십의 마이너스 삼제곱"), ("3개 층", "세 개 층"), ("72시간 동안", "일흔두 시간 동안"),
+                        ("20가지", "스무 가지"), ("1번째", "첫 번째"), ("6월 10일", "유월 십일"), ("2026년", "이천이십육년"),
+                        ("1,000 피피엠", "천 피피엠"), ("100,000,000원", "일억원"), ("10,000원", "만원"), ("제1 단계", "제일 단계"),
+                        ("LED 조명", "엘이디 조명"), ("HPLC로", "에이치피엘씨로"), ("pH 6.5에서", "피에이치 육 점 오에서"),
+                        ("Bacillus 균주", "Bacillus 균주"), ("약 50배", "약 오십배")):
+            self.assertEqual(st_text(t), want, t)
 
     def test_supertonic_pace_follows_the_rate(self):
         import narration
