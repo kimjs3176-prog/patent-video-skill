@@ -1,6 +1,6 @@
 ---
 name: patent-tech-video
-description: 특허(주로 농촌진흥청·농식품·바이오 특허) 기술소개영상을 대량으로 만드는 파이프라인. 출원번호 목록이나 추천특허 엑셀을 받아 KIPRIS Plus API로 서지·청구항·공보 전문·도면을 수집하고, 특허마다 그 기술이 실제로 움직이는 구조(재료 여정·장치 속 매질 흐름·서열 인식)를 뽑아 시그니처 모션으로 설계하고, 명세서 기반 콘텐츠(JSON)와 나레이션 대본을 작성한 뒤 10가지 템플릿(A 언팩, B 카드뉴스 9:16, C 키네틱 9:16, D 그린 에디토리얼, E 모노 콘트라스트, F 세로 스테이트먼트 9:16, G 스위스 그리드, H 오가닉 소프트테크, I 뉴스룸 에디토리얼, S 시그니처) 중 골라 HyperFrames로 MP4를 렌더링해(Google Chirp 3 HD 또는 edge-tts 한국어 나레이션 포함) `patents/{출원번호}.mp4`와 썸네일 `patents/{출원번호}.jpg`로 내보내고, 원본 엑셀 마지막 열에 영상 파일명을 기재한다. "특허 소개영상", "기술소개영상 만들어줘", "기술이전 홍보영상", "숏폼으로 특허 소개", "추천특허 목록 영상화", "KIPRIS로 명세 가져와서 영상", "나레이션 넣은 특허 영상", 출원·등록번호나 특허 엑셀을 주고 영상을 요청하면 반드시 이 스킬을 사용한다. 한 건이든 수백 건이든 같은 흐름이다.
+description: 특허(주로 농촌진흥청·농식품·바이오 특허) 기술소개영상을 대량으로 만드는 파이프라인. 출원번호 목록이나 추천특허 엑셀을 받아 KIPRIS Plus API로 서지·청구항·공보 전문·도면을 수집하고, 특허마다 그 기술이 실제로 움직이는 구조(재료 여정·장치 속 매질 흐름·서열 인식)를 뽑아 시그니처 모션으로 설계하고, 명세서 기반 콘텐츠(JSON)와 나레이션 대본을 작성한 뒤 10가지 템플릿(A 언팩, B 카드뉴스 9:16, C 키네틱 9:16, D 그린 에디토리얼, E 모노 콘트라스트, F 세로 스테이트먼트 9:16, G 스위스 그리드, H 오가닉 소프트테크, I 뉴스룸 에디토리얼, S 시그니처) 중 골라 HyperFrames로 MP4를 렌더링해(Supertonic 3 한국어 나레이션 포함, 이 컴퓨터에서 합성) `patents/{출원번호}.mp4`와 썸네일 `patents/{출원번호}.jpg`로 내보내고, 원본 엑셀 마지막 열에 영상 파일명을 기재한다. "특허 소개영상", "기술소개영상 만들어줘", "기술이전 홍보영상", "숏폼으로 특허 소개", "추천특허 목록 영상화", "KIPRIS로 명세 가져와서 영상", "나레이션 넣은 특허 영상", 출원·등록번호나 특허 엑셀을 주고 영상을 요청하면 반드시 이 스킬을 사용한다. 한 건이든 수백 건이든 같은 흐름이다.
 ---
 
 # 특허 기술소개영상 제작 (대량 파이프라인)
@@ -25,7 +25,7 @@ Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파�
 | 항목 | 기본값 | brief.json |
 |---|---|---|
 | 템플릿 | **S**(시그니처가 서지 않는 특허는 A) | `templates` |
-| 나레이션·음성 | 넣음, 선희(무료). `.env`에 Google 키가 있으면 Chirp 3 HD | `narration`, `voice` |
+| 나레이션·음성 | 넣음, Supertonic F1(여성). 남성은 M1 | `narration`, `voice` |
 | 자막 | 넣음 | `captions` |
 | 배경음악 | 넣음(`assets/music`에서 출원번호로 자동 배정) | `music` |
 | 발명기관 | 명세서의 주관기관·과제수행기관(`fix_institute.py`) | `institute` |
@@ -88,17 +88,19 @@ Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파�
   의존명사는 앞말과 떼지 않는다("낮출 수 있는"). 발음 검사가 돌면 인식된 단어 시점에 맞춰 자막 조각이 바뀌고(`captions.retime`, 평균 어긋남 약 0.1초),
   발음 검사를 끄면 음성 길이 안에서 글자 수 비율로 시간을 나눈다. 자막은 화면 맨 아래의 불투명한 어두운 전용 띠(#0b0b0f, 16:9 64px, 9:16 136px)에 들어가고, 장면은 그만큼 위로 올라가서
   (맨 위 머리글이 있는 I는 위쪽 기준으로 약간 축소) 자막이 화면 글씨를 가리지 않는다(`captions.py`). 9:16 띠는 두 줄까지 들어가지만 24자 안팎의 한 단위는 보통 한 줄이고, 합친 단위만 두 줄이 된다.
-- **나레이션**(기본 포함, 끄려면 `--no-narrate`): `PROJ/.env`에 `GOOGLE_TTS_API_KEY=...`(Google Cloud Text-to-Speech API 키)가 있으면
-  사람 성우에 가까운 Google Chirp 3 HD `ko-KR-Chirp3-HD-Aoede`로, 없으면 무료 edge-tts 선희 `ko-KR-SunHiNeural`로 읽는다.
-  키가 없을 때 더 자연스러운 음성을 원하면 키 발급을 한 줄 권한다(응답에 키를 다시 적지 않는다). `--voice`로 바꿀 수 있다. 전체 음성 ID로 적는다:
-  `--voice ko-KR-Chirp3-HD-Kore`(다른 Chirp 3 HD 음성도 `ko-KR-Chirp3-HD-<이름>`: Kore·Leda·Zephyr 여성, Charon·Puck·Fenrir 남성; `GOOGLE_TTS_API_KEY` 필요),
-  `--voice ko-KR-SunHiNeural`(edge-tts 여성, 기본. 남성은 `ko-KR-InJoonNeural`, `ko-KR-HyunsuMultilingualNeural`. 무료 서비스가 가끔 음성을 보내지 않으면(현수에서 잦음) 이 한국어 세 음성은 줄마다 4번까지(약 22초) 다시 시도한다. 다른 언어의 edge 음성은 없는 음성도 같은 응답이 오므로 다시 시도하지 않고 바로 실패한다). 이름만 주면(`Kore`, `SunHi`, `Hyunsu`) 전체 ID로 바꿔 쓰고, 모르는 음성이나 키 없는 Chirp 음성은 시작할 때 한 번 오류로 멈춘다.
+- **나레이션**(기본 포함, 끄려면 `--no-narrate`): 오픈 모델 Supertonic 3의 **F1**(여성, 기본)으로 읽는다. 남성은 `--voice M1`.
+  이 컴퓨터의 CPU에서 합성하므로 키가 필요 없고 대본이 밖으로 나가지 않는다(첫 실행 때 모델 약 380MB를 Hugging Face에서 한 번 받는다; 한 줄 약 1초).
+  `uvx`로 `supertonic==1.3.1`을 실행하며, 이 패키지가 모델의 커밋을 고정한다. 모델이 안 받아지거나 실행되지 않으면 시작할 때 한 번 알리고
+  같은 성별의 edge-tts 음성(F→선희 `ko-KR-SunHiNeural`, M→인준 `ko-KR-InJoonNeural`)으로 그 실행 전체를 읽는다(한 영상에 목소리가 섞이지 않는다).
+  모델 라이선스는 OpenRAIL-M(상업 이용 가능, 사용 제한 조항이 있음, `NOTICE.md`). `--voice`로 다른 음성도 고를 수 있다:
+  `--voice F2`~`F5`, `M2`~`M5`(Supertonic의 다른 음색), `--voice ko-KR-Chirp3-HD-Kore`(다른 Chirp 3 HD 음성도 `ko-KR-Chirp3-HD-<이름>`: Kore·Leda·Zephyr 여성, Charon·Puck·Fenrir 남성; `GOOGLE_TTS_API_KEY` 필요),
+  `--voice ko-KR-SunHiNeural`(edge-tts 여성. 남성은 `ko-KR-InJoonNeural`, `ko-KR-HyunsuMultilingualNeural`. 무료 서비스가 가끔 음성을 보내지 않으면(현수에서 잦음) 이 한국어 세 음성은 줄마다 4번까지(약 22초) 다시 시도한다. 다른 언어의 edge 음성은 없는 음성도 같은 응답이 오므로 다시 시도하지 않고 바로 실패한다). 이름만 주면(`F1`, `M1`, `Kore`, `SunHi`, `Hyunsu`) 전체 ID로 바꿔 쓰고, 모르는 음성이나 키 없는 Chirp 음성은 시작할 때 한 번 오류로 멈춘다.
   대본은 합성 직전에 말하는 꼴로 다듬어진다(`50~90분`→"50에서 90분", `℃`→"도", `가열·가압`→"가열, 가압", `3 mL을`→"3 밀리리터를"). 엔딩(outro) 장면은 항상 음성 없이 화면만.
-  edge-tts는 마이크로소프트 Edge 온라인 읽기 서비스를 비공식으로 쓰므로(Google은 유료 공식 API, 월 무료 한도 있음) 네트워크가 필요하고, 공공 배포 전 이용 조건을 사용자가 확인하도록 한 줄 알린다.
-  edge-tts는 `uvx`로 실행되며 OS 인증서 저장소를 쓰므로(`pip-system-certs`, uv의 native TLS) 기관망의 TLS 검사 프록시 뒤에서도 동작한다.
+  edge-tts(직접 고르거나 대체될 때)는 마이크로소프트 Edge 온라인 읽기 서비스를 비공식으로 쓰므로(Google은 유료 공식 API, 월 무료 한도 있음) 네트워크가 필요하고, 공공 배포 전 이용 조건을 사용자가 확인하도록 한 줄 알린다.
+  Supertonic과 edge-tts는 `uvx`로 실행되며 OS 인증서 저장소를 쓰므로(`pip-system-certs`, uv의 native TLS) 기관망의 TLS 검사 프록시 뒤에서도 동작한다.
 - 사전 조건: Node.js **22+**(`npx hyperframes@0.9.107`이 Node 22 이상을 요구한다), ffmpeg(`ffprobe` 포함), Python 3.10+ 와
-  `python -m pip install -r $SKILL_DIR/requirements.txt`(openpyxl, pypdf, fonttools, brotli, numpy), `uv`(기본 나레이션 edge-tts를 `uvx`로 실행하므로 필수.
-  `GOOGLE_TTS_API_KEY`로 Google 음성만 쓰거나 `--no-narrate`면 없어도 됨). 첫 검사(check) 때 hyperframes(약 120MB)와 렌더용 Chrome(약 330MB),
+  `python -m pip install -r $SKILL_DIR/requirements.txt`(openpyxl, pypdf, fonttools, brotli, numpy), `uv`(기본 나레이션 Supertonic을 `uvx`로 실행하므로 필수.
+  Google 음성만 쓰거나 `--no-narrate`면 없어도 됨). 첫 검사(check) 때 hyperframes(약 120MB)와 렌더용 Chrome(약 330MB),
   합쳐 약 450MB를 화면 출력 없이 몇 분간 내려받는다. 미리 받아 두려면 `npx --yes hyperframes@0.9.107 browser ensure`.
   처음이면 `python -I $SKILL_DIR/scripts/setup_project.py PROJ`가 끝난 뒤 빠진 도구가 있는지 알려 주고, `produce.py`도 시작할 때
   Node 22+·numpy·(나레이션 시) `uvx`와 음성을 검사해, 빠진 것이 있으면 영상을 빌드하기 전에 멈춘다.

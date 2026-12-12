@@ -33,6 +33,15 @@ Templates G, H and I adapt the visual language of HyperFrames registry examples 
 nyt-graph, data-chart-nyt) as distributed in nexu-io/open-design (Apache-2.0). No source files from those templates are included.
 The particle text effect in `visuals.py` follows the technique of the HyperFrames registry component `particle-text-dissolve`.
 
+## Narration voice (downloaded at run time, not in this repository)
+
+The default narration voice is **Supertonic 3** by Supertone Inc. (https://github.com/supertone-inc/supertonic), run on the
+user's machine through the PyPI package `supertonic==1.3.1` (MIT License), which downloads the model from Hugging Face
+(`Supertone/supertonic-3`, pinned commit 724fb5abbf5502583fb520898d45929e62f02c0b). The model weights are licensed under the
+**OpenRAIL-M** license: commercial use is allowed, subject to the use restrictions in that license, which must be passed on
+to anyone the model or its output is redistributed to under the license's terms. The project is archived by its authors
+(no further updates). The voices used are the preset styles F1 and M1.
+
 ## Background music (in this repository)
 
 The four tracks in `assets/music/` were supplied by the repository owner and made with Suno (titles, ids and dates in
