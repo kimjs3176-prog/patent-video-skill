@@ -170,6 +170,68 @@ def j_route(c, pal, d):
     return sc("jr", pal, css, body, js, d)
 
 
+def material_js(k, i, t):
+    """Timeline lines that bring the material illustration of key k to life (its group is #jj-m{i}, the stage starts at t).
+    Shared by the journey scene and template M (build_m.py), which renames the jj- ids for each illustration."""
+    out = []
+    if k == "puff":
+        out += [f'    tl.to("#jj-m{i} .gr0", {{ opacity: 0, scale: 0.4, transformOrigin: "50% 50%", duration: 0.4, stagger: 0.03 }}, {t + 1.0:.2f});',
+               f'    tl.fromTo("#jj-m{i} .gr1", {{ opacity: 0, scale: 0.3, transformOrigin: "50% 50%" }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.7)", stagger: 0.03 }}, {t + 1.05:.2f});',
+               f'    tl.to("#jj-needle", {{ rotation: 60, svgOrigin: "0 0", duration: 1.0, ease: "power2.out" }}, {t + 0.4:.2f});']
+    elif k == "mash":
+        out += [f'    tl.fromTo("#jj-m{i} .ml", {{ y: 0, opacity: 1 }}, {{ y: 220, opacity: 0, duration: 1.0, ease: "power1.in", stagger: 0.12 }}, {t + 0.45:.2f});',
+               f'    tl.fromTo("#jj-m{i} .bb", {{ y: 0, opacity: 0 }}, {{ y: -120, opacity: 1, duration: 1.2, ease: "none", stagger: {{ each: 0.18, repeat: 1 }} }}, {t + 0.8:.2f});']
+    elif k == "boil":
+        out += [f'    tl.fromTo("#jj-hop", {{ y: -60, opacity: 0 }}, {{ y: 130, opacity: 1, duration: 0.55, ease: "power2.in" }}, {t + 0.45:.2f});',
+               f'    tl.to("#jj-hop", {{ y: 112, duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: 1 }}, {t + 1.0:.2f});',
+               f'    tl.fromTo("#jj-m{i} .st", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: -10, duration: 0.9, ease: "sine.out", stagger: {{ each: 0.2, repeat: 2, yoyo: true }} }}, {t + 0.45:.2f});']
+    elif k == "ferment":
+        out += [f'    tl.fromTo("#jj-m{i} .co", {{ y: 0, opacity: 0 }}, {{ y: -200, opacity: 1, duration: 1.4, ease: "none", stagger: {{ each: 0.08, repeat: 1 }} }}, {t + 0.45:.2f});',
+               f'    tl.to("#jj-m{i} .ys", {{ x: 6, duration: 0.4, ease: "sine.inOut", yoyo: true, repeat: 5, stagger: 0.05 }}, {t + 0.45:.2f});']
+    elif k == "cold":
+        out += [f'    tl.fromTo("#jj-m{i} .fl", {{ opacity: 0, y: -30 }}, {{ opacity: 1, y: 0, duration: 0.6, stagger: 0.15 }}, {t + 0.45:.2f});',
+               f'    tl.to("#jj-glass", {{ opacity: 1, duration: 0.5 }}, {t + 1.3:.2f});',
+               f'    tl.fromTo("#jj-beer", {{ scaleY: 0, transformOrigin: "50% 100%" }}, {{ scaleY: 1, duration: 1.0, ease: "power2.out" }}, {t + 1.4:.2f});',
+               f'    tl.fromTo("#jj-foam", {{ y: 180, opacity: 0 }}, {{ y: 0, opacity: 1, duration: 1.0, ease: "power2.out" }}, {t + 1.5:.2f});',
+]
+    elif k == "soak":
+        out += [f'    tl.fromTo("#jj-m{i} .sk", {{ y: -170, opacity: 0 }}, {{ y: 0, opacity: 1, duration: 0.5, ease: "power2.in", stagger: 0.18 }}, {t + 0.45:.2f});',
+               f'    tl.to("#jj-m{i} .sk", {{ y: 10, duration: 0.6, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.18 }}, {t + 0.95:.2f});',
+               f'    tl.fromTo("#jj-m{i} .rq", {{ opacity: 0.8, scale: 0.4, transformOrigin: "50% 50%" }}, {{ opacity: 0, scale: 1.6, duration: 1.0, ease: "power1.out", stagger: 0.18, immediateRender: false }}, {t + 0.95:.2f});']
+    elif k == "cut":
+        out += [f'    tl.fromTo("#jj-m{i} .kn", {{ y: -40 }}, {{ y: 30, duration: 0.25, ease: "power2.in", yoyo: true, repeat: 5 }}, {t + 0.45:.2f});',
+               f'    tl.fromTo("#jj-m{i} .cs", {{ x: 0 }}, {{ x: (k) => (k - 2) * 16, duration: 0.6, ease: "expo.out" }}, {t + 1.6:.2f});']
+    elif k == "steam":
+        out += [f'    tl.fromTo("#jj-m{i} .st", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: -10, duration: 0.9, ease: "sine.out", stagger: {{ each: 0.2, repeat: 2, yoyo: true }} }}, {t + 0.45:.2f});',
+               f'    tl.to("#jj-m{i} .si", {{ fill: "#d9a35c", duration: 1.6, stagger: 0.1 }}, {t + 0.6:.2f});']
+    elif k == "heat":
+        out += [f'    tl.fromTo("#jj-m{i} .fm", {{ scaleY: 0.7, transformOrigin: "50% 100%" }}, {{ scaleY: 1.15, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 7, stagger: 0.1 }}, {t + 0.2:.2f});',
+               f'    tl.fromTo("#jj-m{i} .hb", {{ y: 0, opacity: 0 }}, {{ y: -130, opacity: 1, duration: 1.1, ease: "none", stagger: {{ each: 0.16, repeat: 1 }} }}, {t + 0.6:.2f});']
+    elif k == "dry":
+        out += [f'    tl.fromTo("#jj-m{i} .wv", {{ x: 0, opacity: 0 }}, {{ x: 330, opacity: 1, duration: 1.2, ease: "none", stagger: {{ each: 0.3, repeat: 1 }} }}, {t + 0.45:.2f});',
+               f'    tl.to("#jj-m{i} .ds", {{ scale: 0.82, fill: "#c99a5a", transformOrigin: "50% 50%", duration: 1.6, stagger: 0.05 }}, {t + 0.6:.2f});']
+    elif k == "roast":
+        out += [f'    tl.fromTo("#jj-m{i} .bn", {{ y: 0 }}, {{ y: -46, duration: 0.3, ease: "power1.out", yoyo: true, repeat: 5, stagger: 0.07 }}, {t + 0.45:.2f});',
+               f'    tl.to("#jj-m{i} .bn", {{ fill: "#7a4a22", duration: 1.6 }}, {t + 0.4:.2f});',
+               f'    tl.fromTo("#jj-m{i} .fm", {{ scaleY: 0.7, transformOrigin: "50% 100%" }}, {{ scaleY: 1.15, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 7 }}, {t + 0.2:.2f});']
+    elif k == "fry":
+        out += [f'    tl.fromTo("#jj-m{i} .fr", {{ y: -40 }}, {{ y: 150, duration: 0.8, ease: "power2.out", stagger: 0.12 }}, {t + 0.45:.2f});',
+               f'    tl.to("#jj-m{i} .fr", {{ fill: "#d79a2a", duration: 1.2 }}, {t + 1.0:.2f});',
+               f'    tl.fromTo("#jj-m{i} .ob", {{ y: 0, opacity: 0 }}, {{ y: -110, opacity: 1, duration: 0.7, ease: "none", stagger: {{ each: 0.1, repeat: 2 }} }}, {t + 0.9:.2f});']
+    elif k == "freeze":
+        out += [f'    tl.fromTo("#jj-m{i} .fl", {{ opacity: 0, y: -30 }}, {{ opacity: 1, y: 0, duration: 0.6, stagger: 0.15 }}, {t + 0.45:.2f});',
+               f'    tl.to("#jj-m{i} .fo", {{ opacity: 1, duration: 1.4, ease: "power1.inOut" }}, {t + 0.8:.2f});']
+    elif k == "mix":
+        out += [f'    tl.fromTo("#jj-m{i} .mx", {{ rotation: -14, svgOrigin: "280 40" }}, {{ rotation: 14, svgOrigin: "280 40", duration: 0.35, ease: "sine.inOut", yoyo: true, repeat: 5 }}, {t + 0.45:.2f});',
+               f'    tl.to("#jj-m{i} .mp", {{ x: (k) => (k % 2 ? 30 : -30), y: (k) => (k % 3 - 1) * 12, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 3, stagger: 0.05 }}, {t + 0.4:.2f});']
+    elif k in ("extract", "filter"):
+        out += [f'    tl.fromTo("#jj-m{i} .dp", {{ y: 0, opacity: 0 }}, {{ y: 70, opacity: 1, duration: 0.5, ease: "power2.in", stagger: {{ each: 0.3, repeat: 1 }} }}, {t + 0.4:.2f});',
+               f'    tl.fromTo("#jj-m{i} .lq", {{ scaleY: 0.3, transformOrigin: "50% 100%" }}, {{ scaleY: 1, duration: 2.0, ease: "power1.out" }}, {t + 0.5:.2f});']
+    elif k in _art.ART:
+        out += _art.ART[k][1](i, t)
+    return out
+
+
 def material(key, a, b, cc, name=""):
     """A small illustration of the material at one stage (SVG 560×440, drawn in place)."""
     if key == "puff":
@@ -410,61 +472,7 @@ def j_journey(c, pal, d):
                    f'    tl.to("#jj-c{i}", {{ opacity: 0, x: -30, duration: 0.3, ease: "power3.in" }}, {t + span - 0.35:.2f});',
                    f'    tl.to("#jj-l{i}", {{ opacity: 0.45, duration: 0.3 }}, {t + span - 0.1:.2f});']
         k = s.get("key", "")
-        if k == "puff":
-            js += [f'    tl.to("#jj-m{i} .gr0", {{ opacity: 0, scale: 0.4, transformOrigin: "50% 50%", duration: 0.4, stagger: 0.03 }}, {t + 1.0:.2f});',
-                   f'    tl.fromTo("#jj-m{i} .gr1", {{ opacity: 0, scale: 0.3, transformOrigin: "50% 50%" }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.7)", stagger: 0.03 }}, {t + 1.05:.2f});',
-                   f'    tl.to("#jj-needle", {{ rotation: 60, svgOrigin: "0 0", duration: 1.0, ease: "power2.out" }}, {t + 0.4:.2f});']
-        elif k == "mash":
-            js += [f'    tl.fromTo("#jj-m{i} .ml", {{ y: 0, opacity: 1 }}, {{ y: 220, opacity: 0, duration: 1.0, ease: "power1.in", stagger: 0.12 }}, {t + 0.45:.2f});',
-                   f'    tl.fromTo("#jj-m{i} .bb", {{ y: 0, opacity: 0 }}, {{ y: -120, opacity: 1, duration: 1.2, ease: "none", stagger: {{ each: 0.18, repeat: 1 }} }}, {t + 0.8:.2f});']
-        elif k == "boil":
-            js += [f'    tl.fromTo("#jj-hop", {{ y: -60, opacity: 0 }}, {{ y: 130, opacity: 1, duration: 0.55, ease: "power2.in" }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-hop", {{ y: 112, duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: 1 }}, {t + 1.0:.2f});',
-                   f'    tl.fromTo("#jj-m{i} .st", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: -10, duration: 0.9, ease: "sine.out", stagger: {{ each: 0.2, repeat: 2, yoyo: true }} }}, {t + 0.45:.2f});']
-        elif k == "ferment":
-            js += [f'    tl.fromTo("#jj-m{i} .co", {{ y: 0, opacity: 0 }}, {{ y: -200, opacity: 1, duration: 1.4, ease: "none", stagger: {{ each: 0.08, repeat: 1 }} }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-m{i} .ys", {{ x: 6, duration: 0.4, ease: "sine.inOut", yoyo: true, repeat: 5, stagger: 0.05 }}, {t + 0.45:.2f});']
-        elif k == "cold":
-            js += [f'    tl.fromTo("#jj-m{i} .fl", {{ opacity: 0, y: -30 }}, {{ opacity: 1, y: 0, duration: 0.6, stagger: 0.15 }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-glass", {{ opacity: 1, duration: 0.5 }}, {t + 1.3:.2f});',
-                   f'    tl.fromTo("#jj-beer", {{ scaleY: 0, transformOrigin: "50% 100%" }}, {{ scaleY: 1, duration: 1.0, ease: "power2.out" }}, {t + 1.4:.2f});',
-                   f'    tl.fromTo("#jj-foam", {{ y: 180, opacity: 0 }}, {{ y: 0, opacity: 1, duration: 1.0, ease: "power2.out" }}, {t + 1.5:.2f});',
-]
-        elif k == "soak":
-            js += [f'    tl.fromTo("#jj-m{i} .sk", {{ y: -170, opacity: 0 }}, {{ y: 0, opacity: 1, duration: 0.5, ease: "power2.in", stagger: 0.18 }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-m{i} .sk", {{ y: 10, duration: 0.6, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.18 }}, {t + 0.95:.2f});',
-                   f'    tl.fromTo("#jj-m{i} .rq", {{ opacity: 0.8, scale: 0.4, transformOrigin: "50% 50%" }}, {{ opacity: 0, scale: 1.6, duration: 1.0, ease: "power1.out", stagger: 0.18, immediateRender: false }}, {t + 0.95:.2f});']
-        elif k == "cut":
-            js += [f'    tl.fromTo("#jj-m{i} .kn", {{ y: -40 }}, {{ y: 30, duration: 0.25, ease: "power2.in", yoyo: true, repeat: 5 }}, {t + 0.45:.2f});',
-                   f'    tl.fromTo("#jj-m{i} .cs", {{ x: 0 }}, {{ x: (k) => (k - 2) * 16, duration: 0.6, ease: "expo.out" }}, {t + 1.6:.2f});']
-        elif k == "steam":
-            js += [f'    tl.fromTo("#jj-m{i} .st", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: -10, duration: 0.9, ease: "sine.out", stagger: {{ each: 0.2, repeat: 2, yoyo: true }} }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-m{i} .si", {{ fill: "#d9a35c", duration: 1.6, stagger: 0.1 }}, {t + 0.6:.2f});']
-        elif k == "heat":
-            js += [f'    tl.fromTo("#jj-m{i} .fm", {{ scaleY: 0.7, transformOrigin: "50% 100%" }}, {{ scaleY: 1.15, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 7, stagger: 0.1 }}, {t + 0.2:.2f});',
-                   f'    tl.fromTo("#jj-m{i} .hb", {{ y: 0, opacity: 0 }}, {{ y: -130, opacity: 1, duration: 1.1, ease: "none", stagger: {{ each: 0.16, repeat: 1 }} }}, {t + 0.6:.2f});']
-        elif k == "dry":
-            js += [f'    tl.fromTo("#jj-m{i} .wv", {{ x: 0, opacity: 0 }}, {{ x: 330, opacity: 1, duration: 1.2, ease: "none", stagger: {{ each: 0.3, repeat: 1 }} }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-m{i} .ds", {{ scale: 0.82, fill: "#c99a5a", transformOrigin: "50% 50%", duration: 1.6, stagger: 0.05 }}, {t + 0.6:.2f});']
-        elif k == "roast":
-            js += [f'    tl.fromTo("#jj-m{i} .bn", {{ y: 0 }}, {{ y: -46, duration: 0.3, ease: "power1.out", yoyo: true, repeat: 5, stagger: 0.07 }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-m{i} .bn", {{ fill: "#7a4a22", duration: 1.6 }}, {t + 0.4:.2f});',
-                   f'    tl.fromTo("#jj-m{i} .fm", {{ scaleY: 0.7, transformOrigin: "50% 100%" }}, {{ scaleY: 1.15, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 7 }}, {t + 0.2:.2f});']
-        elif k == "fry":
-            js += [f'    tl.fromTo("#jj-m{i} .fr", {{ y: -40 }}, {{ y: 150, duration: 0.8, ease: "power2.out", stagger: 0.12 }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-m{i} .fr", {{ fill: "#d79a2a", duration: 1.2 }}, {t + 1.0:.2f});',
-                   f'    tl.fromTo("#jj-m{i} .ob", {{ y: 0, opacity: 0 }}, {{ y: -110, opacity: 1, duration: 0.7, ease: "none", stagger: {{ each: 0.1, repeat: 2 }} }}, {t + 0.9:.2f});']
-        elif k == "freeze":
-            js += [f'    tl.fromTo("#jj-m{i} .fl", {{ opacity: 0, y: -30 }}, {{ opacity: 1, y: 0, duration: 0.6, stagger: 0.15 }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-m{i} .fo", {{ opacity: 1, duration: 1.4, ease: "power1.inOut" }}, {t + 0.8:.2f});']
-        elif k == "mix":
-            js += [f'    tl.fromTo("#jj-m{i} .mx", {{ rotation: -14, svgOrigin: "280 40" }}, {{ rotation: 14, svgOrigin: "280 40", duration: 0.35, ease: "sine.inOut", yoyo: true, repeat: 5 }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-m{i} .mp", {{ x: (k) => (k % 2 ? 30 : -30), y: (k) => (k % 3 - 1) * 12, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 3, stagger: 0.05 }}, {t + 0.4:.2f});']
-        elif k in ("extract", "filter"):
-            js += [f'    tl.fromTo("#jj-m{i} .dp", {{ y: 0, opacity: 0 }}, {{ y: 70, opacity: 1, duration: 0.5, ease: "power2.in", stagger: {{ each: 0.3, repeat: 1 }} }}, {t + 0.4:.2f});',
-                   f'    tl.fromTo("#jj-m{i} .lq", {{ scaleY: 0.3, transformOrigin: "50% 100%" }}, {{ scaleY: 1, duration: 2.0, ease: "power1.out" }}, {t + 0.5:.2f});']
-        elif k in _art.ART:
-            js += _art.ART[k][1](i, t)
+        js += material_js(k, i, t)
         if i == n - 1:
             tf = t + (2.2 if k == "cold" else 1.6)  # finale: the whole chart lights up and the product lands
             js += [f'    tl.fromTo("#jj-prod", {{ opacity: 0, y: 24, scale: 0.92 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "back.out(1.7)" }}, {tf:.2f});',

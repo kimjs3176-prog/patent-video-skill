@@ -77,6 +77,7 @@
 
 | 날짜 | 이름·주소 | 라이선스 | 결정 | 이유 |
 |---|---|---|---|---|
+| 2026-12-12 | claude-motion-skills · animation-html (github.com/wmzspace/claude-motion-skills) | MIT | 채택(구조) | 사용자 요청(명세서 내용을 애니메이션으로). 분할 설명 애니메이션 문법(묶음 단계 막대 · 한 단계 한 가지 · 주제 자신의 대상을 그림 · 단계별 나레이션 · 출처)을 HyperFrames 영상 템플릿 M으로 새로 구현(코드 복사 없음, NOTICE에 출처). 웹 플레이어·편집기·발표 모드는 영상과 맞지 않아 제외. ReelStyles 화이트보드 설명형 후보는 M으로 대신함 |
 | 2026-12-12 | plotbeat (github.com/DbgKinggg/plotbeat) | MIT | 보류 | HyperFrames 전용 데이터 차트 템플릿(선·막대·누적 영역 등). 성과 장면을 실험값 그래프로 보여 줄 수 있으나 템플릿 전반 설계 변경이라 사용자 결정 |
 | 2026-12-12 | motion-video-skill (github.com/bestagentkits/motion-video-skill) | MIT | 보류(아이디어만) | 장면 요소를 나레이션이 그 말을 할 때 나타나게 맞추는 방식. 우리는 단어 시각(voice_words.json)을 자막에만 씀 — 장면 등장에 쓰려면 전 템플릿 변경이라 사용자 결정. 음성·음악은 유료 CLI(multix)라 코드는 쓰지 않음 |
 | 2026-12-12 | data-animation-skills (github.com/iart-ai/data-animation-skills) | MIT | 거절 | 차트·숫자 카운트업 스킬. 숫자 카운트업은 이미 있음(count_js), 전체 기능은 유료 서비스 안내 |

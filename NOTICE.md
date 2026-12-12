@@ -32,6 +32,10 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEAL
 Templates G, H and I adapt the visual language of HyperFrames registry examples (swiss-grid, pentagram-stat, takram-organic,
 nyt-graph, data-chart-nyt) as distributed in nexu-io/open-design (Apache-2.0). No source files from those templates are included.
 The particle text effect in `visuals.py` follows the technique of the HyperFrames registry component `particle-text-dissolve`.
+Template M (`scripts/build_m.py`) adapts the explainer grammar of the `animation-html` skill in **claude-motion-skills**
+(https://github.com/wmzspace/claude-motion-skills, MIT License, by wmzspace): a step bar grouped by chapter, one idea per step on an
+SVG stage that draws the subject's own objects, a narration line per step and a source note. It is re-implemented here for
+HyperFrames video; no source files, player or editor code from that repository are included.
 
 ## Background music (in this repository)
 

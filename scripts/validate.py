@@ -1,8 +1,9 @@
 """Validate content JSON files against CONTENT_SPEC limits.
 
-Usage: python -I tools/validate.py [--template A..I|S] data/content/*.json
+Usage: python -I tools/validate.py [--template A..I|S|M] data/content/*.json
 Errors (-) block the video; warnings (~) do not. Without --template every check is an error, signature included (authoring);
-with --template A..I the signature block's problems (template S only) are warnings. Exit code 1 when any file has an error.
+with --template A..I the signature block's problems (template S only) are warnings, and so are the anim block's (template M
+only) for every template but M. Exit code 1 when any file has an error.
 """
 import json
 import math
@@ -14,11 +15,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from icons import ICONS  # noqa: E402
 from build import PALETTES, contact, contact_label, em_width, holder_line  # noqa: E402
 import sigcheck  # noqa: E402
+import animcheck  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPNO = re.compile(r"\d{13}")
 FIGURE = re.compile(r"fig-p\d+-[A-Za-z0-9_-]+\.(jpg|png)")  # a bare file name in data/patents/<appno>/
-TEMPLATES = tuple("ABCDEFGHIS")
+TEMPLATES = tuple("ABCDEFGHISM")
 # word-break: keep-all never wraps inside a space-free word, so a long compound (바이러스명) runs off the frame, or with
 # overflow-wrap: anywhere is cut at whatever syllable meets the edge. The tightest boxes (the 9:16 covers C c1-sub, B b1-sub,
 # F f1-t) hold 10 Hangul syllables and cut 11; 9em (10 syllables by em_width) leaves room for its estimate of Latin capitals.
@@ -49,16 +51,16 @@ def _show(v, n=24):  # a value echoed in a message: a 400-digit number or a long
 
 def check(path, template=None, warns=None):
     """Problems in one content JSON (empty list when it is ready to build); never raises on malformed content.
-    template: the template being made (A-I, S). None checks everything as for S (content authoring); for A-I the
-    signature block's problems become warnings, since only S reads it. warns: a list that collects the non-blocking notes."""
+    template: the template being made (A-I, S, M). None checks everything as for S and M (content authoring); for the
+    others the signature block's problems become warnings, since only S reads it, and the anim block's unless it is M. warns: a list that collects the non-blocking notes."""
     w = [] if warns is None else warns
     try:
-        return _check(path, (template or "S").upper(), w)
+        return _check(path, (template or "S").upper(), w, template is None)
     except (KeyError, TypeError, AttributeError, IndexError, ValueError, OverflowError) as e:  # Overflow: a huge int as float
         return [f"구조 오류(필드 형식·누락): {type(e).__name__} {e}"]
 
 
-def _check(path, template, warn):
+def _check(path, template, warn, authoring=False):
     errs = []
     try:
         c = json.load(open(path, encoding="utf-8"))
@@ -207,6 +209,12 @@ def _check(path, template, warn):
         errs += sig
     else:
         warn += sig
+    # template M: the anim block (the authored storyboard). Without it M makes its own from the fields above
+    anim = [f"anim: {e}" if not e.startswith("anim") else e for e in animcheck.problems(c, appno_ok=bool(appno))]
+    if template == "M" or authoring:
+        errs += anim
+    else:
+        warn += anim
     nar = c.get("narration") or {}
     budget = {"hook": 30, "overview": 30, "process": 45, "proof": 50, "figures": 25, "features": 30, "apps": 30, "outro": 25}
     for k, v in nar.items():
@@ -227,7 +235,7 @@ if __name__ == "__main__":
         tpl = (args[i + 1:i + 2] or [""])[0].upper()
         args = args[:i] + args[i + 2:]
         if tpl not in TEMPLATES:
-            sys.exit(f"validate: --template {tpl or '?'}: one of A-I or S")
+            sys.exit(f"validate: --template {tpl or '?'}: one of A-I, S or M")
     bad = nw = 0
     for p in args:
         w = []

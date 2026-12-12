@@ -11,7 +11,7 @@
   <img alt="HyperFrames 0.9.107" src="https://img.shields.io/badge/HyperFrames-0.9.107-111111">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776ab">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/Node.js-22%2B-5fa04e">
-  <img alt="Templates" src="https://img.shields.io/badge/templates-10-ff9f43">
+  <img alt="Templates" src="https://img.shields.io/badge/templates-11-ff9f43">
   <img alt="Formats" src="https://img.shields.io/badge/16%3A9_%C2%B7_9%3A16-mp4-7c5cff">
   <img alt="Narration" src="https://img.shields.io/badge/narration-%ED%95%9C%EA%B5%AD%EC%96%B4-2ea44f">
 </p>
@@ -21,6 +21,7 @@
   <a href="#작동-방식">작동 방식</a> ·
   <a href="#템플릿">템플릿</a> ·
   <a href="#시그니처-템플릿-s">시그니처 S</a> ·
+  <a href="#명세서-애니메이션-템플릿-m">명세서 애니메이션 M</a> ·
   <a href="#설치와-요구사항">설치</a> ·
   <a href="SKILL.md">SKILL.md</a>
 </p>
@@ -51,7 +52,8 @@ patents/1020190145266.srt   ← 자막
 ## 주요 기능
 
 - **특허마다 다른 모션** — "무엇이 바뀌나·흐르나·알아보나"를 먼저 뽑아(특징 구조화) 시그니처 템플릿 S의 장면으로 만듭니다.
-- **템플릿 10종** — A~I와 S. 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
+- **템플릿 11종** — A~I, S, M. 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
+- **명세서 애니메이션** — 템플릿 M은 명세서 차례(배경기술 → 해결 수단 → 실시예 → 발명의 효과 → 산업 이용)를 단계 막대로 묶고, 단계마다 그 대목의 대상(공정 그림·도면 부호·용기·입자·수치)을 하나씩 움직여 풀어 줍니다.
 - **도면을 그래픽으로** — 흑백 선 도면은 선을 자동으로 뽑아 그려 내고(`figtrace.py`), "부호의 설명" 대조표와 측정 격자(`figmap.py`)로 부품 위치에 표식을 찍습니다.
 - **한국어 나레이션** — 키가 없으면 무료 edge-tts 선희(`ko-KR-SunHiNeural`), `GOOGLE_TTS_API_KEY`가 있으면 Google Chirp 3 HD. 단위·기호(`℃`, `mg/L`, `±`, `10⁸`, `L/분`, `OD₆₀₀` …)는 읽는 말로 바꿔 합성합니다(정답표 150여 개로 검사).
 - **영문 이름 읽기** — `DEW POT`처럼 영문 코드네임은 콘텐츠의 `"say": {"DEW POT": "듀 팟"}`대로 읽고, 화면과 자막은 영문 그대로 둡니다. 빠뜨리면 `validate.py`가 알려 줍니다.
@@ -111,7 +113,7 @@ flowchart LR
   B --> C[특징 구조화<br/>signature]
   C --> D[콘텐츠 JSON<br/>수치·대본]
   D --> E{validate<br/>sigcheck}
-  E --> F[템플릿 빌드<br/>A~I · S]
+  E --> F[템플릿 빌드<br/>A~I · S · M]
   F --> G[나레이션 · 발음 검사<br/>자막]
   G --> H[HyperFrames<br/>check · render<br/>화면 검사]
   H --> I[patents/출원번호<br/>.mp4 · .jpg · .srt]
@@ -196,6 +198,20 @@ flowchart LR
 - **미생물·균주**는 배양·발효가 핵심이면 journey, 진단 마커가 있으면 sequence, 선발된 균주 자체면 lineage를 씁니다.
 
 </details>
+
+## 명세서 애니메이션 템플릿 M
+
+**명세서를 차례대로 한 단계씩 풀어 줍니다.** 16:9 · 최대 60초. 위쪽 단계 막대가 명세서 차례(배경기술·해결 수단·실시예·발명의 효과·산업 이용)로 묶여
+지금 어디를 설명하는지 보여 주고, 아래 무대에서 그 대목의 대상이 하나씩 움직입니다: 빠지는 공정에 X, 재료가 공정 그림으로 바뀜, 용기가 차오름,
+입자가 경로를 따라 흐름, 도면 부호가 하나씩 켜짐, 대조군 막대 다음에 이 기술 막대. 모든 단계에 명세서 출처가 붙습니다.
+
+콘텐츠에 `anim` 블록(단계·배우·동작 스토리보드, [`references/CONTENT_SPEC.md`](references/CONTENT_SPEC.md) "명세서 애니메이션")을 쓰면 그대로,
+없으면 콘텐츠에서 5단계를 자동으로 짭니다. `python -I -X utf8 -u tools/produce.py --template M 137`
+
+<img src="docs/previews/template-m.jpg" alt="템플릿 M">
+
+<sub>단계별 설명 애니메이션의 문법(묶음 단계 막대 + 무대 + 단계별 나레이션 + 출처)은
+[wmzspace/claude-motion-skills](https://github.com/wmzspace/claude-motion-skills)의 animation-html 스킬(MIT)을 영상용으로 옮긴 것입니다.</sub>
 
 ## 도면 분석
 
