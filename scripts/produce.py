@@ -1,6 +1,6 @@
 """Build, check and render every content JSON in production order. Resumable.
 
-Usage: python -I -u tools/produce.py [--template A..I|S] [--voice ko-KR-Chirp3-HD-Aoede | ko-KR-SunHiNeural] [--no-narrate]
+Usage: python -I -u tools/produce.py [--template A..I|S|M] [--voice ko-KR-Chirp3-HD-Aoede | ko-KR-SunHiNeural] [--no-narrate]
        [--no-captions] [--no-render] [--keep-renders] [order | N-M | N~M ...]
 Orders pick contents by their file-name prefix (7 137 146); N-M or N~M is an inclusive range (1-100, 101~205), so two renderers
 can split a batch. An unknown argument stops the run instead of being ignored. Needs Node.js 22+ (hyperframes@0.9.107).
@@ -82,8 +82,8 @@ def options(argv):
             die(f"unknown argument {a!r} (see the usage at the top of tools/produce.py)")
         i += 1
     o["template"] = o["template"].upper()
-    if o["template"] not in tuple("ABCDEFGHIS"):  # the keys of BUILDERS
-        die(f"--template {o['template']}: one of A-I or S")
+    if o["template"] not in tuple("ABCDEFGHISM"):  # the keys of BUILDERS
+        die(f"--template {o['template']}: one of A-I, S or M")
     return o
 
 
@@ -143,6 +143,7 @@ import build_c  # noqa: E402
 import build_def  # noqa: E402
 import build_ghi  # noqa: E402
 import build_sig  # noqa: E402
+import build_m  # noqa: E402
 from validate import check as validate  # noqa: E402
 from export import captions_of, export  # noqa: E402
 import narration  # noqa: E402
@@ -170,7 +171,7 @@ VOICE = narration.VOICE
 BUILDERS = {"A": build_a, "B": build_b.build, "C": build_c.build,
             "D": lambda p: build_def.build("D", p), "E": lambda p: build_def.build("E", p), "F": lambda p: build_def.build("F", p),
             "G": lambda p: build_ghi.build("G", p), "H": lambda p: build_ghi.build("H", p), "I": lambda p: build_ghi.build("I", p),
-            "S": build_sig.build}
+            "S": build_sig.build, "M": build_m.build}
 
 
 def render_dir():
@@ -248,6 +249,10 @@ def sections(out, nofit):
         sc = {sid: f for sid, f, _, _ in narration.scenes(open(os.path.join(out, "index.html"), encoding="utf-8").read())}
         key = narration.scene_key if TEMPLATE == "S" else narration.section_of  # narration.narrate's keyof
         field = {sid: ("signature.narration." if TEMPLATE == "S" else "narration.") + key(f) for sid, f in sc.items() if key(f)}
+        for sid, f in sc.items():  # template M with an anim block: the step's own line
+            m = re.fullmatch(r"st(\d+)", narration.scene_key(f))
+            if TEMPLATE == "M" and m:
+                field[sid] = f"anim.steps[{int(m.group(1)) - 1}].say"
     except Exception:  # only a hint: the warning itself must get out
         return nofit
     # an entry that already names its section ('f2 [overview]: no fit') has no bare scene id before the ':' and stays as it is

@@ -645,6 +645,17 @@ def auto_sig_script(c):
     return out
 
 
+def m_script(c):
+    """Scene key → line for template M with an `anim` block: 'cover' says the hook (narration.hook, else generated), 'st<N>'
+    the step's own `say`. A step without one is left silent (its storyboard is meant to be watched); the ending never speaks."""
+    sec = {k: v for k, v in (c.get("narration") or {}).items() if has_words(v)}
+    out = {"cover": sec.get("hook") or auto_script(c)["hook"]}
+    for i, st in enumerate(c["anim"]["steps"]):
+        if isinstance(st.get("say"), str) and has_words(st["say"]):
+            out[f"st{i + 1}"] = st["say"]
+    return {k: v for k, v in out.items() if v and has_words(speak(v))}
+
+
 def sig_script(c):
     """Scene key → line for template S: signature.narration first, then the content's section lines, then generated.
     A line of punctuation only ('.', '…') counts as not written. An empty signature.narration line ("run": "" or null) keeps that
@@ -920,6 +931,9 @@ def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
     shorts, extra, merged = {}, {}, {}  # template S scenes are written to fit (signature.narration, checked by --check)
     if c.get("signature") and any(scene_key(f) in SIG_SCENES for _, f, _, _ in slots):
         texts, keyof = sig_script(c), scene_key
+    elif c.get("anim") and any(re.fullmatch(r"st\d+", scene_key(f)) for _, f, _, _ in slots):  # template M, authored storyboard
+        texts, keyof = m_script(c), scene_key
+        shorts = {"cover": short_script(c).get("hook", [])}
     else:
         authored = {k: v for k, v in (c.get("narration") or {}).items() if has_words(v)}  # '' or '.' falls back like a missing line
         script = {k: v for k, v in {**auto_script(c), **authored}.items() if k not in SILENT}  # unwritten sections fall back
@@ -991,37 +1005,43 @@ def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
 
 
 def check(paths, voice=VOICE, lead=0.6, tail=0.7):
-    """Dry run for template S contents (no build needed): voice each scene line and report the ones that would be sped up
-    past +6 % or cut. Fills the voice cache, so the later render reuses the clips. Returns the number of cut lines."""
+    """Dry run for template S contents and template M storyboards (no build needed): voice each scene line and report the
+    ones that would be sped up past +6 % or cut. Fills the voice cache, so the later render reuses the clips. Returns the
+    number of cut lines. A content with both blocks is checked for both."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import build_sig
+    import build_m
     voice = voice_id(voice)
     cut = 0
     for p in paths:
         c = json.load(open(p, encoding="utf-8"))
         readings(c)
-        if not c.get("signature"):
-            print(os.path.basename(p), "- no signature (S only)")
+        runs = []
+        if c.get("signature"):
+            runs.append((build_sig.slots_for(c)[0], sig_script(c)))
+        if c.get("anim"):
+            runs.append((build_m.slots_for(c)[0], m_script(c)))
+        if not runs:
+            print(os.path.basename(p), "- no signature (S) or anim (M) block")
             continue
-        slots, _ = build_sig.slots_for(c)
-        texts = sig_script(c)
-        for i, (sid, f, st, du) in enumerate(slots):
-            key = scene_key(f + ".html")  # slots name the composition without its extension
-            if key not in texts:
-                continue
-            nxt = slots[i + 1][2] if i + 1 < len(slots) else st + du
-            start = st + (0.75 if st == 0 else lead)
-            avail = max(1.0, nxt + 0.25 - start - tail)
-            got = fit(texts[key], avail, voice)
-            if not got:
-                print(f"{os.path.basename(p)[:3]} {key:9s} NO FIT in {avail:.1f}s")
-                cut += 1
-                continue
-            t, _, dur, rate = got
-            shortened = t != spoken(texts[key])
-            cut += shortened
-            flag = "  <-- cut: shorten the line" if shortened else ("  <-- sped up " + rate if rate not in ("+0%", "+6%") else "")
-            print(f"{os.path.basename(p)[:3]} {key:9s} {dur:4.1f}/{avail:4.1f}s {rate}{flag}")
+        for slots, texts in runs:
+            for i, (sid, f, st, du) in enumerate(slots):
+                key = scene_key(f + ".html")  # slots name the composition without its extension
+                if key not in texts:
+                    continue
+                nxt = slots[i + 1][2] if i + 1 < len(slots) else st + du
+                start = st + (0.75 if st == 0 else lead)
+                avail = max(1.0, nxt + 0.25 - start - tail)
+                got = fit(texts[key], avail, voice)
+                if not got:
+                    print(f"{os.path.basename(p)[:3]} {key:9s} NO FIT in {avail:.1f}s")
+                    cut += 1
+                    continue
+                t, _, dur, rate = got
+                shortened = t != spoken(texts[key])
+                cut += shortened
+                flag = "  <-- cut: shorten the line" if shortened else ("  <-- sped up " + rate if rate not in ("+0%", "+6%") else "")
+                print(f"{os.path.basename(p)[:3]} {key:9s} {dur:4.1f}/{avail:4.1f}s {rate}{flag}")
     return cut
 
 
