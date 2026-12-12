@@ -5,9 +5,11 @@ Script source: content["narration"] = {"hook", "overview", "process", "proof", "
 
 Each scene of the built project is matched to a section by its composition file name. Sections a template has no scene for
 are merged into the previous scene (figures is dropped instead). The ending (outro) is never voiced.
-The voice is picked by default_voice(): Google Chirp 3 HD (ko-KR-Chirp3-HD-Aoede, much closer to a human narrator) when a
-GOOGLE_TTS_API_KEY is set (environment or the project's .env), otherwise edge-tts 선희 (ko-KR-SunHiNeural); --voice overrides it
-(check_voice(): a bare name maps to its Korean voice, Kore → ko-KR-Chirp3-HD-Kore, SunHi → ko-KR-SunHiNeural,
+The house voice is Supertonic 3 F1 (Supertonic-F1, female; Supertonic-M1 male), an open-weight TTS model run on this machine
+(CPU, no key, the line never leaves the computer once the model is downloaded). If Supertonic cannot run here (no uv, the model
+download fails), ready() switches to the edge-tts voice of the same sex (선희 / 인준) once, before any line is voiced.
+--voice overrides it (check_voice(): a bare name maps to its voice, F1 → Supertonic-F1, Kore → ko-KR-Chirp3-HD-Kore (Google, needs
+GOOGLE_TTS_API_KEY), SunHi → ko-KR-SunHiNeural,
 Hyunsu → ko-KR-HyunsuMultilingualNeural; any "…-Chirp3-HD-<name>" or "…-Chirp-HD-<x>" voice goes to Google, every other name to
 edge-tts; an unknown voice stops the run once). Before synthesis each line goes through speak(),
 which turns what the screen writes into what a narrator says ("50~90분" → "50에서 90분", "℃" → "도", "가열·가압" → "가열, 가압",
@@ -16,7 +18,7 @@ which turns what the screen writes into what a narrator says ("50~90분" → "50
 
 Captions of the voiced lines are burned in and written as narration.srt (captions.py); --no-captions leaves them out.
 
-Usage: python -I tools/narration.py <project dir> <content.json> [--no-captions] [--voice ko-KR-Chirp3-HD-Aoede | ko-KR-SunHiNeural | Kore]
+Usage: python -I tools/narration.py <project dir> <content.json> [--no-captions] [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]
        python -I tools/narration.py --check data/content/<file>.json [...]   (template S: dry run, flags lines sped past +6 % or cut)
 """
 import base64
@@ -39,7 +41,10 @@ from visuals import pick_figures  # noqa: E402
 # the same, where '' + '.' used to voice a bare '.'
 from build_sig import TITLES as SIG_TITLES, problem_title  # noqa: E402
 
-EDGE_VOICE = "ko-KR-SunHiNeural"  # free house voice: 선희 (SunHi)
+EDGE_VOICE = "ko-KR-SunHiNeural"  # free edge-tts voice: 선희 (SunHi); the fallback of Supertonic-F1
+ST_VOICE = "Supertonic-F1"  # house voice: Supertonic 3, female (Supertonic-M1 male)
+ST_STYLES = ("F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5")  # the model's preset voice styles
+ST_FALLBACK = {"F": EDGE_VOICE, "M": "ko-KR-InJoonNeural"}  # edge-tts voice of the same sex when Supertonic cannot run
 GOOGLE_VOICE = "ko-KR-Chirp3-HD-Aoede"  # natural narrator voice (female, calm) when a Google key is available
 GOOGLE_TTS = "https://texttospeech.googleapis.com/v1/text:synthesize"
 SILENT = {"outro"}  # the ending is never voiced
@@ -57,6 +62,9 @@ KEYS = {
 CACHE = os.path.join(ROOT, "data", "voice_cache")
 UVX = "uvx.exe" if os.name == "nt" else "uvx"
 EDGE_TTS = "edge-tts==7.4.2"  # pinned: the package is fetched from PyPI at run time
+# Supertonic (code MIT, model OpenRAIL-M; NOTICE.md): the package pins the model's Hugging Face commit, downloaded once (~380 MB)
+SUPERTONIC = "supertonic==1.3.1"
+ST_SPEED = 1.05  # the model's own default pace, about edge-tts 선희 at +0 % (same lines: 3.1/6.5/4.8 s vs 3.5/6.2/5.0 s)
 SYS_CERTS = "pip-system-certs==5.3"  # edge-tts trusts only certifi's roots; this makes it use the OS store (needs Python 3.10+)
 CHIRP3_HD = ("Achernar", "Achird", "Algenib", "Algieba", "Alnilam", "Aoede", "Autonoe", "Callirrhoe", "Charon", "Despina", "Enceladus", "Erinome",
              "Fenrir", "Gacrux", "Iapetus", "Kore", "Laomedeia", "Leda", "Orus", "Puck", "Pulcherrima", "Rasalgethi", "Sadachbia", "Sadaltager",
@@ -78,7 +86,7 @@ def env_key(name):
 
 
 def default_voice():
-    return GOOGLE_VOICE if env_key("GOOGLE_TTS_API_KEY") else EDGE_VOICE
+    return ST_VOICE
 
 
 def check_voice(voice):
@@ -86,7 +94,7 @@ def check_voice(voice):
     produce.py calls this once at start, so a wrong voice stops the run with one clear message instead of a SKIP per video."""
     v = voice_id(voice)
     if ("Chirp3-HD" in v or "Chirp-HD" in v) and not env_key("GOOGLE_TTS_API_KEY"):
-        raise ValueError(f"{v} is a Google voice and needs GOOGLE_TTS_API_KEY (environment or .env); or use --voice {EDGE_VOICE}")
+        raise ValueError(f"{v} is a Google voice and needs GOOGLE_TTS_API_KEY (environment or .env); or use --voice F1 (Supertonic)")
     return v
 
 
@@ -94,6 +102,9 @@ def voice_id(voice):
     """Full voice id, or ValueError. A bare name maps to its Korean voice (Kore → ko-KR-Chirp3-HD-Kore, SunHi → ko-KR-SunHiNeural):
     sent as is, 'Kore' went to edge-tts and every video of the batch failed on 'Invalid voice'."""
     v = (voice or "").strip()
+    m = re.fullmatch(r"(?i)(?:supertonic(?:-3)?[-_ ]?)?([FM][1-5])", v)  # F1, M1, Supertonic-F1, supertonic-3-m1
+    if m:
+        return f"Supertonic-{m.group(1).upper()}"
     known = {**{f"ko-KR-Chirp3-HD-{n}": (n, f"Chirp3-HD-{n}") for n in CHIRP3_HD},  # the …Neural spellings only for edge voices (not KoreNeural)
              **{full: (n, full.split("-", 2)[2], n + "Neural", f"ko-KR-{n}Neural") for n, full in EDGE_KO.items()}}
     for full, alias in known.items():  # any case, with or without the language: kore, Chirp3-HD-Kore, SunHiNeural, ko-KR-HyunsuNeural
@@ -104,7 +115,7 @@ def voice_id(voice):
     # the engine's own error names a wrong one. A ko-KR id outside the lists above is a typo (ko-KR-SunHeeNeural)
     if m and (m.group(3) or m.group(1) != "ko-KR" and (not m.group(2) or m.group(2) in CHIRP3_HD)):
         return v
-    raise ValueError(f"unknown voice {voice!r}: use ko-KR-Chirp3-HD-<name> (Google, needs GOOGLE_TTS_API_KEY; <name> is one of {', '.join(CHIRP3_HD)}) "
+    raise ValueError(f"unknown voice {voice!r}: use F1 or M1 (Supertonic, the house voices; F2-F5, M2-M5 also work), ko-KR-Chirp3-HD-<name> (Google, needs GOOGLE_TTS_API_KEY; <name> is one of {', '.join(CHIRP3_HD)}) "
                      f"or an edge-tts voice ({', '.join(EDGE_KO.values())}); a bare name such as Kore or SunHi also works")
 
 
@@ -676,7 +687,7 @@ def duration(path):
 def _google(text, voice, rate, dst):
     key = env_key("GOOGLE_TTS_API_KEY")
     if not key:
-        raise RuntimeError(f"{voice} needs GOOGLE_TTS_API_KEY (environment or .env); or pass --voice {EDGE_VOICE}")
+        raise RuntimeError(f"{voice} needs GOOGLE_TTS_API_KEY (environment or .env); or pass --voice F1 (Supertonic)")
     body = {"input": {"text": text}, "voice": {"languageCode": "-".join(voice.split("-")[:2]), "name": voice},
             "audioConfig": {"audioEncoding": "MP3", "speakingRate": round(1 + int(rate.strip("%+")) / 100, 2), "sampleRateHertz": 24000}}
     req = urllib.request.Request(GOOGLE_TTS, data=json.dumps(body).encode("utf-8"),
@@ -699,15 +710,64 @@ def _google(text, voice, rate, dst):
         f.write(base64.b64decode(audio))
 
 
+def _uv_env():
+    """uv and the Python tools it runs use the OS certificate store (see _edge); a setting the user made is left as it is."""
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    if "UV_NATIVE_TLS" not in env and "UV_SYSTEM_CERTS" not in env:
+        env.update(UV_NATIVE_TLS="1", UV_SYSTEM_CERTS="1")
+    return env
+
+
+def _supertonic(text, voice, rate, dst):
+    """Supertonic 3 on this machine through uvx (pinned package; pip-system-certs for the one-time model download behind a
+    TLS-inspecting proxy). The pace is the model's speed: +6 % is 1.05 x 1.06. Writes a WAV and encodes it to dst (MP3)."""
+    speed = round(ST_SPEED * (1 + int(rate.strip("%+")) / 100), 3)
+    wav = dst[:-4] + ".wav"
+    cmd = [UVX, "--python", ">=3.10", "--from", SUPERTONIC, "--with", SYS_CERTS, "supertonic", "tts", text, "-o", wav,
+           "--model", "supertonic-3", "--voice", voice.split("-", 1)[1], "--lang", "ko", "--speed", str(speed)]
+    try:
+        r = subprocess.run(cmd, capture_output=True, timeout=900, env=_uv_env())  # the first call downloads the model
+        if r.returncode != 0 or not os.path.exists(wav):
+            err = [x.strip() for x in (r.stderr or b"").decode("utf-8", "replace").splitlines() if x.strip()]
+            last = [x for x in err if not x.startswith(("warning:", "hint:"))][-1:] or err[-1:] or ["no error output"]
+            raise RuntimeError(f"Supertonic failed (exit {r.returncode}, voice {voice}): {last[0]}"[:300])
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", wav, "-ar", "24000", "-ac", "1",
+                        "-c:a", "libmp3lame", "-q:a", "2", "-f", "mp3", dst], check=True, capture_output=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"Supertonic timed out (voice {voice})") from None
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError(f"ffmpeg could not encode the Supertonic clip: {(e.stderr or b'').decode('utf-8', 'replace')[-200:]}") from None
+    finally:
+        if os.path.exists(wav):
+            os.remove(wav)
+
+
+def ready(voice):
+    """The voice that will speak: a Supertonic voice is tried once with a short line (this also downloads the model on the first
+    run); if it cannot run here, the edge-tts voice of the same sex is used for the whole run instead of a mix line by line.
+    Returns (voice, note): note says why it fell back, or is None."""
+    if not voice.startswith("Supertonic-"):
+        return voice, None
+    os.makedirs(CACHE, exist_ok=True)
+    probe = os.path.join(CACHE, f"ready-{os.getpid()}.mp3")
+    try:
+        _supertonic("확인합니다.", voice, "+0%", probe)  # past the cache: a cached line says nothing about this machine
+        return voice, None
+    except (RuntimeError, OSError) as e:
+        alt = ST_FALLBACK[voice.split("-", 1)[1][0]]
+        return alt, f"{voice} unavailable ({str(e)[:200]}) - using {alt}"
+    finally:
+        if os.path.exists(probe):
+            os.remove(probe)
+
+
 def _edge(text, voice, rate, dst):
     # uv (PyPI fetch) and edge-tts (aiohttp, certifi only) each trust just their own bundled roots, so behind a TLS-inspecting proxy
     # (agency and company networks) every call failed. Both now use the OS store, which also holds a root CA pushed by the
     # organisation: pip-system-certs for edge-tts, native TLS for uv. uv's native TLS goes in by environment, not as --native-tls:
     # uv 0.11 already warns that flag will be removed, and an unknown flag would fail every call, while an unknown variable is ignored
     # (UV_NATIVE_TLS for older uv, UV_SYSTEM_CERTS for newer). A setting the user made is left as it is.
-    env = dict(os.environ, PYTHONIOENCODING="utf-8")  # Windows: the error text would otherwise come back in cp949
-    if "UV_NATIVE_TLS" not in env and "UV_SYSTEM_CERTS" not in env:
-        env.update(UV_NATIVE_TLS="1", UV_SYSTEM_CERTS="1")
+    env = _uv_env()  # PYTHONIOENCODING: on Windows the error text would otherwise come back in cp949
     cmd = [UVX, "--python", ">=3.10", "--from", EDGE_TTS, "--with", SYS_CERTS,  # pip-system-certs needs 3.10+: never resolve on an older Python
            "edge-tts", "--voice", voice, f"--rate={rate}", f"--text={text}", "--write-media", dst]
     # the free service now and then sends no audio for a valid line, in bursts (Hyunsu often, 2026-11: a later try works).
@@ -739,7 +799,7 @@ def tidy(raw):
     pad every line with about 0.2 s before and 0.9 s after the speech, which took a second of each scene: lines were sped up to
     +12-18 % to fit while the scene stayed silent. The scene's own lead and tail (narrate) now give the pause between lines.
     Cached next to the raw clip; if ffmpeg cannot do it, the raw clip is used as before."""
-    out = raw[:-4] + ".t1.mp3"
+    out = raw[:-4] + ".t2.mp3"  # t2: peaky clips are now limited up to VOICE_LUFS (t1 stopped at the peak cap)
     if os.path.exists(out):
         return out
     trim = f"{EDGE_SIL.format(0.04)},areverse,{EDGE_SIL.format(0.15)},areverse"
@@ -748,9 +808,12 @@ def tidy(raw):
                            capture_output=True, text=True, timeout=120)
         lufs = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)[-1])
         peak = float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r.stderr)[-1])
-        gain = max(-12.0, min(VOICE_LUFS - lufs, -1.5 - peak, 6.0))  # never past -1.5 dBTP, never more than 6 dB up
+        gain = max(-12.0, min(VOICE_LUFS - lufs, 12.0))  # never more than 12 dB up
+        # Supertonic's clips come out near -26 LUFS and peak about 18 dB over their loudness: held to +6 dB and under -1.5 dBFS
+        # by gain alone they stayed near -20 LUFS (the video at -18 instead of -14). A limiter takes the peaks over -2 dBFS down.
+        lim = ",alimiter=limit=0.79:level=false:attack=2:release=40" if gain > -1.5 - peak else ""
         tmp = f"{out}.{os.getpid()}.part.mp3"
-        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", raw, "-af", f"{trim},volume={gain:.2f}dB",
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", raw, "-af", f"{trim},volume={gain:.2f}dB{lim}",
                         "-ar", "24000", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "2", tmp],  # VBR: a fixed rate low-passed it 0.5 LU quieter
                        check=True, capture_output=True, timeout=120)
         if played(tmp) < 0.3:  # a clip trimmed to nothing (a threshold above the voice): keep the raw one
@@ -769,7 +832,9 @@ def synth(text, voice, rate):
     if not os.path.exists(mp3):
         tmp = f"{mp3}.{os.getpid()}.part.mp3"  # per process: two renderers may synthesize the same line at once
         try:
-            if "Chirp3-HD" in voice or "Chirp-HD" in voice:
+            if voice.startswith("Supertonic-"):
+                _supertonic(text, voice, rate, tmp)
+            elif "Chirp3-HD" in voice or "Chirp-HD" in voice:
                 _google(text, voice, rate, tmp)
             else:
                 _edge(text, voice, rate, tmp)
@@ -781,7 +846,7 @@ def synth(text, voice, rate):
                 except OSError:  # Windows: still held open; never hide the real error behind this one
                     pass
     mp3 = tidy(mp3)
-    return mp3, (played(mp3) if mp3.endswith(".t1.mp3") else duration(mp3))
+    return mp3, (played(mp3) if mp3.endswith(".t2.mp3") else duration(mp3))
 
 
 def played(path):
@@ -1036,6 +1101,9 @@ if __name__ == "__main__":
         v = check_voice(a[a.index("--voice") + 1] if "--voice" in a else VOICE)
     except ValueError as e:
         sys.exit(f"narration: {e}")
+    v, note = ready(v)  # Supertonic that cannot run here: the edge voice of the same sex
+    if note:
+        print(f"NOTE {note}")
     if a and a[0] == "--check":  # python -I tools/narration.py --check data/content/<file>.json [...]
         sys.exit(1 if check([x for x in a[1:] if x.endswith(".json")], v) else 0)
     for line in narrate(a[0], json.load(open(a[1], encoding="utf-8")), v, captions="--no-captions" not in a):

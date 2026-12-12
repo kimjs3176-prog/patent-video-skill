@@ -53,7 +53,7 @@ patents/1020190145266.srt   ← 자막
 - **특허마다 다른 모션** — "무엇이 바뀌나·흐르나·알아보나"를 먼저 뽑아(특징 구조화) 시그니처 템플릿 S의 장면으로 만듭니다.
 - **템플릿 10종** — A~I와 S. 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
 - **도면을 그래픽으로** — 흑백 선 도면은 선을 자동으로 뽑아 그려 내고(`figtrace.py`), "부호의 설명" 대조표와 측정 격자(`figmap.py`)로 부품 위치에 표식을 찍습니다.
-- **한국어 나레이션** — 키가 없으면 무료 edge-tts 선희(`ko-KR-SunHiNeural`), `GOOGLE_TTS_API_KEY`가 있으면 Google Chirp 3 HD. 단위·기호(`℃`, `mg/L`, `±`, `10⁸`, `L/분`, `OD₆₀₀` …)는 읽는 말로 바꿔 합성합니다(정답표 150여 개로 검사).
+- **한국어 나레이션** — 오픈 모델 Supertonic 3를 이 컴퓨터에서 실행합니다. 기본 F1(여성), `--voice M1`이면 남성. 키가 필요 없고 대본이 밖으로 나가지 않습니다. 단위·기호(`℃`, `mg/L`, `±`, `10⁸`, `L/분`, `OD₆₀₀` …)는 읽는 말로 바꿔 합성합니다(정답표 150여 개로 검사).
 - **영문 이름 읽기** — `DEW POT`처럼 영문 코드네임은 콘텐츠의 `"say": {"DEW POT": "듀 팟"}`대로 읽고, 화면과 자막은 영문 그대로 둡니다. 빠뜨리면 `validate.py`가 알려 줍니다.
 - **장면에 맞춘 분량** — 보통 속도로 먼저 읽고, 넘치면 +12%까지 빠르게, 그래도 넘치면 뒤 문장을 줄이거나 콘텐츠로 만든 짧은 문장을 보통 속도로 읽습니다. +18%는 그마저 안 될 때만 써서, 지나치게 빠른 낭독 없이 **무음 장면을 남기지 않습니다**.
 - **자연스러운 호흡** — 음성 서비스가 문장마다 앞뒤로 붙이는 무음(약 0.2초·0.9초)을 잘라 내고 줄마다 음량을 같게 맞춥니다. 문장 사이 쉼은 장면 앞뒤 여백으로 주므로, 같은 장면에서 대사를 덜 빠르게 읽습니다(ffmpeg가 처리하지 못하면 원래 음성을 그대로 씁니다).
@@ -213,12 +213,13 @@ flowchart LR
 | **Node.js 22+**, npx | HyperFrames 검사·렌더(`hyperframes@0.9.107`이 Node 22 이상을 요구) |
 | **ffmpeg** (`ffprobe` 포함) | 음성 길이 측정, 썸네일, 내보내기 |
 | **Python 3.10+** · `openpyxl` `pypdf` `fonttools` `brotli` `numpy` | 수집·빌드·검사 스크립트 (`requirements.txt`) |
-| **uv** (`uvx`) | 기본 나레이션 edge-tts 실행. Google 음성만 쓰거나 `--no-narrate`면 없어도 됨 |
+| **uv** (`uvx`) | 기본 나레이션 Supertonic 실행(첫 실행 때 모델 약 380MB). Google 음성만 쓰거나 `--no-narrate`면 없어도 됨 |
 | `faster-whisper` (선택, `requirements.txt`) | 발음 검사와 음성에 맞춘 자막 시점. 없으면 두 기능만 건너뜀(자막은 글자 수 비율로 나뉨) |
 
 - `setup_project.py`가 끝나면 빠진 도구를 알려 주고, `produce.py`도 시작할 때 Node 22+·numpy·(나레이션 시) uvx와 음성을 검사해 빌드 전에 멈춥니다.
 - 첫 검사 때 hyperframes(약 120MB)와 렌더용 Chrome(약 330MB)을 받습니다. 미리 받으려면 `npx --yes hyperframes@0.9.107 browser ensure`.
-- edge-tts는 OS 인증서 저장소를 쓰므로 TLS 검사 프록시가 있는 기관망에서도 동작합니다.
+- Supertonic이 실행되지 않으면(모델 다운로드 실패 등) 시작할 때 알리고 같은 성별의 edge-tts 음성(선희·인준)으로 읽습니다.
+- Supertonic 모델 다운로드와 edge-tts는 OS 인증서 저장소를 쓰므로 TLS 검사 프록시가 있는 기관망에서도 동작합니다.
 - Windows에서 출력을 파이프나 파일로 받을 때는 `python -I -X utf8 ...`으로 실행합니다(`PYTHONIOENCODING`은 `-I`가 무시합니다).
 
 <details>
@@ -227,9 +228,9 @@ flowchart LR
 | 항목 | 위치 | 비고 |
 |---|---|---|
 | `KIPRIS_API_KEY` | 프로젝트 `.env` | 없으면 공보 PDF를 받아 `kipris.py --pdf`로 추출. 커밋 금지 |
-| `GOOGLE_TTS_API_KEY` | 프로젝트 `.env` | 있으면 Google Chirp 3 HD 음성. Cloud 콘솔에서 Text-to-Speech API를 켜고 발급(유료, 월 무료 한도 있음) |
+| `GOOGLE_TTS_API_KEY` | 프로젝트 `.env` | `--voice Kore` 등 Google Chirp 3 HD 음성을 고를 때만 필요. Cloud 콘솔에서 Text-to-Speech API를 켜고 발급(유료, 월 무료 한도 있음) |
 | 기술이전 문의처·면책 문구 | 프로젝트 `branding.json` | 특허마다 다르면 콘텐츠 JSON의 `branding` |
-| 음성 선택 | `produce.py --voice` | `SunHi`, `Kore`처럼 이름만 줘도 전체 ID로 바뀜 |
+| 음성 선택 | `produce.py --voice` | 기본 `F1`(Supertonic 여성), `M1`(남성). `SunHi`, `Kore`처럼 이름만 줘도 전체 ID로 바뀜 |
 | 스킬 업데이트 뒤에도 기존 영상 유지 | `--keep-renders` | 기본은 스킬(도구·템플릿)이 바뀌면 이미 만든 영상도 다시 렌더 |
 | 나레이션·자막·배경음악·발음 검사 끄기 | `--no-narrate`, `--no-captions`, `--no-music`, `--no-stt` (기본값은 `brief.json`) | 발음 검사는 편당 약 30초, 첫 사용 때 모델 약 480MB |
 
@@ -250,9 +251,10 @@ flowchart LR
 - KIPRIS 호출은 HTTPS만 사용하고, 공보 PDF는 KIPRIS 도메인에서만 받습니다.
 - 콘텐츠 JSON은 모델이 제3자 문서(명세서)에서 쓴 것이므로 `validate.py`가 `<br />` 외 HTML 태그, 경로가 섞인 도면 파일명,
   형식이 맞지 않는 시그니처 데이터(좌표·서열·도면 파일)를 거부합니다.
-- 실행 시 받는 도구는 버전을 고정합니다: `hyperframes@0.9.107`, `edge-tts==7.4.2`.
+- 실행 시 받는 도구는 버전을 고정합니다: `hyperframes@0.9.107`, `supertonic==1.3.1`(모델 커밋도 고정), `edge-tts==7.4.2`.
 - GSAP 3.15.1은 해시(SHA-256)를 확인한 사본(`assets/vendor/gsap.min.js`)을 영상마다 넣어 씁니다. 렌더 때 CDN에서 받지 않으므로 파일이 바뀔 위험이 없고 인터넷 없이도 렌더됩니다. 사본이 없거나 다르면 jsDelivr에서 같은 버전을 무결성 해시와 함께 받습니다.
-- edge-tts는 Microsoft Edge 온라인 읽기 서비스를 비공식으로 사용합니다(나레이션 문장이 외부로 전송됨). 공공 배포 전 이용 조건을 확인하세요.
+- 기본 음성 Supertonic은 이 컴퓨터에서 합성하므로 나레이션 문장이 외부로 나가지 않습니다(처음 한 번 Hugging Face에서 모델만 받음).
+- edge-tts(직접 고르거나 대체될 때)는 Microsoft Edge 온라인 읽기 서비스를 비공식으로 사용합니다(나레이션 문장이 외부로 전송됨). 공공 배포 전 이용 조건을 확인하세요.
 - HyperFrames CLI는 기본으로 사용 통계를 PostHog에 보냅니다. 스킬이 실행하는 검사·렌더는 `HYPERFRAMES_NO_TELEMETRY=1`로 끕니다.
   `npx hyperframes`나 `npm run render`를 직접 실행할 때도 끄려면 이 환경 변수(또는 `DO_NOT_TRACK=1`)를 먼저 설정하세요.
 

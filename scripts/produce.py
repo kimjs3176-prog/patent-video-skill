@@ -1,6 +1,6 @@
 """Build, check and render every content JSON in production order. Resumable.
 
-Usage: python -I -u tools/produce.py [--template A..I|S] [--voice ko-KR-Chirp3-HD-Aoede | ko-KR-SunHiNeural] [--no-narrate]
+Usage: python -I -u tools/produce.py [--template A..I|S] [--voice F1 | M1 | ko-KR-SunHiNeural | Kore] [--no-narrate]
        [--no-captions] [--no-render] [--keep-renders] [order | N-M | N~M ...]
 Orders pick contents by their file-name prefix (7 137 146); N-M or N~M is an inclusive range (1-100, 101~205), so two renderers
 can split a batch. An unknown argument stops the run instead of being ignored. Needs Node.js 22+ (hyperframes@0.9.107).
@@ -120,10 +120,19 @@ def voice_ready(nar, voice):
         die(f"voice {voice}: {e}")
     google = "Chirp3-HD" in voice or "Chirp-HD" in voice  # the same routing as narration.synth
     if not google and not shutil.which(nar.UVX):
-        die(f"narration with {voice} runs edge-tts through uv's uvx, which is not installed - install uv "
-            "(https://docs.astral.sh/uv/ : 'pip install uv' or 'winget install astral-sh.uv'), "
-            "or put GOOGLE_TTS_API_KEY in .env for the Google voice, or run with --no-narrate")
-    return voice
+        die(f"narration with {voice} runs {'Supertonic' if voice.startswith('Supertonic-') else 'edge-tts'} through uv's uvx, "
+            "which is not installed - install uv (https://docs.astral.sh/uv/ : 'pip install uv' or 'winget install astral-sh.uv'), "
+            "or put GOOGLE_TTS_API_KEY in .env and pass --voice Kore, or run with --no-narrate")
+    if voice.startswith("Supertonic-") and voice not in READY:
+        print(f"voice {voice}: checking Supertonic (the first run downloads its model, about 380 MB) ...", flush=True)
+    got, note = nar.ready(voice)  # Supertonic that cannot run here: the edge voice of the same sex for the whole run
+    if note and voice not in READY:
+        print(f"NOTE {note}", flush=True)
+    READY[voice] = got
+    return got
+
+
+READY = {}  # voice asked → voice that speaks, so the check and its note come once per run
 
 
 def voice_first(voice):

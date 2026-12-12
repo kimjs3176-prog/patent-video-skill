@@ -304,6 +304,35 @@ class Captions(unittest.TestCase):
                          ["부풀린 쌀, 팽화미를 맥아와 함께", "바로 당화합니다."])  # 바로 is an adverb, not 바 + 로
 
 
+class Voices(unittest.TestCase):
+    def test_supertonic_is_the_house_voice_and_takes_short_names(self):
+        import narration
+        self.assertEqual(narration.default_voice(), "Supertonic-F1")
+        for v, full in (("F1", "Supertonic-F1"), ("m1", "Supertonic-M1"), ("supertonic-m1", "Supertonic-M1"),
+                        ("Supertonic-3-F3", "Supertonic-F3"), ("SunHi", "ko-KR-SunHiNeural"), ("Kore", "ko-KR-Chirp3-HD-Kore")):
+            self.assertEqual(narration.voice_id(v), full)
+        for bad in ("F6", "M0", "Supertonic"):
+            self.assertRaises(ValueError, narration.voice_id, bad)
+        self.assertEqual(narration.ST_FALLBACK, {"F": "ko-KR-SunHiNeural", "M": "ko-KR-InJoonNeural"})
+
+    def test_supertonic_pace_follows_the_rate(self):
+        import narration
+        seen = []
+        real = narration.subprocess.run
+        def fake(cmd, **kw):
+            seen.append(cmd)
+            raise narration.subprocess.TimeoutExpired(cmd, 1)
+        narration.subprocess.run = fake
+        try:
+            for rate in ("+0%", "+6%", "-10%"):
+                self.assertRaises(RuntimeError, narration._supertonic, "가", "Supertonic-M1", rate, "x.mp3")
+        finally:
+            narration.subprocess.run = real
+        self.assertEqual([c[c.index("--speed") + 1] for c in seen], ["1.05", "1.113", "0.945"])
+        self.assertEqual({c[c.index("--voice") + 1] for c in seen}, {"M1"})
+        self.assertTrue(all(narration.SUPERTONIC in c and "ko" in c for c in seen))
+
+
 class Music(unittest.TestCase):
     def test_pick_is_fixed_per_patent_and_spread(self):
         from music import pick
