@@ -245,6 +245,8 @@ def speak(text):
     # light intensity (PPFD): 200 μmol/m²/s → 제곱미터 초당 200 마이크로몰
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*[μµ]mol\s*(?:/\s*m²\s*/\s*s|m⁻²\s*s⁻¹|·m⁻²·s⁻¹)", r"제곱미터 초당 \1 마이크로몰", t)
     t = re.sub(r"Δ\s*(?=[\dA-Za-z가-힣])", "델타 ", t)  # ΔE 2.5, Δ 3 → 델타
+    # Greek letters were left to the voice: β-카로틴 → 베타 카로틴, α-토코페롤, Ψ (μ stays a unit prefix)
+    t = re.sub(r"([αβγδεκλσθωψΨΩ])(?:\s*-\s*(?=[A-Za-z가-힣\d]))?", lambda m: {"α": "알파", "β": "베타", "γ": "감마", "δ": "델타", "ε": "엡실론", "κ": "카파", "λ": "람다", "σ": "시그마", "θ": "세타", "ω": "오메가", "ψ": "프사이", "Ψ": "프사이", "Ω": "옴"}[m.group(1)] + (" " if "-" in m.group() else ""), t)
     t = re.sub(r"(\d(?:\.\d+)?)\s*N\s+(?=(?:(?:Na|K|H|Ca|Mg|Li|NH)[A-Za-z0-9₀-₉]*(?![A-Za-z])|염산|황산|질산|수산화))", r"\1 노말 ", t)  # 0.1N NaOH: normality (the formula may already be read by name)
     t = re.sub(r"(\d+\s*(?:분|초|시간|일))\s*/\s*회", r"회당 \1", t)  # 30분/회 → 회당 30분  # 1.5 mg·kg⁻¹ is 1.5 mg/kg (a rate below)
     t = re.sub(r"(\d+)\s*L\s*:\s*(\d+)\s*D(?![A-Za-z])", r"명기 \1시간, 암기 \2시간", t)  # photoperiod 16L:8D, not litres
@@ -355,6 +357,8 @@ def speak(text):
                lambda m: f'{m.group(2)} {dict(zip("<>≤≥＜＞", ["미만", "초과", "이하", "이상", "미만", "초과"]))[m.group(1)]}', t)
     t = re.sub(r"(?<![\d.])-(\d+(?:\.\d+)?)도", r"영하 \1도", t)  # -40도 → 영하 40도
     t = re.sub(r"(?<![\d.])-(\d+(?:\.\d+)?)에서 (?=영하)", r"영하 \1에서 ", t)
+    t = re.sub(r"(?:(?<=\s)|^)-(?=\d)", "마이너스 ", t)  # 수분퍼텐셜 -1.5 메가파스칼 (the sign was dropped)
+    t = re.sub(r"\s*±\s*", " 플러스마이너스 ", t)  # SD ± 0.3 (25±2 is read the same way above)
     t = re.sub(r"(\S+)\s*=\s*(?=\d|[가-힣]+당 \d)", lambda m: josa(m.group(1), "은는") + " ", t)  # 1 바 = 100 킬로파스칼 → 1 바는 100 …
     t = re.sub(r"\s*[·•ㆍ]\s*", ", ", t)  # 가열·가압 → 가열, 가압 (the voice breathes at the comma)
     t = re.sub(r"(\S+)\s+\+\s+", lambda m: josa(m.group(1), "과와") + " ", t)  # 팽화미 + 맥아 → 팽화미와 맥아
@@ -410,8 +414,8 @@ def josa(word, pair):
         has, rieul = coda != 0, coda == 8
     elif ch.isdigit():
         has, rieul = _DIGIT_CODA.get(ch, False), ch in _RIEUL
-    elif ch.isalpha() and ch.isupper():  # an acronym is read letter by letter: 엘, 엠, 엔, 알 end in a consonant (PCR로, DNA를)
-        has, rieul = ch in "LMNR", ch in "LR"
+    elif ch.isalpha() and (ch.isupper() or re.search(r"(?:^|[^A-Za-z])[a-z]$", w)):  # an acronym, or one letter (r = 0.9), is read
+        has, rieul = ch.upper() in "LMNR", ch.upper() in "LR"  # letter by letter: 엘, 엠, 엔, 알 end in a consonant (PCR로, DNA를)
     elif ch.isalpha():  # a word read in English: sensor가, polymer를, film을
         has, rieul = ch in "lmn" or w.endswith("ng"), ch == "l"
     else:
