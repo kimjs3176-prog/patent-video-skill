@@ -24,8 +24,7 @@ import time
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SFX_FALLBACK = os.path.join(os.path.expanduser("~"), ".claude", "skills", "media-use", "audio", "assets", "sfx")
 sys.path.insert(0, os.path.join(SKILL, "scripts"))
-from hfpin import HF  # noqa: E402  the HyperFrames pin produce.py checks and renders with
-NODE_MIN = 22  # the pin's package.json: engines node >=22 (on 18/20 every video fails at its check, after build and narration)
+from hfpin import HF, NPX, NODE_MIN_TEXT, node_version, node_supported, node_label  # noqa: E402
 
 
 def backup(have):
@@ -74,6 +73,10 @@ def main(dst):
             if any(f.lower().endswith((".mp3", ".wav", ".m4a")) for f in os.listdir(have)):
                 continue  # a re-run (skill update) of a project that already has its sfx: nothing to say
             print(f"note: assets/{sub} is empty - install the HyperFrames media-use skill or add whoosh sfx")
+    package = os.path.join(dst, "template", "package.json")
+    source_package = os.path.join(SKILL, "assets", "template", "package.json")
+    if os.path.isfile(package) and open(package, "rb").read() != open(source_package, "rb").read():
+        backup(package)
     shutil.copytree(os.path.join(SKILL, "assets", "template"), os.path.join(dst, "template"), dirs_exist_ok=True)
     for d in ("data/content", "data/patents", "data/raw", "videos", "renders"):
         os.makedirs(os.path.join(dst, d), exist_ok=True)
@@ -93,14 +96,6 @@ def main(dst):
     doctor(dst)
 
 
-def node_major():
-    """Major version of the node on PATH, or None when it does not answer."""
-    try:
-        r = subprocess.run(["node", "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    m = re.match(r"v?(\d+)\.", r.stdout.strip())
-    return int(m.group(1)) if m else None
 
 
 def has_key(dst, name):
@@ -118,11 +113,11 @@ def has_key(dst, name):
 def doctor(dst):
     """Report missing prerequisites (nothing is installed automatically). produce.py checks the same at its start."""
     import importlib.util
-    missing = [t for t in ("node", "npx", "ffmpeg", "ffprobe") if not shutil.which(t)]
+    missing = [t for t in ("node", NPX, "ffmpeg", "ffprobe") if not shutil.which(t)]
     if "node" not in missing:
-        v = node_major()
-        if v is None or v < NODE_MIN:
-            missing.append(f"Node.js {NODE_MIN}+ for {HF} (found {'a node that does not answer --version' if v is None else f'v{v}'})")
+        v = node_version()
+        if not node_supported(v):
+            missing.append(f"Node.js {NODE_MIN_TEXT}+ for {HF} (found {'a node that does not answer --version' if v is None else node_label(v)})")
     # numpy: the drawings' pen strokes (figtrace.py); python -I sees no user-site packages
     missing += [f"python package {m}" for m in ("openpyxl", "pypdf", "fontTools", "brotli", "numpy") if importlib.util.find_spec(m) is None]
     if sys.version_info < (3, 10):
@@ -135,7 +130,7 @@ def doctor(dst):
     if missing:
         print("missing:", ", ".join(missing))
         print("  python -m pip install -r", os.path.join(SKILL, "requirements.txt"),
-              f" / Node.js {NODE_MIN}+ (https://nodejs.org) / ffmpeg / uv (https://docs.astral.sh/uv/)")
+              f" / Node.js {NODE_MIN_TEXT}+ (https://nodejs.org) / ffmpeg / uv (https://docs.astral.sh/uv/)")
     print(f"note: the first check downloads {HF} (~120 MB) and its Chrome (~330 MB) once, with no output for minutes; "
           f"to fetch them now: npx --yes {HF} browser ensure")
 
