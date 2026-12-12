@@ -799,7 +799,7 @@ def tidy(raw):
     pad every line with about 0.2 s before and 0.9 s after the speech, which took a second of each scene: lines were sped up to
     +12-18 % to fit while the scene stayed silent. The scene's own lead and tail (narrate) now give the pause between lines.
     Cached next to the raw clip; if ffmpeg cannot do it, the raw clip is used as before."""
-    out = raw[:-4] + ".t1.mp3"
+    out = raw[:-4] + ".t2.mp3"  # t2: peaky clips are now limited up to VOICE_LUFS (t1 stopped at the peak cap)
     if os.path.exists(out):
         return out
     trim = f"{EDGE_SIL.format(0.04)},areverse,{EDGE_SIL.format(0.15)},areverse"
@@ -808,9 +808,12 @@ def tidy(raw):
                            capture_output=True, text=True, timeout=120)
         lufs = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)[-1])
         peak = float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r.stderr)[-1])
-        gain = max(-12.0, min(VOICE_LUFS - lufs, -1.5 - peak, 6.0))  # never past -1.5 dBTP, never more than 6 dB up
+        gain = max(-12.0, min(VOICE_LUFS - lufs, 12.0))  # never more than 12 dB up
+        # Supertonic's clips come out near -26 LUFS and peak about 18 dB over their loudness: held to +6 dB and under -1.5 dBFS
+        # by gain alone they stayed near -20 LUFS (the video at -18 instead of -14). A limiter takes the peaks over -2 dBFS down.
+        lim = ",alimiter=limit=0.79:level=false:attack=2:release=40" if gain > -1.5 - peak else ""
         tmp = f"{out}.{os.getpid()}.part.mp3"
-        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", raw, "-af", f"{trim},volume={gain:.2f}dB",
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", raw, "-af", f"{trim},volume={gain:.2f}dB{lim}",
                         "-ar", "24000", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "2", tmp],  # VBR: a fixed rate low-passed it 0.5 LU quieter
                        check=True, capture_output=True, timeout=120)
         if played(tmp) < 0.3:  # a clip trimmed to nothing (a threshold above the voice): keep the raw one
@@ -843,7 +846,7 @@ def synth(text, voice, rate):
                 except OSError:  # Windows: still held open; never hide the real error behind this one
                     pass
     mp3 = tidy(mp3)
-    return mp3, (played(mp3) if mp3.endswith(".t1.mp3") else duration(mp3))
+    return mp3, (played(mp3) if mp3.endswith(".t2.mp3") else duration(mp3))
 
 
 def played(path):
