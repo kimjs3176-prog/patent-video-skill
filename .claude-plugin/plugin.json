@@ -1,0 +1,32 @@
+{
+  "name": "patent-tech-video",
+  "displayName": "Patent Tech Video",
+  "description": "Turns Korean patent numbers or a spreadsheet of them into narrated, captioned MP4 technology-introduction videos. Fetches bibliographic data, claims, gazette text and drawings from KIPRIS Plus, structures each invention into a motion scene of its own, and renders 16:9 or 9:16 video with HyperFrames in ten templates.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Kim Jinseon",
+    "url": "https://github.com/kimjs3176-prog"
+  },
+  "homepage": "https://github.com/kimjs3176-prog/patent-video-skill",
+  "repository": "https://github.com/kimjs3176-prog/patent-video-skill",
+  "license": "MIT",
+  "keywords": [
+    "patent",
+    "kipris",
+    "video",
+    "motion-graphics",
+    "narration",
+    "korean",
+    "hyperframes",
+    "technology-transfer"
+  ],
+  "userConfig": {
+    "kipris_api_key": {
+      "type": "string",
+      "title": "KIPRIS Plus service key (optional)",
+      "description": "Optional. Your KIPRIS Plus service key (kipris.or.kr), kept in Claude Code's credential store and never written to a file by the plugin. The pipeline reads KIPRIS_API_KEY from the project's .env, which the skill asks you to fill once; leaving this empty is fine when you have the gazette PDFs already.",
+      "sensitive": true,
+      "required": false
+    }
+  }
+}

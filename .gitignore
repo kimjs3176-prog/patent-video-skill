@@ -1,5 +1,10 @@
 __pycache__/
 *.pyc
 .env
-assets/sfx/
+skills/patent-tech-video/assets/sfx/
 data/
+# the two Korean fonts are downloaded (scripts/fetch_fonts.py), not committed
+skills/patent-tech-video/assets/fonts/NotoSansKR-VF.ttf
+skills/patent-tech-video/assets/fonts/NotoSansKR-VF.ttf.part
+skills/patent-tech-video/assets/fonts_serif/NotoSerifKR-VF.ttf
+skills/patent-tech-video/assets/fonts_serif/NotoSerifKR-VF.ttf.part

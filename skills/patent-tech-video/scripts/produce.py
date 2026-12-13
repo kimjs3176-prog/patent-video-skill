@@ -109,6 +109,13 @@ def preflight():
     if importlib.util.find_spec("numpy") is None:  # the drawings' pen strokes (figtrace.py)
         die("python package numpy is missing for this Python (python -I does not see user-site packages): "
             "python -m pip install numpy  (or -r requirements.txt of the skill)")
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # PROJ: tools/ sits in it
+    fonts = [os.path.join(root, "assets", "fonts", "NotoSansKR-VF.ttf"),
+             os.path.join(root, "assets", "fonts_serif", "NotoSerifKR-VF.ttf")]
+    gone = [os.path.relpath(p, root) for p in fonts if not os.path.exists(p)]  # fetched, not shipped with the skill
+    if gone:  # every template renders with them: stop before build and narration instead of rendering in a fallback font
+        die(f"font file(s) missing: {', '.join(gone)} - the Korean fonts are downloaded once, not part of the skill: "
+            "python -I tools/fetch_fonts.py .  (Noto Sans KR, Noto Serif KR, SIL OFL, from Google Fonts)")
 
 
 def voice_ready(nar, voice):

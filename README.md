@@ -22,7 +22,7 @@
   <a href="#템플릿">템플릿</a> ·
   <a href="#시그니처-템플릿-s">시그니처 S</a> ·
   <a href="#설치와-요구사항">설치</a> ·
-  <a href="SKILL.md">SKILL.md</a>
+  <a href="skills/patent-tech-video/SKILL.md">SKILL.md</a>
 </p>
 
 ---
@@ -30,6 +30,15 @@
 **patent-tech-video**는 특허 목록(출원번호·엑셀)을 받아 KIPRIS Plus API로 명세서·청구항·도면을 모으고,
 **특허마다 그 기술이 실제로 움직이는 구조를 뽑아** 모션그래픽으로 설계한 뒤, HyperFrames로 나레이션과 자막이 들어간 MP4를 만드는 스킬입니다.
 한 건이든 수백 건이든 같은 흐름이고, 키가 없어도 끝까지 동작합니다.
+
+> **English** — A Claude Code plugin for Korean patent technology-introduction videos. Give it application numbers or an
+> Excel list: it fetches bibliographic data, registered claims, gazette text and drawings from KIPRIS Plus (or a PDF you
+> already downloaded), reads each specification to choose the motion that fits that invention, writes the content and the
+> narration script, and renders a narrated, captioned 16:9 or 9:16 MP4 with HyperFrames in one of ten templates.
+> Narrated locally with Supertonic 3 (no key), pronunciation and frame checks flag only the scenes a person should watch.
+> Needs Node.js 22+, ffmpeg, Python 3.10+ and uv. The narration voice runs on the machine by default, so the script stays
+> local; patent data goes to kipris.or.kr only, and a narration line leaves the machine only if you choose an online
+> edge-tts or Google voice. Code MIT; third-party notices in [NOTICE.md](NOTICE.md).
 
 ```
 patents/1020190145266.mp4   ← 영상(16:9 또는 9:16)
@@ -71,9 +80,13 @@ patents/1020190145266.srt   ← 자막
 
 **1. 스킬 설치**
 
+Claude Code 플러그인 디렉터리에 **Patent Tech Video**로 올라 있습니다(`/plugin` → Discover). 저장소에서 직접 설치하려면 플러그인 폴더 그대로 열거나, 개인 스킬 폴더에 링크합니다.
+
 ```bash
-git clone https://github.com/kimjs3176-prog/patent-video-skill.git ~/.claude/skills/patent-tech-video
-python -m pip install -r ~/.claude/skills/patent-tech-video/requirements.txt
+git clone https://github.com/kimjs3176-prog/patent-video-skill.git ~/patent-video-skill
+claude --plugin-dir ~/patent-video-skill                                # 플러그인으로 열기
+ln -s ~/patent-video-skill/skills/patent-tech-video ~/.claude/skills/patent-tech-video   # 또는 개인 스킬로
+python -m pip install -r ~/patent-video-skill/skills/patent-tech-video/requirements.txt
 ```
 
 **2. 프로젝트 만들기**
@@ -126,8 +139,8 @@ flowchart LR
 | 5. 빌드·검사·렌더 | 템플릿 빌드 → (9:16) 화면 맞춤 → 나레이션·발음 검사·자막 → HyperFrames 검사 → 렌더 → 화면 검사 → `patents/`로 내보내기 | `produce.py`, `fit916.py`, `pronounce.py`, `framecheck.py`, `export.py` |
 | 6. 마무리 | 원본 엑셀 사본의 마지막 열에 영상 파일명 기재 | `annotate_lists.py` |
 
-자세한 사용법은 [`SKILL.md`](SKILL.md), 템플릿 구성과 모션 원칙은 [`references/templates.md`](references/templates.md),
-콘텐츠·시그니처·나레이션 작성 규칙은 [`references/CONTENT_SPEC.md`](references/CONTENT_SPEC.md)를 보세요.
+자세한 사용법은 [`SKILL.md`](skills/patent-tech-video/SKILL.md), 템플릿 구성과 모션 원칙은 [`references/templates.md`](skills/patent-tech-video/references/templates.md),
+콘텐츠·시그니처·나레이션 작성 규칙은 [`references/CONTENT_SPEC.md`](skills/patent-tech-video/references/CONTENT_SPEC.md)를 보세요.
 
 ## 템플릿
 
@@ -201,7 +214,7 @@ flowchart LR
 
 장치·시스템 특허의 구성 장면(모든 템플릿 공통). 흑백 선 도면이면 선을 자동으로 뽑아 펜으로 그리듯 그리고(`figtrace.py`),
 원본 도면이 떠오른 뒤 부품마다 도면 부호 표식이 목록과 같은 순서로 그 자리에 나타납니다. 부품 위치는 `figmap.py`가 만든
-"부호의 설명" 대조표와 10×10 측정 격자를 보고 찍습니다([`references/FIGURE_ANALYSIS.md`](references/FIGURE_ANALYSIS.md)).
+"부호의 설명" 대조표와 10×10 측정 격자를 보고 찍습니다([`references/FIGURE_ANALYSIS.md`](skills/patent-tech-video/references/FIGURE_ANALYSIS.md)).
 사진·컬러 렌더 도면은 선 그리기 없이 원본과 표식만 나옵니다.
 
 <p align="center"><img src="docs/previews/figure-analysis.jpg" alt="도면 분석"></p>
@@ -217,6 +230,8 @@ flowchart LR
 | `faster-whisper` (선택, `requirements.txt`) | 발음 검사와 음성에 맞춘 자막 시점. 없으면 두 기능만 건너뜀(자막은 글자 수 비율로 나뉨) |
 
 - `setup_project.py`가 끝나면 빠진 도구를 알려 주고, `produce.py`도 시작할 때 Node 22+·numpy·(나레이션 시) uvx와 음성을 검사해 빌드 전에 멈춥니다.
+- **한글 폰트는 저장소에 없습니다.** 두 가변 폰트(Noto Sans KR·Noto Serif KR, 합 34MB)는 플러그인 디렉터리의 파일당 5MiB 제한에 걸려, `setup_project.py`가 프로젝트로 처음 한 번만 내려받습니다(`scripts/fetch_fonts.py`, Google Fonts 고정 커밋, SHA-256 확인, SIL OFL).
+  내려받지 못한 곳(오프라인)에서는 `python -I tools/fetch_fonts.py .`로 다시 받고, 폰트가 없으면 `produce.py`가 렌더 전에 멈춥니다.
 - 첫 검사 때 hyperframes(약 120MB)와 렌더용 Chrome(약 330MB)을 받습니다. 미리 받으려면 `npx --yes hyperframes@0.9.107 browser ensure`.
 - Supertonic이 실행되지 않으면(모델 다운로드 실패 등) 시작할 때 알리고 같은 성별의 edge-tts 음성(선희·인준)으로 읽습니다.
 - Supertonic 모델 다운로드와 edge-tts는 OS 인증서 저장소를 쓰므로 TLS 검사 프록시가 있는 기관망에서도 동작합니다.
@@ -241,7 +256,8 @@ flowchart LR
 
 | 항목 | 이유 | 대신 |
 |---|---|---|
-| KIPRIS Plus 서비스키 | 비밀 정보 | 프로젝트 `.env`에 `KIPRIS_API_KEY=...` |
+| KIPRIS Plus 서비스키 | 비밀 정보 | 프로젝트 `.env`에 `KIPRIS_API_KEY=...` (플러그인 설정 화면에서도 받을 수 있지만, 그 값은 스킬에 전달되지 않으므로 `.env`에 적습니다) |
+| 한글 폰트 2종 (Noto Sans KR·Noto Serif KR) | 파일당 5MiB 플러그인 제한 | `setup_project.py`가 내려받음(Google Fonts 고정 커밋, SHA-256 확인) |
 | 효과음 | Pixabay 콘텐츠를 단독 재배포하지 않음 | HyperFrames `media-use` 스킬이 설치돼 있으면 `setup_project.py`가 자동 복사(없으면 생략) |
 
 </details>
@@ -249,6 +265,8 @@ flowchart LR
 ## 보안
 
 - KIPRIS 호출은 HTTPS만 사용하고, 공보 PDF는 KIPRIS 도메인에서만 받습니다.
+- 실행할 때 내려받는 것은 모두 버전이 고정되어 있습니다: 한글 폰트 2종(Google Fonts 고정 커밋, SHA-256 대조, `scripts/fetch_fonts.py`), `hyperframes@0.9.107`, `supertonic==1.3.1`(모델 커밋도 고정), `edge-tts==7.4.2`, `pip-system-certs==5.3`.
+  폰트는 `raw.githubusercontent.com/google/fonts`의 고정 커밋 주소에서만 받고, 바이트가 고정 SHA-256과 다르면 쓰지 않습니다. 그 밖에 영상 렌더를 위해 HyperFrames(약 120MB)와 Chrome(약 330MB)을 npx로, 나레이션 모델(약 380MB)을 Hugging Face에서 받습니다.
 - 콘텐츠 JSON은 모델이 제3자 문서(명세서)에서 쓴 것이므로 `validate.py`가 `<br />` 외 HTML 태그, 경로가 섞인 도면 파일명,
   형식이 맞지 않는 시그니처 데이터(좌표·서열·도면 파일)를 거부합니다.
 - 실행 시 받는 도구는 버전을 고정합니다: `hyperframes@0.9.107`, `supertonic==1.3.1`(모델 커밋도 고정), `edge-tts==7.4.2`.
@@ -264,7 +282,7 @@ flowchart LR
 단위 테스트로 검사합니다. 네트워크와 TTS 없이 1초 안에 끝납니다.
 
 ```bash
-python -I -X utf8 -m unittest discover -s tests
+python -I -X utf8 -m unittest discover -s skills/patent-tech-video/tests
 ```
 
 규칙을 의도적으로 바꿨다면 `tests/test_narration.py`의 기대값도 같은 커밋에서 고칩니다.
@@ -272,7 +290,7 @@ python -I -X utf8 -m unittest discover -s tests
 ## 기록과 고지
 
 - 일일 점검 결과와 외부 도구 검토 내역: [`docs/daily-check.md`](docs/daily-check.md)
-- 서드파티 고지: [`NOTICE.md`](NOTICE.md). 이 저장소의 코드에 대한 라이선스는 아직 지정되지 않았습니다.
-- 배경음악 4곡의 출처와 이용 조건: [`assets/music/SOURCES.md`](assets/music/SOURCES.md). Suno 무료 요금제로 만든 곡은 상업 이용이 제한되므로 공공·상업 배포 전 확인하세요.
+- 서드파티 고지: [`NOTICE.md`](NOTICE.md). 이 저장소의 코드는 MIT 라이선스([`LICENSE`](LICENSE))입니다.
+- 배경음악 4곡의 출처와 이용 조건: [`skills/patent-tech-video/assets/music/SOURCES.md`](skills/patent-tech-video/assets/music/SOURCES.md). Suno 무료 요금제로 만든 곡은 상업 이용이 제한되므로 공공·상업 배포 전 확인하세요.
 - 아이콘은 [Tabler Icons](https://github.com/tabler/tabler-icons) 3.35.0(MIT)의 선 아이콘 40종에 옅은 채움을 더해 씁니다.
 - README 구성은 [Ublaze/github-readme-generator](https://github.com/Ublaze/github-readme-generator)(MIT)의 구조를 따랐습니다.
