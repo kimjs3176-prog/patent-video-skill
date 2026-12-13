@@ -41,12 +41,13 @@ def step_ring(ids, starts, carrier, border, tag_bg, pad, radius, lift=0, panel="
     """JS for the process scenes (D, E): a frame that wraps the step being told and slides step to step, the material
     (process.carrier, when the content names one) riding on its top edge. starts[0] is when it appears on the first step,
     starts[i] when it leaves step i-1 for step i. pad is how far the frame stands off the step (its border width, so the
-    border sits on a card's edge). The steps are measured when the frame first moves to them, not when the script runs:
-    a measure taken before the web fonts load put the frame off a card by the width the text later took."""
+    border sits on a card's edge). The frame is placed from a measure taken on every render, not once: a measure taken
+    before the web fonts load put it off a card by the width the text later took, and one taken while the scene is hidden
+    (a seek past its end) reads every card as 0 x 0 and, cached, kept the frame there."""
     sel = json.dumps(ids)
     tag = (f'const tg = document.createElement("div"); tg.textContent = {json.dumps(carrier)}; '
            'tg.style.cssText = "position:absolute;left:50%;top:0;transform:translate(-50%,-55%);padding:6px 20px;border-radius:999px;'
-           f'background:{tag_bg};color:{tag_fg};font-size:26px;font-weight:700;white-space:nowrap;letter-spacing:-0.01em"; rg.appendChild(tg);') if carrier else ""
+           f'background:{tag_bg};color:{tag_fg};font-size:28px;font-weight:700;white-space:nowrap;letter-spacing:-0.01em"; rg.appendChild(tg);') if carrier else ""
     js = [f"""    {{
       const st = {sel}.map((id) => document.getElementById(id));
       const bx = (el) => ({{ x: el.offsetLeft - {pad}, y: el.offsetTop - {pad} + {lift}, width: el.offsetWidth + {2 * pad}, height: el.offsetHeight + {2 * pad} }});
@@ -54,9 +55,15 @@ def step_ring(ids, starts, carrier, border, tag_bg, pad, radius, lift=0, panel="
       rg.style.cssText = "position:absolute;left:0;top:0;box-sizing:border-box;pointer-events:none;opacity:0;border-radius:{radius}px;border:{pad if pad <= 6 else 4}px solid {border};{panel}";
       {tag}
       st[0].parentElement.{"prepend" if behind else "append"}(rg);
-      const at = (i) => ({{ x: () => bx(st[i]).x, y: () => bx(st[i]).y, width: () => bx(st[i]).width, height: () => bx(st[i]).height }});
-      tl.set(rg, at(0), {starts[0] - 0.05:.2f});
-      tl.fromTo(rg, {{ opacity: 0, scale: 1.06 }}, {{ opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }}, {starts[0]:.2f});"""]
+      const pos = {{ p: 0 }};
+      const draw = () => {{
+        const i = Math.floor(pos.p), j = Math.min(st.length - 1, i + 1), f = pos.p - i;
+        const a = bx(st[i]), b = bx(st[j]);
+        if (!st[i].offsetWidth) return;
+        gsap.set(rg, {{ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, width: a.width + (b.width - a.width) * f, height: a.height + (b.height - a.height) * f }});
+      }};
+      tl.set(pos, {{ p: 0, onComplete: draw }}, {starts[0] - 0.05:.2f});
+      tl.fromTo(rg, {{ opacity: 0, scale: 1.06 }}, {{ opacity: 1, scale: 1, duration: 0.4, ease: "power2.out", onUpdate: draw }}, {starts[0]:.2f});"""]
     lifted = f"y: {lift}, " if lift else ""
     if on:
         js.append(f'      tl.to(st[0], {{ {lifted}backgroundColor: "{on}", duration: 0.35, ease: "power2.out" }}, {starts[0]:.2f});')
@@ -64,7 +71,7 @@ def step_ring(ids, starts, carrier, border, tag_bg, pad, radius, lift=0, panel="
         t = starts[i]
         if on:
             js.append(f'      tl.to(st[{i - 1}], {{ {"y: 0, " if lift else ""}backgroundColor: "{off}", duration: 0.4, ease: "power2.inOut" }}, {t:.2f});')
-        js.append(f'      tl.to(rg, {{ ...at({i}), duration: {move}, ease: "power3.inOut" }}, {t:.2f});')
+        js.append(f'      tl.to(pos, {{ p: {i}, duration: {move}, ease: "power3.inOut", onUpdate: draw }}, {t:.2f});')
         if on:
             js.append(f'      tl.to(st[{i}], {{ {lifted}backgroundColor: "{on}", duration: 0.35, ease: "power2.out" }}, {t + 0.3:.2f});')
     js.append("    }")
@@ -526,7 +533,7 @@ def e3(c, pal, d):
     t0 = 1.3 + (n - 1) * 0.55 + 0.5
     step = min(0.9, (d - 1.45 - t0 - 0.4) / max(1, n - 1))
     starts = [t0] + [t0 + 0.4 + (i - 1) * step for i in range(1, n)]
-    js.append(step_ring([f"e3-s{i}" for i in range(n)], starts, c["process"].get("carrier", ""), b, f"linear-gradient(100deg, {b}, {cc})",
+    js.append(step_ring([f"e3-s{i}" for i in range(n)], starts, c["process"].get("carrier", ""), b, f"linear-gradient(100deg, {darken(b, 0.3)}, {darken(cc, 0.3)})",
                         5, 41, lift=-14, on=tint(b, 0.86), off=tint(b, 0.95)))
     return scene("e3", 1920, 1080, css, body, "\n".join(js), "light")
 
