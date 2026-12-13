@@ -6,6 +6,7 @@
 
 | 날짜(KST) | 샘플(특허·템플릿) | 빌드·check | NO-FIT | 결과 |
 |---|---|---|---|---|
+| 2026-12-14 (새벽) | 137 · I (56.0초, 자막만 — #94 기본값, 오디오 트랙 없음) · 도면: 시험용 대체 이미지 | 자막 기본값으로 새 프로젝트 29/29 통과(S·146 SKIP: 시그니처 없음). 경고 종류는 지난 회차와 같고 craft:film_silent가 모든 영상에 새로 붙음(소리 없는 영상이라는 알림, 자막 기본값의 결과). 테스트 통과, pyflakes 0, 읽기 회귀 333줄 변화 0 | NO-FIT 0 · PRON 0 | 고침: 나레이션 읽기 2건(옵션 기능) — (A)~(C)가 'A,~, C'로 읽히던 것 → 'A에서 C', 한글 낱말 사이 비율 빗금(나트륨 이온/칼륨 이온 비율) → '대'. 프레임 확인: 글자 겹침·잘림 없음, 엔딩 문의처·특허권자·면책 정상 |
 | 2026-12-13 (오후) | 146 · F (40.5초, -13.8 LUFS, 음성 Supertonic F1; 배경음악은 #91에서 삭제돼 음악 점검 없음) · 도면: 시험용 대체 이미지 | 새 구조(toolkit/·plugin/)에서 새 프로젝트 생성(폰트 해시 확인 내려받기 정상), 29/29 통과(S·146 SKIP: 시그니처 없음), 경고 종류 지난 회차와 같음. 테스트 통과, pyflakes 0, 읽기 회귀 333줄 변화 0 | NO-FIT 0 · PRON 0 | 고침 2건: ① F 9:16 맞춤이 왼쪽 정렬 목록과 가운데 제목을 한 상자로 가운데 맞춰 활용분야 제목이 오른쪽으로 약 170px 치우침 → F는 화면 중심선 기준으로 확대(B·C는 그대로, C 프레임으로 확인) ② 낱말 사이 물결표 범위(제1항~제5항, A~C)를 '에서'로 읽음 |
 | 2026-12-13 (사용자 요청: D·E 공정 장면 테두리 이동) | 137 · E, 146 · D 렌더(음성 Supertonic F1) · 도면: 시험용 대체 이미지 | D·E 3건씩 빌드 통과. 새 경고 3개를 고침: 태그 글자 26px가 하한 미만 → 28px, E 태그 흰 글씨 대비 2.59:1 → 배경을 30% 어둡게, 장면이 숨은 시점(끝 이후로 건너뛴 탐색)에 잰 카드 크기 0×0이 굳는 문제 → 매 렌더 다시 재기(lint:gsap_callback_dom_measurement 1건, G·H와 같은 종류). E의 content_overlap은 장면 전환 겹침으로 이전과 같음 | 없음 | 말하는 단계를 감싸는 테두리(재료 태그 process.carrier)가 단계마다 이동, 카드 색·들어올림 함께. 프레임 확인: E는 카드에 딱 맞고, D는 노드를 감싼 패널이 선을 따라 이동 |
 | 2026-12-13 (새벽) | 137 · E (56.5초, -13.9 LUFS, 나레이션 없는 구간 -31.4/-30.9 dB vs 나레이션 -13.4 dB, 음성 Supertonic F1) · 도면: 시험용 대체 이미지 | 29/29 통과, 오류 0 (S·146 SKIP은 시그니처 없음). 경고 349(지난 334, 음성 길이가 바뀌어 자막 시점에 따라 대비·안전 영역 경고 수가 달라짐, 종류는 같음) | 0 | PRON 0 (발음 0.95~1.00). Supertonic이 숫자·영문 약어를 잘못 읽음(12,500→"c2500", LED→"AD", 0.35→"0.3보") → Supertonic에만 한글 풀이(`st_text`: 한자어 수, 개·시간·명 앞 고유어 수, 유월·시월, 약어 글자 이름) 적용, 음성인식 확인. `3배↑ 증가`의 "증가" 중복 읽기 수정 |
@@ -82,6 +83,14 @@
 
 | 날짜 | 이름·주소 | 라이선스 | 결정 | 이유 |
 |---|---|---|---|---|
+| 2026-12-14 | Turbo-Renderer v1.1.0 (github.com/Hatchuuuu/Turbo-Renderer) | MIT | 보류 | HyperFrames 등 렌더를 여러 작업자로 나눠 빠르게(자체 측정 4배). 대량 제작에 쓸모 있으나 설치가 미리 빌드된 바이너리를 받고 PATH·에이전트 설정을 바꿈. 시험하려면 사용자 허락 필요, hyperframes 자체 작업자 옵션과 비교 먼저 |
+| 2026-12-14 | ffmpeg-skill (github.com/kajisho5/ffmpeg-skill) | MIT | 거절 | 촬영 영상 편집용 FFmpeg 도구 41종. 음량 맞춤·자막 등 이 스킬에 이미 있음 |
+| 2026-12-14 | openmotion (github.com/nexu-io/openmotion) | Apache-2.0 | 거절 | 참조 영상을 재현하는 데스크톱 스튜디오, 생성 모델 키 필요 |
+| 2026-12-14 | OpenMontage (github.com/OpenMontageInc/OpenMontage) | AGPL-3.0 | 거절 | 라이선스(AGPL) |
+| 2026-12-14 | open-design (github.com/nexu-io/open-design) | Apache-2.0 | 거절 | 디자인 작업공간 앱. 파이프라인 구성요소 아님 |
+| 2026-12-14 | subtitles-recut (github.com/agent-domain-platforms/subtitles-recut) | Apache-2.0 | 거절 | 컷 편집 뒤 SRT 재정렬(알파). 이 스킬은 컷 편집이 없음 |
+| 2026-12-14 | code-matrix (github.com/preangelleo/code-matrix) | MIT | 거절 | 코드 글자로 그림을 그리는 연출. 특허 도식과 화풍이 맞지 않음 |
+| 2026-12-14 | agentic-awesome-skills · claude-code-skills (sickn33, VoltAgent) | MIT | 거절 | 스킬 목록 모음. 도구 아님 |
 | 2026-12-13 | ko-tts-normalize 0.1.0 (github.com/DY-AGENT/ko-tts-normalize) | MIT | 보류(실행 허락 필요) | 한국어 숫자 읽기(고유어/한자어 세는 말, 날짜·시각·전화번호). 순수 파이썬 4파일 290줄, 네트워크·파일 접근 없음을 읽어 확인. 이 스킬의 Supertonic용 st_text와 겹쳐 예시 문장 비교를 하려 했으나 자동 승인이 실행을 막음 — 사용자 확인 대기. 오늘 공개·별 0 |
 | 2026-12-13 | ullim (github.com/hanishkeloth/ullim) | 불명(NOASSERTION) | 거절 | 한국어·영어 소형 TTS(목소리 복제). 라이선스 불명 |
 | 2026-12-13 | noel caption styles (github.com/aaiinsightss-beep) | 없음 | 거절 | 광고용 2줄 자막 스타일 스킬. 라이선스 없음 |

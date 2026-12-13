@@ -387,6 +387,10 @@ def speak(text):
     for short, full in (("주", "주식회사"), ("재", "재단법인"), ("사", "사단법인"), ("유", "유한회사")):
         t = re.sub(rf"(?<=\S)\s*(?:\(\s*{short}\s*\){'|㈜' if short == '주' else ''})", " " + full, t)
         t = re.sub(rf"(?:\(\s*{short}\s*\){'|㈜' if short == '주' else ''})\s*", full + " ", t)
+    # a range of bracketed labels is a range, not two asides: (A)~(C) → A에서 C (read as "A,~, C" before)
+    t = re.sub(r"\(([^()\s]{1,4})\)\s*[~∼〜]\s*\(([^()\s]{1,4})\)", r"\1에서 \2", t)
+    # a ratio written with a slash between words: 나트륨 이온/칼륨 이온 비율 → 나트륨 이온 대 칼륨 이온 비율
+    t = re.sub(r"(?<=[가-힣])\s*/\s*(?=[가-힣][^/]{0,12}?\s*(?:비율|비(?![가-힣])))", " 대 ", t)
     # an aside first on the line with a particle after it: (KIST)가 → KIST가
     t = re.sub(rf"(?:^|(?<=\s))\(([^()]*)\){_PART}", lambda m: _say(m.group(1), m.group(2)), t)
     t = re.sub(rf"(\S+?)\s*\(([^()]*)\){_PART}", lambda m: _say(m.group(1), m.group(3)), t)
