@@ -80,7 +80,7 @@
 
 | 날짜 | 이름·주소 | 라이선스 | 결정 | 이유 |
 |---|---|---|---|---|
-| 2026-12-13 | anim-slides (github.com/KehanLiu/anim-slides, a462363) | MIT | 보류(시범 적용 후보) | 문장의 주장을 움직임 동사로 바꾸는 표(수치→grow, 경로→travel, 되먹임→cycle)와 도식 유형(pipeline·compare·chart·states·layers)이 특허 청구항 장면에 잘 맞음. YAML 명세 → 애니메이션 SVG를 만드는 `scaffold_from_spec.py`는 표준 라이브러리만 쓰고, 애니메이션은 한 번 재생하는 CSS라 HyperFrames에서 시점 이동 가능. S 시그니처와 겹치므로 공정 장면에 시범 적용해 비교할 가치가 있음. 137 공정 시범 실행은 자동 승인에서 막혀 사용자 확인 대기 |
+| 2026-12-13 | anim-slides (github.com/KehanLiu/anim-slides, a462363) | MIT | 보류(아이디어만) | 137 공정으로 시범 실행(사용자 허락): 명세 → 애니메이션 SVG 생성, 자체 검사 0 오류. 시점 이동(`currentTime`)으로 단계가 맞게 바뀌어 HyperFrames에서 렌더 가능(조건: 바깥 요소에 `.visible`). 다만 그대로 쓰면 글자가 작고(18~24px) 빈 공간이 많아 현재 E 공정 카드보다 약함. 쓸 만한 것은 재료 점이 단계를 따라 이동하며 해당 단계가 켜지는 연출과 "주장 → 움직임 동사" 표. 기존 공정 장면에 이 연출을 넣는 것은 설계 변경이라 사용자 결정 |
 | 2026-12-13 | YouTube-AI-Motion-Graphics (github.com/sirioberati/YouTube-AI-Motion-Graphics, 52b5b94) | MIT | 보류(디자인 참고) | 1920×1080 설명 보드 74종(경사 차트·깔때기·순환·숫자 회전·선 그리기·형광펜 강조 등). 데이터가 HTML에 박혀 있고 무한 반복 CSS·Google Fonts를 써서 그대로 가져올 수 없음. 성과·공정 장면을 새로 만들 때 참고용 |
 | 2026-12-13 | hyperframes-motion-reel-skill (github.com/Sunwood-ai-labs/hyperframes-motion-reel-skill) | MIT | 거절 | 박자에 맞춘 쇼릴용 화려한 연출(120 BPM 컷, 파티클, 3D 터널). 특허 소개 영상 톤과 맞지 않고, 시점 이동 안전 규칙은 이미 지키고 있음 |
 | 2026-12-13 | bang-motion (github.com/bangtutorial/bang-motion) | MIT | 거절 | 결과가 HyperFrames가 아닌 단일 index.html. After Effects·Higgsfield 연동은 유료 키 필요 |
