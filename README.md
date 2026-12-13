@@ -276,6 +276,20 @@ KIPRIS Plus 서비스키(kipris.or.kr에서 발급)는 프로젝트 폴더의 `.
 
 Supertonic이 실행되지 않으면 시작할 때 알리고 같은 성별의 edge-tts 음성으로 읽습니다. `--narrate`를 주지 않으면 위 도구는 하나도 쓰지 않습니다.
 
+**개인용 나레이션 스킬** — 나레이션을 기본으로 넣는 스킬 안내문이 `toolkit/skills/patent-tech-video-narration/`에 따로 있습니다
+(공식 디렉터리에 제출하는 `plugin/`에는 들어 있지 않음). 같은 툴킷을 쓰고, 프로젝트를 만들 때 `brief.json`에 `"narration": true`를 넣어 음성을 켭니다.
+Claude Code의 개인 스킬 폴더에 연결해서 씁니다.
+
+```bash
+# macOS·Linux
+ln -s ~/patent-video-skill/toolkit/skills/patent-tech-video-narration ~/.claude/skills/patent-tech-video-narration
+# Windows (명령 프롬프트)
+mklink /J "%USERPROFILE%\.claude\skills\patent-tech-video-narration" "%USERPROFILE%\patent-video-skill\toolkit\skills\patent-tech-video-narration"
+```
+
+공개 플러그인과 함께 설치돼 있으면 요청이 어느 스킬로 갈지 섞일 수 있으니, 나레이션 영상이 필요할 때는 "나레이션 넣어서"라고 말하거나
+`/patent-tech-video-narration`으로 부르세요. 연결된 폴더라서 `git pull`로 저장소를 업데이트하면 스킬도 함께 바뀝니다.
+
 ## 보안
 
 - KIPRIS 호출은 HTTPS만 사용하고, 공보 PDF는 KIPRIS 도메인에서만 받습니다.
