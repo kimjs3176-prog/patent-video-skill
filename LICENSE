@@ -25,11 +25,11 @@ Third-party components keep their own licenses; see NOTICE.md. In short:
 
 - Pretendard, Noto Sans KR, Noto Serif KR, Archivo, Manrope, IBM Plex Mono and
   Source Serif are under the SIL Open Font License 1.1 (texts in
-  skills/patent-tech-video/assets/fonts/licenses/). Noto Sans KR and Noto Serif
+  toolkit/assets/fonts/licenses/). Noto Sans KR and Noto Serif
   KR are downloaded at setup time, not distributed here.
 - GSAP 3.15.1 is under the GreenSock standard "no charge" license
   (https://gsap.com/standard-license), not MIT.
-- Tabler Icons 3.35.0 path data embedded in skills/patent-tech-video/scripts/icons.py
+- Tabler Icons 3.35.0 path data embedded in toolkit/scripts/icons.py
   is MIT, Copyright (c) 2020-2025 Paweł Kuna.
 - The Supertonic 3 narration model is downloaded at run time under OpenRAIL-M;
   faster-whisper and the Whisper small model (downloaded at run time) are MIT.

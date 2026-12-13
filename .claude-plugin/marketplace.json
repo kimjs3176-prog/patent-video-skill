@@ -10,8 +10,8 @@
   "plugins": [
     {
       "name": "patent-tech-video",
-      "source": "./",
-      "description": "Turns Korean patent numbers or a spreadsheet of them into narrated, captioned MP4 technology-introduction videos. Fetches bibliographic data, claims, gazette text and drawings from KIPRIS Plus, structures each invention into a motion scene of its own, and renders 16:9 or 9:16 video with HyperFrames in ten templates.",
+      "source": "./plugin",
+      "description": "Turns Korean patent numbers or a spreadsheet of them into narrated, captioned MP4 technology-introduction videos. The skill guides Claude through fetching KIPRIS Plus data, structuring each invention into a motion scene of its own and writing the content and narration; rendering uses the open-source patent-video toolkit, which you install separately from the GitHub repository (see the README).",
       "version": "1.0.0",
       "license": "MIT",
       "keywords": [
