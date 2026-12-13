@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>출원번호만 주면, 명세서 수집부터 나레이션·자막이 들어간 MP4까지 만드는 Claude Code 스킬</strong>
+  <strong>출원번호만 주면, 명세서 수집부터 자막이 들어간 MP4까지 만드는 Claude Code 스킬</strong>
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
   <img alt="Node.js 22+" src="https://img.shields.io/badge/Node.js-22%2B-5fa04e">
   <img alt="Templates" src="https://img.shields.io/badge/templates-10-ff9f43">
   <img alt="Formats" src="https://img.shields.io/badge/16%3A9_%C2%B7_9%3A16-mp4-7c5cff">
-  <img alt="Narration" src="https://img.shields.io/badge/narration-%ED%95%9C%EA%B5%AD%EC%96%B4-2ea44f">
+  <img alt="Captions" src="https://img.shields.io/badge/captions-%ED%95%9C%EA%B5%AD%EC%96%B4-2ea44f">
 </p>
 
 <p align="center">
@@ -28,17 +28,17 @@
 ---
 
 **patent-tech-video**는 특허 목록(출원번호·엑셀)을 받아 KIPRIS Plus API로 명세서·청구항·도면을 모으고,
-**특허마다 그 기술이 실제로 움직이는 구조를 뽑아** 모션그래픽으로 설계한 뒤, HyperFrames로 나레이션과 자막이 들어간 MP4를 만드는 스킬입니다.
+**특허마다 그 기술이 실제로 움직이는 구조를 뽑아** 모션그래픽으로 설계한 뒤, HyperFrames로 자막이 들어간 MP4를 만드는 스킬입니다.
 한 건이든 수백 건이든 같은 흐름이고, 키가 없어도 끝까지 동작합니다.
 
 > **English** — A Claude Code plugin (`plugin/`) plus an open-source toolkit (`toolkit/`) for Korean patent technology-introduction videos. Give it application numbers or an
 > Excel list: it fetches bibliographic data, registered claims, gazette text and drawings from KIPRIS Plus (or a PDF you
 > already downloaded), reads each specification to choose the motion that fits that invention, writes the content and the
-> narration script, and renders a narrated, captioned 16:9 or 9:16 MP4 with HyperFrames in one of ten templates.
-> Narrated locally with Supertonic 3 (no key), pronunciation and frame checks flag only the scenes a person should watch.
-> Needs Node.js 22+, ffmpeg, Python 3.10+ and uv. The narration voice runs on the machine by default, so the script stays
-> local; patent data goes to kipris.or.kr only, and a narration line leaves the machine only if you choose an online
-> edge-tts or Google voice. Code MIT; third-party notices in [NOTICE.md](NOTICE.md).
+> caption script, and renders a captioned 16:9 or 9:16 MP4 with HyperFrames in one of ten templates. By default a video has
+> no voice: the script is burned in as captions timed over each scene (plus an .srt), and a frame check flags only the scenes
+> a person should watch. Needs Node.js 22+, ffmpeg and Python 3.10+. Patent data goes to kipris.or.kr only; the script
+> never leaves the machine. An optional voice-over (`--narrate`) is available in the toolkit only.
+> Code MIT; third-party notices in [NOTICE.md](NOTICE.md).
 
 ```
 patents/1020190145266.mp4   ← 영상(16:9 또는 9:16)
@@ -53,24 +53,19 @@ patents/1020190145266.srt   ← 자막
 | 특허마다 영상이 비슷해 보인다 | 같은 템플릿에 문구만 교체 | 특허의 구조(재료 여정·매질 흐름·서열 판독·청구항)를 먼저 뽑아 **장면 자체를 바꾼다** |
 | 수치가 명세서와 어긋난다 | 사람이 옮겨 적음 | 명세서 수치를 그대로 쓰고 `validate.py`가 형식·글자 수·구조를 검사 |
 | 도면이 정지 화면으로만 지나간다 | 도면 이미지 한 장 | 선 도면을 펜으로 그리듯 그린 뒤 **도면 부호 위치에 표식** |
-| 나레이션·자막 제작이 따로 든다 | 성우 녹음, 수동 자막 | 한국어 나레이션 자동 합성, 장면에 맞춘 속도 조절, 음성에 맞춰 나오는 자막 띠와 `.srt` 자동 생성 |
+| 자막 제작이 따로 든다 | 수동 자막 | 대본을 장면마다 읽을 시간에 맞춰 자막 띠로 굽고 `.srt`도 자동 생성 |
 | 수백 건을 만들기 어렵다 | 한 편씩 편집 | 순번 구간 단위 일괄 제작, 재실행 시 바뀐 것만 다시 렌더(스킬이 업데이트되면 기존 영상도 새 버전으로) |
-| 품질을 한 편씩 확인하기 어렵다 | 전부 재생해 봄 | 발음 검사(`PRON`)·화면 검사(`FRAME`)가 확인할 장면만 알려 줌 |
+| 품질을 한 편씩 확인하기 어렵다 | 전부 재생해 봄 | 화면 검사(`FRAME`)·자막 검사(`NO-FIT`)가 확인할 장면만 알려 줌 |
 
 ## 주요 기능
 
 - **특허마다 다른 모션** — "무엇이 바뀌나·흐르나·알아보나"를 먼저 뽑아(특징 구조화) 시그니처 템플릿 S의 장면으로 만듭니다.
 - **템플릿 10종** — A~I와 S. 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
 - **도면을 그래픽으로** — 흑백 선 도면은 선을 자동으로 뽑아 그려 내고(`figtrace.py`), "부호의 설명" 대조표와 측정 격자(`figmap.py`)로 부품 위치에 표식을 찍습니다.
-- **한국어 나레이션** — 오픈 모델 Supertonic 3를 이 컴퓨터에서 실행합니다. 기본 F1(여성), `--voice M1`이면 남성. 키가 필요 없고 대본이 밖으로 나가지 않습니다. 단위·기호(`℃`, `mg/L`, `±`, `10⁸`, `L/분`, `OD₆₀₀` …)는 읽는 말로 바꿔 합성합니다(정답표 150여 개로 검사).
-- **영문 이름 읽기** — `DEW POT`처럼 영문 코드네임은 콘텐츠의 `"say": {"DEW POT": "듀 팟"}`대로 읽고, 화면과 자막은 영문 그대로 둡니다. 빠뜨리면 `validate.py`가 알려 줍니다.
-- **장면에 맞춘 분량** — 보통 속도로 먼저 읽고, 넘치면 +12%까지 빠르게, 그래도 넘치면 뒤 문장을 줄이거나 콘텐츠로 만든 짧은 문장을 보통 속도로 읽습니다. +18%는 그마저 안 될 때만 써서, 지나치게 빠른 낭독 없이 **무음 장면을 남기지 않습니다**.
-- **자연스러운 호흡** — 음성 서비스가 문장마다 앞뒤로 붙이는 무음(약 0.2초·0.9초)을 잘라 내고 줄마다 음량을 같게 맞춥니다. 문장 사이 쉼은 장면 앞뒤 여백으로 주므로, 같은 장면에서 대사를 덜 빠르게 읽습니다(ffmpeg가 처리하지 못하면 원래 음성을 그대로 씁니다).
-- **장면을 채우는 나레이션** — 보통 속도로 읽고도 장면이 1.5초 넘게 남으면 조금 느리게(-6%, 2.5초 넘게 남으면 -10%) 읽고, 남은 여유의 일부(최대 0.3초)는 대사 앞 숨으로 돌려 대사가 일찍 끝나고 긴 무음이 남지 않게 합니다. 템플릿에 장면이 없어 앞 장면에 합쳐진 줄(H의 개요 등)이 잘리면 그 줄의 짧은 대체 문장("…가 개발한 기술입니다.")을 대신 붙입니다. 문장 첫머리 접속어(그 결과·또한·특히·따라서 등) 뒤에는 쉼표를 넣어 한 호흡에 평평하게 읽히지 않게 합니다.
-- **묻지 않고 기본값으로** — 템플릿·나레이션·자막·문의처는 기본값으로 바로 시작하고(한 줄로 알림), 대상이나 KIPRIS 키처럼 진행이 막힐 때만 묻습니다. 정한 값은 `brief.json`에 남아 이후 실행의 기본값이 됩니다.
-- **발음 검사** — 완성된 나레이션을 로컬 음성인식(faster-whisper, CPU)으로 다시 받아 적어 대본과 비교하고, 숫자나 말이 다르게 들리는 장면만 `PRON`으로 알려 줍니다(`--no-stt`로 끔). 걸린 장면은 대본을 힌트로 준 채 한 번 더 듣고, 그때 대본과 글자 하나까지 같게 들리면 인식기의 오인식(듀 팟 → 2팟 등)으로 보고 넘어갑니다. 실제로 다르게 읽은 클립(50배를 5배로, 쌀맥주를 쌀국수로)은 두 번째에도 걸려 알림이 뜨므로, 그 장면만 들어 봅니다.
+- **장면에 맞춘 자막 분량** — 자막은 장면이 시작하고 약 0.6초 뒤 나와 다음 장면 직전까지 머뭅니다. 그 시간에 읽을 수 있는 만큼(공백 제외 초당 약 9자)만 앞 문장부터 남기고, 첫 문장도 안 되면 콘텐츠로 만든 짧은 문장으로 바꿉니다. 그마저 안 되는 장면만 `NO-FIT`으로 알려 줍니다. `narration.py --check-captions`로 빌드 없이 미리 확인합니다.
+- **묻지 않고 기본값으로** — 템플릿·자막·문의처는 기본값으로 바로 시작하고(한 줄로 알림), 대상이나 KIPRIS 키처럼 진행이 막힐 때만 묻습니다. 정한 값은 `brief.json`에 남아 이후 실행의 기본값이 됩니다.
 - **화면 검사** — 렌더된 영상을 장면별로 살펴 빈 화면, 대비가 너무 낮은 화면, 등장 뒤 멈춰 버린 화면을 `FRAME`으로 알려 줍니다(렌더는 막지 않음, 결과는 `<영상>.framecheck.txt`).
-- **자막 기본 포함** — 화면 맨 아래 전용 띠에 자막을 굽고(장면은 그만큼 위로) `.srt`도 함께 냅니다. 자막 조각은 발음 검사가 들은 단어 시점에 맞춰 바뀌고(어긋남 평균 약 0.1초), 화면에는 "약 50배"처럼 원래 표기로 나옵니다. 줄은 "낮출 수 있는"처럼 의존명사를 떼지 않고 나눕니다.
+- **자막 기본 포함** — 화면 맨 아래 전용 띠에 대본을 쓴 그대로 자막으로 굽고(장면은 그만큼 위로) `.srt`도 함께 냅니다. 숫자·단위는 화면과 같은 표기("약 50배", "80~100℃")이고, 줄은 "낮출 수 있는"처럼 의존명사를 떼지 않고 나눕니다. 영상에 음성 해설은 넣지 않습니다(툴킷의 선택 기능 [음성 나레이션](#선택-음성-나레이션)은 따로 켤 때만).
 - **세로 영상 화면 맞춤** — 9:16(B·C·F)은 장면마다 내용을 실제로 재어 화면 가운데로 옮기고 여유가 있으면 최대 1.3배 키워, 아래 절반이 비지 않게 합니다(배경과 장식은 그대로).
 - **엔딩 문구** — 기술이전 문의처·면책 문구는 `branding.json`, 특허권자는 공보의 (73) 특허권자(공개공보는 (71) 출원인)를 씁니다.
 - **키 없이도 끝까지** — KIPRIS 키가 없으면 공보 PDF를 받아 `kipris.py --pdf`로 씁니다.
@@ -86,9 +81,9 @@ patents/1020190145266.srt   ← 자막
 이전 버전에서는 `/plugin marketplace add kimjs3176-prog/patent-video-skill` 뒤에 `/plugin install patent-tech-video@patent-video-skill`을 실행합니다.
 플러그인(`plugin/`)에는 작업 지침과 작성 규칙만 들어 있고, 영상을 만드는 프로그램은 다음 단계의 툴킷입니다.
 
-**2. 툴킷 설치** — 아래 [툴킷 설치](#툴킷-설치)대로 저장소를 받고 파이썬 패키지와 Node.js·ffmpeg·uv를 준비합니다(처음 한 번).
+**2. 툴킷 설치** — 아래 [툴킷 설치](#툴킷-설치)대로 저장소를 받고 파이썬 패키지와 Node.js·ffmpeg를 준비합니다(처음 한 번).
 
-**3. Claude Code에 맡기기** — "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 툴킷 폴더를 한 번 묻고 프로젝트를 만든 뒤 기본값(S 템플릿, 나레이션·자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
+**3. Claude Code에 맡기기** — "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 툴킷 폴더를 한 번 묻고 프로젝트를 만든 뒤 기본값(S 템플릿, 자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
 
 <details>
 <summary><b>직접 명령으로 돌리기</b></summary>
@@ -119,7 +114,7 @@ flowchart LR
   C --> D[콘텐츠 JSON<br/>수치·대본]
   D --> E{validate<br/>sigcheck}
   E --> F[템플릿 빌드<br/>A~I · S]
-  F --> G[나레이션 · 발음 검사<br/>자막]
+  F --> G[자막<br/>장면별 대본]
   G --> H[HyperFrames<br/>check · render<br/>화면 검사]
   H --> I[patents/출원번호<br/>.mp4 · .jpg · .srt]
 ```
@@ -129,12 +124,12 @@ flowchart LR
 | 1. 준비 | 프로젝트 폴더, 폰트·템플릿 복사, 엑셀·출원번호로 제작 순서 정리 | `setup_project.py`, `master_list.py` |
 | 2. 명세 수집 | 서지·청구항·공보 전문·도면 | `kipris.py`, `extract_figs.py` |
 | 3. 특징 구조화 | 한 문장 요약 + 다섯 질문 → `signature` (도면을 직접 열어 좌표를 찍음) | Claude / 서브에이전트, `sigcheck.py` |
-| 4. 콘텐츠 작성 | 명세서 수치 그대로, 말하는 문장의 나레이션 대본 | `validate.py` |
-| 5. 빌드·검사·렌더 | 템플릿 빌드 → (9:16) 화면 맞춤 → 나레이션·발음 검사·자막 → HyperFrames 검사 → 렌더 → 화면 검사 → `patents/`로 내보내기 | `produce.py`, `fit916.py`, `pronounce.py`, `framecheck.py`, `export.py` |
+| 4. 콘텐츠 작성 | 명세서 수치 그대로, 읽기 쉬운 문장의 자막 대본 | `validate.py`, `narration.py --check-captions` |
+| 5. 빌드·검사·렌더 | 템플릿 빌드 → (9:16) 화면 맞춤 → 자막 → HyperFrames 검사 → 렌더 → 화면 검사 → `patents/`로 내보내기 | `produce.py`, `fit916.py`, `captions.py`, `framecheck.py`, `export.py` |
 | 6. 마무리 | 원본 엑셀 사본의 마지막 열에 영상 파일명 기재 | `annotate_lists.py` |
 
 자세한 사용법은 [`SKILL.md`](plugin/skills/patent-tech-video/SKILL.md), 템플릿 구성과 모션 원칙은 [`references/templates.md`](plugin/skills/patent-tech-video/references/templates.md),
-콘텐츠·시그니처·나레이션 작성 규칙은 [`references/CONTENT_SPEC.md`](plugin/skills/patent-tech-video/references/CONTENT_SPEC.md)를 보세요.
+콘텐츠·시그니처·자막 대본 작성 규칙은 [`references/CONTENT_SPEC.md`](plugin/skills/patent-tech-video/references/CONTENT_SPEC.md)를 보세요.
 
 ## 템플릿
 
@@ -229,17 +224,13 @@ python -m pip install -r ~/patent-video-skill/toolkit/requirements.txt
 | 필요한 것 | 용도 |
 |---|---|
 | **Node.js 22+**, npx | HyperFrames 검사·렌더(`hyperframes@0.9.107`이 Node 22 이상을 요구) |
-| **ffmpeg** (`ffprobe` 포함) | 음성 길이 측정, 썸네일, 내보내기 |
+| **ffmpeg** (`ffprobe` 포함) | 영상 길이 측정, 썸네일, 내보내기 |
 | **Python 3.10+** · `openpyxl` `pypdf` `fonttools` `brotli` `numpy` | 수집·빌드·검사 스크립트 (`requirements.txt`) |
-| **uv** (`uvx`) | 기본 나레이션 Supertonic 실행(첫 실행 때 모델 약 380MB). Google 음성만 쓰거나 `--no-narrate`면 없어도 됨 |
-| `faster-whisper` (선택, `requirements.txt`) | 발음 검사와 음성에 맞춘 자막 시점. 없으면 두 기능만 건너뜀(자막은 글자 수 비율로 나뉨) |
 
-- `setup_project.py`가 끝나면 빠진 도구를 알려 주고, `produce.py`도 시작할 때 Node 22+·numpy·(나레이션 시) uvx와 음성을 검사해 빌드 전에 멈춥니다.
+- `setup_project.py`가 끝나면 빠진 도구를 알려 주고, `produce.py`도 시작할 때 Node 22+·numpy를 검사해 빌드 전에 멈춥니다.
 - **한글 폰트는 저장소에 없습니다.** 두 가변 폰트(Noto Sans KR·Noto Serif KR, 합 34MB)는 크기가 커서 저장소에 넣지 않고, `setup_project.py`가 프로젝트로 처음 한 번만 내려받습니다(`toolkit/scripts/fetch_fonts.py`, Google Fonts 고정 커밋, SHA-256 확인, SIL OFL).
   내려받지 못한 곳(오프라인)에서는 `python -I tools/fetch_fonts.py .`로 다시 받고, 폰트가 없으면 `produce.py`가 렌더 전에 멈춥니다.
 - 첫 검사 때 hyperframes(약 120MB)와 렌더용 Chrome(약 330MB)을 받습니다. 미리 받으려면 `npx --yes hyperframes@0.9.107 browser ensure`.
-- Supertonic이 실행되지 않으면(모델 다운로드 실패 등) 시작할 때 알리고 같은 성별의 edge-tts 음성(선희·인준)으로 읽습니다.
-- Supertonic 모델 다운로드와 edge-tts는 OS 인증서 저장소를 쓰므로 TLS 검사 프록시가 있는 기관망에서도 동작합니다.
 - Windows에서 출력을 파이프나 파일로 받을 때는 `python -I -X utf8 ...`으로 실행합니다(`PYTHONIOENCODING`은 `-I`가 무시합니다).
 
 ### KIPRIS 키 설정
@@ -254,11 +245,9 @@ KIPRIS Plus 서비스키(kipris.or.kr에서 발급)는 프로젝트 폴더의 `.
 | 항목 | 위치 | 비고 |
 |---|---|---|
 | `KIPRIS_API_KEY` | 프로젝트 `.env` | [KIPRIS 키 설정](#kipris-키-설정). 없으면 공보 PDF를 받아 `kipris.py --pdf`로 추출 |
-| `GOOGLE_TTS_API_KEY` | 프로젝트 `.env` | `--voice Kore` 등 Google Chirp 3 HD 음성을 고를 때만 필요. Cloud 콘솔에서 Text-to-Speech API를 켜고 발급(유료, 월 무료 한도 있음) |
 | 기술이전 문의처·면책 문구 | 프로젝트 `branding.json` | 특허마다 다르면 콘텐츠 JSON의 `branding` |
-| 음성 선택 | `produce.py --voice` | 기본 `F1`(Supertonic 여성), `M1`(남성). `SunHi`, `Kore`처럼 이름만 줘도 전체 ID로 바뀜 |
 | 툴킷 업데이트 뒤에도 기존 영상 유지 | `--keep-renders` | 기본은 툴킷(도구·템플릿)이 바뀌면 이미 만든 영상도 다시 렌더 |
-| 나레이션·자막·발음 검사 끄기 | `--no-narrate`, `--no-captions`, `--no-stt` (기본값은 `brief.json`) | 발음 검사는 편당 약 30초, 첫 사용 때 모델 약 480MB |
+| 자막 끄기 | `--no-captions` (기본값은 `brief.json`의 `captions`) | 자막 없이 화면만 |
 
 </details>
 
@@ -273,22 +262,35 @@ KIPRIS Plus 서비스키(kipris.or.kr에서 발급)는 프로젝트 폴더의 `.
 
 </details>
 
+### 선택: 음성 나레이션
+
+툴킷에는 대본을 한국어 음성으로 읽는 **선택 기능**이 있습니다. 기본으로 꺼져 있고(플러그인의 스킬도 쓰지 않음), 사용자가
+`produce.py --narrate`(또는 `brief.json`의 `"narration": true`)로 직접 켤 때만 동작합니다. 켜면 영상 파일명에 `_nar`이 붙고 자막은 음성에 맞춰 나옵니다.
+
+| 항목 | 내용 |
+|---|---|
+| 기본 음성 | 오픈 모델 Supertonic 3(`supertonic==1.3.1`, 모델 커밋 고정, OpenRAIL-M)을 이 컴퓨터에서 실행. `F1`(여성)·`M1`(남성), 첫 실행 때 모델 약 380MB. **uv**(`uvx`) 필요 |
+| 다른 음성 | `--voice ko-KR-SunHiNeural` 등 edge-tts(Microsoft Edge 온라인 읽기 서비스를 비공식 사용, 대본이 외부로 전송됨. 공공 배포 전 이용 조건 확인), `--voice Kore` 등 Google Chirp 3 HD(프로젝트 `.env`의 `GOOGLE_TTS_API_KEY`, 유료) |
+| 발음 검사 | `faster-whisper`(`requirements.txt`, 첫 사용 때 모델 약 480MB)로 다시 받아 적어 대본과 다르게 들리는 장면을 `PRON`으로 알림. `--no-stt`로 끔 |
+| 영문 이름 읽기 | 콘텐츠의 `"say": {"DEW POT": "듀 팟"}`대로 읽고 화면·자막은 영문 그대로 |
+
+Supertonic이 실행되지 않으면 시작할 때 알리고 같은 성별의 edge-tts 음성으로 읽습니다. `--narrate`를 주지 않으면 위 도구는 하나도 쓰지 않습니다.
+
 ## 보안
 
 - KIPRIS 호출은 HTTPS만 사용하고, 공보 PDF는 KIPRIS 도메인에서만 받습니다.
-- 실행할 때 내려받는 것은 모두 버전이 고정되어 있습니다: 한글 폰트 2종(Google Fonts 고정 커밋, SHA-256 대조, `toolkit/scripts/fetch_fonts.py`), `hyperframes@0.9.107`, `supertonic==1.3.1`(모델 커밋도 고정), `edge-tts==7.4.2`, `pip-system-certs==5.3`.
-  폰트는 `raw.githubusercontent.com/google/fonts`의 고정 커밋 주소에서만 받고, 바이트가 고정 SHA-256과 다르면 쓰지 않습니다. 그 밖에 영상 렌더를 위해 HyperFrames(약 120MB)와 Chrome(약 330MB)을 npx로, 나레이션 모델(약 380MB)을 Hugging Face에서 받습니다.
+- 실행할 때 내려받는 것은 모두 버전이 고정되어 있습니다: 한글 폰트 2종(Google Fonts 고정 커밋, SHA-256 대조, `toolkit/scripts/fetch_fonts.py`), `hyperframes@0.9.107`, (선택 기능 음성 나레이션을 켤 때만) `supertonic==1.3.1`(모델 커밋도 고정)·`edge-tts==7.4.2`·`pip-system-certs==5.3`.
+  폰트는 `raw.githubusercontent.com/google/fonts`의 고정 커밋 주소에서만 받고, 바이트가 고정 SHA-256과 다르면 쓰지 않습니다. 그 밖에 영상 렌더를 위해 HyperFrames(약 120MB)와 Chrome(약 330MB)을 npx로 받습니다.
 - 콘텐츠 JSON은 모델이 제3자 문서(명세서)에서 쓴 것이므로 `validate.py`가 `<br />` 외 HTML 태그, 경로가 섞인 도면 파일명,
   형식이 맞지 않는 시그니처 데이터(좌표·서열·도면 파일)를 거부합니다.
 - GSAP 3.15.1은 해시(SHA-256)를 확인한 사본(`assets/vendor/gsap.min.js`)을 영상마다 넣어 씁니다. 렌더 때 CDN에서 받지 않으므로 파일이 바뀔 위험이 없고 인터넷 없이도 렌더됩니다. 사본이 없거나 다르면 jsDelivr에서 같은 버전을 무결성 해시와 함께 받습니다.
-- 기본 음성 Supertonic은 이 컴퓨터에서 합성하므로 나레이션 문장이 외부로 나가지 않습니다(처음 한 번 Hugging Face에서 모델만 받음).
-- edge-tts(직접 고르거나 대체될 때)는 Microsoft Edge 온라인 읽기 서비스를 비공식으로 사용합니다(나레이션 문장이 외부로 전송됨). 공공 배포 전 이용 조건을 확인하세요.
+- 기본(자막만)으로는 대본이 이 컴퓨터 밖으로 나가지 않습니다. 선택 기능 음성 나레이션의 외부 전송 여부는 [위 표](#선택-음성-나레이션)를 보세요.
 - HyperFrames CLI는 기본으로 사용 통계를 PostHog에 보냅니다. 스킬이 실행하는 검사·렌더는 `HYPERFRAMES_NO_TELEMETRY=1`로 끕니다.
   `npx hyperframes`나 `npm run render`를 직접 실행할 때도 끄려면 이 환경 변수(또는 `DO_NOT_TRACK=1`)를 먼저 설정하세요.
 
 ## 테스트
 
-나레이션 읽기 규칙(숫자·단위·범위·조사·영문 이름)은 정답표로, 자막 줄나눔·자막 시점·9:16 화면 맞춤 계산·화면 검사·GSAP 해시·스킬 버전 기록은
+자막 분량 규칙과 (선택 기능) 나레이션 읽기 규칙(숫자·단위·범위·조사·영문 이름)은 정답표로, 자막 줄나눔·자막 시점·9:16 화면 맞춤 계산·화면 검사·GSAP 해시·스킬 버전 기록은
 단위 테스트로 검사합니다. 네트워크와 TTS 없이 1초 안에 끝납니다.
 
 ```bash

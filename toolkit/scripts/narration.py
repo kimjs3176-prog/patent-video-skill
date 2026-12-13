@@ -17,9 +17,13 @@ which turns what the screen writes into what a narrator says ("50~90분" → "50
 (natural pace first, then +6 %, +12 %, up to +18 %) and then shortened by whole sentences, so narration never runs into the next scene.
 
 Captions of the voiced lines are burned in and written as narration.srt (captions.py); --no-captions leaves them out.
+Without a voice-over (produce.py's default) subtitle() burns in the same script as captions, timed over each scene, and no
+speech is synthesized at all.
 
 Usage: python -I tools/narration.py <project dir> <content.json> [--no-captions] [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]
        python -I tools/narration.py --check data/content/<file>.json [...]   (template S: dry run, flags lines sped past +6 % or cut)
+       python -I tools/narration.py --subtitle <project dir> <content.json>   (captions only, no voice)
+       python -I tools/narration.py --check-captions data/content/<file>.json [...]   (template S: lines too long to read, no voice)
 """
 import base64
 import hashlib
@@ -1035,6 +1039,78 @@ def fill(got, source, avail, voice, alts):
     return got, source
 
 
+def plan(c, slots):
+    """The line of each scene: (texts by section or scene key, keyof, short stand-ins, optional extras, merged sections).
+    Shared by the voice-over (narrate) and the captions-only track (subtitle), so both show the same script."""
+    shorts, extra, merged = {}, {}, {}  # template S scenes are written to fit (signature.narration, checked by --check)
+    if c.get("signature") and any(scene_key(f) in SIG_SCENES for _, f, _, _ in slots):
+        return sig_script(c), scene_key, shorts, extra, merged
+    authored = {k: v for k, v in (c.get("narration") or {}).items() if has_words(v)}  # '' or '.' falls back like a missing line
+    script = {k: v for k, v in {**auto_script(c), **authored}.items() if k not in SILENT}  # unwritten sections fall back
+    if not pick_figures(c):  # the figures scene falls back to step pictograms: no line about drawings
+        script.pop("figures", None)
+    texts = assign(slots, script, merged)
+    shorts = short_script(c)
+    extra = {k: v for k, v in auto_extra(c).items() if k not in authored}  # only after auto lines, not the author's
+    return texts, section_of, shorts, extra, merged
+
+
+READ_CPS = 9.0  # captions without a voice: at most this many letters (spaces aside) per second on screen
+
+
+def _letters(s):
+    return len(re.sub(r"\s", "", s))
+
+
+def _readable(source, core, avail):
+    """The written sentences of source that can be read in avail seconds: all, else the core ones, else fewer from the
+    start (at least one sentence is never cut into pieces). None when not even the first sentence can be read in time."""
+    ws = written_sentences(source)
+    core = len(ws) if core is None else max(1, min(core, len(ws)))
+    for n in list(range(len(ws), core, -1)) + list(range(core, 0, -1)):
+        shown = " ".join(ws[:n]).strip()
+        if shown and _letters(shown) <= READ_CPS * avail:
+            return shown if shown[-1:] in ENDS else shown + "."
+    return None
+
+
+def subtitle(out, c, lead=0.6, tail=0.7):
+    """Captions without a voice-over: the same script narrate() would say, as written, on the caption band of each scene,
+    timed over the scene (no speech synthesis, nothing leaves the machine). A line too long to read in its scene loses its
+    trailing sentences, then gives way to its short stand-in. Writes captions.html, narration.srt and captions.txt;
+    returns the report lines."""
+    import captions as cap
+    ip = os.path.join(out, "index.html")
+    html_ = open(ip, encoding="utf-8").read()
+    html_ = re.sub(r'\s*<audio id="nar-[^>]*></audio>', "", html_)  # built again after a narrated run: no voice clips
+    open(ip, "w", encoding="utf-8").write(html_)
+    slots = scenes(html_)
+    texts, keyof, shorts, extra, _ = plan(c, slots)
+    lines, report = [], []
+    for i, (sid, f, st, du) in enumerate(slots):
+        sec = keyof(f)
+        if sec not in texts:
+            continue
+        nxt = slots[i + 1][2] if i + 1 < len(slots) else st + du
+        start = st + (0.75 if st == 0 else lead)
+        avail = max(1.0, nxt + 0.25 - start - tail)
+        core = len(written_sentences(texts[sec]))
+        source = texts[sec] + (" " + extra[sec] if extra.get(sec) else "")
+        shown = _readable(source, core, avail)
+        for alt in ([] if shown else shorts.get(sec, [])):
+            shown = _readable(alt, None, avail)
+            if shown:
+                break
+        if not shown:
+            report.append(f"{sid}: no fit ({avail:.1f}s)")
+            continue
+        lines.append((start, avail, shown, sid))
+        report.append(f"{sid} [{sec}] {start:.1f}s +{avail:.1f}s: {shown}")
+    open(os.path.join(out, "captions.txt"), "w", encoding="utf-8").write("\n".join(["captions only (no voice)"] + report) + "\n")
+    report.append(f"captions: {cap.mount(out, lines)} cues")
+    return report
+
+
 # lead/tail: the pause before a line and before the next scene. The clips carry no silence of their own (tidy), so the voice
 # starts about when it did with the untrimmed clips (0.45 s + 0.2 s of padding) and ends at least 0.45 s before the cross-fade
 def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
@@ -1046,18 +1122,7 @@ def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
     html = open(ip, encoding="utf-8").read()
     html = re.sub(r'\s*<audio id="nar-[^>]*></audio>', "", html)
     slots = scenes(html)
-    shorts, extra, merged = {}, {}, {}  # template S scenes are written to fit (signature.narration, checked by --check)
-    if c.get("signature") and any(scene_key(f) in SIG_SCENES for _, f, _, _ in slots):
-        texts, keyof = sig_script(c), scene_key
-    else:
-        authored = {k: v for k, v in (c.get("narration") or {}).items() if has_words(v)}  # '' or '.' falls back like a missing line
-        script = {k: v for k, v in {**auto_script(c), **authored}.items() if k not in SILENT}  # unwritten sections fall back
-        if not pick_figures(c):  # the figures scene falls back to step pictograms: no line about drawings
-            script.pop("figures", None)
-        merged = {}
-        texts, keyof = assign(slots, script, merged), section_of
-        shorts = short_script(c)
-        extra = {k: v for k, v in auto_extra(c).items() if k not in authored}  # only after auto lines, not the author's
+    texts, keyof, shorts, extra, merged = plan(c, slots)
     vdir = os.path.join(out, "assets", "voice")
     os.makedirs(vdir, exist_ok=True)
     clips, report, voiced = [], [], []
@@ -1154,9 +1219,49 @@ def check(paths, voice=VOICE, lead=0.6, tail=0.7):
     return cut
 
 
+def check_captions(paths, lead=0.6, tail=0.7):
+    """Dry run of the captions-only track for template S contents (no voice, no build): report each scene line that is too
+    long to read in its scene (trailing sentences dropped, or no caption at all). Returns the number of such lines."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import build_sig
+    cut = 0
+    for p in paths:
+        c = json.load(open(p, encoding="utf-8"))
+        if not c.get("signature"):
+            print(os.path.basename(p), "- no signature (S only)")
+            continue
+        slots, _ = build_sig.slots_for(c)
+        texts = sig_script(c)
+        for i, (sid, f, st, du) in enumerate(slots):
+            key = scene_key(f + ".html")
+            if key not in texts:
+                continue
+            nxt = slots[i + 1][2] if i + 1 < len(slots) else st + du
+            start = st + (0.75 if st == 0 else lead)
+            avail = max(1.0, nxt + 0.25 - start - tail)
+            whole = " ".join(written_sentences(texts[key]))
+            shown = _readable(texts[key], None, avail)
+            need = _letters(whole) / READ_CPS
+            if not shown:
+                print(f"{os.path.basename(p)[:3]} {key:9s} NO FIT: {need:4.1f}s of reading in {avail:.1f}s")
+                cut += 1
+            elif _letters(shown) < _letters(whole):
+                print(f"{os.path.basename(p)[:3]} {key:9s} {need:4.1f}/{avail:4.1f}s  <-- cut: shorten the line")
+                cut += 1
+            else:
+                print(f"{os.path.basename(p)[:3]} {key:9s} {need:4.1f}/{avail:4.1f}s")
+    return cut
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     a = sys.argv[1:]
+    if a and a[0] == "--check-captions":  # python -I tools/narration.py --check-captions data/content/<file>.json [...]
+        sys.exit(1 if check_captions([x for x in a[1:] if x.endswith(".json")]) else 0)
+    if a and a[0] == "--subtitle":  # python -I tools/narration.py --subtitle <project dir> <content.json>: captions only
+        for line in subtitle(a[1], json.load(open(a[2], encoding="utf-8"))):
+            print(line)
+        sys.exit(0)
     try:
         v = check_voice(a[a.index("--voice") + 1] if "--voice" in a else VOICE)
     except ValueError as e:

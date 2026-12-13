@@ -70,7 +70,7 @@
   **청구항 지도**(독립항이 뿌리, 종속항이 가지로 자라며 인용한 항에서 갈라짐; 실시예 수치가 있으면 대조·이 기술 막대가 마지막에 섬) → 특장점 → 활용 → 아웃트로. (`tools/build_sig_types.py`)
 장면 길이는 데이터 양(단계·부품·프라이머 수)에 맞춰 정한다(`build_sig.slots_for`: 장면 길이 합 − 겹침 0.5초씩). 전체 길이는 journey 49.5~54.8초 ·
 loop 44.5~54.4초 · sequence 49.5~56.5초 · formula 41.0~46.7초 · lineage 41.0~47.3초 · claim 40.5~47.1초이고, 빌드할 때 `built (S · <유형> · <total>s)`로
-출력된다(= `index.html` 루트의 `data-duration`). 나레이션은 장면별 한 줄(`signature.narration`), 엔딩은 읽지 않음.
+출력된다(= `index.html` 루트의 `data-duration`). 자막 대본은 장면별 한 줄(`signature.narration`), 엔딩에는 자막 없음.
 새 유형은 build_sig_types.py에 장면 함수와 `SCENES`·`narrative_mid()` 항목을, build_sig.py `narrative()`에 분기를 추가한다.
 
 ## 공통 후처리 (tools/postprocess.py, produce.py가 빌드마다 실행)
@@ -79,7 +79,7 @@ loop 44.5~54.4초 · sequence 49.5~56.5초 · formula 41.0~46.7초 · lineage 41
   대시만 실제 길이 단위로 바꾼다(`pathLength`를 뗀 뒤 1px 대시로 남으면 선 전체가 처음부터 보이므로).
 - **폰트 서브셋**: 영상에 쓰인 글자만 남겨 프로젝트당 폰트 10~37MB → 0.2~0.5MB. 캐시 `data/font_cache/`.
 - 장면 배경의 색 번짐은 CSS blur 필터 없이 그라디언트만 쓴다(프레임마다 드는 비용 제거).
-- **자막 띠**(`tools/captions.py`, 나레이션이 있을 때 기본): 화면 맨 아래 불투명한 어두운 띠(#0b0b0f, 16:9 64px, 9:16 136px)에 흰 Pretendard 자막.
+- **자막 띠**(`tools/captions.py`, 기본): 화면 맨 아래 불투명한 어두운 띠(#0b0b0f, 16:9 64px, 9:16 136px)에 흰 Pretendard 자막.
   켜져 있으면 장면 전체가 띠 높이만큼 위로 올라가고(I는 위쪽 기준 축소), `hyperframes check`는 화면 위로 밀려난 글자를 잡지 못하므로
   새 장면은 글자를 16:9는 위에서 80px, 9:16은 176px보다 아래에 둔다(기존 템플릿 기준. 커지는 효과가 있으면 더 아래로 — E의 e6 머리글은 110px).
 
