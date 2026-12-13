@@ -1,19 +1,26 @@
 # Third-party notices
 
-## Fonts (SIL Open Font License 1.1 — full texts in `assets/fonts/licenses/`)
+## Fonts (SIL Open Font License 1.1 — full texts in `skills/patent-tech-video/assets/fonts/licenses/`)
 
 | Font | Files | Source |
 |---|---|---|
-| Pretendard | `assets/fonts/pretendard/*.woff2` | https://github.com/orioncactus/pretendard |
-| Noto Sans KR (variable) | `assets/fonts/NotoSansKR-VF.ttf` | https://github.com/google/fonts/tree/main/ofl/notosanskr |
-| Noto Serif KR (variable) | `assets/fonts_serif/NotoSerifKR-VF.ttf` | https://github.com/google/fonts/tree/main/ofl/notoserifkr |
-| Archivo, Manrope, IBM Plex Mono, Source Serif (Latin subsets) | `assets/fonts/ref/*.woff2` | via nexu-io/open-design (Apache-2.0) from Google Fonts |
+| Pretendard | `skills/patent-tech-video/assets/fonts/pretendard/*.woff2` | https://github.com/orioncactus/pretendard |
+| Noto Sans KR (variable, downloaded) | `assets/fonts/NotoSansKR-VF.ttf` (in a project) | https://github.com/google/fonts/tree/main/ofl/notosanskr, commit `b38c5c93af322c45f633e17ac440ec1e6c94d489` |
+| Noto Serif KR (variable, downloaded) | `assets/fonts_serif/NotoSerifKR-VF.ttf` (in a project) | https://github.com/google/fonts/tree/main/ofl/notoserifkr, commit `8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5` |
+| Archivo, Manrope, IBM Plex Mono, Source Serif (Latin subsets) | `skills/patent-tech-video/assets/fonts/ref/*.woff2` | via nexu-io/open-design (Apache-2.0) from Google Fonts |
 
 At build time the pipeline subsets these fonts per video (`fontsub.py`); subsets remain under the OFL.
 
+Noto Sans KR and Noto Serif KR are **not redistributed in this repository**: each is over the 5 MiB per-file limit of the
+plugin directory. `scripts/fetch_fonts.py` downloads them once per project from the pinned Google Fonts commits above
+(the URLs are immutable), checks each file against its SHA-256
+(Noto Sans KR `194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252`, 10,414,588 bytes;
+Noto Serif KR `11f8d5de6f1b79195efba3828aaa2ec95c1178f5ae976fb23c8d53250a9938f3`, 23,795,420 bytes) and uses nothing
+that does not match. The files are unmodified apart from the name they are saved under.
+
 ## Icons (in this repository)
 
-`scripts/icons.py` holds 40 outline icons from **Tabler Icons** 3.35.0 (https://github.com/tabler/tabler-icons, npm
+`skills/patent-tech-video/scripts/icons.py` holds 40 outline icons from **Tabler Icons** 3.35.0 (https://github.com/tabler/tabler-icons, npm
 `@tabler/icons@3.35.0`, integrity sha512-yYXe+gJ56xlZFiXwV9zVoe3FWCGuZ/D7/G4ZIlDtGxSx5CGQK110wrnT29gUj52kEZoxqF7oURTk97GQxELOFQ==),
 path data unchanged, each icon's paths joined into one and given a soft fill under its closed shapes.
 
@@ -31,7 +38,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEAL
 
 Templates G, H and I adapt the visual language of HyperFrames registry examples (swiss-grid, pentagram-stat, takram-organic,
 nyt-graph, data-chart-nyt) as distributed in nexu-io/open-design (Apache-2.0). No source files from those templates are included.
-The particle text effect in `visuals.py` follows the technique of the HyperFrames registry component `particle-text-dissolve`.
+The particle text effect in `skills/patent-tech-video/scripts/visuals.py` follows the technique of the HyperFrames registry component `particle-text-dissolve`.
 
 ## Narration voice (downloaded at run time, not in this repository)
 
@@ -44,8 +51,8 @@ to anyone the model or its output is redistributed to under the license's terms.
 
 ## Background music (in this repository)
 
-The four tracks in `assets/music/` were supplied by the repository owner and made with Suno (titles, ids and dates in
-`assets/music/SOURCES.md`). Their use follows the terms of the Suno account that made them: commercial use requires a paid
+The four tracks in `skills/patent-tech-video/assets/music/` were supplied by the repository owner and made with Suno (titles, ids and dates in
+`skills/patent-tech-video/assets/music/SOURCES.md`). Their use follows the terms of the Suno account that made them: commercial use requires a paid
 Suno plan at the time of creation. Replace the files if that does not hold.
 
 ## Pronunciation check (installed by requirements.txt, not redistributed)
@@ -72,7 +79,12 @@ integrity hash (`scripts/gsapjs.py`).
 check in ReelForge (https://github.com/gongnyang/reelforge, `scripts/gallery-verify.mjs`, Copyright 2026 gongnyang,
 Apache-2.0). No ReelForge code is included; the check is written anew in Python.
 
+## License of this repository
+
+The pipeline code, templates and documentation are MIT (see `LICENSE`). The third-party items above keep their own
+licenses; GSAP and the Suno-made tracks are not MIT and are called out here and in `LICENSE`.
+
 ## Not included
 
 Sound effects are not redistributed (see README). Patent data fetched from KIPRIS is not part of this
-repository; the three example content files in `references/examples/` describe public Korean patents.
+repository; the three example content files in `skills/patent-tech-video/references/examples/` describe public Korean patents.

@@ -71,10 +71,15 @@ def main(dst):
         else:
             have = os.path.join(dst, "assets", sub)
             os.makedirs(have, exist_ok=True)
+            if sub in ("fonts", "fonts_serif"):
+                continue  # the two Korean fonts are not shipped with the skill: fetch_fonts.py downloads them below
             if any(f.lower().endswith((".mp3", ".wav", ".m4a")) for f in os.listdir(have)):
                 continue  # a re-run (skill update) of a project that already has its sfx: nothing to say
             print(f"note: assets/{sub} is empty - install the HyperFrames media-use skill or add whoosh sfx")
     shutil.copytree(os.path.join(SKILL, "assets", "template"), os.path.join(dst, "template"), dirs_exist_ok=True)
+    from fetch_fonts import ensure as ensure_fonts  # Noto Sans KR / Noto Serif KR: fetched, not shipped (plugin file limit)
+    if ensure_fonts(dst):  # offline, or the download failed: the fonts are said to be missing and produce.py stops
+        print("note: the video templates need those two fonts - run  python -I tools/fetch_fonts.py .  when you are online")
     for d in ("data/content", "data/patents", "data/raw", "videos", "renders"):
         os.makedirs(os.path.join(dst, d), exist_ok=True)
     br = os.path.join(dst, "branding.json")
