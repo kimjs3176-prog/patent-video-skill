@@ -412,7 +412,7 @@ def one(path, render, want, prog):
     postprocess.run(out)  # pen draw-ons, font subsets
     if TEMPLATE in "BCF":  # 9:16: each scene's content enlarged and centred instead of leaving the lower half empty
         try:
-            fit916.fit(out, fit916.snapshot_with(HYPERFRAMES, ENV), CAPTIONS)
+            fit916.fit(out, fit916.snapshot_with(HYPERFRAMES, ENV), CAPTIONS, centre_line=TEMPLATE == "F")
         except Exception as e:  # a scene that cannot be measured keeps its layout; so does the video
             log(f"{slug} 9:16 fit skipped: {type(e).__name__}: {str(e)[:200]}")
     if NARRATE:

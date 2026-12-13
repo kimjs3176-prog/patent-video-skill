@@ -58,14 +58,22 @@ def content_box(a, b, w, h, step=2):
     return min(xs), min(ys), max(xs) + step, max(ys) + step
 
 
-def transform(box, w, h, top):
-    """(scale, tx, ty) that brings box to the middle of [top, h] at up to MAX_SCALE, or None when it would not help."""
+def transform(box, w, h, top, centre_line=False):
+    """(scale, tx, ty) that brings box to the middle of [top, h] at up to MAX_SCALE, or None when it would not help.
+    centre_line: scale sideways about the frame's centre line instead of centring the box (F, whose titles are centred:
+    a centred title over a left-aligned list gives a box left of centre, and centring that box put the title ~170 px right
+    of the middle). B and C lay out from the left, and their box is centred as before."""
     x0, y0, x1, y1 = box
     x0, y0, x1, y1 = max(0, x0 - MARGIN), max(0, y0 - MARGIN), min(w, x1 + MARGIN), min(h, y1 + MARGIN)
     bw, bh = x1 - x0, y1 - y0
-    s = max(1.0, min(MAX_SCALE, (h - top) / bh, (w - 2 * SIDE) / bw))
-    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    tx, ty = w / 2 - s * cx, (top + h) / 2 - s * cy
+    if centre_line:
+        half = max(w / 2 - x0, x1 - w / 2, 1)
+        s = max(1.0, min(MAX_SCALE, (h - top) / bh, (w / 2 - SIDE) / half))
+        tx = w / 2 * (1 - s)
+    else:
+        s = max(1.0, min(MAX_SCALE, (h - top) / bh, (w - 2 * SIDE) / bw))
+        tx = w / 2 - s * (x0 + x1) / 2
+    ty = (top + h) / 2 - s * (y0 + y1) / 2
     if s < 1.02 and abs(ty) < 40:
         return None
     return round(s, 3), round(tx, 1), round(ty, 1)
@@ -167,8 +175,9 @@ def keep_top(tr, early, top):
     return s, tx, round(max(ty, top + EDGE - s * early[1]), 1)
 
 
-def fit(out, snapshot, captions=True):
-    """Fit the scenes of a built 9:16 project; snapshot(dir, times, outdir) captures frames. Returns {scene: (s, tx, ty)}."""
+def fit(out, snapshot, captions=True, centre_line=False):
+    """Fit the scenes of a built 9:16 project; snapshot(dir, times, outdir) captures frames. Returns {scene: (s, tx, ty)}.
+    centre_line: see transform() (template F)."""
     ip = os.path.join(out, "index.html")
     index = open(ip, encoding="utf-8").read()
     m = re.search(r'data-composition-id="main"[^>]*data-width="(\d+)" data-height="(\d+)"', index)
@@ -215,7 +224,7 @@ def fit(out, snapshot, captions=True):
             box = measure(t)
             if not box:
                 continue
-            tr = transform(box, w, h, top)
+            tr = transform(box, w, h, top, centre_line)
             if not tr:
                 continue
             tr = keep_top(tr, measure(e), top)
@@ -246,4 +255,4 @@ if __name__ == "__main__":
     from hfpin import HF, NPX
     snap = snapshot_with([NPX, "--yes", HF], dict(os.environ, HYPERFRAMES_SKIP_SKILLS="1"))
     for d in sys.argv[1:]:
-        print(d, fit(d, snap))
+        print(d, fit(d, snap, centre_line=os.path.basename(os.path.dirname(os.path.abspath(d))) == "videos_f"))  # F: see transform()
