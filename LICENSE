@@ -31,7 +31,5 @@ Third-party components keep their own licenses; see NOTICE.md. In short:
   (https://gsap.com/standard-license), not MIT.
 - Tabler Icons 3.35.0 path data embedded in skills/patent-tech-video/scripts/icons.py
   is MIT, Copyright (c) 2020-2025 Paweł Kuna.
-- The four background tracks in skills/patent-tech-video/assets/music/ were made with
-  Suno by the repository owner; their use follows the Suno terms of that account.
 - The Supertonic 3 narration model is downloaded at run time under OpenRAIL-M;
   faster-whisper and the Whisper small model (downloaded at run time) are MIT.

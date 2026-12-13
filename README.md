@@ -67,8 +67,7 @@ patents/1020190145266.srt   ← 자막
 - **장면에 맞춘 분량** — 보통 속도로 먼저 읽고, 넘치면 +12%까지 빠르게, 그래도 넘치면 뒤 문장을 줄이거나 콘텐츠로 만든 짧은 문장을 보통 속도로 읽습니다. +18%는 그마저 안 될 때만 써서, 지나치게 빠른 낭독 없이 **무음 장면을 남기지 않습니다**.
 - **자연스러운 호흡** — 음성 서비스가 문장마다 앞뒤로 붙이는 무음(약 0.2초·0.9초)을 잘라 내고 줄마다 음량을 같게 맞춥니다. 문장 사이 쉼은 장면 앞뒤 여백으로 주므로, 같은 장면에서 대사를 덜 빠르게 읽습니다(ffmpeg가 처리하지 못하면 원래 음성을 그대로 씁니다).
 - **장면을 채우는 나레이션** — 보통 속도로 읽고도 장면이 1.5초 넘게 남으면 조금 느리게(-6%, 2.5초 넘게 남으면 -10%) 읽고, 남은 여유의 일부(최대 0.3초)는 대사 앞 숨으로 돌려 대사가 일찍 끝나고 긴 무음이 남지 않게 합니다. 템플릿에 장면이 없어 앞 장면에 합쳐진 줄(H의 개요 등)이 잘리면 그 줄의 짧은 대체 문장("…가 개발한 기술입니다.")을 대신 붙입니다. 문장 첫머리 접속어(그 결과·또한·특히·따라서 등) 뒤에는 쉼표를 넣어 한 호흡에 평평하게 읽히지 않게 합니다.
-- **배경음악 기본 포함** — 저장소의 4곡 중 출원번호로 한 곡을 골라 영상 길이에 맞춰 깔고, 나레이션보다 약 12dB 낮게 맞춥니다(`--no-music`로 끔).
-- **묻지 않고 기본값으로** — 템플릿·나레이션·자막·배경음악·문의처는 기본값으로 바로 시작하고(한 줄로 알림), 대상이나 KIPRIS 키처럼 진행이 막힐 때만 묻습니다. 정한 값은 `brief.json`에 남아 이후 실행의 기본값이 됩니다.
+- **묻지 않고 기본값으로** — 템플릿·나레이션·자막·문의처는 기본값으로 바로 시작하고(한 줄로 알림), 대상이나 KIPRIS 키처럼 진행이 막힐 때만 묻습니다. 정한 값은 `brief.json`에 남아 이후 실행의 기본값이 됩니다.
 - **발음 검사** — 완성된 나레이션을 로컬 음성인식(faster-whisper, CPU)으로 다시 받아 적어 대본과 비교하고, 숫자나 말이 다르게 들리는 장면만 `PRON`으로 알려 줍니다(`--no-stt`로 끔). 걸린 장면은 대본을 힌트로 준 채 한 번 더 듣고, 그때 대본과 글자 하나까지 같게 들리면 인식기의 오인식(듀 팟 → 2팟 등)으로 보고 넘어갑니다. 실제로 다르게 읽은 클립(50배를 5배로, 쌀맥주를 쌀국수로)은 두 번째에도 걸려 알림이 뜨므로, 그 장면만 들어 봅니다.
 - **화면 검사** — 렌더된 영상을 장면별로 살펴 빈 화면, 대비가 너무 낮은 화면, 등장 뒤 멈춰 버린 화면을 `FRAME`으로 알려 줍니다(렌더는 막지 않음, 결과는 `<영상>.framecheck.txt`).
 - **자막 기본 포함** — 화면 맨 아래 전용 띠에 자막을 굽고(장면은 그만큼 위로) `.srt`도 함께 냅니다. 자막 조각은 발음 검사가 들은 단어 시점에 맞춰 바뀌고(어긋남 평균 약 0.1초), 화면에는 "약 50배"처럼 원래 표기로 나옵니다. 줄은 "낮출 수 있는"처럼 의존명사를 떼지 않고 나눕니다.
@@ -80,22 +79,29 @@ patents/1020190145266.srt   ← 자막
 
 **1. 스킬 설치**
 
-Claude Code 플러그인 디렉터리에 **Patent Tech Video**로 올라 있습니다(`/plugin` → Discover). 저장소에서 직접 설치하려면 플러그인 폴더 그대로 열거나, 개인 스킬 폴더에 링크합니다.
+Claude Code에서 이 저장소를 마켓플레이스로 추가해 플러그인으로 설치합니다(Claude Code 2.1.275 이상은 한 줄).
+
+```
+/plugin install patent-tech-video --marketplace kimjs3176-prog/patent-video-skill
+```
+
+이전 버전에서는 `/plugin marketplace add kimjs3176-prog/patent-video-skill` 뒤에 `/plugin install patent-tech-video@patent-video-skill`을 실행합니다.
+설치 없이 내려받은 폴더로 쓰려면 플러그인 폴더로 열거나 개인 스킬 폴더에 링크합니다. 파이썬 패키지는 어느 방법이든 한 번 설치합니다.
 
 ```bash
 git clone https://github.com/kimjs3176-prog/patent-video-skill.git ~/patent-video-skill
-claude --plugin-dir ~/patent-video-skill                                # 플러그인으로 열기
+claude --plugin-dir ~/patent-video-skill                                # 플러그인 폴더로 열기
 ln -s ~/patent-video-skill/skills/patent-tech-video ~/.claude/skills/patent-tech-video   # 또는 개인 스킬로
 python -m pip install -r ~/patent-video-skill/skills/patent-tech-video/requirements.txt
 ```
 
-**2. 프로젝트 만들기**
+**2. 프로젝트 만들기** — Claude Code에 요청하면 스킬이 알아서 만들므로 건너뛰어도 됩니다. 직접 만들려면 스킬 폴더의 `setup_project.py`를 실행합니다.
 
 ```bash
-python -I ~/.claude/skills/patent-tech-video/scripts/setup_project.py ~/patent-video-demo
+python -I ~/patent-video-skill/skills/patent-tech-video/scripts/setup_project.py ~/patent-video-demo
 ```
 
-**3. Claude Code에 맡기기** — 프로젝트 폴더에서 "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 기본값(S 템플릿, 나레이션·자막·배경음악 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
+**3. Claude Code에 맡기기** — 프로젝트 폴더에서 "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 기본값(S 템플릿, 나레이션·자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
 
 <details>
 <summary><b>직접 명령으로 돌리기</b></summary>
@@ -247,7 +253,7 @@ flowchart LR
 | 기술이전 문의처·면책 문구 | 프로젝트 `branding.json` | 특허마다 다르면 콘텐츠 JSON의 `branding` |
 | 음성 선택 | `produce.py --voice` | 기본 `F1`(Supertonic 여성), `M1`(남성). `SunHi`, `Kore`처럼 이름만 줘도 전체 ID로 바뀜 |
 | 스킬 업데이트 뒤에도 기존 영상 유지 | `--keep-renders` | 기본은 스킬(도구·템플릿)이 바뀌면 이미 만든 영상도 다시 렌더 |
-| 나레이션·자막·배경음악·발음 검사 끄기 | `--no-narrate`, `--no-captions`, `--no-music`, `--no-stt` (기본값은 `brief.json`) | 발음 검사는 편당 약 30초, 첫 사용 때 모델 약 480MB |
+| 나레이션·자막·발음 검사 끄기 | `--no-narrate`, `--no-captions`, `--no-stt` (기본값은 `brief.json`) | 발음 검사는 편당 약 30초, 첫 사용 때 모델 약 480MB |
 
 </details>
 
@@ -256,7 +262,7 @@ flowchart LR
 
 | 항목 | 이유 | 대신 |
 |---|---|---|
-| KIPRIS Plus 서비스키 | 비밀 정보 | 프로젝트 `.env`에 `KIPRIS_API_KEY=...` (플러그인 설정 화면에서도 받을 수 있지만, 그 값은 스킬에 전달되지 않으므로 `.env`에 적습니다) |
+| KIPRIS Plus 서비스키 | 비밀 정보 | 프로젝트 `.env`에 `KIPRIS_API_KEY=...` (또는 환경 변수). 키가 없으면 스킬이 한 번 물어 `.env`에만 적습니다 |
 | 한글 폰트 2종 (Noto Sans KR·Noto Serif KR) | 파일당 5MiB 플러그인 제한 | `setup_project.py`가 내려받음(Google Fonts 고정 커밋, SHA-256 확인) |
 | 효과음 | Pixabay 콘텐츠를 단독 재배포하지 않음 | HyperFrames `media-use` 스킬이 설치돼 있으면 `setup_project.py`가 자동 복사(없으면 생략) |
 
@@ -269,7 +275,6 @@ flowchart LR
   폰트는 `raw.githubusercontent.com/google/fonts`의 고정 커밋 주소에서만 받고, 바이트가 고정 SHA-256과 다르면 쓰지 않습니다. 그 밖에 영상 렌더를 위해 HyperFrames(약 120MB)와 Chrome(약 330MB)을 npx로, 나레이션 모델(약 380MB)을 Hugging Face에서 받습니다.
 - 콘텐츠 JSON은 모델이 제3자 문서(명세서)에서 쓴 것이므로 `validate.py`가 `<br />` 외 HTML 태그, 경로가 섞인 도면 파일명,
   형식이 맞지 않는 시그니처 데이터(좌표·서열·도면 파일)를 거부합니다.
-- 실행 시 받는 도구는 버전을 고정합니다: `hyperframes@0.9.107`, `supertonic==1.3.1`(모델 커밋도 고정), `edge-tts==7.4.2`.
 - GSAP 3.15.1은 해시(SHA-256)를 확인한 사본(`assets/vendor/gsap.min.js`)을 영상마다 넣어 씁니다. 렌더 때 CDN에서 받지 않으므로 파일이 바뀔 위험이 없고 인터넷 없이도 렌더됩니다. 사본이 없거나 다르면 jsDelivr에서 같은 버전을 무결성 해시와 함께 받습니다.
 - 기본 음성 Supertonic은 이 컴퓨터에서 합성하므로 나레이션 문장이 외부로 나가지 않습니다(처음 한 번 Hugging Face에서 모델만 받음).
 - edge-tts(직접 고르거나 대체될 때)는 Microsoft Edge 온라인 읽기 서비스를 비공식으로 사용합니다(나레이션 문장이 외부로 전송됨). 공공 배포 전 이용 조건을 확인하세요.
@@ -291,6 +296,5 @@ python -I -X utf8 -m unittest discover -s skills/patent-tech-video/tests
 
 - 일일 점검 결과와 외부 도구 검토 내역: [`docs/daily-check.md`](docs/daily-check.md)
 - 서드파티 고지: [`NOTICE.md`](NOTICE.md). 이 저장소의 코드는 MIT 라이선스([`LICENSE`](LICENSE))입니다.
-- 배경음악 4곡의 출처와 이용 조건: [`skills/patent-tech-video/assets/music/SOURCES.md`](skills/patent-tech-video/assets/music/SOURCES.md). Suno 무료 요금제로 만든 곡은 상업 이용이 제한되므로 공공·상업 배포 전 확인하세요.
 - 아이콘은 [Tabler Icons](https://github.com/tabler/tabler-icons) 3.35.0(MIT)의 선 아이콘 40종에 옅은 채움을 더해 씁니다.
 - README 구성은 [Ublaze/github-readme-generator](https://github.com/Ublaze/github-readme-generator)(MIT)의 구조를 따랐습니다.
