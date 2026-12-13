@@ -125,6 +125,7 @@ def _check(path, template, warn):
         errs.append("process.steps 3~6개")
     lim("process.title", c["process"]["title"], 22)
     lim("process.note", c["process"].get("note", ""), 44)
+    lim("process.carrier", c["process"].get("carrier", ""), 8)  # rides on the D/E step frame
     for s in st:
         lim("step.n", s["n"], 9)
         lim("step.d", s["d"], 16)

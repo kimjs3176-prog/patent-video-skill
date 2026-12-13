@@ -34,6 +34,7 @@
   - chips[].k 12자, chips[].v+u 10자(한글은 8자) 이내
   - process.steps[].n 9자, d 18자, big+u 8자(한글이면 4자) — big은 그 단계의 핵심 수치(조건) 또는 영문 동사 1단어(SENSE, COOL…)
   - process.note 40자 이내
+  - process.carrier(선택) 8자 이내 — 공정을 따라 이동하는 재료·대상 이름(팽화미, 줄기세포). D·E 공정 장면에서 단계를 감싸며 이동하는 테두리 위에 붙는다. 없으면 테두리만 움직인다
   - proof.items[].big+u 8자, l 12자, s 2줄(`<br />`로 구분, 줄당 18자)
   - bars[].l 14자, bars[].t 8자
   - anatomy parts[].n 10자, d 22자 (최대 6개)
@@ -55,7 +56,7 @@
   "title": "발명의 명칭 원문", "name": "DEW |POT", "sub": "...", "institute": "...",
   "palette": "aqua", "hero": "pot", "headline": "앞부분 |강조",
   "chips": [{"k": "", "v": "", "u": ""}, x4],
-  "process": {"title": "", "steps": [{"n": "", "d": "", "big": "", "u": ""}, 3~6개], "note": ""},
+  "process": {"title": "", "steps": [{"n": "", "d": "", "big": "", "u": ""}, 3~6개], "note": "", "carrier": ""},
   "proof": {"kind": "stats", "eyebrow": "PERFORMANCE",
             "items": [{"big": "", "u": "", "l": "", "s": "", "bars": [{"l": "", "v": 0, "t": "", "hi": true}], "max": 0, "icon": "shield"}]}
      또는 {"kind": "anatomy", "eyebrow": "ANATOMY", "title": "", "figure": "fig-p8-IM6.jpg", "figcap": "", "parts": [{"n": "", "d": "", "ref": "도면 부호(있을 때만, 예: 110)", "x": 0.42, "y": 0.35}]},
