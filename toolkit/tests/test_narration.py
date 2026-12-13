@@ -416,6 +416,30 @@ class Readings(unittest.TestCase):
         self.assertEqual(speak("DEW POT."), "DEW POT.")
 
 
+class CaptionsOnly(unittest.TestCase):
+    def test_readable_keeps_what_can_be_read_in_the_scene(self):
+        from narration import READ_CPS, _readable
+        two = "쌀을 튀겨 팽화미를 만듭니다. 맥아와 함께 바로 당화합니다."
+        self.assertEqual(_readable(two, None, 10.0), two)
+        first = "쌀을 튀겨 팽화미를 만듭니다."
+        self.assertEqual(_readable(two, None, (len(first.replace(" ", "")) + 1) / READ_CPS), first)
+        self.assertIsNone(_readable(two, None, 0.5))
+        self.assertEqual(_readable("끝맺지 않은 줄", None, 10.0), "끝맺지 않은 줄.")
+
+    def test_voice_over_is_off_unless_asked(self):
+        import produce
+        real = produce.brief
+        try:
+            produce.brief = lambda: {}
+            self.assertNotIn("--narrate", produce.options([])["flags"])
+            self.assertIn("--narrate", produce.options(["--narrate"])["flags"])
+            produce.brief = lambda: {"narration": True}
+            self.assertIn("--narrate", produce.options([])["flags"])
+            self.assertNotIn("--narrate", produce.options(["--no-narrate"])["flags"])
+        finally:
+            produce.brief = real
+
+
 class SkillStamp(unittest.TestCase):
     def test_stamp_follows_the_code_not_line_endings(self):
         import tempfile

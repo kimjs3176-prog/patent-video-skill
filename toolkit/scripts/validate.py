@@ -107,8 +107,8 @@ def _check(path, template, warn):
                                                                for k, v in say.items())):
         errs.append('say 형식 잘못됨: {"화면 표기": "한글 읽기"} 모양이어야 함')
     elif re.search(r"[A-Za-z]{2,}", c["name"].replace("|", "")) and c["name"].replace("|", "").strip() not in (say or {}):
-        warn.append(f"name에 영문이 있음({c['name'].replace('|', '')}): 음성이 영어로 읽음 - "
-                    f'"say": {{"{c["name"].replace("|", "").strip()}": "한글 읽기"}}를 넣으면 그렇게 읽음')
+        warn.append(f"name에 영문이 있음({c['name'].replace('|', '')}): 음성 나레이션(--narrate)을 켜면 영어로 읽음 - "
+                    f'"say": {{"{c["name"].replace("|", "").strip()}": "한글 읽기"}}를 넣으면 그렇게 읽음(자막만이면 무시해도 됨)')
     if c.get("music") is not None:  # videos carry no background music
         warn.append("music 블록은 쓰이지 않음(영상에 배경음악이 없음): 지워도 됨")
     # ending credits (branding.json or the content's own "branding"): the 9:16 endings are the narrowest

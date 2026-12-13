@@ -1,17 +1,18 @@
 """Build, check and render every content JSON in production order. Resumable.
 
-Usage: python -I -u tools/produce.py [--template A..I|S] [--voice F1 | M1 | ko-KR-SunHiNeural | Kore] [--no-narrate]
+Usage: python -I -u tools/produce.py [--template A..I|S] [--narrate [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]]
        [--no-captions] [--no-render] [--keep-renders] [order | N-M | N~M ...]
 Orders pick contents by their file-name prefix (7 137 146); N-M or N~M is an inclusive range (1-100, 101~205), so two renderers
 can split a batch. An unknown argument stops the run instead of being ignored. Needs Node.js 22+ (hyperframes@0.9.107).
-Template A writes renders/<order>-<appno>.mp4; template X writes renders_x/... Every video gets a voice-over (suffix _nar)
-unless --no-narrate; its narration.txt (voice + lines) is kept beside the mp4, and a different --voice re-renders.
-Narrated videos carry burned-in captions (--no-captions to leave them out); the .srt goes beside the mp4 and to patents/,
-and turning captions on or off re-renders (the .srt beside the mp4 records which way it was made). A render made by an older
+Template A writes renders/<order>-<appno>.mp4; template X writes renders_x/... By default a video has no voice-over: it carries
+burned-in captions of its script, timed over each scene (narration.subtitle, no speech synthesis). --narrate (or
+"narration": true in brief.json) adds a synthesized voice-over (suffix _nar); its narration.txt (voice + lines) is kept beside
+the mp4, and a different --voice re-renders. --no-captions leaves the captions out; the .srt goes beside the mp4 and to
+patents/, and turning captions on or off re-renders (the .srt beside the mp4 records which way it was made). A render made by an older
 version of the skill (tools, templates) is made again; --keep-renders keeps it.
 Each successful render is also delivered as patents/{출원번호}.mp4 with a thumbnail patents/{출원번호}.jpg (tools/export.py).
 One log line per video in renders*/produce.log; RENDERED lines carry [i/N] and the estimated time left.
-Videos carry no background music: narration, captions and the transition sound effects only.
+Videos carry no background music: captions, the transition sound effects and, with --narrate, the voice-over.
 """
 import glob
 import importlib.util
@@ -59,6 +60,8 @@ def options(argv):
     for key in ("narration", "captions", "stt"):  # a 'false' in brief.json is the --no-… flag
         if b.get(key) is False:
             o["flags"].add("--no-" + {"narration": "narrate"}.get(key, key))
+    if b.get("narration") is True:  # the voice-over is off unless asked for (here or with --narrate)
+        o["flags"].add("--narrate")
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -73,6 +76,8 @@ def options(argv):
             o["flags"].add(a)
             if not a.startswith("--no-"):  # --captions on the command line wins over captions: false in brief.json
                 o["flags"].discard("--no-" + a[2:])
+            elif a == "--no-narrate":  # and --no-narrate over narration: true
+                o["flags"].discard("--narrate")
         elif m:
             lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
             if lo > hi:
@@ -151,7 +156,7 @@ def voice_first(voice):
 if __name__ == "__main__":
     OPTS = options(sys.argv[1:])  # before anything is built
     preflight()
-    if "--no-narrate" not in OPTS["flags"]:
+    if "--narrate" in OPTS["flags"]:
         voice_first(OPTS["voice"])
 from build import build as build_a  # noqa: E402
 import build_b  # noqa: E402
@@ -317,7 +322,7 @@ def current(path, mp4):
     if not KEEP and stamped(mp4) != STAMP:  # made by an older version of the skill
         return False
     caps = bool(captions_of(mp4)) if CAPTIONS else not os.path.exists(mp4[:-4] + ".srt")
-    return not NARRATE or (rendered_voice(mp4) == VOICE and caps)
+    return caps and (not NARRATE or rendered_voice(mp4) == VOICE)
 
 
 def wanted(order, want):
@@ -348,7 +353,7 @@ def main():
     o = options(sys.argv[1:])
     KEEP, STAMP = "--keep-renders" in o["flags"], stamp()
     TEMPLATE, VOICE = o["template"], o["voice"] or VOICE
-    NARRATE = "--no-narrate" not in o["flags"]  # --narrate is the default (still accepted)
+    NARRATE = "--narrate" in o["flags"]  # off by default: captions only; --narrate adds the voice-over
     CAPTIONS = "--no-captions" not in o["flags"]
     STT = NARRATE and "--no-stt" not in o["flags"]
     if STT and not pronounce.available():
@@ -434,6 +439,16 @@ def one(path, render, want, prog):
                     captions.retime(out)
             except Exception as e:
                 log(f"{slug} pronunciation check failed: {type(e).__name__}: {str(e)[:200]}")
+    elif CAPTIONS:  # no voice-over: the script as captions over each scene
+        try:
+            rep = narration.subtitle(out, json.load(open(path, encoding="utf-8")))
+        except Exception as e:  # a video without its captions is not what was asked for: skip it, say why
+            log(f"{slug} SKIP captions failed: {type(e).__name__}: {str(e)[:200]}")
+            return
+        nofit = [r for r in rep if re.match(r"[^:]*: no fit", r)]
+        if nofit:
+            log(f"{slug} NO-FIT {' | '.join(sections(out, nofit))} - no caption, the line is too long to read in its scene: "
+                f"shorten that line in {os.path.relpath(path, ROOT)}")
     errs, warns = check_project(out)
     if errs:
         log(f"{slug} SKIP check errors={errs} {warns[:5]}")
@@ -461,13 +476,13 @@ def one(path, render, want, prog):
     except Exception as e:
         log(f"{slug} frame check failed: {type(e).__name__}: {str(e)[:200]}")
     open(mp4[:-4] + ".skill", "w", encoding="utf-8").write(STAMP + "\n")  # which skill version made it (see stamp)
-    if NARRATE:  # remembers the voice of this render (see rendered_voice) and whether it has captions (see current)
+    if NARRATE:  # remembers the voice of this render (see rendered_voice)
         shutil.copyfile(os.path.join(out, "narration.txt"), mp4[:-4] + ".narration.txt")
-        srt, side = os.path.join(out, "narration.srt"), mp4[:-4] + ".srt"
-        if CAPTIONS and os.path.exists(srt):
-            shutil.copyfile(srt, side)
-        elif os.path.exists(side):
-            os.remove(side)  # a render without captions: the old cues must not be delivered with it (export drops patents/*.srt)
+    srt, side = os.path.join(out, "narration.srt"), mp4[:-4] + ".srt"  # and whether it has captions (see current)
+    if CAPTIONS and os.path.exists(srt):
+        shutil.copyfile(srt, side)
+    elif os.path.exists(side):
+        os.remove(side)  # a render without captions: the old cues must not be delivered with it (export drops patents/*.srt)
     if os.path.getmtime(path) != src_mtime:  # edited while being built or rendered: this video shows the older content
         os.utime(mp4, (src_mtime, src_mtime))  # not newer than the edit, so this run's re-scan (or the next run) renders it again
         log(f"{slug} content changed during build/render - rendering again")
