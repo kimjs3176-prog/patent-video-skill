@@ -21,8 +21,8 @@
   <a href="#작동-방식">작동 방식</a> ·
   <a href="#템플릿">템플릿</a> ·
   <a href="#시그니처-템플릿-s">시그니처 S</a> ·
-  <a href="#설치와-요구사항">설치</a> ·
-  <a href="skills/patent-tech-video/SKILL.md">SKILL.md</a>
+  <a href="#툴킷-설치">설치</a> ·
+  <a href="plugin/skills/patent-tech-video/SKILL.md">SKILL.md</a>
 </p>
 
 ---
@@ -31,7 +31,7 @@
 **특허마다 그 기술이 실제로 움직이는 구조를 뽑아** 모션그래픽으로 설계한 뒤, HyperFrames로 나레이션과 자막이 들어간 MP4를 만드는 스킬입니다.
 한 건이든 수백 건이든 같은 흐름이고, 키가 없어도 끝까지 동작합니다.
 
-> **English** — A Claude Code plugin for Korean patent technology-introduction videos. Give it application numbers or an
+> **English** — A Claude Code plugin (`plugin/`) plus an open-source toolkit (`toolkit/`) for Korean patent technology-introduction videos. Give it application numbers or an
 > Excel list: it fetches bibliographic data, registered claims, gazette text and drawings from KIPRIS Plus (or a PDF you
 > already downloaded), reads each specification to choose the motion that fits that invention, writes the content and the
 > narration script, and renders a narrated, captioned 16:9 or 9:16 MP4 with HyperFrames in one of ten templates.
@@ -77,36 +77,24 @@ patents/1020190145266.srt   ← 자막
 
 ## 빠른 시작
 
-**1. 스킬 설치**
-
-Claude Code에서 이 저장소를 마켓플레이스로 추가해 플러그인으로 설치합니다(Claude Code 2.1.275 이상은 한 줄).
+**1. 플러그인 설치** — Claude Code에서 이 저장소를 마켓플레이스로 추가해 설치합니다(Claude Code 2.1.275 이상은 한 줄).
 
 ```
 /plugin install patent-tech-video --marketplace kimjs3176-prog/patent-video-skill
 ```
 
 이전 버전에서는 `/plugin marketplace add kimjs3176-prog/patent-video-skill` 뒤에 `/plugin install patent-tech-video@patent-video-skill`을 실행합니다.
-설치 없이 내려받은 폴더로 쓰려면 플러그인 폴더로 열거나 개인 스킬 폴더에 링크합니다. 파이썬 패키지는 어느 방법이든 한 번 설치합니다.
+플러그인(`plugin/`)에는 작업 지침과 작성 규칙만 들어 있고, 영상을 만드는 프로그램은 다음 단계의 툴킷입니다.
 
-```bash
-git clone https://github.com/kimjs3176-prog/patent-video-skill.git ~/patent-video-skill
-claude --plugin-dir ~/patent-video-skill                                # 플러그인 폴더로 열기
-ln -s ~/patent-video-skill/skills/patent-tech-video ~/.claude/skills/patent-tech-video   # 또는 개인 스킬로
-python -m pip install -r ~/patent-video-skill/skills/patent-tech-video/requirements.txt
-```
+**2. 툴킷 설치** — 아래 [툴킷 설치](#툴킷-설치)대로 저장소를 받고 파이썬 패키지와 Node.js·ffmpeg·uv를 준비합니다(처음 한 번).
 
-**2. 프로젝트 만들기** — Claude Code에 요청하면 스킬이 알아서 만들므로 건너뛰어도 됩니다. 직접 만들려면 스킬 폴더의 `setup_project.py`를 실행합니다.
-
-```bash
-python -I ~/patent-video-skill/skills/patent-tech-video/scripts/setup_project.py ~/patent-video-demo
-```
-
-**3. Claude Code에 맡기기** — 프로젝트 폴더에서 "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 기본값(S 템플릿, 나레이션·자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
+**3. Claude Code에 맡기기** — "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 툴킷 폴더를 한 번 묻고 프로젝트를 만든 뒤 기본값(S 템플릿, 나레이션·자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
 
 <details>
 <summary><b>직접 명령으로 돌리기</b></summary>
 
 ```bash
+python -I ~/patent-video-skill/toolkit/scripts/setup_project.py ~/patent-video-demo   # 프로젝트 만들기(툴킷 업데이트 뒤 다시 돌리면 tools/ 갱신)
 cd ~/patent-video-demo
 python -I tools/master_list.py "추천특허.xlsx"                     # 또는 출원번호들
 python -I -X utf8 -u tools/kipris.py --all                         # .env의 KIPRIS_API_KEY 사용
@@ -145,8 +133,8 @@ flowchart LR
 | 5. 빌드·검사·렌더 | 템플릿 빌드 → (9:16) 화면 맞춤 → 나레이션·발음 검사·자막 → HyperFrames 검사 → 렌더 → 화면 검사 → `patents/`로 내보내기 | `produce.py`, `fit916.py`, `pronounce.py`, `framecheck.py`, `export.py` |
 | 6. 마무리 | 원본 엑셀 사본의 마지막 열에 영상 파일명 기재 | `annotate_lists.py` |
 
-자세한 사용법은 [`SKILL.md`](skills/patent-tech-video/SKILL.md), 템플릿 구성과 모션 원칙은 [`references/templates.md`](skills/patent-tech-video/references/templates.md),
-콘텐츠·시그니처·나레이션 작성 규칙은 [`references/CONTENT_SPEC.md`](skills/patent-tech-video/references/CONTENT_SPEC.md)를 보세요.
+자세한 사용법은 [`SKILL.md`](plugin/skills/patent-tech-video/SKILL.md), 템플릿 구성과 모션 원칙은 [`references/templates.md`](plugin/skills/patent-tech-video/references/templates.md),
+콘텐츠·시그니처·나레이션 작성 규칙은 [`references/CONTENT_SPEC.md`](plugin/skills/patent-tech-video/references/CONTENT_SPEC.md)를 보세요.
 
 ## 템플릿
 
@@ -220,12 +208,23 @@ flowchart LR
 
 장치·시스템 특허의 구성 장면(모든 템플릿 공통). 흑백 선 도면이면 선을 자동으로 뽑아 펜으로 그리듯 그리고(`figtrace.py`),
 원본 도면이 떠오른 뒤 부품마다 도면 부호 표식이 목록과 같은 순서로 그 자리에 나타납니다. 부품 위치는 `figmap.py`가 만든
-"부호의 설명" 대조표와 10×10 측정 격자를 보고 찍습니다([`references/FIGURE_ANALYSIS.md`](skills/patent-tech-video/references/FIGURE_ANALYSIS.md)).
+"부호의 설명" 대조표와 10×10 측정 격자를 보고 찍습니다([`references/FIGURE_ANALYSIS.md`](plugin/skills/patent-tech-video/references/FIGURE_ANALYSIS.md)).
 사진·컬러 렌더 도면은 선 그리기 없이 원본과 표식만 나옵니다.
 
 <p align="center"><img src="docs/previews/figure-analysis.jpg" alt="도면 분석"></p>
 
-## 설치와 요구사항
+## 툴킷 설치
+
+툴킷은 이 저장소의 `toolkit/` 폴더입니다(파이썬 스크립트, 템플릿, 폰트, GSAP). 저장소를 받고 파이썬 패키지를 설치합니다.
+
+```bash
+git clone https://github.com/kimjs3176-prog/patent-video-skill.git ~/patent-video-skill
+python -m pip install -r ~/patent-video-skill/toolkit/requirements.txt
+```
+
+스킬이 툴킷 위치를 물으면 `~/patent-video-skill/toolkit`처럼 받은 곳을 알려 주면 됩니다. 업데이트는 그 폴더에서 `git pull` 뒤 같은 프로젝트로 다시 요청하면 됩니다.
+플러그인 없이 쓰려면 `claude --plugin-dir ~/patent-video-skill/plugin`로 열거나 `plugin/skills/patent-tech-video`를 `~/.claude/skills/`에 링크합니다.
+
 
 | 필요한 것 | 용도 |
 |---|---|
@@ -236,23 +235,29 @@ flowchart LR
 | `faster-whisper` (선택, `requirements.txt`) | 발음 검사와 음성에 맞춘 자막 시점. 없으면 두 기능만 건너뜀(자막은 글자 수 비율로 나뉨) |
 
 - `setup_project.py`가 끝나면 빠진 도구를 알려 주고, `produce.py`도 시작할 때 Node 22+·numpy·(나레이션 시) uvx와 음성을 검사해 빌드 전에 멈춥니다.
-- **한글 폰트는 저장소에 없습니다.** 두 가변 폰트(Noto Sans KR·Noto Serif KR, 합 34MB)는 플러그인 디렉터리의 파일당 5MiB 제한에 걸려, `setup_project.py`가 프로젝트로 처음 한 번만 내려받습니다(`scripts/fetch_fonts.py`, Google Fonts 고정 커밋, SHA-256 확인, SIL OFL).
+- **한글 폰트는 저장소에 없습니다.** 두 가변 폰트(Noto Sans KR·Noto Serif KR, 합 34MB)는 크기가 커서 저장소에 넣지 않고, `setup_project.py`가 프로젝트로 처음 한 번만 내려받습니다(`toolkit/scripts/fetch_fonts.py`, Google Fonts 고정 커밋, SHA-256 확인, SIL OFL).
   내려받지 못한 곳(오프라인)에서는 `python -I tools/fetch_fonts.py .`로 다시 받고, 폰트가 없으면 `produce.py`가 렌더 전에 멈춥니다.
 - 첫 검사 때 hyperframes(약 120MB)와 렌더용 Chrome(약 330MB)을 받습니다. 미리 받으려면 `npx --yes hyperframes@0.9.107 browser ensure`.
 - Supertonic이 실행되지 않으면(모델 다운로드 실패 등) 시작할 때 알리고 같은 성별의 edge-tts 음성(선희·인준)으로 읽습니다.
 - Supertonic 모델 다운로드와 edge-tts는 OS 인증서 저장소를 쓰므로 TLS 검사 프록시가 있는 기관망에서도 동작합니다.
 - Windows에서 출력을 파이프나 파일로 받을 때는 `python -I -X utf8 ...`으로 실행합니다(`PYTHONIOENCODING`은 `-I`가 무시합니다).
 
+### KIPRIS 키 설정
+
+KIPRIS Plus 서비스키(kipris.or.kr에서 발급)는 프로젝트 폴더의 `.env` 파일에 `KIPRIS_API_KEY=발급받은키` 한 줄로 직접 적습니다(환경 변수도 됨).
+스킬과 Claude는 키를 묻거나 읽거나 출력하지 않습니다. `setup_project.py`가 프로젝트 `.gitignore`에 `.env`를 넣어 두므로 커밋되지 않습니다.
+키가 없으면 KIPRIS 웹에서 공보 PDF를 받아 `data/raw/<출원번호>.pdf`로 두면 `kipris.py --pdf`가 전문·도면을 뽑습니다.
+
 <details>
 <summary><b>설정 — 키와 엔딩 문구</b></summary>
 
 | 항목 | 위치 | 비고 |
 |---|---|---|
-| `KIPRIS_API_KEY` | 프로젝트 `.env` | 없으면 공보 PDF를 받아 `kipris.py --pdf`로 추출. 커밋 금지 |
+| `KIPRIS_API_KEY` | 프로젝트 `.env` | [KIPRIS 키 설정](#kipris-키-설정). 없으면 공보 PDF를 받아 `kipris.py --pdf`로 추출 |
 | `GOOGLE_TTS_API_KEY` | 프로젝트 `.env` | `--voice Kore` 등 Google Chirp 3 HD 음성을 고를 때만 필요. Cloud 콘솔에서 Text-to-Speech API를 켜고 발급(유료, 월 무료 한도 있음) |
 | 기술이전 문의처·면책 문구 | 프로젝트 `branding.json` | 특허마다 다르면 콘텐츠 JSON의 `branding` |
 | 음성 선택 | `produce.py --voice` | 기본 `F1`(Supertonic 여성), `M1`(남성). `SunHi`, `Kore`처럼 이름만 줘도 전체 ID로 바뀜 |
-| 스킬 업데이트 뒤에도 기존 영상 유지 | `--keep-renders` | 기본은 스킬(도구·템플릿)이 바뀌면 이미 만든 영상도 다시 렌더 |
+| 툴킷 업데이트 뒤에도 기존 영상 유지 | `--keep-renders` | 기본은 툴킷(도구·템플릿)이 바뀌면 이미 만든 영상도 다시 렌더 |
 | 나레이션·자막·발음 검사 끄기 | `--no-narrate`, `--no-captions`, `--no-stt` (기본값은 `brief.json`) | 발음 검사는 편당 약 30초, 첫 사용 때 모델 약 480MB |
 
 </details>
@@ -262,8 +267,8 @@ flowchart LR
 
 | 항목 | 이유 | 대신 |
 |---|---|---|
-| KIPRIS Plus 서비스키 | 비밀 정보 | 프로젝트 `.env`에 `KIPRIS_API_KEY=...` (또는 환경 변수). 키가 없으면 스킬이 한 번 물어 `.env`에만 적습니다 |
-| 한글 폰트 2종 (Noto Sans KR·Noto Serif KR) | 파일당 5MiB 플러그인 제한 | `setup_project.py`가 내려받음(Google Fonts 고정 커밋, SHA-256 확인) |
+| KIPRIS Plus 서비스키 | 비밀 정보 | 사용자가 프로젝트 `.env`에 직접 적음([KIPRIS 키 설정](#kipris-키-설정)) |
+| 한글 폰트 2종 (Noto Sans KR·Noto Serif KR) | 크기(합 34MB) | `setup_project.py`가 내려받음(Google Fonts 고정 커밋, SHA-256 확인) |
 | 효과음 | Pixabay 콘텐츠를 단독 재배포하지 않음 | HyperFrames `media-use` 스킬이 설치돼 있으면 `setup_project.py`가 자동 복사(없으면 생략) |
 
 </details>
@@ -271,7 +276,7 @@ flowchart LR
 ## 보안
 
 - KIPRIS 호출은 HTTPS만 사용하고, 공보 PDF는 KIPRIS 도메인에서만 받습니다.
-- 실행할 때 내려받는 것은 모두 버전이 고정되어 있습니다: 한글 폰트 2종(Google Fonts 고정 커밋, SHA-256 대조, `scripts/fetch_fonts.py`), `hyperframes@0.9.107`, `supertonic==1.3.1`(모델 커밋도 고정), `edge-tts==7.4.2`, `pip-system-certs==5.3`.
+- 실행할 때 내려받는 것은 모두 버전이 고정되어 있습니다: 한글 폰트 2종(Google Fonts 고정 커밋, SHA-256 대조, `toolkit/scripts/fetch_fonts.py`), `hyperframes@0.9.107`, `supertonic==1.3.1`(모델 커밋도 고정), `edge-tts==7.4.2`, `pip-system-certs==5.3`.
   폰트는 `raw.githubusercontent.com/google/fonts`의 고정 커밋 주소에서만 받고, 바이트가 고정 SHA-256과 다르면 쓰지 않습니다. 그 밖에 영상 렌더를 위해 HyperFrames(약 120MB)와 Chrome(약 330MB)을 npx로, 나레이션 모델(약 380MB)을 Hugging Face에서 받습니다.
 - 콘텐츠 JSON은 모델이 제3자 문서(명세서)에서 쓴 것이므로 `validate.py`가 `<br />` 외 HTML 태그, 경로가 섞인 도면 파일명,
   형식이 맞지 않는 시그니처 데이터(좌표·서열·도면 파일)를 거부합니다.
@@ -287,7 +292,7 @@ flowchart LR
 단위 테스트로 검사합니다. 네트워크와 TTS 없이 1초 안에 끝납니다.
 
 ```bash
-python -I -X utf8 -m unittest discover -s skills/patent-tech-video/tests
+python -I -X utf8 -m unittest discover -s toolkit/tests
 ```
 
 규칙을 의도적으로 바꿨다면 `tests/test_narration.py`의 기대값도 같은 커밋에서 고칩니다.

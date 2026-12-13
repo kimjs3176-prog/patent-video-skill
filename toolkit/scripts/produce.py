@@ -108,7 +108,7 @@ def preflight():
         die(f"{' and '.join(missing)} not found on PATH - install FFmpeg (https://ffmpeg.org/download.html) and open a new terminal")
     if importlib.util.find_spec("numpy") is None:  # the drawings' pen strokes (figtrace.py)
         die("python package numpy is missing for this Python (python -I does not see user-site packages): "
-            "python -m pip install numpy  (or -r requirements.txt of the skill)")
+            "python -m pip install numpy  (or -r requirements.txt of the toolkit)")
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # PROJ: tools/ sits in it
     fonts = [os.path.join(root, "assets", "fonts", "NotoSansKR-VF.ttf"),
              os.path.join(root, "assets", "fonts_serif", "NotoSerifKR-VF.ttf")]

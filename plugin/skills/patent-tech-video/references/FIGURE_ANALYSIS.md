@@ -1,7 +1,7 @@
 # 도면 분석 — 어떤 특허든 도면을 그래픽으로
 
 명세서 도면을 영상 그래픽으로 쓰는 두 가지 일. 하나는 자동, 하나는 Claude(또는 서브에이전트)가 도면을 보고 한다.
-프로젝트에서는 `tools/FIGURE_ANALYSIS.md`로 읽는다(`setup_project.py`가 스킬의 `references/`에서 복사한다). 아래 명령은 모두 프로젝트 폴더에서 실행한다.
+프로젝트에서는 `tools/FIGURE_ANALYSIS.md`로 읽는다(툴킷의 `setup_project.py`가 이 스킬의 `references/`에서 복사한다). 아래 명령은 모두 프로젝트 폴더에서 실행한다.
 
 ## 1. 도면 선 그리기 (자동, `tools/figtrace.py`)
 - 구성(anatomy) 장면의 도면이 **흑백 선 도면**이면, 빌드 때 그 도면의 선을 벡터로 뽑아 펜으로 그리듯 왼쪽부터 그린 뒤

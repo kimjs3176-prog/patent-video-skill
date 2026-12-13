@@ -1,18 +1,17 @@
 # Third-party notices
 
-## Fonts (SIL Open Font License 1.1 — full texts in `skills/patent-tech-video/assets/fonts/licenses/`)
+## Fonts (SIL Open Font License 1.1 — full texts in `toolkit/assets/fonts/licenses/`)
 
 | Font | Files | Source |
 |---|---|---|
-| Pretendard | `skills/patent-tech-video/assets/fonts/pretendard/*.woff2` | https://github.com/orioncactus/pretendard |
+| Pretendard | `toolkit/assets/fonts/pretendard/*.woff2` | https://github.com/orioncactus/pretendard |
 | Noto Sans KR (variable, downloaded) | `assets/fonts/NotoSansKR-VF.ttf` (in a project) | https://github.com/google/fonts/tree/main/ofl/notosanskr, commit `b38c5c93af322c45f633e17ac440ec1e6c94d489` |
 | Noto Serif KR (variable, downloaded) | `assets/fonts_serif/NotoSerifKR-VF.ttf` (in a project) | https://github.com/google/fonts/tree/main/ofl/notoserifkr, commit `8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5` |
-| Archivo, Manrope, IBM Plex Mono, Source Serif (Latin subsets) | `skills/patent-tech-video/assets/fonts/ref/*.woff2` | via nexu-io/open-design (Apache-2.0) from Google Fonts |
+| Archivo, Manrope, IBM Plex Mono, Source Serif (Latin subsets) | `toolkit/assets/fonts/ref/*.woff2` | via nexu-io/open-design (Apache-2.0) from Google Fonts |
 
 At build time the pipeline subsets these fonts per video (`fontsub.py`); subsets remain under the OFL.
 
-Noto Sans KR and Noto Serif KR are **not redistributed in this repository**: each is over the 5 MiB per-file limit of the
-plugin directory. `scripts/fetch_fonts.py` downloads them once per project from the pinned Google Fonts commits above
+Noto Sans KR and Noto Serif KR are **not redistributed in this repository**: each is over 5 MiB. `scripts/fetch_fonts.py` downloads them once per project from the pinned Google Fonts commits above
 (the URLs are immutable), checks each file against its SHA-256
 (Noto Sans KR `194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252`, 10,414,588 bytes;
 Noto Serif KR `11f8d5de6f1b79195efba3828aaa2ec95c1178f5ae976fb23c8d53250a9938f3`, 23,795,420 bytes) and uses nothing
@@ -20,7 +19,7 @@ that does not match. The files are unmodified apart from the name they are saved
 
 ## Icons (in this repository)
 
-`skills/patent-tech-video/scripts/icons.py` holds 40 outline icons from **Tabler Icons** 3.35.0 (https://github.com/tabler/tabler-icons, npm
+`toolkit/scripts/icons.py` holds 40 outline icons from **Tabler Icons** 3.35.0 (https://github.com/tabler/tabler-icons, npm
 `@tabler/icons@3.35.0`, integrity sha512-yYXe+gJ56xlZFiXwV9zVoe3FWCGuZ/D7/G4ZIlDtGxSx5CGQK110wrnT29gUj52kEZoxqF7oURTk97GQxELOFQ==),
 path data unchanged, each icon's paths joined into one and given a soft fill under its closed shapes.
 
@@ -38,7 +37,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEAL
 
 Templates G, H and I adapt the visual language of HyperFrames registry examples (swiss-grid, pentagram-stat, takram-organic,
 nyt-graph, data-chart-nyt) as distributed in nexu-io/open-design (Apache-2.0). No source files from those templates are included.
-The particle text effect in `skills/patent-tech-video/scripts/visuals.py` follows the technique of the HyperFrames registry component `particle-text-dissolve`.
+The particle text effect in `toolkit/scripts/visuals.py` follows the technique of the HyperFrames registry component `particle-text-dissolve`.
 
 ## Narration voice (downloaded at run time, not in this repository)
 
@@ -81,4 +80,4 @@ licenses; GSAP is not MIT and is called out here and in `LICENSE`.
 ## Not included
 
 Sound effects are not redistributed (see README); the videos carry no background music. Patent data fetched from KIPRIS is not part of this
-repository; the three example content files in `skills/patent-tech-video/references/examples/` describe public Korean patents.
+repository; the three example content files in `plugin/skills/patent-tech-video/references/examples/` describe public Korean patents.

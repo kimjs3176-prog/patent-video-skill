@@ -1,11 +1,12 @@
-"""Create a patent-video project folder from this skill.
+"""Create a patent-video project folder from this toolkit (the toolkit/ folder of the patent-video-skill repository).
 
 Usage: python -I -X utf8 setup_project.py <project-dir>
 Copies the pipeline scripts into <project>/tools, fonts into <project>/assets, render templates into <project>/template,
-and the content spec, the figure-analysis guide (FIGURE_ANALYSIS.md) + examples into <project>/tools.
+and the content spec, the figure-analysis guide (FIGURE_ANALYSIS.md) + examples into <project>/tools. Those three come from the
+plugin's skill folder in the same checkout (plugin/skills/patent-tech-video/references), the one copy the skill and the tools share.
 
-Videos carry no background music. Sound effects are not redistributed with the public skill: they are taken from this
-skill's assets/sfx when present, else from the HyperFrames media-use skill (~/.claude/skills/media-use/audio/assets/sfx,
+Videos carry no background music. Sound effects are not redistributed with the toolkit: they are taken from the
+toolkit's assets/sfx when present, else from the HyperFrames media-use skill (~/.claude/skills/media-use/audio/assets/sfx,
 Pixabay Content License) when it is installed. Videos still build without them: the missing clips are simply left out.
 Re-running updates tools/*.py; a file that differs from the skill (your edits, or the copy of an older skill version) is
 first kept as tools/<name>.py.<YYYYmmdd-HHMMSS>.bak. A backup is never overwritten, so edits survive any number of updates.
@@ -21,7 +22,8 @@ import subprocess
 import sys
 import time
 
-SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the toolkit folder
+REFS = os.path.join(os.path.dirname(SKILL), "plugin", "skills", "patent-tech-video", "references")  # same checkout
 SFX_FALLBACK = os.path.join(os.path.expanduser("~"), ".claude", "skills", "media-use", "audio", "assets", "sfx")
 sys.path.insert(0, os.path.join(SKILL, "scripts"))
 from hfpin import HF  # noqa: E402  the HyperFrames pin produce.py checks and renders with
@@ -59,9 +61,13 @@ def main(dst):
     if kept:  # one note: these files were replaced by the skill's version
         print(f"note: {len(kept)} tools file(s) differed from this skill version (your edits, or an older skill's copy) and were "
               "updated; the previous versions are kept in tools/ - merge your edits back from them:\n  " + "\n  ".join(kept))
-    for doc in ("CONTENT_SPEC.md", "FIGURE_ANALYSIS.md"):  # read in the project as tools/<doc> (agents and sub-agents)
-        shutil.copy(os.path.join(SKILL, "references", doc), tools)
-    shutil.copytree(os.path.join(SKILL, "references", "examples"), os.path.join(tools, "examples"), dirs_exist_ok=True)
+    if os.path.isdir(REFS):  # read in the project as tools/<doc> (agents and sub-agents)
+        for doc in ("CONTENT_SPEC.md", "FIGURE_ANALYSIS.md"):
+            shutil.copy(os.path.join(REFS, doc), tools)
+        shutil.copytree(os.path.join(REFS, "examples"), os.path.join(tools, "examples"), dirs_exist_ok=True)
+    else:  # a toolkit copied out of its checkout: the skill still has the docs in its own folder
+        print("note: plugin/skills/patent-tech-video/references not found beside this toolkit - tools/CONTENT_SPEC.md, "
+              "FIGURE_ANALYSIS.md and examples/ were not copied (use the whole repository checkout)")
     for sub in ("fonts", "fonts_serif", "sfx", "vendor"):  # vendor: the hash-checked GSAP (gsapjs.py)
         src = os.path.join(SKILL, "assets", sub)
         if sub == "sfx" and not os.path.isdir(src) and os.path.isdir(SFX_FALLBACK):
