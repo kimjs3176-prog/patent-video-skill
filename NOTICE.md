@@ -49,12 +49,6 @@ user's machine through the PyPI package `supertonic==1.3.1` (MIT License), which
 to anyone the model or its output is redistributed to under the license's terms. The project is archived by its authors
 (no further updates). The voices used are the preset styles F1 and M1.
 
-## Background music (in this repository)
-
-The four tracks in `skills/patent-tech-video/assets/music/` were supplied by the repository owner and made with Suno (titles, ids and dates in
-`skills/patent-tech-video/assets/music/SOURCES.md`). Their use follows the terms of the Suno account that made them: commercial use requires a paid
-Suno plan at the time of creation. Replace the files if that does not hold.
-
 ## Pronunciation check (installed by requirements.txt, not redistributed)
 
 | Component | Version | License | Use |
@@ -82,9 +76,9 @@ Apache-2.0). No ReelForge code is included; the check is written anew in Python.
 ## License of this repository
 
 The pipeline code, templates and documentation are MIT (see `LICENSE`). The third-party items above keep their own
-licenses; GSAP and the Suno-made tracks are not MIT and are called out here and in `LICENSE`.
+licenses; GSAP is not MIT and is called out here and in `LICENSE`.
 
 ## Not included
 
-Sound effects are not redistributed (see README). Patent data fetched from KIPRIS is not part of this
+Sound effects are not redistributed (see README); the videos carry no background music. Patent data fetched from KIPRIS is not part of this
 repository; the three example content files in `skills/patent-tech-video/references/examples/` describe public Korean patents.

@@ -30,7 +30,7 @@ sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 from hfpin import HF, NPX  # noqa: E402
 
 FLAGS = {"--narrate", "--no-narrate", "--captions", "--no-captions", "--music", "--no-music", "--stt", "--no-stt", "--no-render",
-         "--no-3d", "--keep-renders"}  # --no-3d: no effect (3D cover removed); --keep-renders: see stamp()
+         "--no-3d", "--keep-renders"}  # --no-3d, --music, --no-music: no effect (3D cover, background music removed); --keep-renders: see stamp()
 
 
 def die(msg):
@@ -52,11 +52,11 @@ def brief():
 
 def options(argv):
     """Flags and the orders to make. Anything unknown stops the run: a typo ('--templte', '1–100') must not mean 'everything'.
-    brief.json gives the defaults (template, voice, narration, captions, music, stt); arguments override them."""
+    brief.json gives the defaults (template, voice, narration, captions, stt); arguments override them."""
     b = brief()
     tpl = b.get("templates") or b.get("template") or "A"
     o = {"template": tpl[0] if isinstance(tpl, list) else tpl, "voice": b.get("voice"), "flags": set(), "want": []}
-    for key in ("narration", "captions", "music", "stt"):  # a 'false' in brief.json is the --no-… flag
+    for key in ("narration", "captions", "stt"):  # a 'false' in brief.json is the --no-… flag
         if b.get(key) is False:
             o["flags"].add("--no-" + {"narration": "narrate"}.get(key, key))
     i = 0
@@ -166,7 +166,6 @@ import captions  # noqa: E402
 import fit916  # noqa: E402
 import framecheck  # noqa: E402
 import pronounce  # noqa: E402
-import music  # noqa: E402
 import postprocess  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -178,7 +177,6 @@ ENV = dict(os.environ, HYPERFRAMES_SKIP_SKILLS="1")
 TEMPLATE = "A"
 NARRATE = True
 CAPTIONS = True
-MUSIC = True  # a background track from assets/music under every video (music.py); --no-music leaves it out
 STAMP = ""  # this skill version (stamp()), set by main()
 KEEP = False  # --keep-renders: renders made by an older version of the skill count as current (see stamp)
 STT = True  # pronunciation check of every narration clip (pronounce.py, faster-whisper); --no-stt or no package skips it
@@ -286,8 +284,6 @@ def newest_input(path):
     appno = os.path.basename(path)[:-5].split("-", 1)[-1]
     srcs = [path, os.path.join(ROOT, "branding.json"), os.path.join(ROOT, "data", "patents", appno, "biblio.json"),
             os.path.join(ROOT, "brief.json")]
-    if MUSIC:  # tracks added or replaced: the videos are made again with them
-        srcs += [os.path.join(ROOT, "assets", "music", t) for t in music.tracks(ROOT)]
     return max(os.path.getmtime(p) for p in srcs if os.path.exists(p))
 
 
@@ -348,13 +344,12 @@ def progress(prog):
 
 
 def main():
-    global TEMPLATE, NARRATE, VOICE, CAPTIONS, STT, MUSIC, KEEP, STAMP
+    global TEMPLATE, NARRATE, VOICE, CAPTIONS, STT, KEEP, STAMP
     o = options(sys.argv[1:])
     KEEP, STAMP = "--keep-renders" in o["flags"], stamp()
     TEMPLATE, VOICE = o["template"], o["voice"] or VOICE
     NARRATE = "--no-narrate" not in o["flags"]  # --narrate is the default (still accepted)
     CAPTIONS = "--no-captions" not in o["flags"]
-    MUSIC = "--no-music" not in o["flags"]
     STT = NARRATE and "--no-stt" not in o["flags"]
     if STT and not pronounce.available():
         STT = False
@@ -420,13 +415,6 @@ def one(path, render, want, prog):
             fit916.fit(out, fit916.snapshot_with(HYPERFRAMES, ENV), CAPTIONS)
         except Exception as e:  # a scene that cannot be measured keeps its layout; so does the video
             log(f"{slug} 9:16 fit skipped: {type(e).__name__}: {str(e)[:200]}")
-    if MUSIC:
-        try:
-            track = music.mount(out, appno)
-            if track is None:
-                log(f"{slug} music: none mounted (no .mp3 in assets/music - run setup_project.py again)")
-        except Exception as e:  # a bad track must not cost the video: it renders without music and says so
-            log(f"{slug} music failed ({type(e).__name__}: {str(e)[:200]}) - rendering without it")
     if NARRATE:
         try:
             rep = narration.narrate(out, json.load(open(path, encoding="utf-8")), VOICE, captions=CAPTIONS)

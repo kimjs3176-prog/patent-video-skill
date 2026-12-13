@@ -82,7 +82,7 @@ def pen_draw(out):
 
 
 def drop_missing_audio(out):
-    """Remove <audio> clips whose file is not in the project (sfx are an optional asset; older builds also carried a music bed)."""
+    """Remove <audio> clips whose file is not in the project (sfx are an optional asset; older skill versions also mounted a music bed)."""
     ip = os.path.join(out, "index.html")
     s = open(ip, encoding="utf-8").read()
     gone = []

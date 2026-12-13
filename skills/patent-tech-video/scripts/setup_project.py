@@ -4,7 +4,7 @@ Usage: python -I -X utf8 setup_project.py <project-dir>
 Copies the pipeline scripts into <project>/tools, fonts into <project>/assets, render templates into <project>/template,
 and the content spec, the figure-analysis guide (FIGURE_ANALYSIS.md) + examples into <project>/tools.
 
-Background music (assets/music, four tracks) is copied with the rest. Sound effects are not redistributed with the public skill: they are taken from this
+Videos carry no background music. Sound effects are not redistributed with the public skill: they are taken from this
 skill's assets/sfx when present, else from the HyperFrames media-use skill (~/.claude/skills/media-use/audio/assets/sfx,
 Pixabay Content License) when it is installed. Videos still build without them: the missing clips are simply left out.
 Re-running updates tools/*.py; a file that differs from the skill (your edits, or the copy of an older skill version) is
@@ -62,7 +62,7 @@ def main(dst):
     for doc in ("CONTENT_SPEC.md", "FIGURE_ANALYSIS.md"):  # read in the project as tools/<doc> (agents and sub-agents)
         shutil.copy(os.path.join(SKILL, "references", doc), tools)
     shutil.copytree(os.path.join(SKILL, "references", "examples"), os.path.join(tools, "examples"), dirs_exist_ok=True)
-    for sub in ("fonts", "fonts_serif", "sfx", "music", "vendor"):  # vendor: the hash-checked GSAP (gsapjs.py)
+    for sub in ("fonts", "fonts_serif", "sfx", "vendor"):  # vendor: the hash-checked GSAP (gsapjs.py)
         src = os.path.join(SKILL, "assets", sub)
         if sub == "sfx" and not os.path.isdir(src) and os.path.isdir(SFX_FALLBACK):
             src = SFX_FALLBACK

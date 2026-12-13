@@ -109,8 +109,8 @@ def _check(path, template, warn):
     elif re.search(r"[A-Za-z]{2,}", c["name"].replace("|", "")) and c["name"].replace("|", "").strip() not in (say or {}):
         warn.append(f"name에 영문이 있음({c['name'].replace('|', '')}): 음성이 영어로 읽음 - "
                     f'"say": {{"{c["name"].replace("|", "").strip()}": "한글 읽기"}}를 넣으면 그렇게 읽음')
-    if c.get("music") is not None:  # the track comes from assets/music, picked by application number (music.py)
-        warn.append("music 블록은 쓰이지 않음(배경음악은 assets/music에서 출원번호로 자동 배정): 지워도 됨")
+    if c.get("music") is not None:  # videos carry no background music
+        warn.append("music 블록은 쓰이지 않음(영상에 배경음악이 없음): 지워도 됨")
     # ending credits (branding.json or the content's own "branding"): the 9:16 endings are the narrowest
     lim("contact(기술이전 문의처)", contact(c), 14)
     lim("contact_label", contact_label(c), 8)
