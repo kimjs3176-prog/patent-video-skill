@@ -1,0 +1,29 @@
+{
+  "name": "patent-video-skill",
+  "owner": {
+    "name": "Kim Jinseon",
+    "url": "https://github.com/kimjs3176-prog"
+  },
+  "metadata": {
+    "description": "Patent Tech Video: narrated, captioned technology-introduction videos from Korean patents."
+  },
+  "plugins": [
+    {
+      "name": "patent-tech-video",
+      "source": "./",
+      "description": "Turns Korean patent numbers or a spreadsheet of them into narrated, captioned MP4 technology-introduction videos. Fetches bibliographic data, claims, gazette text and drawings from KIPRIS Plus, structures each invention into a motion scene of its own, and renders 16:9 or 9:16 video with HyperFrames in ten templates.",
+      "version": "0.1.0",
+      "license": "MIT",
+      "keywords": [
+        "patent",
+        "kipris",
+        "video",
+        "motion-graphics",
+        "narration",
+        "korean",
+        "hyperframes",
+        "technology-transfer"
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ Usage: python -I -X utf8 setup_project.py <project-dir>
 Copies the pipeline scripts into <project>/tools, fonts into <project>/assets, render templates into <project>/template,
 and the content spec, the figure-analysis guide (FIGURE_ANALYSIS.md) + examples into <project>/tools.
 
-Videos carry no background music. Sound effects are not redistributed with the public skill: they are taken from this
+Background music (assets/music, four tracks) is copied with the rest. Sound effects are not redistributed with the public skill: they are taken from this
 skill's assets/sfx when present, else from the HyperFrames media-use skill (~/.claude/skills/media-use/audio/assets/sfx,
 Pixabay Content License) when it is installed. Videos still build without them: the missing clips are simply left out.
 Re-running updates tools/*.py; a file that differs from the skill (your edits, or the copy of an older skill version) is

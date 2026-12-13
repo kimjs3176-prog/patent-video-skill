@@ -20,13 +20,5 @@
     "hyperframes",
     "technology-transfer"
   ],
-  "userConfig": {
-    "kipris_api_key": {
-      "type": "string",
-      "title": "KIPRIS Plus service key (optional)",
-      "description": "Optional. Your KIPRIS Plus service key (kipris.or.kr), kept in Claude Code's credential store and never written to a file by the plugin. The pipeline reads KIPRIS_API_KEY from the project's .env, which the skill asks you to fill once; leaving this empty is fine when you have the gazette PDFs already.",
-      "sensitive": true,
-      "required": false
-    }
-  }
+  "icon": ".claude-plugin/icon.png"
 }

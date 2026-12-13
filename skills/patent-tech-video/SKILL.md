@@ -15,8 +15,8 @@ Claude(또는 서브에이전트)는 **명세서를 읽고 그 기술만의 구�
 프라이머는 실제 염기가 찍히고 표적 부위가 켜진 뒤 명세서의 판독 방식(Ct 곡선·튜브 색·전기영동)으로 끝난다.
 그래서 S가 설 수 있는 특허는 S를 기본으로 권하고, 시그니처 설계를 콘텐츠 작성보다 먼저 한다.
 
-스킬 폴더 = `SKILL_DIR`(이 저장소에서는 `skills/patent-tech-video`, 플러그인으로 설치하면 `${CLAUDE_PLUGIN_ROOT}/skills/patent-tech-video`), 작업 폴더 = `PROJ` (예: `~/patent-video-<주제>`). 모든 명령은 `PROJ`에서 실행.
-이 스킬은 저장소 루트를 플러그인으로 두고(`.claude-plugin/plugin.json`) `skills/patent-tech-video/`에 들어 있다. `scripts/`·`references/`·`assets/`·`requirements.txt`는 모두 `SKILL_DIR` 기준 상대경로이고, 프로젝트로 복사되는 것은 `scripts/*.py`와 `references/`·`assets/`이다.
+스킬 폴더 = `${CLAUDE_SKILL_DIR}`(Claude Code가 이 스킬 폴더의 절대경로로 바꿔 준다. 저장소에서는 `skills/patent-tech-video`), 작업 폴더 = `PROJ` (예: `~/patent-video-<주제>`). 모든 명령은 `PROJ`에서 실행.
+이 스킬은 저장소 루트를 플러그인으로 두고(`.claude-plugin/plugin.json`) `skills/patent-tech-video/`에 들어 있다. `scripts/`·`references/`·`assets/`·`requirements.txt`는 모두 스킬 폴더 기준 상대경로이고, 프로젝트로 복사되는 것은 `scripts/*.py`와 `references/`·`assets/`이다.
 Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파이썬은 `python -I -X utf8 ...`로 실행한다
 (`-X utf8`은 `-I`와 함께 써도 적용된다. `PYTHONIOENCODING`은 `-I`가 무시하므로 효과가 없다). 아래의 `python -I` 명령도 모두 같다.
 한글 결과는 파일로 쓴 뒤 Read 도구로 읽는다.
@@ -52,7 +52,7 @@ Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파�
 
 ## 0-1. 확인할 것 (처음 한 번)
 - **대상**: 엑셀(추천특허 목록 등), 출원번호 목록, 또는 공보 PDF. 건수가 많으면 파일럿 3건을 먼저 제안한다.
-- **KIPRIS Plus 서비스키**(`.env`에 없고 공보 PDF도 없을 때만 묻는다): 사용자에게 받아 `PROJ/.env`에 `KIPRIS_API_KEY=...`로 저장(응답에 키를 다시 적지 않는다). 키는 받은 그대로(끝의 `=` 포함) 한 줄로. 플러그인 설정(`userConfig`)에 키를 넣어 두었더라도 그 값은 스킬에 전달되지 않으므로(민감값은 본문에 치환되지 않음), 프로젝트 `.env`에 한 번 적어 둔다.
+- **KIPRIS Plus 서비스키**(`.env`에 없고 공보 PDF도 없을 때만 묻는다): 사용자에게 받아 `PROJ/.env`에 `KIPRIS_API_KEY=...`로 저장(응답에 키를 다시 적지 않는다). 키는 받은 그대로(끝의 `=` 포함) 한 줄로.
   키가 없으면 사용자가 KIPRIS 웹에서 공보 PDF를 받아 `data/raw/<출원번호 숫자>.pdf`로 두고 `python -I tools/kipris.py --pdf <번호>...`로 전문·도면만 추출(청구항은 fulltext.txt에서 읽는다).
 - **템플릿**: 요청에 없으면 묻지 않고 **S**(시그니처가 서는 특허), 서지 않는 특허는 A로 만든다. 사용자가 고르면 아래 표의 것으로. 여러 개도 가능.
 - **엔딩 문구**(기술이전 문의처·특허권자·면책. 기술이전 형태는 표기하지 않는다): `PROJ/branding.json`에서 바꾼다(setup이 기본값으로 만든다).
@@ -101,10 +101,10 @@ Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파�
   edge-tts(직접 고르거나 대체될 때)는 마이크로소프트 Edge 온라인 읽기 서비스를 비공식으로 쓰므로(Google은 유료 공식 API, 월 무료 한도 있음) 네트워크가 필요하고, 공공 배포 전 이용 조건을 사용자가 확인하도록 한 줄 알린다.
   Supertonic과 edge-tts는 `uvx`로 실행되며 OS 인증서 저장소를 쓰므로(`pip-system-certs`, uv의 native TLS) 기관망의 TLS 검사 프록시 뒤에서도 동작한다.
 - 사전 조건: Node.js **22+**(`npx hyperframes@0.9.107`이 Node 22 이상을 요구한다), ffmpeg(`ffprobe` 포함), Python 3.10+ 와
-  `python -m pip install -r $SKILL_DIR/requirements.txt`(openpyxl, pypdf, fonttools, brotli, numpy), `uv`(기본 나레이션 Supertonic을 `uvx`로 실행하므로 필수.
+  `python -m pip install -r "${CLAUDE_SKILL_DIR}/requirements.txt"`(openpyxl, pypdf, fonttools, brotli, numpy), `uv`(기본 나레이션 Supertonic을 `uvx`로 실행하므로 필수.
   Google 음성만 쓰거나 `--no-narrate`면 없어도 됨). 첫 검사(check) 때 hyperframes(약 120MB)와 렌더용 Chrome(약 330MB),
   합쳐 약 450MB를 화면 출력 없이 몇 분간 내려받는다. 미리 받아 두려면 `npx --yes hyperframes@0.9.107 browser ensure`.
-  처음이면 `python -I $SKILL_DIR/scripts/setup_project.py PROJ`가 끝난 뒤 빠진 도구가 있는지 알려 주고, `produce.py`도 시작할 때
+  처음이면 `python -I "${CLAUDE_SKILL_DIR}/scripts/setup_project.py" PROJ`가 끝난 뒤 빠진 도구가 있는지 알려 주고, `produce.py`도 시작할 때
   Node 22+·numpy·(나레이션 시) `uvx`와 음성을 검사해, 빠진 것이 있으면 영상을 빌드하기 전에 멈춘다.
 
 | 템플릿 | 비율·길이 | 성격 | 적합 |
@@ -125,7 +125,7 @@ formula 41.0~46.7초, lineage 41.0~47.3초, claim 40.5~47.1초(단계·부품·�
 
 ## 1. 프로젝트 준비
 ```bash
-python -I $SKILL_DIR/scripts/setup_project.py PROJ
+python -I "${CLAUDE_SKILL_DIR}/scripts/setup_project.py" PROJ
 cd PROJ   # 이후 모든 명령
 python -I tools/master_list.py "<목록1.xlsx>" "<목록2.xlsx>"     # 또는 출원번호들을 그대로 인자로
 ```

@@ -80,19 +80,26 @@ patents/1020190145266.srt   ← 자막
 
 **1. 스킬 설치**
 
-Claude Code 플러그인 디렉터리에 **Patent Tech Video**로 올라 있습니다(`/plugin` → Discover). 저장소에서 직접 설치하려면 플러그인 폴더 그대로 열거나, 개인 스킬 폴더에 링크합니다.
+Claude Code에서 이 저장소를 마켓플레이스로 추가해 플러그인으로 설치합니다(Claude Code 2.1.275 이상은 한 줄).
+
+```
+/plugin install patent-tech-video --marketplace kimjs3176-prog/patent-video-skill
+```
+
+이전 버전에서는 `/plugin marketplace add kimjs3176-prog/patent-video-skill` 뒤에 `/plugin install patent-tech-video@patent-video-skill`을 실행합니다.
+설치 없이 내려받은 폴더로 쓰려면 플러그인 폴더로 열거나 개인 스킬 폴더에 링크합니다. 파이썬 패키지는 어느 방법이든 한 번 설치합니다.
 
 ```bash
 git clone https://github.com/kimjs3176-prog/patent-video-skill.git ~/patent-video-skill
-claude --plugin-dir ~/patent-video-skill                                # 플러그인으로 열기
+claude --plugin-dir ~/patent-video-skill                                # 플러그인 폴더로 열기
 ln -s ~/patent-video-skill/skills/patent-tech-video ~/.claude/skills/patent-tech-video   # 또는 개인 스킬로
 python -m pip install -r ~/patent-video-skill/skills/patent-tech-video/requirements.txt
 ```
 
-**2. 프로젝트 만들기**
+**2. 프로젝트 만들기** — Claude Code에 요청하면 스킬이 알아서 만들므로 건너뛰어도 됩니다. 직접 만들려면 스킬 폴더의 `setup_project.py`를 실행합니다.
 
 ```bash
-python -I ~/.claude/skills/patent-tech-video/scripts/setup_project.py ~/patent-video-demo
+python -I ~/patent-video-skill/skills/patent-tech-video/scripts/setup_project.py ~/patent-video-demo
 ```
 
 **3. Claude Code에 맡기기** — 프로젝트 폴더에서 "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 기본값(S 템플릿, 나레이션·자막·배경음악 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
@@ -256,7 +263,7 @@ flowchart LR
 
 | 항목 | 이유 | 대신 |
 |---|---|---|
-| KIPRIS Plus 서비스키 | 비밀 정보 | 프로젝트 `.env`에 `KIPRIS_API_KEY=...` (플러그인 설정 화면에서도 받을 수 있지만, 그 값은 스킬에 전달되지 않으므로 `.env`에 적습니다) |
+| KIPRIS Plus 서비스키 | 비밀 정보 | 프로젝트 `.env`에 `KIPRIS_API_KEY=...` (또는 환경 변수). 키가 없으면 스킬이 한 번 물어 `.env`에만 적습니다 |
 | 한글 폰트 2종 (Noto Sans KR·Noto Serif KR) | 파일당 5MiB 플러그인 제한 | `setup_project.py`가 내려받음(Google Fonts 고정 커밋, SHA-256 확인) |
 | 효과음 | Pixabay 콘텐츠를 단독 재배포하지 않음 | HyperFrames `media-use` 스킬이 설치돼 있으면 `setup_project.py`가 자동 복사(없으면 생략) |
 
@@ -269,7 +276,6 @@ flowchart LR
   폰트는 `raw.githubusercontent.com/google/fonts`의 고정 커밋 주소에서만 받고, 바이트가 고정 SHA-256과 다르면 쓰지 않습니다. 그 밖에 영상 렌더를 위해 HyperFrames(약 120MB)와 Chrome(약 330MB)을 npx로, 나레이션 모델(약 380MB)을 Hugging Face에서 받습니다.
 - 콘텐츠 JSON은 모델이 제3자 문서(명세서)에서 쓴 것이므로 `validate.py`가 `<br />` 외 HTML 태그, 경로가 섞인 도면 파일명,
   형식이 맞지 않는 시그니처 데이터(좌표·서열·도면 파일)를 거부합니다.
-- 실행 시 받는 도구는 버전을 고정합니다: `hyperframes@0.9.107`, `supertonic==1.3.1`(모델 커밋도 고정), `edge-tts==7.4.2`.
 - GSAP 3.15.1은 해시(SHA-256)를 확인한 사본(`assets/vendor/gsap.min.js`)을 영상마다 넣어 씁니다. 렌더 때 CDN에서 받지 않으므로 파일이 바뀔 위험이 없고 인터넷 없이도 렌더됩니다. 사본이 없거나 다르면 jsDelivr에서 같은 버전을 무결성 해시와 함께 받습니다.
 - 기본 음성 Supertonic은 이 컴퓨터에서 합성하므로 나레이션 문장이 외부로 나가지 않습니다(처음 한 번 Hugging Face에서 모델만 받음).
 - edge-tts(직접 고르거나 대체될 때)는 Microsoft Edge 온라인 읽기 서비스를 비공식으로 사용합니다(나레이션 문장이 외부로 전송됨). 공공 배포 전 이용 조건을 확인하세요.
