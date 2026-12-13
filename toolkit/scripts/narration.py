@@ -396,6 +396,9 @@ def speak(text):
     # a connective that opens a sentence gets its own short pause, the way a narrator breathes after it: 그 결과 수확량이 →
     # 그 결과, 수확량이. Without the comma the voice runs it into the clause in one flat breath
     t = re.sub(r"(^|[.?!]\s+)(그 결과|또한|특히|이를 통해|이를 바탕으로|따라서|즉|이처럼|게다가|무엇보다|덕분에|나아가)\s+(?=[^\s,])", r"\1\2, ", t)
+    # a range between words left over (the numeric ones are read above): 제1항~제5항 → 제1항에서 제5항, A~C 처리구 → A에서 C 처리구.
+    # Left as '~' a voice says nothing or "물결"
+    t = re.sub(r"(?<=[\w)])\s*[~∼〜]\s*(?=[\w(])", "에서 ", t)
     t = re.sub(r",\s*([,.?!])", r"\1", t)
     t = re.sub(r"\s+([,.?!])", r"\1", t)
     # a full stop put after an end mark goes: '흡입한다..' → '흡입한다.', '어렵다?.' → '어렵다?'; an ellipsis ('...') is a pause and stays

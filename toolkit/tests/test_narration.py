@@ -146,6 +146,8 @@ SPEAK = [
     ("10~20 wt%", "10에서 20중량퍼센트."),
     ("2.5배↑", "2.5배 증가."),
     ("최대 3배↑ 증가", "최대 3배 증가."),
+    ("제1항~제5항", "제1항에서 제5항."),
+    ("A~C 처리구", "A에서 C 처리구."),
     ("10%↓ 줄어든", "10퍼센트 줄어든."),
     ("수율 30%↓", "수율 30퍼센트 감소."),
     # ranges
@@ -462,6 +464,11 @@ class Fit916(unittest.TestCase):
         self.assertAlmostEqual(tx + s * 540, 540, delta=1)  # its centre lands on the middle of the free area
         self.assertAlmostEqual(ty + s * 450, (136 + 1920) / 2, delta=1)
         self.assertIsNone(transform((40, 700, 1040, 1300), 1080, 1920, 136))  # already wide and centred: left alone
+        # F's apps: a centred title over a left-aligned list (box 100..760, left of centre). The frame's centre line stays
+        # put, so the title stays in the middle and the box still fits inside the side margins
+        s, tx, ty = transform((100, 250, 760, 1280), 1080, 1920, 136, centre_line=True)
+        self.assertAlmostEqual(tx + s * 540, 540, delta=1)
+        self.assertGreaterEqual(tx + s * (100 - 60), 40 - 1)
         from fit916 import keep_top  # C's hook: the cover measured at the end, TECH REVEAL at y 300 shown first
         self.assertEqual(keep_top((1.0, 0.0, -170.0), (72, 300, 1000, 620), 136), (1.0, 0.0, -124.0))
         self.assertEqual(keep_top((1.0, 0.0, -170.0), (72, 700, 1000, 900), 136), (1.0, 0.0, -170.0))  # early content lower
