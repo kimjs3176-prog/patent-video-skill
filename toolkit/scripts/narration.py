@@ -250,6 +250,9 @@ def speak(text):
     t = re.sub(r"(?<=\d)\s*(k?)W\s*[·∙⋅]\s*h(?![A-Za-z])", r" \1Wh", t)  # 30 W·h → 30 Wh (와트시), not 와트, h
     t = re.sub(r"(?<![\d/.])([1-9])\s*/\s*([2-9])(?=\s*(?:MS|B5|N6|WPM|LS)(?![A-Za-z]))", r"\2분의 \1", t)  # 1/2 MS 배지
     t = re.sub(r"(?<![A-Za-z])(?:ca|approx)\.\s*(?=\d)|~\s*약\s*", "약 ", t)  # ca. 5배, ~약 30 → 약
+    # sequence listing and numbered items: SEQ ID NO: 1 → 서열번호 1, No. 3 균주 → 3번 균주
+    t = re.sub(r"\bSEQ\s*ID\s*NOS?\s*[.:]?\s*(?=\d)", "서열번호 ", t, flags=re.I)
+    t = re.sub(r"(?<![A-Za-z])No\.\s*(\d+)", r"\1번", t)
     t = re.sub(r"(?<![A-Za-z])FIGS?\.\s*(?=\d)|(?<![A-Za-z])Figs?\.\s*(?=\d)", "도 ", t)  # Fig. 3 → 도 3
     # a particle written after an acronym follows how it is read, letter by letter: PCR으로 → PCR로, ELISA을 → ELISA를
     t = re.sub(rf"(?<![A-Za-z])([A-Z][A-Z0-9]*[A-Z]){_PART}", lambda m: _say(m.group(1), m.group(2)), t)
@@ -886,6 +889,9 @@ def st_text(text):
             return "유" if n == 6 else "시"  # 유월, 시월
         if not frac and after.startswith("번째") and 0 < n < 100:
             return "첫 " if n == 1 else _native(n) + " "
+        # 번 before a name is a number, not a count: 3번 균주 → 삼 번 균주 (세 번 is "three times")
+        if not frac and re.match(r"\s*번\s*(?:균주|계통|품종|시료|처리구|서열|도면|청구항|실시예|개체|라인|구획|포장|시험구)", m.string[m.end():]):
+            return _sino(n) + " "
         if not frac and 0 < n < 100 and re.match(_COUNTER, after):
             return _native(n) + " "
         return _sino(n) + (" 점 " + "".join(_SINO[int(d)] for d in frac) if frac else "")
