@@ -253,6 +253,7 @@ def speak(text):
     # sequence listing and numbered items: SEQ ID NO: 1 → 서열번호 1, No. 3 균주 → 3번 균주
     t = re.sub(r"\bSEQ\s*ID\s*NOS?\s*[.:]?\s*(?=\d)", "서열번호 ", t, flags=re.I)
     t = re.sub(r"(?<![A-Za-z])No\.\s*(\d+)", r"\1번", t)
+    t = re.sub(r"(?<![\w&#])#\s*(\d+)(?=\s*(?:균주|계통|품종|시료|처리구|개체|라인|구획|시험구))", r"\1번", t)  # #3 계통 → 3번 계통
     t = re.sub(r"(?<![A-Za-z])FIGS?\.\s*(?=\d)|(?<![A-Za-z])Figs?\.\s*(?=\d)", "도 ", t)  # Fig. 3 → 도 3
     # a particle written after an acronym follows how it is read, letter by letter: PCR으로 → PCR로, ELISA을 → ELISA를
     t = re.sub(rf"(?<![A-Za-z])([A-Z][A-Z0-9]*[A-Z]){_PART}", lambda m: _say(m.group(1), m.group(2)), t)
@@ -373,6 +374,7 @@ def speak(text):
     t = re.sub(rf"(\d\s*(?:{spoken}))\s*[×xX]\s*(?=\d)", r"\1 곱하기 ", t)
     t = re.sub(rf"(\d\s*(?:{spoken}))\s*[~∼〜]\s*(?=\d)", r"\1에서 ", t)  # 300 nm~400 nm: a range with the unit on both ends  # 10 mm × 20 mm: the sizes of a part
     # an inequality before a figure is read after it: <5% → 5퍼센트 미만, ≤ 40℃ → 40도 이하, <5 mg/L → 리터당 5 밀리그램 미만
+    t = re.sub(r"(?<=[A-Za-z가-힣])([≤≥＜＞])(?=\s*\d)", r" \1", t)  # pH≥7 → pH 7 이상 (glued to the name)
     t = re.sub(rf"(?<![\w<>])([<>≤≥＜＞])\s*((?:\S+당 )?\d[\d,]*(?:\.\d+)?(?:의 (?:마이너스 )?\d+제곱)?(?:\s*(?:{spoken}|[A-Za-z]+))?)",
                lambda m: f'{m.group(2)} {dict(zip("<>≤≥＜＞", ["미만", "초과", "이하", "이상", "미만", "초과"]))[m.group(1)]}', t)
     t = re.sub(r"(?<![\d.])-(\d+(?:\.\d+)?)도", r"영하 \1도", t)  # -40도 → 영하 40도
