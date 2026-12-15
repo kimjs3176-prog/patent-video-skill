@@ -892,7 +892,7 @@ def st_text(text):
         if not frac and after.startswith("번째") and 0 < n < 100:
             return "첫 " if n == 1 else _native(n) + " "
         # 번 before a name is a number, not a count: 3번 균주 → 삼 번 균주 (세 번 is "three times")
-        if not frac and re.match(r"\s*번\s*(?:균주|계통|품종|시료|처리구|서열|도면|청구항|실시예|개체|라인|구획|포장|시험구)", m.string[m.end():]):
+        if not frac and re.match(r"\s*번\s*(?:균주|계통|품종|시료|처리구|서열|도면|청구항|실시예|개체|라인|구획|포장|시험구|단계|공정|항목|구간)", m.string[m.end():]):
             return _sino(n) + " "
         if not frac and 0 < n < 100 and re.match(_COUNTER, after):
             return _native(n) + " "
