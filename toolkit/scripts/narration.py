@@ -254,6 +254,9 @@ def speak(text):
     t = re.sub(r"\bSEQ\s*ID\s*NOS?\s*[.:]?\s*(?=\d)", "서열번호 ", t, flags=re.I)
     t = re.sub(r"(?<![A-Za-z])No\.\s*(\d+)", r"\1번", t)
     t = re.sub(r"(?<![\w&#])#\s*(\d+)(?=\s*(?:균주|계통|품종|시료|처리구|개체|라인|구획|시험구))", r"\1번", t)  # #3 계통 → 3번 계통
+    _sub = r"(?:실시예|제조예|비교예|시험예)"
+    t = re.sub(rf"((?<![가-힣])(?:표|도|{_sub})\s?)(\d+)-(\d+)(?![\d.])", r"\1\2 다시 \3", t)  # 표 2-1 → 표 2 다시 1
+    t = re.sub(rf"(?<![\w.\-])(\d+)-(\d+)(?=\s*{_sub})", r"\1 다시 \2", t)  # 3-1 실시예
     t = re.sub(r"(?<![A-Za-z])FIGS?\.\s*(?=\d)|(?<![A-Za-z])Figs?\.\s*(?=\d)", "도 ", t)  # Fig. 3 → 도 3
     # a particle written after an acronym follows how it is read, letter by letter: PCR으로 → PCR로, ELISA을 → ELISA를
     t = re.sub(rf"(?<![A-Za-z])([A-Z][A-Z0-9]*[A-Z]){_PART}", lambda m: _say(m.group(1), m.group(2)), t)
