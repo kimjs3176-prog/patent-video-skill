@@ -1,0 +1,484 @@
+"""Template J — illustrated story, 16:9, 60 s: flat vector scenes drawn in code (illust.py) with rigged parts — a world
+(farm, field, home, brewery, kitchen, lab), the subject of the technology (cow, rice, plant, beer, bowl, flask) and a
+person (farmer, researcher) — told with the same content JSON as A–I. The hero icon picks the cast (illust.cast);
+content "illust": {"world", "subject", "person"} overrides it.
+
+j1 hook     the world, the subject and a person waving in, the title on a card
+j2 summary  the subject close up, the spec chips on callouts tied to it
+j3 process  step boards along a road (a conveyor indoors), the material travelling board to board on a hop
+j4 proof    a person points at a board: the number counts up, the bars grow, a check pops (anatomy: figure + parts)
+jf figures  the specification's figures pinned up (step pictograms without figures)
+j5 points   the subject in the middle, the strengths popping out on either side
+j6 uses     the uses as pins dropped across the world
+j7 end      the name, contact and holder on a card, the person waving goodbye
+
+Usage: python -I tools/build_j.py data/content/<order>-<appno>.json [...]
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_def  # noqa: E402
+import illust  # noqa: E402
+from build import contact, contact_label, disclaimer, even_wrap, holder_line, E, fit  # noqa: E402
+from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
+from icons import icon  # noqa: E402
+from visuals import fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, step_icon, clean_steps  # noqa: E402
+
+INK = "#2b2320"
+MUTED = "#6e6157"
+J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "j3-process", 13.5, 9.0),
+           ("j4", "j4-proof", 22.0, 13.0), ("jf", "jf-figures", 34.5, 7.5), ("j5", "j5-points", 41.5, 6.5),
+           ("j6", "j6-uses", 47.5, 6.5), ("j7", "j7-end", 53.5, 6.5)]
+# the subject's height on the stage in j1 (px); other scenes scale from it
+SPK = ((-160, 20), (170, -10), (60, -70))  # sparkles around the subject's top in j1
+HERO_H = {"cow": 400, "rice": 430, "plant": 450, "beer": 450, "bowl": 300, "flask": 380}
+
+
+def acc(pal):
+    return darken(pal[1], 0.32)
+
+
+def j_css(pal):
+    a = acc(pal)
+    return f"""    .stg {{ position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }}
+    .cd {{ background: rgba(255, 253, 248, 0.95); border-radius: 30px; box-shadow: 0 18px 50px rgba(60, 40, 20, 0.16); }}
+    .h {{ font-weight: 800; letter-spacing: -0.035em; line-height: 1.16; color: {INK}; }}
+    .ac {{ color: {a}; }}
+    .ey {{ display: inline-block; padding: 8px 22px; border-radius: 999px; background: {a}; color: #fff; font-size: 28px; font-weight: 700; letter-spacing: 0.01em; }}
+    .sub {{ font-size: 34px; font-weight: 500; color: {MUTED}; line-height: 1.5; letter-spacing: -0.02em; }}
+    .tw {{ position: absolute; left: 0; right: 0; top: 96px; text-align: center; }}
+    .tc {{ display: inline-block; padding: 24px 52px 28px; max-width: 1640px; }}
+    .tc .h {{ margin-top: 12px; }}"""
+
+
+def title(p, eyebrow, html, size=60, note=""):
+    nt = f'<div class="sub" style="margin-top: 8px; font-size: {max(28, fit(note, 30, 1500))}px">{E(note)}</div>' if note else ""
+    return f'<div class="tw"><div class="tc cd" id="{p}-tc"><div class="ey">{E(eyebrow)}</div><div class="h" style="font-size: {size}px">{html}</div>{nt}</div></div>'
+
+
+def stage(p, inner, over=""):
+    return (f'<svg class="stg" viewBox="0 0 1920 1080" data-layout-ignore data-layout-allow-overflow>'
+            f'<g id="{p}-cam">{inner}</g>{over}</svg>')
+
+
+def cam(p, d, s0=1.0, s1=1.04, origin="960 900"):
+    return f'    tl.fromTo("#{p}-cam", {{ scale: {s0}, svgOrigin: "{origin}" }}, {{ scale: {s1}, svgOrigin: "{origin}", duration: {d:.2f}, ease: "none" }}, 0);'
+
+
+def haze(alpha=0.5):
+    return f'<div style="position: absolute; inset: 0; background: rgba(255, 250, 240, {alpha})" data-layout-ignore></div>'
+
+
+def jscene(sid, pal, css, body, js, enter=True):
+    return scene(sid, 1920, 1080, j_css(pal) + css, body, "\n".join(x for x in js if x), "", enter)
+
+
+# ------------------------------------------------------------------------------------------------------------------ j1
+def j1(c, pal, d):
+    p = "j1"
+    W, S, P = illust.cast(c)
+    wsvg, amb = illust.world(W, p)
+    sx = 1450 if S == "cow" else 1480
+    ssvg, srig, so = illust.subject(S, p, pal, sx, 900, HERO_H[S])
+    px = 1000 if S == "cow" else 1080
+    psvg, act = illust.person(P, p, pal, px, 910, 470)
+    chips = (f'<span class="ch">{E(c.get("patlabel", "등록특허"))} {E(c["regno"])}</span>'
+             f'<span class="ch nm">{plain(c["name"])}</span>')
+    spk = "".join(illust.sparkle(f"{p}-sp{q}", sx + dx, 900 - HERO_H[S] + dy, 1.0) for q, (dx, dy) in enumerate(SPK))
+    body = stage(p, wsvg + psvg + ssvg, spk) + f"""
+      <div class="cd" id="{p}-card" style="position: absolute; left: 120px; top: 150px; width: 820px; padding: 44px 50px 48px">
+        <div class="ey" id="{p}-e">{E(c["institute"])}</div>
+        <div class="h" id="{p}-t" style="margin-top: 22px; font-size: {max(56, fit(c["sub"], 84, 720))}px">{E(c["sub"])}</div>
+        <div class="sub" id="{p}-b" style="margin-top: 20px">{plain(c["headline"])}</div>
+        <div id="{p}-chips" style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px">{chips}</div></div>"""
+    css = f"""
+    .ch {{ font-size: 28px; font-weight: 700; padding: 10px 24px; border-radius: 999px; background: {tint(pal[1], 0.82)}; color: {INK}; white-space: nowrap; }}
+    .ch.nm {{ background: {INK}; color: #fff; font-family: Outfit, Pretendard; letter-spacing: 0.02em; }}"""
+    js = [cam(p, d, 1.06, 1.0)] + amb(0, d)
+    js += [illust.pop(f"#{p}-sub", so, 0.5, 0.8, "back.out(1.5)", 0.4)] + srig(1.3, d - 1.3)
+    js += [illust.pop(f"#{p}-per", act.origin, 0.9, 0.7, "back.out(1.6)", 0.4)] + act.idle(1.6, d - 1.6) + act.wave(2.0, 3)
+    js += ['    tl.fromTo("#j1-t", { opacity: 0.35, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 1.0, ease: "expo.out" }, 0);',
+           up(f"#{p}-e", 0.3), up(f"#{p}-b", 1.0), up(f"#{p}-chips .ch", 1.5, 0.15)]
+    # a beat after the wave: the subject shows off (sparkles, a squash) and the name chip nods
+    for q, (dx, dy) in enumerate(SPK):
+        js += illust.twinkle(f"{p}-sp{q}", sx + dx, 900 - HERO_H[S] + dy, 4.4 + 0.25 * q)
+    js.append(f'    tl.to("#{p}-sub", {{ scaleY: 0.94, scaleX: 1.04, svgOrigin: "{so}", duration: 0.18, ease: "power1.out", yoyo: true, repeat: 1 }}, 4.3);')
+    js.append(f'    tl.to("#{p}-chips .nm", {{ scale: 1.08, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 1 }}, 5.6);')
+    js += act.hop(6.3)
+    return jscene(p, pal, css, body, js, enter=False)
+
+
+# ------------------------------------------------------------------------------------------------------------------ j2
+def j2(c, pal, d):
+    p = "j2"
+    W, S, _ = illust.cast(c)
+    wsvg, amb = illust.world(W, p)
+    H = HERO_H[S] * 1.15
+    sx = 600 if S != "cow" else 620
+    ssvg, srig, so = illust.subject(S, p, pal, sx, 930, H)
+    a = acc(pal)
+    chips = c["chips"][:4]
+    y0, bh, gap = 400, 118, 22
+    lines, bub = "", ""
+    fx, fy = sx + 40, 930 - H * 0.55
+    seen, ics = set(), []
+    for ch in chips:  # one pictogram per chip, never the same twice (four spec chips all came out as thermometers)
+        ic = step_icon(ch["k"], "chart")
+        ic = ic if ic not in seen else next(x for x in ("gear", "chart", "drop", "spark", "shield", "flask", "box") if x not in seen)
+        seen.add(ic)
+        ics.append(ic)
+    for i, ch in enumerate(chips):
+        y = y0 + i * (bh + gap)
+        lines += (f'<g id="{p}-l{i}" opacity="0"><path d="M{fx:.0f} {fy:.0f} C {fx + 200:.0f} {fy:.0f}, {1000} {y + bh / 2:.0f}, {1086} {y + bh / 2:.0f}" '
+                  f'stroke="{a}" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round" fill="none"/>'
+                  f'<circle cx="{fx:.0f}" cy="{fy:.0f}" r="10" fill="{a}"/></g>')
+        vu = ch["v"] + ch.get("u", "")
+        bub += (f'<div class="cb cd" id="{p}-b{i}" style="top: {y}px"><div class="ic">{icon(ics[i], 48, a, 6)}</div>'
+                f'<div><small>{E(ch["k"])}</small><b style="font-size: {fit(vu, 46, 470)}px">{E(ch["v"])}<em>{E(ch.get("u", ""))}</em></b></div></div>')
+    note = c["process"].get("note", "")
+    body = stage(p, wsvg + ssvg, lines) + haze(0.12) + title(p, "발명 개요", grad_text(c["headline"], "ac"), 58, note) + bub
+    css = f"""
+    .cb {{ position: absolute; left: 1090px; width: 690px; height: {bh}px; display: flex; align-items: center; gap: 24px; padding: 0 30px; border-radius: 26px; }}
+    .cb .ic {{ flex: none; width: 80px; height: 80px; border-radius: 24px; background: {tint(pal[1], 0.82)}; display: flex; align-items: center; justify-content: center; }}
+    .cb small {{ display: block; font-size: 28px; font-weight: 600; color: {MUTED}; white-space: nowrap; }}
+    .cb b {{ display: block; font-weight: 800; letter-spacing: -0.03em; color: {INK}; white-space: nowrap; line-height: 1.15; }}
+    .cb b em {{ font-style: normal; font-size: 28px; font-weight: 700; margin-left: 6px; color: {MUTED}; }}"""
+    js = [cam(p, d, 1.0, 1.08, so)] + amb(0, d) + [illust.pop(f"#{p}-sub", so, 0.2, 0.7, "back.out(1.5)", 0.7)] + srig(0.8, d - 0.8)
+    js += [up(f"#{p}-tc", 0.25, 0, 0.9, 30)]
+    for i in range(len(chips)):
+        t = 1.0 + i * 0.45
+        js.append(f'    tl.fromTo("#{p}-l{i}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4, ease: "power1.out" }}, {t:.2f});')
+        js.append(f'    tl.fromTo("#{p}-b{i}", {{ opacity: 0, scale: 0.6, x: -80 }}, {{ opacity: 1, scale: 1, x: 0, duration: 0.7, ease: "back.out(1.7)" }}, {t + 0.1:.2f});')
+        js.append(f'    tl.fromTo("#{p}-b{i} .ic", {{ rotation: -20, scale: 0.4 }}, {{ rotation: 0, scale: 1, duration: 0.6, ease: "back.out(2.2)" }}, {t + 0.3:.2f});')
+    return jscene(p, pal, css, body, js)
+
+
+# ------------------------------------------------------------------------------------------------------------------ j3
+def j3(c, pal, d):
+    p = "j3"
+    W, S, _ = illust.cast(c)
+    wsvg, amb = illust.world(W, p)
+    a = acc(pal)
+    steps = c["process"]["steps"][:6]
+    n = len(steps)
+    span = 1640 / n
+    w = span - 24
+    cx = [140 + span * (i + 0.5) for i in range(n)]
+    icons = process_icons(c, steps)
+    tt = max(28, min(fit(st["n"], 34, w - 40) for st in steps))
+    bs = max(30, min(46, fit(max((st["big"] + st.get("u", "") for st in steps), key=len), 46, w - 40)))
+    indoor = W in illust.INDOOR
+    ry = 856
+    if indoor:
+        road = (f'<rect x="-20" y="{ry - 30}" width="1960" height="60" rx="30" fill="#56707e"/>'
+                f'<path id="{p}-belt" d="M0 {ry - 22} H1920" stroke="#8fa9b6" stroke-width="8" stroke-dasharray="40 40"/>'
+                + "".join(f'<rect x="{x}" y="{ry + 30}" width="22" height="{1080 - ry - 30}" fill="#6f8a98"/>' for x in range(120, 1920, 360)))
+        post = "#8fa9b6"
+    else:
+        road = (f'<path d="M-20 {ry + 4} C 600 {ry - 10}, 1300 {ry + 18}, 1940 {ry}" stroke="#e7cfa4" stroke-width="66" fill="none"/>'
+                f'<path id="{p}-belt" d="M-20 {ry + 4} C 600 {ry - 10}, 1300 {ry + 18}, 1940 {ry}" stroke="#fff6e4" stroke-width="6" stroke-dasharray="34 30" fill="none"/>')
+        post = "#b98557"
+    posts = "".join(f'<rect x="{x - 7:.0f}" y="704" width="14" height="{ry - 30 - 704}" rx="6" fill="{post}"/>' for x in cx)
+    carrier = c["process"].get("carrier", "")
+    lab = ""
+    if carrier:
+        lw = 30 * len(carrier) * 0.95 + 44
+        lab = (f'<rect x="{-lw / 2:.0f}" y="{ry - 150}" width="{lw:.0f}" height="48" rx="24" fill="{INK}"/>'
+               f'<text x="0" y="{ry - 116}" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">{E(carrier)}</text>')
+    tok = (f'<g id="{p}-tk"><g id="{p}-tkb">{lab}<circle cx="0" cy="{ry - 48}" r="46" fill="{pal[1]}" stroke="#fff" stroke-width="7"/>'
+           f'<g transform="translate(-28 {ry - 76})">{icon(c.get("hero", "spark"), 56, "#ffffff", 6)}</g></g></g>')
+    cards = ""
+    for i, st in enumerate(steps):
+        cards += (f'<div class="sc cd" id="{p}-c{i}" style="left: {cx[i] - w / 2:.0f}px; width: {w:.0f}px">'
+                  f'<div class="no">STEP {i + 1:02d}</div><div class="ic">{icon(icons[i], 46, a, 6)}</div>'
+                  f'<div class="nm" style="font-size: {tt}px">{even_wrap(st["n"], tt, w - 40)}</div>'
+                  f'<div class="bg" style="font-size: {bs}px">{E(st["big"])}<small>{E(st.get("u", ""))}</small></div>'
+                  f'<div class="ds">{E(st["d"])}</div></div>')
+    body = stage(p, wsvg + road + posts + tok) + title(p, "기술 핵심", grad_text(c["process"]["title"], "ac"), 60) + cards
+    css = f"""
+    .sc {{ position: absolute; top: 300px; height: 404px; padding: 24px 18px; text-align: center; border: 4px solid rgba(255, 255, 255, 0); }}
+    .sc .no {{ font-family: Outfit, Pretendard; font-size: 28px; font-weight: 800; color: {a}; letter-spacing: 0.06em; }}
+    .sc .ic {{ width: 80px; height: 80px; margin: 12px auto 0; border-radius: 50%; background: {tint(pal[1], 0.82)}; display: flex; align-items: center; justify-content: center; }}
+    .sc .nm {{ margin-top: 14px; font-weight: 800; letter-spacing: -0.03em; color: {INK}; line-height: 1.2; }}
+    .sc .bg {{ margin-top: 8px; font-family: Outfit, Pretendard; font-weight: 800; color: {a}; white-space: nowrap; }}
+    .sc .bg small {{ font-size: 28px; margin-left: 4px; }}
+    .sc .ds {{ margin-top: 8px; font-size: 28px; color: {MUTED}; line-height: 1.4; }}"""
+    T = [1.0 + i * (d - 2.2) / max(1, n - 1 + 0.4) for i in range(n)]
+    js = [cam(p, d, 1.0, 1.02)] + amb(0, d) + [up(f"#{p}-tc", 0.2, 0, 0.9, 30)]
+    js.append(f'    tl.fromTo("#{p}-belt", {{ strokeDashoffset: 0 }}, {{ strokeDashoffset: {-80 * int(d * 2)}, duration: {d:.2f}, ease: "none" }}, 0);' if indoor else "")
+    js.append(f'    gsap.set("#{p}-tk", {{ x: -120 }});')
+    js.append(f'    tl.fromTo("#{p}-tk", {{ x: -120 }}, {{ x: {cx[0]:.0f}, duration: 0.8, ease: "power2.out" }}, {T[0] - 0.8:.2f});')
+    for i in range(n):
+        t = T[i]
+        if i:
+            js.append(f'    tl.to("#{p}-tk", {{ x: {cx[i]:.0f}, duration: 0.7, ease: "power2.inOut" }}, {t - 0.7:.2f});')
+            js.append(f'    tl.to("#{p}-tkb", {{ y: -56, duration: 0.35, ease: "power1.out", yoyo: true, repeat: 1 }}, {t - 0.7:.2f});')
+            js.append(f'    tl.to("#{p}-c{i - 1}", {{ y: 0, borderColor: "rgba(255, 255, 255, 0)", duration: 0.4, ease: "power2.inOut" }}, {t - 0.3:.2f});')
+        js.append(f'    tl.fromTo("#{p}-c{i}", {{ opacity: 0, scale: 0.7, y: 60 }}, {{ opacity: 1, scale: 1, y: -12, borderColor: "{a}", duration: 0.6, ease: "back.out(1.6)" }}, {t - 0.15:.2f});')
+        js.append(f'    tl.fromTo("#{p}-c{i} .ic", {{ scale: 0.3, rotation: -30 }}, {{ scale: 1, rotation: 0, duration: 0.6, ease: "back.out(2.4)" }}, {t + 0.1:.2f});')
+        js.append(f'    tl.to("#{p}-tkb", {{ scaleY: 0.86, svgOrigin: "0 {ry + 4}", duration: 0.12, ease: "power1.out", yoyo: true, repeat: 1 }}, {t:.2f});')
+    return jscene(p, pal, css, body, js)
+
+
+# ------------------------------------------------------------------------------------------------------------------ j4
+def j4(c, pal, d):
+    p = "j4"
+    W, S, P = illust.cast(c)
+    wsvg, amb = illust.world(W, p)
+    a = acc(pal)
+    px, py, ph = 390, 960, 540
+    psvg, act = illust.person(P, p, pal, px, py, ph)
+    hx, hy = px, py - ph - 30
+    pr = c["proof"]
+    css = f"""
+    .bd {{ position: absolute; left: 720px; top: 150px; width: 1080px; height: 740px; overflow: hidden; }}
+    .bd .eyb {{ font-family: Outfit, Pretendard; font-size: 28px; font-weight: 800; color: {a}; letter-spacing: 0.08em; }}
+    .blk {{ position: absolute; inset: 0; padding: 50px 56px; opacity: 0; }}
+    .blk .lb {{ margin-top: 10px; font-size: 52px; font-weight: 800; letter-spacing: -0.035em; color: {INK}; white-space: nowrap; }}
+    .blk .rw {{ display: flex; align-items: center; gap: 40px; margin-top: 10px; height: 190px; }}
+    .blk .bn {{ font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.05em; color: {a}; white-space: nowrap; line-height: 1; }}
+    .blk .bn small {{ font-size: 0.4em; margin-left: 6px; }}
+    .blk .s {{ font-size: 30px; color: {MUTED}; line-height: 1.45; }}
+    .crow {{ display: grid; grid-template-columns: 300px 1fr 150px; align-items: center; gap: 22px; margin: 16px 0; }}
+    .crow .nm {{ font-size: 28px; font-weight: 700; color: {INK}; white-space: nowrap; }}
+    .crow .bar {{ height: 48px; border-radius: 14px; background: #f0e8dc; position: relative; overflow: hidden; }}
+    .crow .bar i {{ position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 14px; transform-origin: 0% 50%; transform: scaleX(0); background: #cdbfae; }}
+    .crow.hi .bar i {{ background: linear-gradient(90deg, {pal[0]}, {pal[1]}); }}
+    .crow .v {{ font-family: Outfit, Pretendard; font-size: 40px; font-weight: 800; text-align: right; color: {INK}; white-space: nowrap; }}
+    .pl {{ display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid #ece2d4; }}
+    .pl b {{ min-width: 58px; height: 52px; padding: 0 12px; border-radius: 26px; background: {a}; color: #fff; font-size: 28px; text-align: center; line-height: 52px; }}
+    .pl b.dot {{ min-width: 18px; width: 18px; height: 18px; padding: 0; margin: 0 20px; }}
+    .pl .n {{ font-size: 32px; font-weight: 700; color: {INK}; white-space: nowrap; }}
+    .pl .s2 {{ font-size: 28px; color: {MUTED}; white-space: nowrap; }}"""
+    over = ""
+    js = [cam(p, d, 1.0, 1.03)] + amb(0, d)
+    js += [illust.pop(f"#{p}-per", act.origin, 0.2, 0.7, "back.out(1.6)", 0.4)] + act.idle(0.9, d - 0.9) + act.point(0.8)
+    js.append('    tl.fromTo(".bd", { opacity: 0, scale: 0.85, x: 60 }, { opacity: 1, scale: 1, x: 0, duration: 0.8, ease: "back.out(1.4)" }, 0.35);')
+    if pr.get("kind") == "anatomy":
+        fm_html, fm_js = fig_markers(c, pr, p, (30, 130, 520, 560), 1.6, 0.7)
+        parts = "".join(f'<div class="pl" id="{p}-p{i}">' + (f'<b>{E(str(q["ref"]))}</b>' if q.get("ref") else '<b class="dot"></b>')
+                        + f'<div><div class="n">{E(q["n"])}</div><div class="s2">{E(q["d"])}</div></div></div>' for i, q in enumerate(pr["parts"][:6]))
+        board = f"""
+      <div class="bd cd">
+        <div style="position: absolute; left: 30px; top: 30px"><span class="eyb">{E(pr.get("eyebrow", "ANATOMY"))}</span>
+          <div class="h" style="font-size: 48px; margin-top: 4px">{grad_text(pr.get("title", "핵심 |구성"), "ac")}</div></div>
+        <img id="{p}-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 30px; top: 130px; width: 520px; height: 560px; object-fit: contain" />{fm_html}
+        <div style="position: absolute; left: 590px; top: 130px; width: 460px">{parts}</div></div>"""
+        over = illust.check(f"{p}-ck0", hx, hy) + "".join(illust.sparkle(f"{p}-sp{k}", hx + dx, hy + dy, 0.8) for k, (dx, dy) in enumerate(((-80, 10), (76, -20), (40, 60))))
+        k = len(pr["parts"][:6])
+        js += [up(".pl", 1.6, 0.7, 0.7, 24)] + fm_js
+        js.append(f'    tl.fromTo(["#{p}-img", "#{p}-fm"], {{ scale: 1 }}, {{ scale: 1.05, duration: {d - 1:.1f}, ease: "none" }}, 0.8);')
+        t = min(d - 1.6, 1.6 + 0.7 * k + 0.4)
+        js += [illust.pop(f"#{p}-ck0", f"{hx} {hy}", t, 0.6, "back.out(2.2)")] + act.hop(t)
+        js += sum((illust.twinkle(f"{p}-sp{q}", hx + dx, hy + dy, t + 0.15 * q) for q, (dx, dy) in enumerate(((-80, 10), (76, -20), (40, 60)))), [])
+    else:
+        items = pr["items"][:3]
+        k = len(items)
+        span = (d - 0.6) / k
+        T = [round(0.6 + i * span, 2) for i in range(k)]
+        blocks = ""
+        for i, it in enumerate(items):
+            big = it["big"]
+            bars = fit_bars(it.get("bars"), 4)
+            rows = ""
+            if bars:
+                mx = it.get("max") or max(x["v"] for x in bars) * 1.15
+                rows = "".join(f'<div class="crow{" hi" if br.get("hi") else ""}"><div class="nm">{E(br["l"])}</div><div class="bar"><i id="{p}-f{i}-{j}"></i></div><div class="v">{E(br.get("t", ""))}</div></div>'
+                               for j, br in enumerate(bars[:4]))
+                js += [f'    tl.fromTo("#{p}-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1.3, ease: "expo.out" }}, {bar_at(T[i] + 0.9, j, bars):.2f});'
+                       for j, br in enumerate(bars[:4])]
+            blocks += f"""
+        <div class="blk" id="{p}-k{i}"><span class="eyb">{E(pr.get("eyebrow", "PERFORMANCE"))}</span>
+          <div class="lb">{E(it["l"])}</div>
+          <div class="rw"><div class="bn" style="font-size: {fit(big + it.get("u", ""), 150, 440)}px"><span id="{p}-n{i}">{E(big)}</span><small>{E(it.get("u", ""))}</small></div>
+            <div class="s">{it.get("s", "")}</div></div>
+          <div style="margin-top: 20px">{rows}</div></div>"""
+            if i > 0:
+                js.append(f'    tl.to("#{p}-k{i - 1}", {{ opacity: 0, duration: 0.35, ease: "power2.in" }}, {T[i] - 0.35:.2f});')
+                js.append(f'    tl.to("#{p}-ck{i - 1}", {{ opacity: 0, duration: 0.3, ease: "power2.in" }}, {T[i] - 0.4:.2f});')
+            js.append(f'    tl.fromTo("#{p}-k{i}", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, {T[i]:.2f});')
+            js.append(count(f"{p}-n{i}", big, T[i] + 0.3))
+            tc = T[i] + min(2.4, span - 0.8)
+            over += illust.check(f"{p}-ck{i}", hx, hy)
+            over += "".join(illust.sparkle(f"{p}-sp{i}{q}", hx + dx, hy + dy, 0.8) for q, (dx, dy) in enumerate(((-84, 10), (80, -24), (46, 64))))
+            js += [illust.pop(f"#{p}-ck{i}", f"{hx} {hy}", tc, 0.6, "back.out(2.2)")] + act.hop(tc)
+            js += sum((illust.twinkle(f"{p}-sp{i}{q}", hx + dx, hy + dy, tc + 0.15 * q) for q, (dx, dy) in enumerate(((-84, 10), (80, -24), (46, 64)))), [])
+            if i:
+                js += act.point(T[i] + 0.1, -70) + act.point(T[i] + 0.6, -82)
+        src = c.get("source", "")
+        board = f'<div class="bd cd">{blocks}</div>' + (f'<div style="position: absolute; left: 720px; top: 910px; padding: 4px 18px; border-radius: 14px; background: rgba(255, 253, 248, 0.92); font-size: 28px; color: {MUTED}">{E(src)}</div>' if src else "")
+    body = stage(p, wsvg + psvg, over) + haze(0.18) + board
+    return jscene(p, pal, css, body, js)
+
+
+# ------------------------------------------------------------------------------------------------------------------ jf
+def jf(c, pal, d):
+    p = "jf"
+    W, _, _ = illust.cast(c)
+    wsvg, amb = illust.world(W, p)
+    a = acc(pal)
+    figs = pick_figures(c, 4)
+    steps = c["process"]["steps"]
+    k = len(figs) or min(4, len(steps))
+    boxes = fig_boxes(k, 170, 340, 1580, 560, 44)
+    icons = process_icons(c, steps)
+    cells = ""
+    for i, (x, y, w, h) in enumerate(boxes):
+        rot = (-1.6, 1.4, -1.0, 1.8)[i % 4]
+        if figs:
+            f = figs[i]
+            inner = f'<div class="im"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div><div class="cp"><b>도면 {i + 1}</b> · 명세서 {f["page"]}쪽</div>'
+        else:
+            inner = (f'<div class="im" style="display: flex; align-items: center; justify-content: center">{icon(icons[i], min(200, w * 0.45), a, 3)}</div>'
+                     f'<div class="cp"><b>{i + 1:02d}</b> · {E(steps[i]["n"])}</div>')
+        cells += (f'<div class="fg" id="{p}-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px; transform: rotate({rot}deg)">'
+                  f'{inner}<i class="pin"></i></div>')
+    body = (stage(p, wsvg) + haze(0.55)
+            + title(p, "FROM THE SPECIFICATION" if figs else "AT A GLANCE", '명세서 <span class="ac">도면</span>으로 보는 기술' if figs else '공정 <span class="ac">한눈에</span> 보기', 60) + cells)
+    css = f"""
+    .fg {{ position: absolute; background: #fffdf8; border-radius: 18px; box-shadow: 0 20px 50px rgba(60, 40, 20, 0.2); }}
+    .fg .im {{ position: absolute; left: 18px; right: 18px; top: 22px; bottom: 66px; border-radius: 12px; background: #fff; overflow: hidden; }}
+    .fg img {{ position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); object-fit: contain; }}
+    .fg .cp {{ position: absolute; left: 26px; bottom: 18px; font-size: 28px; font-weight: 600; color: {MUTED}; white-space: nowrap; }}
+    .fg .cp b {{ color: {INK}; }}
+    .fg .pin {{ position: absolute; left: 50%; top: -14px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: {pal[1]}; box-shadow: 0 4px 0 {darken(pal[1], 0.35)}; }}"""
+    js = [cam(p, d, 1.0, 1.03)] + amb(0, d) + [up(f"#{p}-tc", 0.2, 0, 0.9, 30)]
+    for i in range(k):
+        js.append(f'    tl.fromTo("#{p}-c{i}", {{ opacity: 0, y: -160, rotation: {(-9, 8, -7, 9)[i % 4]} }}, {{ opacity: 1, y: 0, rotation: {(-1.6, 1.4, -1.0, 1.8)[i % 4]}, duration: 0.9, ease: "back.out(1.5)" }}, {0.7 + 0.22 * i:.2f});')
+    js.append(f'    tl.fromTo(".fg img", {{ scale: 1.08 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.8);')
+    js.append('    tl.fromTo(".fg .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.04 }, 1.0);')
+    step = (d - 2.8) / k
+    for i in range(k):
+        t = 2.0 + i * step
+        js.append(f'    tl.to("#{p}-c{i}", {{ scale: 1.04, rotation: 0, duration: 0.45, ease: "back.out(1.6)" }}, {t:.2f});')
+        if i < k - 1:
+            js.append(f'    tl.to("#{p}-c{i}", {{ scale: 1, rotation: {(-1.6, 1.4, -1.0, 1.8)[i % 4]}, duration: 0.45, ease: "power2.inOut" }}, {t + step - 0.05:.2f});')
+    return jscene(p, pal, css, body, js)
+
+
+# ------------------------------------------------------------------------------------------------------------------ j5
+def j5(c, pal, d):
+    p = "j5"
+    W, S, _ = illust.cast(c)
+    wsvg, amb = illust.world(W, p)
+    a = acc(pal)
+    H = min(HERO_H[S] * 1.05, 440)
+    ssvg, srig, so = illust.subject(S, p, pal, 960, 900, H if S != "cow" else 330)
+    f = c["features"]
+    tiles = f["tiles"][:6]
+    spk, cells = "", ""
+    for i, t in enumerate(tiles):
+        col, row = i % 2, i // 2
+        x, y = (130 if col == 0 else 1270), 310 + row * 196
+        cells += (f'<div class="ft cd" id="{p}-t{i}" style="left: {x}px; top: {y}px"><small>{E(t["l"])}</small>'
+                  f'<b style="font-size: {fit(t["v"], 54, 460)}px">{E(t["v"])}</b><span>{E(t["s"])}</span></div>')
+        sx, sy = (760 if col == 0 else 1160), 470 + row * 120
+        spk += illust.sparkle(f"{p}-sp{i}", sx, sy, 0.9)
+    body = stage(p, wsvg + ssvg, spk) + haze(0.15) + title(p, "HIGHLIGHTS", grad_text(f.get("title", "핵심 |특장점"), "ac"), 60) + cells
+    css = f"""
+    .ft {{ position: absolute; width: 520px; height: 172px; padding: 20px 30px; border-radius: 26px; }}
+    .ft small {{ display: block; font-size: 28px; font-weight: 700; color: {MUTED}; white-space: nowrap; }}
+    .ft b {{ display: block; margin-top: 2px; font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.035em; color: {a}; white-space: nowrap; line-height: 1.2; }}
+    .ft span {{ display: block; font-size: 28px; color: {MUTED}; white-space: nowrap; margin-top: 2px; }}"""
+    js = [cam(p, d, 1.0, 1.04, so)] + amb(0, d) + [illust.pop(f"#{p}-sub", so, 0.2, 0.7, "back.out(1.5)", 0.6)] + srig(0.8, d - 0.8)
+    js += [up(f"#{p}-tc", 0.2, 0, 0.9, 30)]
+    for i in range(len(tiles)):
+        t = 0.9 + i * 0.38
+        dx = 120 if i % 2 == 0 else -120
+        js.append(f'    tl.fromTo("#{p}-t{i}", {{ opacity: 0, scale: 0.5, x: {dx} }}, {{ opacity: 1, scale: 1, x: 0, duration: 0.65, ease: "back.out(1.7)" }}, {t:.2f});')
+        col, row = i % 2, i // 2
+        js += illust.twinkle(f"{p}-sp{i}", (760 if col == 0 else 1160), 470 + row * 120, t)
+    return jscene(p, pal, css, body, js)
+
+
+# ------------------------------------------------------------------------------------------------------------------ j6
+def j6(c, pal, d):
+    p = "j6"
+    W, _, _ = illust.cast(c)
+    wsvg, amb = illust.world(W, p)
+    a = acc(pal)
+    apps = c["apps"][:5]
+    k = len(apps)
+    span = 1640 / k
+    w = span - 30
+    cx = [140 + span * (i + 0.5) for i in range(k)]
+    py = [930 - (i % 2) * 40 for i in range(k)]
+    route = "M" + " L".join(f"{x:.0f} {y}" for x, y in zip(cx, py))
+    over = f'<path id="{p}-rt" d="{route}" pathLength="1" stroke="#fffaf0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.9"/>'
+    over += "".join(f'<path id="{p}-ln{i}" d="M{x:.0f} 650 V{py[i] - 100}" stroke="{a}" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round" opacity="0"/>' for i, x in enumerate(cx))
+    over += "".join(illust.pin(f"{p}-pn{i}", x, py[i], pal[1] if not ap.get("claim") else a) for i, (x, ap) in enumerate(zip(cx, apps)))
+    cards = "".join(f'<div class="uc cd" id="{p}-c{i}" style="left: {cx[i] - w / 2:.0f}px; width: {w:.0f}px"><div class="ic">{icon(ap["icon"], 54, a, 5)}</div>'
+                    f'<h4 style="font-size: {min(36, fit(ap["n"], 36, w - 40))}px">{E(ap["n"])}</h4><p>{ap["s"]}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>'
+                    for i, ap in enumerate(apps))
+    body = stage(p, wsvg, over) + haze(0.1) + title(p, "활용 분야", '기술이전 시 <span class="ac">활용분야</span>', 60) + cards
+    css = f"""
+    .uc {{ position: absolute; top: 320px; height: 330px; padding: 28px 22px; text-align: center; }}
+    .uc .ic {{ width: 92px; height: 92px; margin: 0 auto; border-radius: 28px; background: {tint(pal[1], 0.82)}; display: flex; align-items: center; justify-content: center; }}
+    .uc h4 {{ margin-top: 18px; font-weight: 800; letter-spacing: -0.03em; color: {INK}; white-space: nowrap; }}
+    .uc p {{ margin-top: 10px; font-size: 28px; color: {MUTED}; line-height: 1.45; }}
+    .uc em {{ position: absolute; left: 0; right: 0; bottom: 20px; font-style: normal; font-size: 28px; font-weight: 700; color: {a}; }}"""
+    js = [cam(p, d, 1.0, 1.03)] + amb(0, d) + [up(f"#{p}-tc", 0.2, 0, 0.9, 30)]
+    js.append(f'    tl.fromTo("#{p}-rt", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: {0.5 + 0.35 * k:.2f}, ease: "power1.inOut" }}, 0.7);')
+    for i in range(k):
+        t = 0.8 + i * 0.35
+        js.append(f'    tl.fromTo("#{p}-pn{i}", {{ y: -500, opacity: 1 }}, {{ y: 0, duration: 0.7, ease: "bounce.out" }}, {t:.2f});')
+        js.append(f'    tl.fromTo("#{p}-ln{i}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.3 }}, {t + 0.5:.2f});')
+        js.append(f'    tl.fromTo("#{p}-c{i}", {{ opacity: 0, scale: 0.6, y: 80 }}, {{ opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "back.out(1.7)" }}, {t + 0.45:.2f});')
+        js.append(f'    tl.fromTo("#{p}-c{i} .ic", {{ scale: 0.3 }}, {{ scale: 1, duration: 0.6, ease: "back.out(2.4)" }}, {t + 0.6:.2f});')
+    js.append(f'    gsap.set("{",".join(f"#{p}-pn{i}" for i in range(k))}", {{ y: -500 }});')
+    return jscene(p, pal, css, body, js)
+
+
+# ------------------------------------------------------------------------------------------------------------------ j7
+def j7(c, pal, d):
+    p = "j7"
+    W, S, P = illust.cast(c)
+    wsvg, amb = illust.world(W, p)
+    psvg, act = illust.person(P, p, pal, 240, 980, 500)
+    sh = {"cow": 260, "bowl": 200}.get(S, 320)
+    ssvg, srig, so = illust.subject(S, p, pal, 1690 if S != "cow" else 1660, 980, sh)
+    chips = [(contact_label(c), contact(c)), (c.get("patlabel", "등록특허"), c["regno"])]
+    ch = "".join(f'<div class="pc" id="{p}-c{i}"><span>{E(k)}</span><b>{E(v)}</b></div>' for i, (k, v) in enumerate(chips))
+    hl = holder_line(c)
+    hold = f'<div id="{p}-m" style="margin-top: 26px; font-size: 30px; font-weight: 600; color: {MUTED}">{E(hl)}</div>' if hl else ""
+    name = plain(c["name"])
+    body = stage(p, wsvg + psvg + ssvg) + f"""<div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 196, 140, 0.25), rgba(255, 170, 120, 0.12))" data-layout-ignore></div>
+      <div class="cd" id="{p}-card" style="position: absolute; left: 470px; top: 150px; width: 980px; padding: 46px 50px 44px; text-align: center">
+        <div class="ey" id="{p}-e">{E(c["institute"])}</div>
+        <div class="h ac" id="{p}-t" style="margin-top: 18px; font-family: Outfit, Pretendard; font-size: {fit(name, 92, 860)}px; white-space: nowrap">{name}</div>
+        <div class="sub" id="{p}-s" style="margin-top: 6px; font-size: 40px; color: {INK}; font-weight: 700">{E(c["sub"])}</div>
+        <div id="{p}-chips" style="display: flex; justify-content: center; gap: 20px; margin-top: 34px">{ch}</div>{hold}
+        <div id="{p}-f" style="margin-top: 22px; font-size: 28px; color: {MUTED}; line-height: 1.45">{E(disclaimer(c))}</div></div>"""
+    css = f"""
+    .pc {{ padding: 22px 30px; border-radius: 24px; background: {tint(pal[1], 0.86)}; min-width: 360px; text-align: left; }}
+    .pc span {{ display: block; font-size: 28px; color: {MUTED}; }}
+    .pc b {{ display: block; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; color: {INK}; white-space: nowrap; }}"""
+    js = [cam(p, d, 1.03, 1.0)] + amb(0, d)
+    js += [illust.pop(f"#{p}-per", act.origin, 0.3, 0.7, "back.out(1.6)", 0.4)] + act.idle(1.0, d - 1.0) + act.wave(1.2, 4)
+    js += [illust.pop(f"#{p}-sub", so, 0.5, 0.7, "back.out(1.6)", 0.4)] + srig(1.1, d - 1.1)
+    js += [up(f"#{p}-card", 0.15, 0, 0.9, 40), up(f"#{p}-e", 0.4), up(f"#{p}-t", 0.55), up(f"#{p}-s", 0.9), up(f"#{p}-chips .pc", 1.3, 0.2, 0.8, 30)]
+    js += ([up(f"#{p}-m", 1.9)] if hl else []) + [up(f"#{p}-f", 2.2)]
+    return jscene(p, pal, css, body, js)
+
+
+build_def.TEMPLATES.update({
+    "J": (1920, 1080, 60.0, J_SLOTS, {"j1-hook": j1, "j2-summary": j2, "j3-process": j3, "j4-proof": j4, "jf-figures": jf, "j5-points": j5, "j6-uses": j6, "j7-end": j7}, "#f6f1df"),
+})
+
+
+def build(path):
+    out = build_def.build("J", path)
+    c = clean_steps(json.load(open(path, encoding="utf-8")))
+    copy_figures(c, out)
+    w, h, total, slots, _, _ = build_def.TEMPLATES["J"]
+    pal = build_def.PALETTES.get(c.get("palette", "blue"), build_def.PALETTES["blue"])
+    add_transitions(out, "J", slots, total, w, h, (pal[1], "#fff7e8"))
+    return out
+
+
+if __name__ == "__main__":
+    import postprocess
+    for p in sys.argv[1:]:
+        postprocess.run(build(p))

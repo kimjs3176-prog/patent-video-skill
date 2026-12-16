@@ -18,7 +18,7 @@ import sigcheck  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPNO = re.compile(r"\d{13}")
 FIGURE = re.compile(r"fig-p\d+-[A-Za-z0-9_-]+\.(jpg|png)")  # a bare file name in data/patents/<appno>/
-TEMPLATES = tuple("ABCDEFGHIS")
+TEMPLATES = tuple("ABCDEFGHIJS")
 # word-break: keep-all never wraps inside a space-free word, so a long compound (바이러스명) runs off the frame, or with
 # overflow-wrap: anywhere is cut at whatever syllable meets the edge. The tightest boxes (the 9:16 covers C c1-sub, B b1-sub,
 # F f1-t) hold 10 Hangul syllables and cut 11; 9em (10 syllables by em_width) leaves room for its estimate of Latin capitals.
@@ -49,7 +49,7 @@ def _show(v, n=24):  # a value echoed in a message: a 400-digit number or a long
 
 def check(path, template=None, warns=None):
     """Problems in one content JSON (empty list when it is ready to build); never raises on malformed content.
-    template: the template being made (A-I, S). None checks everything as for S (content authoring); for A-I the
+    template: the template being made (A-J, S). None checks everything as for S (content authoring); for A-J the
     signature block's problems become warnings, since only S reads it. warns: a list that collects the non-blocking notes."""
     w = [] if warns is None else warns
     try:
@@ -190,7 +190,7 @@ def _check(path, template, warn):
     if not appno:
         errs.append("appno는 숫자 13자리 문자열")
 
-    def obj(x):  # a misshapen S-only block is sigcheck's to report (an error for S, a note for A-I), not a crash here
+    def obj(x):  # a misshapen S-only block is sigcheck's to report (an error for S, a note for A-J), not a crash here
         return x if isinstance(x, dict) else {}
     sig = obj(c.get("signature"))
     for at, fn in [("proof.figure", c["proof"].get("figure")), ("signature.figure", sig.get("figure")),
@@ -200,7 +200,7 @@ def _check(path, template, warn):
     for i, part in enumerate(c["proof"].get("parts", [])):  # markers on the drawing: fractions of the figure image
         if ("x" in part) != ("y" in part) or any(not (isinstance(part.get(k), (int, float)) and 0 <= part[k] <= 1) for k in ("x", "y") if k in part):
             errs.append(f"proof.parts[{i}]: x·y는 함께, 도면 비율 0~1")
-    # template S: is the technology's own structure there? Only S reads the signature block, so for A-I its problems
+    # template S: is the technology's own structure there? Only S reads the signature block, so for A-J its problems
     # (a missing second drawing, a typo in the S-only data) are notes to fix before an S run, not a reason to skip.
     # The file-name and markup checks above stay errors for every template: they guard what goes into any page.
     sig = [f"signature: {e}" for e in sigcheck.problems(c)]
@@ -223,12 +223,12 @@ def _check(path, template, warn):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Korean messages on a legacy console code page
     args, tpl = sys.argv[1:], None
-    if "--template" in args:  # the template about to be made: A-I turn signature problems into warnings
+    if "--template" in args:  # the template about to be made: A-J turn signature problems into warnings
         i = args.index("--template")
         tpl = (args[i + 1:i + 2] or [""])[0].upper()
         args = args[:i] + args[i + 2:]
         if tpl not in TEMPLATES:
-            sys.exit(f"validate: --template {tpl or '?'}: one of A-I or S")
+            sys.exit(f"validate: --template {tpl or '?'}: one of A-J or S")
     bad = nw = 0
     for p in args:
         w = []

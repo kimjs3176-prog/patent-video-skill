@@ -496,6 +496,15 @@ def transitions(style, slots, total, w=1920, h=1080, pal=None):
                    f'    tl.to("#tx-s", {{ xPercent: 105, duration: 0.48, ease: "sine.inOut" }}, {t:.2f});',
                    f'    tl.to("#tx-s", {{ xPercent: 170, duration: 0.2, ease: "power1.out" }}, {t + 0.48:.2f});']  # leave the frame
     # the wipe panels wait outside the frame between cuts, so they are marked data-layout-allow-overflow (as A's band)
+    elif style == "J":  # paper slide: a cream panel with an accent leading edge crosses the cut, right to left
+        lead, paper = pal or ("#ff9f43", "#fff7e8")
+        body = (f'<div id="tx-j" data-layout-allow-overflow style="position: absolute; top: 0; bottom: 0; left: 0; width: 104%; background: {paper}; '
+                f'border-left: 28px solid {lead}; border-radius: 80px 0 0 80px"></div>')
+        js = ['    gsap.set("#tx-j", { xPercent: 101 });']
+        for t in cuts:
+            js += [f'    tl.set("#tx-j", {{ xPercent: 101 }}, {t - 0.34:.2f});',
+                   f'    tl.to("#tx-j", {{ xPercent: -2, duration: 0.32, ease: "power3.in" }}, {t - 0.32:.2f});',
+                   f'    tl.to("#tx-j", {{ xPercent: -106, duration: 0.3, ease: "power3.out" }}, {t + 0.04:.2f});']
     elif style == "D":  # mint wash: a pale panel rises with a rounded edge, then lifts away
         body = ('<div id="tx-m" data-layout-allow-overflow style="position: absolute; left: -5%; right: -5%; top: 0; height: 115%; background: #e8f3ec; border-radius: 0 0 50% 50% / 0 0 12% 12%"></div>')
         js = ['    gsap.set("#tx-m", { yPercent: 101 });']

@@ -1,0 +1,427 @@
+"""Template J's illustration kit: flat vector scenery, subjects and people drawn here as SVG (no outside artwork), each
+moving part in a group of its own so GSAP can rig it.
+
+Every function takes p, the id prefix (the scene id: j1, j2, …), because all scenes end up in one document and an SVG
+gradient or part id must not repeat across them. Drawings use their own local coordinates; place() puts one on the stage
+by its anchor (the point it stands on). Rotations use svgOrigin in the part's local coordinates (the coordinates of the
+group it is drawn in): a stage-coordinate pivot swung the cow's tail upward in the first test.
+
+Motion follows plain illustration-animation habits: things arrive by a scale pop with a little overshoot (back ease),
+loose ends (tails, leaves, stalks) swing more and on their own beat, travel goes along an arc (a hop), eyes blink by
+scaleY, and characters only breathe between actions. Loops are yoyo tweens with an odd, finite repeat count, so they end
+at rest and every frame is the same on every render.
+"""
+
+WORLDS = ("farm", "field", "home", "brewery", "kitchen", "lab")
+SUBJECTS = ("cow", "rice", "plant", "beer", "bowl", "flask")
+PEOPLE = ("farmer", "researcher")
+INDOOR = ("home", "brewery", "kitchen", "lab")
+GROUND = 780  # stage y where the floor / ground starts
+
+
+# hero icon (content "hero") -> the world, subject and person of the story; content "illust" overrides any of the three
+_CAST = [
+    (("animal",), ("farm", "cow", "farmer")),
+    (("rice", "seed", "sprout", "leaf", "tractor", "sun", "bee", "water"), ("field", "rice", "farmer")),
+    (("pot", "home", "sensor", "fan", "drop", "snow"), ("home", "plant", "researcher")),
+    (("beer", "cup", "factory"), ("brewery", "beer", "researcher")),
+    (("bowl", "cookpot", "fork", "mushroom", "fish"), ("kitchen", "bowl", "researcher")),
+]
+
+
+def cast(c):
+    hero = c.get("hero", "")
+    w, s, p = next((v for keys, v in _CAST if hero in keys), ("lab", "flask", "researcher"))
+    o = c.get("illust") or {}
+    w = o.get("world", w) if o.get("world") in WORLDS else w
+    s = o.get("subject", s) if o.get("subject") in SUBJECTS else s
+    p = o.get("person", p) if o.get("person") in PEOPLE else p
+    return w, s, p
+
+
+def rep(d, period):
+    """An odd repeat count for a yoyo loop of the given half-period that fits in d seconds (ends where it began)."""
+    n = max(1, int(d / period) - 1)
+    return n if n % 2 else n - 1 if n > 1 else 1
+
+
+def loop(sel, props, origin, period, t0, d, ease="sine.inOut"):
+    if d < period * 2:
+        return ""
+    o = f', svgOrigin: "{origin}"' if origin else ""
+    return f'    tl.to("{sel}", {{ {props}{o}, duration: {period}, ease: "{ease}", yoyo: true, repeat: {rep(d, period)} }}, {t0:.2f});'
+
+
+def pop(sel, origin, t, d=0.7, ease="back.out(1.7)", start=0):
+    return (f'    tl.fromTo("{sel}", {{ scale: {start}, opacity: 0, svgOrigin: "{origin}" }}, '
+            f'{{ scale: 1, opacity: 1, svgOrigin: "{origin}", duration: {d}, ease: "{ease}" }}, {t:.2f});')
+
+
+def place(inner, anchor, x, y, s, gid):
+    """inner drawn around anchor (ax, ay) in local units, stood at stage (x, y) at scale s. The outer group (gid) carries
+    no transform of its own, so entrances can animate it from the stage point (x, y)."""
+    ax, ay = anchor
+    return f'<g id="{gid}"><g transform="translate({x - ax * s:.1f} {y - ay * s:.1f}) scale({s:.3f})">{inner}</g></g>'
+
+
+# ------------------------------------------------------------------------------------------------------------- worlds
+def _clouds(p, pts):
+    out = ""
+    for i, (x, y, k) in enumerate(pts):
+        out += (f'<g id="{p}-cl{i}" opacity="0.92"><g transform="translate({x} {y}) scale({k})">'
+                '<ellipse cx="0" cy="0" rx="90" ry="34" fill="#fff"/><ellipse cx="-44" cy="-14" rx="44" ry="34" fill="#fff"/>'
+                '<ellipse cx="34" cy="-26" rx="52" ry="44" fill="#fff"/></g></g>')
+    return out
+
+
+def _tree(x, y, k=1.0, a="#7fae5a", b="#6a9a49", c="#93c06a"):
+    return (f'<g transform="translate({x} {y}) scale({k})"><rect x="-12" y="-120" width="24" height="124" rx="8" fill="#8a5a36"/>'
+            f'<circle cx="0" cy="-160" r="80" fill="{a}"/><circle cx="-46" cy="-126" r="50" fill="{b}"/><circle cx="48" cy="-130" r="54" fill="{c}"/></g>')
+
+
+def _outdoor(p, kind):
+    sky = (f'<linearGradient id="{p}-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcde4"/>'
+           f'<stop offset="0.7" stop-color="#d9eef0"/><stop offset="1" stop-color="#f6f1df"/></linearGradient>'
+           f'<radialGradient id="{p}-glow"><stop offset="0" stop-color="#fff6cf" stop-opacity="0.95"/>'
+           f'<stop offset="0.5" stop-color="#ffe39a" stop-opacity="0.35"/><stop offset="1" stop-color="#ffe39a" stop-opacity="0"/></radialGradient>'
+           f'<linearGradient id="{p}-gnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ccb72"/><stop offset="1" stop-color="#7fb35c"/></linearGradient>')
+    art = (f'<rect width="1920" height="1080" fill="url(#{p}-sky)"/>'
+           f'<circle id="{p}-sun" cx="1600" cy="220" r="230" fill="url(#{p}-glow)"/><circle cx="1600" cy="220" r="74" fill="#fff1bf"/>'
+           + _clouds(p, [(330, 210, 1.0), (930, 150, 0.8), (1250, 290, 0.65)])
+           + '<path d="M0 650 C 260 570, 520 580, 780 630 S 1300 570, 1560 610 S 1820 600, 1920 610 L1920 800 L0 800 Z" fill="#bcdca0"/>'
+           + '<path d="M0 720 C 360 670, 760 690, 1100 720 S 1700 680, 1920 710 L1920 800 L0 800 Z" fill="#a8d18a"/>')
+    if kind == "farm":
+        art += ('<g transform="translate(120 490)"><path d="M0 120 L150 40 L300 120 Z" fill="#b5523a"/>'
+                '<rect x="18" y="120" width="264" height="170" fill="#d9774a"/><rect x="18" y="120" width="264" height="16" fill="#c0643a"/>'
+                '<rect x="100" y="180" width="100" height="110" fill="#9a4a2c"/><path d="M100 180 L200 290 M200 180 L100 290" stroke="#f6dcb8" stroke-width="7"/>'
+                '<rect x="100" y="180" width="100" height="110" fill="none" stroke="#f6dcb8" stroke-width="7"/><rect x="132" y="78" width="36" height="34" rx="4" fill="#f6dcb8"/></g>'
+                + _tree(1760, 790, 1.1) + _tree(620, 760, 0.6)
+                + '<g fill="#b98557"><rect x="0" y="712" width="1920" height="12" rx="5"/><rect x="0" y="744" width="1920" height="12" rx="5"/></g>'
+                + "".join(f'<rect x="{x}" y="696" width="20" height="92" rx="5" fill="#9e6e42"/>' for x in range(30, 1920, 140)))
+    else:  # field: paddies in rows and a far farmhouse
+        art += ('<g transform="translate(160 640)"><path d="M0 60 L70 10 L140 60 Z" fill="#c9674a"/><rect x="12" y="60" width="116" height="80" fill="#f3e3c6"/>'
+                '<rect x="54" y="92" width="32" height="48" fill="#a8744c"/></g>' + _tree(1720, 790, 1.0) + _tree(420, 770, 0.55))
+    art += (f'<rect x="0" y="{GROUND}" width="1920" height="{1080 - GROUND}" fill="url(#{p}-gnd)"/>'
+            f'<path d="M0 {GROUND} C 500 {GROUND - 14}, 1100 {GROUND + 14}, 1920 {GROUND - 6} L1920 {GROUND + 18} L0 {GROUND + 18} Z" fill="#b0d68a"/>')
+    if kind == "field":
+        for r, (y, h, col) in enumerate([(820, 40, "#8fc36a"), (880, 50, "#a5cf78"), (950, 60, "#8fc36a"), (1030, 50, "#a5cf78")]):
+            art += f'<rect x="0" y="{y}" width="1920" height="{h}" fill="{col}"/>'
+            art += "".join(f'<path d="M{x} {y + h - 6} l -6 -{14 + 4 * r} M{x} {y + h - 6} l 6 -{12 + 4 * r}" stroke="#6d9f4b" stroke-width="4" stroke-linecap="round"/>'
+                           for x in range(20 + 30 * (r % 2), 1920, 64))
+    return sky, art
+
+
+def _window(p, x=1320, y=170, w=400, h=340):
+    return (f'<rect x="{x - 14}" y="{y - 14}" width="{w + 28}" height="{h + 28}" rx="14" fill="#fffaf2"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#{p}-win)"/>'
+            f'<g clip-path="url(#{p}-wclip)">' + _clouds(p, [(x + 120, y + 120, 0.55), (x + 300, y + 220, 0.4)]) + '</g>'
+            f'<path d="M{x + w / 2} {y} V{y + h} M{x} {y + h / 2} H{x + w}" stroke="#fffaf2" stroke-width="14"/>'
+            f'<rect x="{x - 40}" y="{y - 30}" width="60" height="{h + 70}" rx="20" fill="#e9b98f"/><rect x="{x + w - 20}" y="{y - 30}" width="60" height="{h + 70}" rx="20" fill="#e9b98f"/>')
+
+
+def _indoor(p, kind):
+    wall, floor, base = {"home": ("#f7e9d6", "#d8b089", "#c49a72"), "brewery": ("#f1e2cd", "#b8a28a", "#a08a72"),
+                         "kitchen": ("#f6ecdd", "#cfa77f", "#b88f68"), "lab": ("#e5eff3", "#c2d3db", "#a9bcc6")}[kind]
+    defs = (f'<linearGradient id="{p}-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcde4"/><stop offset="1" stop-color="#e6f4f1"/></linearGradient>'
+            f'<clipPath id="{p}-wclip"><rect x="1320" y="170" width="400" height="340"/></clipPath>')
+    art = f'<rect width="1920" height="1080" fill="{wall}"/>' + _window(p)
+    art += f'<polygon points="1320,510 1720,510 1880,{GROUND} 1160,{GROUND}" fill="#fff6dc" opacity="0.35"/>'
+    if kind == "home":
+        art += ('<rect x="160" y="330" width="420" height="18" rx="6" fill="#b98557"/>'
+                '<g><rect x="190" y="250" width="34" height="80" rx="4" fill="#e0785a"/><rect x="228" y="262" width="30" height="68" rx="4" fill="#5b8fb0"/>'
+                '<rect x="262" y="244" width="36" height="86" rx="4" fill="#e8b84f"/><rect x="302" y="270" width="28" height="60" rx="4" fill="#7fae5a"/></g>'
+                '<path d="M450 330 L470 280 L530 280 L550 330 Z" fill="#d9774a"/><path d="M500 280 C 470 250, 470 220, 490 206 C 500 230, 506 250, 500 280 Z M500 280 C 520 250, 540 240, 560 238 C 548 260, 530 274, 500 280 Z" fill="#7fae5a"/>'
+                '<rect x="700" y="200" width="220" height="160" rx="10" fill="#fffaf2"/><rect x="716" y="216" width="188" height="128" rx="6" fill="#bcdca0"/>'
+                '<path d="M716 344 L780 270 L830 320 L860 290 L904 344 Z" fill="#8fc36a"/><circle cx="868" cy="248" r="16" fill="#ffe39a"/>')
+    elif kind == "brewery":
+        for i, x in enumerate((140, 450)):
+            art += (f'<rect x="{x}" y="300" width="250" height="{GROUND - 330}" rx="40" fill="#cf8a4c"/><path d="M{x} 340 C {x} 230, {x + 250} 230, {x + 250} 340 Z" fill="#dd9a5a"/>'
+                    f'<rect x="{x + 20}" y="420" width="210" height="14" rx="7" fill="#b9733a"/><rect x="{x + 20}" y="600" width="210" height="14" rx="7" fill="#b9733a"/>'
+                    f'<circle cx="{x + 125}" cy="500" r="40" fill="#fff6e6" stroke="#8a5a31" stroke-width="8"/>'
+                    f'<g id="{p}-gn{i}"><path d="M{x + 125} 500 L{x + 125} 470" stroke="#d9474a" stroke-width="7" stroke-linecap="round"/></g>'
+                    f'<rect x="{x + 30}" y="{GROUND - 40}" width="24" height="40" fill="#8a5a31"/><rect x="{x + 196}" y="{GROUND - 40}" width="24" height="40" fill="#8a5a31"/>')
+        art += '<path d="M390 360 H 450 M265 270 V 180 H 760 V 330" stroke="#b9733a" stroke-width="18" fill="none" stroke-linecap="round"/>'
+    elif kind == "kitchen":
+        art += '<rect x="0" y="470" width="1100" height="170" fill="#fffaf2"/>'
+        art += "".join(f'<path d="M{x} 470 V640" stroke="#e6d6c0" stroke-width="3"/>' for x in range(60, 1100, 80))
+        art += '<path d="M0 555 H1100" stroke="#e6d6c0" stroke-width="3"/>'
+        art += ('<rect x="0" y="640" width="1120" height="30" rx="6" fill="#e9d2b4"/><rect x="0" y="670" width="1100" height="110" fill="#c9966a"/>'
+                '<path d="M180 690 V760 M460 690 V760 M740 690 V760" stroke="#b07f55" stroke-width="4"/>'
+                '<rect x="120" y="190" width="420" height="14" rx="7" fill="#9e6e42"/>'
+                '<g stroke="#8a8f96" stroke-width="10" stroke-linecap="round" fill="none"><path d="M180 204 V300"/><path d="M280 204 V320"/><path d="M380 204 V290"/><path d="M480 204 V310"/></g>'
+                '<circle cx="180" cy="316" r="20" fill="#8a8f96"/><ellipse cx="280" cy="340" rx="18" ry="26" fill="#8a8f96"/><rect x="368" y="290" width="24" height="50" rx="6" fill="#8a8f96"/>')
+    else:  # lab
+        art += ('<rect x="80" y="250" width="560" height="14" rx="7" fill="#9fb7c4"/><rect x="80" y="400" width="560" height="14" rx="7" fill="#9fb7c4"/>'
+                '<rect x="110" y="196" width="34" height="54" rx="8" fill="#7fc6a4"/><rect x="160" y="180" width="30" height="70" rx="8" fill="#f0a35e"/>'
+                '<path d="M230 250 L250 200 L250 176 L270 176 L270 200 L290 250 Z" fill="#a98bd9"/><rect x="320" y="200" width="40" height="50" rx="8" fill="#6fb3d9"/>'
+                '<circle cx="420" cy="232" r="18" fill="#f2c94c"/><rect x="480" y="186" width="30" height="64" rx="8" fill="#e46f6f"/>'
+                '<rect x="130" y="340" width="26" height="60" rx="6" fill="#6fb3d9"/><rect x="170" y="350" width="26" height="50" rx="6" fill="#7fc6a4"/>'
+                '<rect x="210" y="330" width="26" height="70" rx="6" fill="#f0a35e"/><rect x="300" y="352" width="120" height="48" rx="10" fill="#fffaf2"/>'
+                f'<rect x="0" y="620" width="1180" height="34" rx="8" fill="#9fb7c4"/><rect x="0" y="654" width="1160" height="{GROUND - 654}" fill="#b6c9d2"/>'
+                '<g transform="translate(860 470)"><rect x="0" y="130" width="120" height="20" rx="6" fill="#56707e"/><path d="M60 130 V60 L100 30" stroke="#56707e" stroke-width="22" stroke-linecap="round" fill="none"/>'
+                '<rect x="84" y="0" width="36" height="70" rx="10" fill="#7d97a6" transform="rotate(-35 100 30)"/><rect x="20" y="100" width="80" height="12" rx="6" fill="#7d97a6"/></g>')
+    art += (f'<rect x="0" y="{GROUND}" width="1920" height="{1080 - GROUND}" fill="{floor}"/><rect x="0" y="{GROUND - 6}" width="1920" height="14" fill="{base}"/>')
+    if kind in ("brewery", "lab"):  # tiled floor
+        art += "".join(f'<path d="M{x} {GROUND} L{x + (x - 960) * 0.4:.0f} 1080" stroke="{base}" stroke-width="3" opacity="0.6"/>' for x in range(0, 1921, 160))
+        art += "".join(f'<path d="M0 {y} H1920" stroke="{base}" stroke-width="3" opacity="0.6"/>' for y in (850, 940, 1040))
+    else:  # wood boards
+        art += "".join(f'<path d="M0 {y} H1920" stroke="{base}" stroke-width="3" opacity="0.5"/>' for y in (830, 890, 960, 1040))
+    if kind == "home":
+        art += '<ellipse cx="960" cy="960" rx="620" ry="70" fill="#e9c9a0" opacity="0.8"/>'
+    return defs, art
+
+
+def world(kind, p):
+    """(svg, ambient(t0, d) -> js lines). svg is the full 1920x1080 background, wrapped in the camera group p-cam."""
+    defs, art = (_indoor if kind in INDOOR else _outdoor)(p, kind)
+    svg = f'<defs>{defs}</defs>{art}'
+
+    def ambient(t0, d):
+        js = []
+        n = 3 if kind not in INDOOR else 2
+        for i in range(n):
+            js.append(f'    tl.fromTo("#{p}-cl{i}", {{ x: 0 }}, {{ x: {60 + 30 * i}, duration: {d:.2f}, ease: "none" }}, {t0:.2f});')
+        if kind not in INDOOR:
+            js.append(loop(f"#{p}-sun", "scale: 1.12", "1600 220", 1.3, t0, d))
+        if kind == "brewery":
+            js.append(loop(f"#{p}-gn0", "rotation: 50", "265 500", 0.9, t0, d))
+            js.append(loop(f"#{p}-gn1", "rotation: -40", "575 500", 1.1, t0, d))
+        return [x for x in js if x]
+    return svg, ambient
+
+
+# ----------------------------------------------------------------------------------------------------------- subjects
+def _cow(p, pal):
+    svg = (f'<ellipse cx="340" cy="398" rx="300" ry="22" fill="#000" opacity="0.12"/>'
+           f'<g id="{p}-tail"><path d="M74 100 C 40 120, 32 190, 40 250" fill="none" stroke="#9a5326" stroke-width="10" stroke-linecap="round"/>'
+           '<path d="M40 240 C 22 252, 26 290, 40 296 C 56 290, 60 254, 40 240 Z" fill="#6e3615"/></g>'
+           '<rect x="128" y="250" width="38" height="132" rx="14" fill="#8a4720"/><rect x="430" y="250" width="38" height="132" rx="14" fill="#8a4720"/>'
+           '<rect x="128" y="362" width="38" height="24" rx="6" fill="#3d2214"/><rect x="430" y="362" width="38" height="24" rx="6" fill="#3d2214"/>'
+           f'<g id="{p}-body"><path d="M70 120 C 70 74, 118 58, 190 62 L 300 58 C 360 54, 420 52, 470 72 C 520 92, 540 130, 536 180 L 532 238 C 530 280, 500 300, 456 302 L 160 304 C 108 304, 76 280, 72 236 Z" fill="#b5652e"/>'
+           '<path d="M100 270 C 160 300, 420 300, 520 262 L 516 268 C 500 296, 470 304, 440 304 L 160 304 C 130 304, 108 292, 100 270 Z" fill="#9a5326"/>'
+           '<path d="M150 90 C 230 70, 360 70, 450 86" fill="none" stroke="#c97a40" stroke-width="16" stroke-linecap="round" opacity=".7"/></g>'
+           '<rect x="168" y="262" width="42" height="132" rx="14" fill="#a85b28"/><rect x="470" y="262" width="42" height="132" rx="14" fill="#a85b28"/>'
+           '<rect x="168" y="374" width="42" height="24" rx="6" fill="#3d2214"/><rect x="470" y="374" width="42" height="24" rx="6" fill="#3d2214"/>'
+           f'<g id="{p}-head"><path d="M520 96 C 540 70, 600 64, 640 82 C 668 96, 676 130, 680 168 L 690 222 C 694 250, 676 268, 648 268 L 612 268 C 584 268, 566 252, 560 228 L 540 160 Z" fill="#b5652e"/>'
+           '<path d="M528 92 C 520 74, 512 66, 498 64 C 512 58, 534 64, 544 84 Z" fill="#efe0c0"/><path d="M640 80 C 652 60, 664 54, 680 54 C 668 62, 660 72, 656 88 Z" fill="#efe0c0"/>'
+           '<path d="M528 110 C 496 96, 470 110, 470 124 C 488 136, 516 134, 540 124 Z" fill="#9a5326"/><path d="M520 114 C 500 108, 484 114, 482 122 C 496 128, 512 126, 526 122 Z" fill="#e7a68a"/>'
+           '<ellipse cx="640" cy="232" rx="50" ry="40" fill="#e3b394"/><ellipse cx="626" cy="236" rx="7" ry="10" fill="#6e3a24"/><ellipse cx="660" cy="236" rx="7" ry="10" fill="#6e3a24"/>'
+           f'<g id="{p}-eye"><ellipse cx="616" cy="148" rx="10" ry="12" fill="#2b170c"/><circle cx="619" cy="144" r="3.5" fill="#fff"/></g></g>')
+
+    def rig(t0, d):
+        return [loop(f"#{p}-tail", "rotation: 14", "74 100", 0.55, t0, d), loop(f"#{p}-head", "rotation: 5", "545 130", 0.9, t0 + 0.3, d - 0.3),
+                loop(f"#{p}-body", "scaleY: 0.985", "300 304", 0.7, t0, d)] + blinks(f"#{p}-eye", "616 148", t0, d)
+    return svg, (340, 398), 400, rig
+
+
+def _rice(p, pal):
+    svg = '<ellipse cx="160" cy="392" rx="170" ry="26" fill="#7fb7c9"/><ellipse cx="160" cy="386" rx="130" ry="12" fill="#a9d6e2"/>'
+    xs = (60, 110, 160, 210, 260)
+    for i, x in enumerate(xs):
+        top = 150 + (i % 2) * 24
+        gr = ""
+        for k in range(7):
+            t = k / 6
+            gx = (1 - t) ** 2 * (x + 10) + 2 * (1 - t) * t * (x + 46) + t * t * (x + 56)
+            gy = (1 - t) ** 2 * top + 2 * (1 - t) * t * (top - 10) + t * t * (top + 64)
+            gr += f'<ellipse cx="{gx:.1f}" cy="{gy:.1f}" rx="7" ry="11" fill="{"#e9c357" if k % 2 else "#f2d272"}" transform="rotate({20 + 60 * t:.0f} {gx:.1f} {gy:.1f})"/>'
+        svg += (f'<g id="{p}-s{i}"><path d="M{x} 384 C {x} 300, {x + 6} 220, {x + 10} {top}" stroke="#7fae4c" stroke-width="8" fill="none" stroke-linecap="round"/>'
+                f'<path d="M{x} 364 C {x - 40} 304, {x - 60} 254, {x - 70} 204 C {x - 40} 254, {x - 14} 304, {x + 4} 354 Z" fill="#8cbf55"/>'
+                f'<path d="M{x} 334 C {x + 40} 274, {x + 60} 234, {x + 72} 194 C {x + 46} 244, {x + 20} 294, {x + 2} 329 Z" fill="#9fcb62"/>'
+                f'<path d="M{x + 10} {top} Q {x + 46} {top - 10} {x + 56} {top + 64}" stroke="#c9a53a" stroke-width="4" fill="none"/>{gr}</g>')
+
+    def rig(t0, d):
+        return [loop(f"#{p}-s{i}", f"rotation: {4 if i % 2 else -4}", f"{x} 384", 0.9 + 0.13 * i, t0 + 0.1 * i, d - 0.1 * i) for i, x in enumerate(xs)]
+    return svg, (160, 410), 400, rig
+
+
+def _plant(p, pal):
+    leaves = [("M150 180 C 110 170, 70 140, 60 100 C 100 104, 136 136, 150 180 Z", "#6fae5a", "150 180", -6),
+              ("M150 160 C 190 150, 230 120, 240 80 C 200 84, 164 116, 150 160 Z", "#82c06a", "150 160", 6),
+              ("M150 120 C 126 104, 110 76, 112 44 C 136 58, 150 88, 150 120 Z", "#6fae5a", "150 120", -7),
+              ("M150 110 C 170 90, 196 74, 214 70 C 204 96, 180 112, 150 110 Z", "#93cc74", "150 110", 7)]
+    svg = ('<ellipse cx="150" cy="414" rx="130" ry="14" fill="#000" opacity="0.12"/>'
+           '<ellipse cx="150" cy="214" rx="104" ry="14" fill="#6b4a33"/><path d="M150 214 C 148 170, 152 130, 150 90" stroke="#5f9a4a" stroke-width="9" fill="none" stroke-linecap="round"/>'
+           + "".join(f'<path id="{p}-lf{i}" d="{d}" fill="{f}"/>' for i, (d, f, _, _) in enumerate(leaves))
+           + '<rect x="34" y="200" width="232" height="40" rx="12" fill="#e4885a"/>'
+           '<path d="M48 236 L252 236 L230 400 C 228 408, 222 412, 214 412 L86 412 C 78 412, 72 408, 70 400 Z" fill="#d06f43"/>'
+           '<rect x="92" y="296" width="116" height="90" rx="16" fill="#fdf3e7" opacity="0.92"/>'
+           f'<rect id="{p}-wl" x="98" y="336" width="104" height="44" rx="10" fill="#8fd0ea"/>'
+           + "".join(f'<path id="{p}-dr{i}" d="M{112 + 34 * i} 304 C {106 + 34 * i} 314, {106 + 34 * i} 320, {112 + 34 * i} 322 C {118 + 34 * i} 320, {118 + 34 * i} 314, {112 + 34 * i} 304 Z" fill="#5fb6dc"/>'
+                     for i in range(3)))
+
+    def rig(t0, d):
+        js = [loop(f"#{p}-lf{i}", f"rotation: {r}", o, 0.8 + 0.15 * i, t0 + 0.08 * i, d) for i, (_, _, o, r) in enumerate(leaves)]
+        js.append(loop(f"#{p}-wl", "scaleY: 1.12", "150 380", 1.2, t0, d))
+        n = max(1, int((d - 0.5) / 1.6) - 1)
+        js += [f'    tl.fromTo("#{p}-dr{i}", {{ y: 0, opacity: 0 }}, {{ y: 22, opacity: 1, duration: 1.4, ease: "power1.in", repeat: {n}, repeatDelay: 0.2 }}, {t0 + 0.45 * i:.2f});' for i in range(3)]
+        return js
+    return svg, (150, 414), 410, rig
+
+
+def _beer(p, pal):
+    a1 = pal[0]
+    svg = (f'<defs><linearGradient id="{p}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8bd45"/><stop offset="1" stop-color="#e5841c"/></linearGradient></defs>'
+           '<ellipse cx="180" cy="412" rx="180" ry="14" fill="#000" opacity="0.12"/>'
+           f'<g id="{p}-bt"><rect x="300" y="52" width="38" height="14" rx="4" fill="#c9a227"/><rect x="304" y="60" width="30" height="70" rx="8" fill="#5b3418"/>'
+           '<path d="M286 170 C 286 140, 304 130, 304 120 L334 120 C 334 130, 352 140, 352 170 L352 396 C 352 404, 346 410, 338 410 L300 410 C 292 410, 286 404, 286 396 Z" fill="#6b3d1c"/>'
+           f'<rect x="290" y="240" width="58" height="84" rx="6" fill="{a1}"/><path d="M302 268 H336 M302 288 H328" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>'
+           '<path d="M200 190 C 250 190, 258 230, 258 270 C 258 320, 238 340, 200 342" stroke="#dfeef3" stroke-width="22" fill="none"/>'
+           '<rect x="20" y="130" width="190" height="282" rx="26" fill="#e6f2f6" opacity="0.7"/>'
+           f'<rect x="32" y="160" width="166" height="240" rx="18" fill="url(#{p}-bg)"/>'
+           '<rect x="50" y="190" width="16" height="180" rx="8" fill="#fff" opacity="0.35"/>'
+           + "".join(f'<circle id="{p}-bb{i}" cx="{80 + 22 * i}" cy="384" r="{4 + i % 3}" fill="#fff" opacity="0"/>' for i in range(5))
+           + f'<path id="{p}-foam" d="M22 166 C 10 140, 30 112, 58 120 C 70 96, 108 92, 122 112 C 140 92, 180 98, 186 120 C 214 116, 222 148, 208 168 Z" fill="#fffaf0"/>')
+
+    def rig(t0, d):
+        n = max(1, int((d - 0.6) / 1.7) - 1)
+        js = [f'    tl.fromTo("#{p}-bb{i}", {{ y: 0, opacity: 0.85 }}, {{ y: -200, opacity: 0, duration: 1.6, ease: "none", repeat: {n}, repeatDelay: 0.1 }}, {t0 + 0.3 * i:.2f});' for i in range(5)]
+        js.append(loop(f"#{p}-foam", "scaleY: 1.06", "115 166", 0.8, t0, d))
+        js.append(loop(f"#{p}-bt", "rotation: 2", "319 410", 1.3, t0 + 0.4, d - 0.4))
+        return js
+    return svg, (180, 412), 410, rig
+
+
+def _bowl(p, pal):
+    svg = ('<ellipse cx="180" cy="268" rx="150" ry="12" fill="#000" opacity="0.12"/>'
+           + "".join(f'<path id="{p}-st{i}" d="M{120 + 60 * i} 100 q 16 -22 0 -44 q -16 -22 0 -44" stroke="#c9bdb0" stroke-width="9" fill="none" stroke-linecap="round" opacity="0"/>' for i in range(3))
+           + '<path d="M60 160 C 70 110, 130 92, 180 96 C 240 92, 292 112, 300 160 Z" fill="#fffaf2"/>'
+           + "".join(f'<ellipse cx="{x}" cy="{y}" rx="7" ry="4" fill="#efe4d2" transform="rotate({r} {x} {y})"/>' for x, y, r in ((120, 130, 20), (160, 116, -10), (210, 120, 30), (250, 138, -20), (190, 140, 10)))
+           + '<path d="M196 104 C 206 86, 224 82, 236 88 C 226 100, 212 106, 196 104 Z" fill="#7fae5a"/>'
+           '<path d="M20 150 L340 150 C 336 220, 270 262, 180 262 C 90 262, 24 220, 20 150 Z" fill="#3f6f8f"/>'
+           '<path d="M34 186 C 100 204, 260 204, 326 186" stroke="#e7eef2" stroke-width="10" fill="none"/>'
+           '<ellipse cx="180" cy="150" rx="160" ry="14" fill="#2f5a76"/><rect x="130" y="254" width="100" height="14" rx="6" fill="#2f5a76"/>'
+           '<g stroke="#9a6a3e" stroke-width="9" stroke-linecap="round"><path d="M236 36 L340 140"/><path d="M262 28 L350 128"/></g>')
+
+    def rig(t0, d):
+        n = max(1, int((d - 0.6) / 2.0) - 1)
+        return [f'    tl.fromTo("#{p}-st{i}", {{ y: 10, opacity: 0 }}, {{ y: -40, opacity: 0.9, duration: 1.0, ease: "sine.out", yoyo: true, repeat: {2 * n + 1}, repeatDelay: 0 }}, {t0 + 0.5 * i:.2f});' for i in range(3)]
+    return svg, (180, 268), 270, rig
+
+
+def _flask(p, pal):
+    a1, a2, _ = pal
+    svg = ('<ellipse cx="210" cy="374" rx="200" ry="12" fill="#000" opacity="0.12"/>'
+           f'<path d="M104 236 L246 236 L290 330 C 298 350, 286 370, 262 370 L88 370 C 64 370, 52 350, 60 330 Z" fill="{a2}" opacity="0.85"/>'
+           + "".join(f'<circle id="{p}-fb{i}" cx="{120 + 30 * i}" cy="350" r="{6 + i % 2 * 3}" fill="#fff" opacity="0"/>' for i in range(4))
+           + '<path d="M150 40 L200 40 L200 140 L290 330 C 298 350, 286 370, 262 370 L88 370 C 64 370, 52 350, 60 330 L150 140 Z" fill="#e8f4f8" fill-opacity="0.35" stroke="#8fa9b6" stroke-width="7" stroke-linejoin="round"/>'
+           '<rect x="140" y="28" width="70" height="18" rx="7" fill="#8fa9b6"/><path d="M160 160 L110 270" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity="0.6"/>'
+           '<ellipse cx="360" cy="360" rx="64" ry="17" fill="#e3f0f5" stroke="#8fa9b6" stroke-width="4"/>'
+           + "".join(f'<circle id="{p}-ce{i}" cx="{x}" cy="{y}" r="{r}" fill="{a1}" stroke="{a2}" stroke-width="2"/>' for i, (x, y, r) in enumerate(((334, 358, 8), (358, 352, 7), (384, 360, 9), (366, 366, 6)))))
+
+    def rig(t0, d):
+        n = max(1, int((d - 0.6) / 1.4) - 1)
+        js = [f'    tl.fromTo("#{p}-fb{i}", {{ y: 0, opacity: 0.9 }}, {{ y: -110, opacity: 0, duration: 1.3, ease: "power1.in", repeat: {n}, repeatDelay: 0.1 }}, {t0 + 0.33 * i:.2f});' for i in range(4)]
+        js += [loop(f"#{p}-ce{i}", "scale: 1.3", f"{x} {y}", 0.6 + 0.1 * i, t0 + 0.15 * i, d) for i, (x, y) in enumerate(((334, 358), (358, 352), (384, 360), (366, 366)))]
+        return js
+    return svg, (210, 374), 380, rig
+
+
+SUBJECT_FN = {"cow": _cow, "rice": _rice, "plant": _plant, "beer": _beer, "bowl": _bowl, "flask": _flask}
+
+
+def subject(kind, p, pal, x, y, height):
+    """(svg placed at stage (x, y) at about the given height, rig(t0, d) -> js lines, the stage scale origin "x y").
+    The placed group is #p-sub, for entrances."""
+    svg, anchor, nat, rig = SUBJECT_FN[kind](p, pal)
+    s = height / nat
+    return place(svg, anchor, x, y, s, f"{p}-sub"), (lambda t0, d: [j for j in rig(t0, d) if j]), f"{x} {y}"
+
+
+def blinks(sel, origin, t0, d, every=2.3):
+    out, t = [], t0 + 0.9
+    while t < t0 + d - 0.3:
+        out.append(f'    tl.to("{sel}", {{ scaleY: 0.1, svgOrigin: "{origin}", duration: 0.08, yoyo: true, repeat: 1 }}, {t:.2f});')
+        t += every
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------------- people
+def person(kind, p, pal, x, y, height=520):
+    """A front-facing character standing at stage (x, y). Parts: #p-pp (whole, for hops), #p-up (breathing),
+    #p-arm (front arm, pivot at the shoulder), #p-head, #p-eyes. Returns (svg, actions)."""
+    a1, a2, a3 = pal
+    skin, pants = "#f5c7a1", "#3d4a6b"
+    if kind == "farmer":
+        sleeve, shirt = "#e2725b", "#e2725b"
+        torso = (f'<path d="M56 230 C 56 206, 76 196, 110 196 C 144 196, 164 206, 164 230 L170 372 C 170 382, 162 388, 152 388 L68 388 C 58 388, 50 382, 50 372 Z" fill="{shirt}"/>'
+                 '<rect x="76" y="262" width="68" height="126" rx="10" fill="#4a6fa5"/><path d="M80 266 L70 204 M140 266 L150 204" stroke="#4a6fa5" stroke-width="10" stroke-linecap="round"/>'
+                 '<rect x="96" y="286" width="28" height="22" rx="4" fill="#3b5a8a"/>')
+        top = ('<ellipse cx="110" cy="94" rx="94" ry="18" fill="#e8c56b"/><path d="M62 94 C 64 50, 156 50, 158 94 Z" fill="#f0d27e"/>'
+               f'<rect x="64" y="78" width="92" height="12" fill="{a2}"/>'
+               '<path d="M58 118 C 58 104, 66 100, 72 104 L70 140 Z M162 118 C 162 104, 154 100, 148 104 L150 140 Z" fill="#4a3226"/>')
+        face_extra = ""
+    else:
+        sleeve, shirt = "#fbfbf7", "#fbfbf7"
+        torso = (f'<path d="M56 230 C 56 206, 76 196, 110 196 C 144 196, 164 206, 164 230 L170 392 C 170 402, 162 408, 152 408 L68 408 C 58 408, 50 402, 50 392 Z" fill="{shirt}" stroke="#d9dde0" stroke-width="3"/>'
+                 f'<path d="M90 198 L110 252 L130 198 Z" fill="{a2}"/><path d="M90 198 L104 270 M130 198 L116 270" stroke="#d9dde0" stroke-width="4"/>'
+                 '<rect x="124" y="300" width="28" height="22" rx="4" fill="none" stroke="#d9dde0" stroke-width="3"/>'
+                 f'<rect x="130" y="292" width="6" height="22" rx="3" fill="{a1}"/>')
+        top = '<path d="M56 130 C 48 70, 104 58, 128 72 C 158 66, 176 100, 164 132 C 152 104, 122 94, 96 100 C 76 104, 64 116, 56 130 Z" fill="#3b2a22"/>'
+        face_extra = ('<g fill="none" stroke="#2b2b2b" stroke-width="4"><circle cx="92" cy="138" r="15"/><circle cx="128" cy="138" r="15"/>'
+                      '<path d="M107 138 H113"/></g>')
+    arm = lambda xx, gid: (f'<g id="{gid}"><rect x="{xx}" y="212" width="28" height="150" rx="14" fill="{sleeve}" stroke="{"#d9dde0" if kind != "farmer" else sleeve}" stroke-width="3"/>'
+                           f'<circle cx="{xx + 14}" cy="368" r="16" fill="{skin}"/></g>')
+    inner = (f'<ellipse cx="110" cy="522" rx="84" ry="11" fill="#000" opacity="0.13"/><g id="{p}-pp">'
+             f'<rect x="72" y="370" width="32" height="140" rx="14" fill="{pants}"/><rect x="116" y="370" width="32" height="140" rx="14" fill="{pants}"/>'
+             '<ellipse cx="84" cy="514" rx="28" ry="12" fill="#3a2a22"/><ellipse cx="136" cy="514" rx="28" ry="12" fill="#3a2a22"/>'
+             f'<g id="{p}-up">{arm(40, p + "-armb")}{torso}'
+             f'<g id="{p}-head"><rect x="98" y="172" width="24" height="32" fill="{skin}"/>'
+             f'<circle cx="56" cy="138" r="11" fill="{skin}"/><circle cx="164" cy="138" r="11" fill="{skin}"/><circle cx="110" cy="132" r="54" fill="{skin}"/>'
+             f'<g id="{p}-eyes"><ellipse cx="92" cy="138" rx="6" ry="8" fill="#2b1d16"/><ellipse cx="128" cy="138" rx="6" ry="8" fill="#2b1d16"/></g>'
+             '<circle cx="80" cy="160" r="9" fill="#f29a8a" opacity="0.5"/><circle cx="140" cy="160" r="9" fill="#f29a8a" opacity="0.5"/>'
+             '<path d="M96 162 Q110 176 124 162" stroke="#8a4a3a" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+             f'{face_extra}{top}</g>{arm(152, p + "-arm")}</g></g>')
+    s = height / 530
+    svg = place(inner, (110, 524), x, y, s, f"{p}-per")
+    o = f"{x} {y}"
+    sh = "166 226"
+
+    class Act:
+        origin = o
+        scale = s
+
+        @staticmethod
+        def idle(t0, d):
+            return [j for j in [loop(f"#{p}-up", "y: -4", "", 1.2, t0, d), loop(f"#{p}-head", "rotation: 3", "110 196", 1.5, t0 + 0.4, d - 0.4)]
+                    + blinks(f"#{p}-eyes", "110 138", t0 + 0.4, d, 2.7) if j]
+
+        @staticmethod
+        def wave(t0, n=3):
+            return [f'    tl.to("#{p}-arm", {{ rotation: -150, svgOrigin: "{sh}", duration: 0.45, ease: "back.out(1.6)" }}, {t0:.2f});',
+                    f'    tl.to("#{p}-arm", {{ rotation: -122, svgOrigin: "{sh}", duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: {2 * n - 1} }}, {t0 + 0.45:.2f});',
+                    f'    tl.to("#{p}-arm", {{ rotation: 0, svgOrigin: "{sh}", duration: 0.5, ease: "power2.inOut" }}, {t0 + 0.45 + 0.44 * n + 0.05:.2f});']
+
+        @staticmethod
+        def point(t0, angle=-82):
+            return [f'    tl.to("#{p}-arm", {{ rotation: {angle}, svgOrigin: "{sh}", duration: 0.5, ease: "back.out(1.4)" }}, {t0:.2f});']
+
+        @staticmethod
+        def hop(t0):
+            return [f'    tl.to("#{p}-pp", {{ y: -26, duration: 0.2, ease: "power2.out", yoyo: true, repeat: 1 }}, {t0:.2f});']
+    return svg, Act
+
+
+# -------------------------------------------------------------------------------------------------------------- props
+def check(gid, x, y, r=46, color="#3aa66a"):
+    return (f'<g id="{gid}" opacity="0"><circle cx="{x}" cy="{y}" r="{r}" fill="{color}"/><circle cx="{x}" cy="{y}" r="{r - 7}" fill="none" stroke="#fff" stroke-width="4" opacity="0.5"/>'
+            f'<path d="M{x - r * 0.42:.1f} {y + r * 0.02:.1f} L{x - r * 0.1:.1f} {y + r * 0.34:.1f} L{x + r * 0.46:.1f} {y - r * 0.3:.1f}" stroke="#fff" stroke-width="{r * 0.2:.1f}" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>')
+
+
+def sparkle(gid, x, y, k=1.0, color="#ffd25a"):
+    return (f'<path id="{gid}" opacity="0" d="M{x} {y - 26 * k:.1f} C {x + 4 * k:.1f} {y - 6 * k:.1f}, {x + 6 * k:.1f} {y - 4 * k:.1f}, {x + 26 * k:.1f} {y} '
+            f'C {x + 6 * k:.1f} {y + 4 * k:.1f}, {x + 4 * k:.1f} {y + 6 * k:.1f}, {x} {y + 26 * k:.1f} C {x - 4 * k:.1f} {y + 6 * k:.1f}, {x - 6 * k:.1f} {y + 4 * k:.1f}, {x - 26 * k:.1f} {y} '
+            f'C {x - 6 * k:.1f} {y - 4 * k:.1f}, {x - 4 * k:.1f} {y - 6 * k:.1f}, {x} {y - 26 * k:.1f} Z" fill="{color}"/>')
+
+
+def twinkle(gid, x, y, t):
+    """A sparkle that pops, turns a little and goes, in 0.8 s."""
+    return [f'    tl.fromTo("#{gid}", {{ scale: 0, opacity: 1, rotation: -30, svgOrigin: "{x} {y}" }}, {{ scale: 1, rotation: 0, svgOrigin: "{x} {y}", duration: 0.35, ease: "back.out(2)" }}, {t:.2f});',
+            f'    tl.to("#{gid}", {{ scale: 0, opacity: 0, svgOrigin: "{x} {y}", duration: 0.3, ease: "power2.in" }}, {t + 0.5:.2f});']
+
+
+def pin(gid, x, y, color):
+    """A map pin whose tip is at (x, y)."""
+    return (f'<g id="{gid}"><ellipse cx="{x}" cy="{y + 4}" rx="22" ry="7" fill="#000" opacity="0.15"/>'
+            f'<path d="M{x} {y} C {x - 8} {y - 30}, {x - 34} {y - 44}, {x - 34} {y - 72} A 34 34 0 1 1 {x + 34} {y - 72} C {x + 34} {y - 44}, {x + 8} {y - 30}, {x} {y} Z" fill="{color}"/>'
+            f'<circle cx="{x}" cy="{y - 72}" r="14" fill="#fff"/></g>')
