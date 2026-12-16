@@ -166,7 +166,7 @@ def composition(cs, w, h, total):
     .ncap {{ position: absolute; left: 0; right: 0; bottom: 0; height: {band}px; display: flex; align-items: center; justify-content: center; opacity: 0; }}
     .ncap span {{ max-width: {maxw}px;
       color: #ffffff; font-family: "PretendardCap", sans-serif; font-weight: 600; font-size: {size}px; line-height: 1.35;
-      letter-spacing: -0.01em; text-align: center; word-break: keep-all; }}
+      letter-spacing: -0.01em; text-align: center; word-break: keep-all; text-wrap: balance; }}
   </style>
   <div id="root" data-composition-id="cap" data-width="{w}" data-height="{h}">
     <div id="cap-root" data-layout-ignore>

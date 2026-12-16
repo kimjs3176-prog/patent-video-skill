@@ -81,6 +81,13 @@ class StoryTest(unittest.TestCase):
         self.assertTrue(any("최대 3개" in m for _, m in levels(found, "오류")))
         self.assertTrue(any(at == "apps[].n" for at, _ in levels(found, "주의")))
 
+    def test_uneven_hand_broken_lines(self):
+        c = load("137-1020190145266.json")
+        c["apps"][0]["s"] = "쌀 소비를 늘리는 새 원료<br />맥주"
+        self.assertTrue(any("줄 길이 불균형" in m for _, m in levels(storycheck.check(c), "주의")))
+        c["apps"][0]["s"] = "쌀 소비 확대<br />새 원료 활용"
+        self.assertFalse(any("줄 길이 불균형" in m and at.startswith("apps[0]") for at, m in levels(storycheck.check(c), "주의")))
+
     def test_misshapen_content_does_not_raise(self):
         self.assertTrue(storycheck.check({"appno": "1"}))
         self.assertTrue(storycheck.check({"process": 3, "features": [], "proof": None}))

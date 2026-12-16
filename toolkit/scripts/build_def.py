@@ -105,7 +105,7 @@ def scene(sid, w, h, css, body, js, bg_cls, enter=True):
     return f"""<template>
   <style>
 {FONT}
-    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "Pretendard", "Outfit", sans-serif; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; }}
+    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "Pretendard", "Outfit", sans-serif; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; text-wrap: balance; }}
     #{sid}-in {{ position: absolute; inset: 0; }}
 {css}
   </style>

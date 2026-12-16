@@ -40,7 +40,7 @@ def page(sid, body, script, bg, extra_css=""):
     return f"""<template>
   <style>
     @font-face {{ font-family: "NotoKR"; src: url("assets/fonts/NotoSansKR-VF.ttf") format("truetype"); font-weight: 100 900; }}
-    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "NotoKR", "Outfit", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }}
+    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "NotoKR", "Outfit", sans-serif; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }}
     #{sid}-in {{ position: absolute; inset: 0; background: {bg}; }}
     .beat {{ position: absolute; inset: 0; }}
     .ghost {{ position: absolute; left: -20px; right: -20px; top: 1380px; font-family: Outfit; font-weight: 800; font-size: 560px; line-height: 1;

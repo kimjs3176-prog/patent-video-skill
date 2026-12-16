@@ -145,6 +145,14 @@ def _check(c, root):
     screen = [(at, v) for at, v in shown(c) if "narration" not in at]
     screen_nums = {n for _, v in screen for n in numbers(v)}
 
+    # ---- lines the writer broke by hand (<br />) should carry an even share: one long line over a stub reads lopsided
+    for at, v in screen:
+        lines = [re.sub(r"<[^>]+>", "", x).strip() for x in re.split(r"<br\s*/?>", v)]
+        if len(lines) > 1 and all(lines):
+            lo, hi = min(map(_letters, lines)), max(map(_letters, lines))
+            if hi >= 6 and lo < hi * 0.5:
+                add("주의", at, f"줄 길이 불균형({' / '.join(str(_letters(x)) for x in lines)}자): 줄마다 글자 수가 비슷하게 끊기 - \"{' / '.join(lines)[:40]}\"")
+
     # ---- true to the specification
     if not src:
         add("주의", "-", "명세서 글(data/patents/<출원번호>/fulltext.txt)이 없어 수치·표현 대조를 건너뜀")

@@ -48,7 +48,7 @@ def head(sid, pal, idx):
     css = f"""<template>
   <style>
     @font-face {{ font-family: "NotoKR"; src: url("assets/fonts/NotoSansKR-VF.ttf") format("truetype"); font-weight: 100 900; }}
-    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "NotoKR", "Outfit", sans-serif; color: {INK}; background: {GROUND}; word-break: keep-all; overflow-wrap: anywhere; }}
+    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "NotoKR", "Outfit", sans-serif; color: {INK}; background: {GROUND}; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }}
     #{sid}-in {{ position: absolute; inset: 0; }}
     .deco {{ position: absolute; border-radius: 50%; }}
     .bar {{ position: absolute; left: 60px; right: 60px; top: 196px; height: 64px; display: flex; align-items: center; justify-content: space-between; }}

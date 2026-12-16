@@ -147,7 +147,7 @@ def head(sid, pal):
     return f"""<template>
   <style>
     @font-face {{ font-family: "NotoKR"; src: url("assets/fonts/NotoSansKR-VF.ttf") format("truetype"); font-weight: 100 900; }}
-    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "Outfit", "NotoKR", sans-serif; color: #fff; }}
+    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "Outfit", "NotoKR", sans-serif; color: #fff; text-wrap: balance; }}
     #{sid}-in {{ position: absolute; inset: 0; background: #000; }}
     #{sid}-in::before {{ content: ""; position: absolute; inset: 0; pointer-events: none;
       background-image: radial-gradient(circle, rgba(255, 255, 255, 0.075) 1.5px, rgba(255, 255, 255, 0) 2.2px); background-size: 48px 48px; background-position: 24px 12px;
