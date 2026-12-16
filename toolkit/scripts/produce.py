@@ -87,8 +87,8 @@ def options(argv):
             die(f"unknown argument {a!r} (see the usage at the top of tools/produce.py)")
         i += 1
     o["template"] = o["template"].upper()
-    if o["template"] not in tuple("ABCDEFGHIS"):  # the keys of BUILDERS
-        die(f"--template {o['template']}: one of A-I or S")
+    if o["template"] not in tuple("ABCDEFGHIJS"):  # the keys of BUILDERS
+        die(f"--template {o['template']}: one of A-J or S")
     return o
 
 
@@ -163,6 +163,7 @@ import build_b  # noqa: E402
 import build_c  # noqa: E402
 import build_def  # noqa: E402
 import build_ghi  # noqa: E402
+import build_j  # noqa: E402
 import build_sig  # noqa: E402
 from validate import check as validate  # noqa: E402
 from export import captions_of, export  # noqa: E402
@@ -189,6 +190,7 @@ VOICE = narration.VOICE
 BUILDERS = {"A": build_a, "B": build_b.build, "C": build_c.build,
             "D": lambda p: build_def.build("D", p), "E": lambda p: build_def.build("E", p), "F": lambda p: build_def.build("F", p),
             "G": lambda p: build_ghi.build("G", p), "H": lambda p: build_ghi.build("H", p), "I": lambda p: build_ghi.build("I", p),
+            "J": build_j.build,
             "S": build_sig.build}
 
 
@@ -400,7 +402,7 @@ def one(path, render, want, prog):
     if TEMPLATE == "S" and "signature" not in json.load(open(path, encoding="utf-8")):
         log(f"{slug} SKIP template S needs a signature block (CONTENT_SPEC: 시그니처 장면)")
         return
-    notes = []  # validate's non-blocking findings (long unbroken words; for A-I the S-only signature block)
+    notes = []  # validate's non-blocking findings (long unbroken words; for A-J the S-only signature block)
     v = validate(path, TEMPLATE, notes)
     if notes:
         log(f"{slug} note (not blocking {TEMPLATE}): {' / '.join(notes)[:400]}")
