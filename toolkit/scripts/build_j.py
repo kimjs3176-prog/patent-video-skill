@@ -26,8 +26,8 @@ from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: 
 from icons import icon  # noqa: E402
 from visuals import fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, step_icon, clean_steps  # noqa: E402
 
-INK = "#1d2433"
-MUTED = "#4a5263"
+INK = "#2b2320"
+MUTED = "#6e6157"
 J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "j3-process", 13.5, 9.0),
            ("j4", "j4-proof", 22.0, 13.0), ("jf", "jf-figures", 34.5, 7.5), ("j5", "j5-points", 41.5, 6.5),
            ("j6", "j6-uses", 47.5, 6.5), ("j7", "j7-end", 53.5, 6.5)]
@@ -43,14 +43,12 @@ def acc(pal):
 def j_css(pal):
     a = acc(pal)
     return f"""    .stg {{ position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }}
-    .stg [fill]:not([fill="none"]):not([stroke]):not([opacity]):not(text) {{ stroke: {INK}; stroke-width: 3.5px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }}
-    .dots {{ position: absolute; inset: 0; background-image: radial-gradient({INK} 1.3px, transparent 1.8px); background-size: 16px 16px; opacity: 0.07; }}
-    .cd {{ background: #fffdf8; border: 4px solid {INK}; border-radius: 14px; box-shadow: 10px 10px 0 {INK}; }}
+    .cd {{ background: rgba(255, 253, 248, 0.95); border-radius: 30px; box-shadow: 0 18px 50px rgba(60, 40, 20, 0.16); }}
     .h {{ font-weight: 800; letter-spacing: -0.035em; line-height: 1.16; color: {INK}; }}
     .ac {{ color: {a}; }}
-    .ey {{ display: inline-block; padding: 6px 18px; border-radius: 6px; background: {INK}; color: {pal[0]}; font-size: 28px; font-weight: 800; letter-spacing: 0.02em; }}
+    .ey {{ display: inline-block; padding: 8px 22px; border-radius: 999px; background: {a}; color: #fff; font-size: 28px; font-weight: 700; letter-spacing: 0.01em; }}
     .sub {{ font-size: 34px; font-weight: 500; color: {MUTED}; line-height: 1.5; letter-spacing: -0.02em; }}
-    .tw {{ position: absolute; left: 120px; right: 120px; top: 96px; text-align: left; }}
+    .tw {{ position: absolute; left: 0; right: 0; top: 96px; text-align: center; }}
     .tc {{ display: inline-block; padding: 24px 52px 28px; max-width: 1640px; }}
     .tc .h {{ margin-top: 12px; }}"""
 
@@ -62,7 +60,7 @@ def title(p, eyebrow, html, size=60, note=""):
 
 def stage(p, inner, over=""):
     return (f'<svg class="stg" viewBox="0 0 1920 1080" data-layout-ignore data-layout-allow-overflow>'
-            f'<g id="{p}-cam">{inner}</g>{over}</svg><div class="dots" data-layout-ignore></div>')
+            f'<g id="{p}-cam">{inner}</g>{over}</svg>')
 
 
 def cam(p, d, s0=1.0, s1=1.04, origin="960 900"):
@@ -70,7 +68,7 @@ def cam(p, d, s0=1.0, s1=1.04, origin="960 900"):
 
 
 def haze(alpha=0.5):
-    return f'<div style="position: absolute; inset: 0; background: rgba(246, 248, 246, {alpha})" data-layout-ignore></div>'
+    return f'<div style="position: absolute; inset: 0; background: rgba(255, 250, 240, {alpha})" data-layout-ignore></div>'
 
 
 def jscene(sid, pal, css, body, js, enter=True):
@@ -96,7 +94,7 @@ def j1(c, pal, d):
         <div class="sub" id="{p}-b" style="margin-top: 20px">{plain(c["headline"])}</div>
         <div id="{p}-chips" style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px">{chips}</div></div>"""
     css = f"""
-    .ch {{ font-size: 28px; font-weight: 700; padding: 8px 20px; border-radius: 8px; border: 3px solid {INK}; background: {tint(pal[1], 0.78)}; color: {INK}; white-space: nowrap; }}
+    .ch {{ font-size: 28px; font-weight: 700; padding: 10px 24px; border-radius: 999px; background: {tint(pal[1], 0.82)}; color: {INK}; white-space: nowrap; }}
     .ch.nm {{ background: {INK}; color: #fff; font-family: Outfit, Pretendard; letter-spacing: 0.02em; }}"""
     js = [cam(p, d, 1.06, 1.0)] + amb(0, d)
     js += [illust.pop(f"#{p}-sub", so, 0.5, 0.8, "back.out(1.5)", 0.4)] + srig(1.3, d - 1.3)
@@ -142,7 +140,7 @@ def j2(c, pal, d):
     note = c["process"].get("note", "")
     body = stage(p, wsvg + ssvg, lines) + haze(0.12) + title(p, "발명 개요", grad_text(c["headline"], "ac"), 58, note) + bub
     css = f"""
-    .cb {{ position: absolute; left: 1090px; width: 690px; height: {bh}px; display: flex; align-items: center; gap: 24px; padding: 0 30px; border-radius: 12px; }}
+    .cb {{ position: absolute; left: 1090px; width: 690px; height: {bh}px; display: flex; align-items: center; gap: 24px; padding: 0 30px; border-radius: 26px; }}
     .cb .ic {{ flex: none; width: 80px; height: 80px; border-radius: 24px; background: {tint(pal[1], 0.82)}; display: flex; align-items: center; justify-content: center; }}
     .cb small {{ display: block; font-size: 28px; font-weight: 600; color: {MUTED}; white-space: nowrap; }}
     .cb b {{ display: block; font-weight: 800; letter-spacing: -0.03em; color: {INK}; white-space: nowrap; line-height: 1.15; }}
@@ -340,12 +338,12 @@ def jf(c, pal, d):
     body = (stage(p, wsvg) + haze(0.55)
             + title(p, "FROM THE SPECIFICATION" if figs else "AT A GLANCE", '명세서 <span class="ac">도면</span>으로 보는 기술' if figs else '공정 <span class="ac">한눈에</span> 보기', 60) + cells)
     css = f"""
-    .fg {{ position: absolute; background: #fffdf8; border: 4px solid {INK}; border-radius: 10px; box-shadow: 10px 10px 0 {INK}; }}
+    .fg {{ position: absolute; background: #fffdf8; border-radius: 18px; box-shadow: 0 20px 50px rgba(60, 40, 20, 0.2); }}
     .fg .im {{ position: absolute; left: 18px; right: 18px; top: 22px; bottom: 66px; border-radius: 12px; background: #fff; overflow: hidden; }}
     .fg img {{ position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); object-fit: contain; }}
     .fg .cp {{ position: absolute; left: 26px; bottom: 18px; font-size: 28px; font-weight: 600; color: {MUTED}; white-space: nowrap; }}
     .fg .cp b {{ color: {INK}; }}
-    .fg .pin {{ position: absolute; left: 50%; top: -14px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: {pal[1]}; border: 3px solid {INK}; }}"""
+    .fg .pin {{ position: absolute; left: 50%; top: -14px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: {pal[1]}; box-shadow: 0 4px 0 {darken(pal[1], 0.35)}; }}"""
     js = [cam(p, d, 1.0, 1.03)] + amb(0, d) + [up(f"#{p}-tc", 0.2, 0, 0.9, 30)]
     for i in range(k):
         js.append(f'    tl.fromTo("#{p}-c{i}", {{ opacity: 0, y: -160, rotation: {(-9, 8, -7, 9)[i % 4]} }}, {{ opacity: 1, y: 0, rotation: {(-1.6, 1.4, -1.0, 1.8)[i % 4]}, duration: 0.9, ease: "back.out(1.5)" }}, {0.7 + 0.22 * i:.2f});')
@@ -380,7 +378,7 @@ def j5(c, pal, d):
         spk += illust.sparkle(f"{p}-sp{i}", sx, sy, 0.9)
     body = stage(p, wsvg + ssvg, spk) + haze(0.15) + title(p, "HIGHLIGHTS", grad_text(f.get("title", "핵심 |특장점"), "ac"), 60) + cells
     css = f"""
-    .ft {{ position: absolute; width: 520px; height: 172px; padding: 20px 30px; border-radius: 12px; }}
+    .ft {{ position: absolute; width: 520px; height: 172px; padding: 20px 30px; border-radius: 26px; }}
     .ft small {{ display: block; font-size: 28px; font-weight: 700; color: {MUTED}; white-space: nowrap; }}
     .ft b {{ display: block; margin-top: 2px; font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.035em; color: {a}; white-space: nowrap; line-height: 1.2; }}
     .ft span {{ display: block; font-size: 28px; color: {MUTED}; white-space: nowrap; margin-top: 2px; }}"""
@@ -446,7 +444,7 @@ def j7(c, pal, d):
     hl = holder_line(c)
     hold = f'<div id="{p}-m" style="margin-top: 26px; font-size: 30px; font-weight: 600; color: {MUTED}">{E(hl)}</div>' if hl else ""
     name = plain(c["name"])
-    body = stage(p, wsvg + psvg + ssvg) + f"""<div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(150, 200, 190, 0.22), rgba(255, 255, 255, 0.05))" data-layout-ignore></div>
+    body = stage(p, wsvg + psvg + ssvg) + f"""<div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 196, 140, 0.25), rgba(255, 170, 120, 0.12))" data-layout-ignore></div>
       <div class="cd" id="{p}-card" style="position: absolute; left: 470px; top: 150px; width: 980px; padding: 46px 50px 44px; text-align: center">
         <div class="ey" id="{p}-e">{E(c["institute"])}</div>
         <div class="h ac" id="{p}-t" style="margin-top: 18px; font-family: Outfit, Pretendard; font-size: {fit(name, 92, 860)}px; white-space: nowrap">{name}</div>
@@ -454,7 +452,7 @@ def j7(c, pal, d):
         <div id="{p}-chips" style="display: flex; justify-content: center; gap: 20px; margin-top: 34px">{ch}</div>{hold}
         <div id="{p}-f" style="margin-top: 22px; font-size: 28px; color: {MUTED}; line-height: 1.45">{E(disclaimer(c))}</div></div>"""
     css = f"""
-    .pc {{ padding: 20px 28px; border-radius: 10px; border: 3px solid {INK}; background: {tint(pal[1], 0.82)}; min-width: 360px; text-align: left; }}
+    .pc {{ padding: 22px 30px; border-radius: 24px; background: {tint(pal[1], 0.86)}; min-width: 360px; text-align: left; }}
     .pc span {{ display: block; font-size: 28px; color: {MUTED}; }}
     .pc b {{ display: block; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; color: {INK}; white-space: nowrap; }}"""
     js = [cam(p, d, 1.03, 1.0)] + amb(0, d)
@@ -476,7 +474,7 @@ def build(path):
     copy_figures(c, out)
     w, h, total, slots, _, _ = build_def.TEMPLATES["J"]
     pal = build_def.PALETTES.get(c.get("palette", "blue"), build_def.PALETTES["blue"])
-    add_transitions(out, "J", slots, total, w, h, (INK, tint(pal[1], 0.8)))
+    add_transitions(out, "J", slots, total, w, h, (pal[1], "#fff7e8"))
     return out
 
 
