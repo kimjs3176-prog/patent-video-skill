@@ -1,0 +1,1294 @@
+"""Narration: a spoken script per section, synthesised with edge-tts and laid onto a built project's scene timeline.
+
+Script source: content["narration"] = {"hook", "overview", "process", "proof", "figures", "features", "apps", "outro"}
+(1–2 spoken sentences each; see CONTENT_SPEC "narration"). Sections it leaves out get a plain line assembled from the content fields.
+
+Each scene of the built project is matched to a section by its composition file name. Sections a template has no scene for
+are merged into the previous scene (figures is dropped instead). The ending (outro) is never voiced.
+The house voice is Supertonic 3 F1 (Supertonic-F1, female; Supertonic-M1 male), an open-weight TTS model run on this machine
+(CPU, no key, the line never leaves the computer once the model is downloaded). If Supertonic cannot run here (no uv, the model
+download fails), ready() switches to the edge-tts voice of the same sex (선희 / 인준) once, before any line is voiced.
+--voice overrides it (check_voice(): a bare name maps to its voice, F1 → Supertonic-F1, Kore → ko-KR-Chirp3-HD-Kore (Google, needs
+GOOGLE_TTS_API_KEY), SunHi → ko-KR-SunHiNeural,
+Hyunsu → ko-KR-HyunsuMultilingualNeural; any "…-Chirp3-HD-<name>" or "…-Chirp-HD-<x>" voice goes to Google, every other name to
+edge-tts; an unknown voice stops the run once). Before synthesis each line goes through speak(),
+which turns what the screen writes into what a narrator says ("50~90분" → "50에서 90분", "℃" → "도", "가열·가압" → "가열, 가압",
+"41.5 cm²" → "41.5 제곱센티미터", "CO₂" → "이산화탄소", "10⁸" → "10의 8제곱"). A line that does not fit its scene is re-voiced faster
+(natural pace first, then +6 %, +12 %, up to +18 %) and then shortened by whole sentences, so narration never runs into the next scene.
+
+Captions of the voiced lines are burned in and written as narration.srt (captions.py); --no-captions leaves them out.
+Without a voice-over (produce.py's default) subtitle() burns in the same script as captions, timed over each scene, and no
+speech is synthesized at all.
+
+Usage: python -I tools/narration.py <project dir> <content.json> [--no-captions] [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]
+       python -I tools/narration.py --check data/content/<file>.json [...]   (template S: dry run, flags lines sped past +6 % or cut)
+       python -I tools/narration.py --subtitle <project dir> <content.json>   (captions only, no voice)
+       python -I tools/narration.py --check-captions data/content/<file>.json [...]   (template S: lines too long to read, no voice)
+"""
+import base64
+import hashlib
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build import AUDIO_MARK, ROOT, contact, contact_label  # noqa: E402
+from visuals import pick_figures  # noqa: E402
+# the titles template S puts on screen when a content leaves them out (l_run, l_path, q_ct/q_tubes/q_gel, q_problem): voiced
+# the same, where '' + '.' used to voice a bare '.'
+from build_sig import TITLES as SIG_TITLES, problem_title  # noqa: E402
+
+EDGE_VOICE = "ko-KR-SunHiNeural"  # free edge-tts voice: 선희 (SunHi); the fallback of Supertonic-F1
+ST_VOICE = "Supertonic-F1"  # house voice: Supertonic 3, female (Supertonic-M1 male)
+ST_STYLES = ("F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5")  # the model's preset voice styles
+ST_FALLBACK = {"F": EDGE_VOICE, "M": "ko-KR-InJoonNeural"}  # edge-tts voice of the same sex when Supertonic cannot run
+GOOGLE_VOICE = "ko-KR-Chirp3-HD-Aoede"  # natural narrator voice (female, calm) when a Google key is available
+GOOGLE_TTS = "https://texttospeech.googleapis.com/v1/text:synthesize"
+SILENT = {"outro"}  # the ending is never voiced
+ORDER = ["hook", "overview", "process", "proof", "figures", "features", "apps", "outro"]
+KEYS = {
+    "hook": ("teaser", "cover", "hook", "hero", "open", "front"),
+    "overview": ("reveal", "summary", "headline", "split", "brief", "name", "title"),
+    "process": ("process", "timeline", "flow", "steps", "wave", "how"),
+    "proof": ("proof", "results", "chart"),
+    "figures": ("figures",),
+    "features": ("features", "tiles", "effects", "points", "grid", "cards", "facts"),
+    "apps": ("apps", "uses", "outlook", "network", "index"),
+    "outro": ("outro", "end", "colophon"),
+}
+CACHE = os.path.join(ROOT, "data", "voice_cache")
+UVX = "uvx.exe" if os.name == "nt" else "uvx"
+EDGE_TTS = "edge-tts==7.4.2"  # pinned: the package is fetched from PyPI at run time
+# Supertonic (code MIT, model OpenRAIL-M; NOTICE.md): the package pins the model's Hugging Face commit, downloaded once (~380 MB)
+SUPERTONIC = "supertonic==1.3.1"
+ST_SPEED = 1.05  # the model's own default pace, about edge-tts 선희 at +0 % (same lines: 3.1/6.5/4.8 s vs 3.5/6.2/5.0 s)
+SYS_CERTS = "pip-system-certs==5.3"  # edge-tts trusts only certifi's roots; this makes it use the OS store (needs Python 3.10+)
+CHIRP3_HD = ("Achernar", "Achird", "Algenib", "Algieba", "Alnilam", "Aoede", "Autonoe", "Callirrhoe", "Charon", "Despina", "Enceladus", "Erinome",
+             "Fenrir", "Gacrux", "Iapetus", "Kore", "Laomedeia", "Leda", "Orus", "Puck", "Pulcherrima", "Rasalgethi", "Sadachbia", "Sadaltager",
+             "Schedar", "Sulafat", "Umbriel", "Vindemiatrix", "Zephyr", "Zubenelgenubi")  # Google Chirp 3 HD: the same names in every language
+EDGE_KO = {"SunHi": "ko-KR-SunHiNeural", "InJoon": "ko-KR-InJoonNeural", "Hyunsu": "ko-KR-HyunsuMultilingualNeural"}  # edge-tts --list-voices, ko-KR
+
+
+def env_key(name):
+    """An API key from the environment or the project's .env (NAME=value)."""
+    if os.environ.get(name):
+        return os.environ[name].strip()
+    env = os.path.join(ROOT, ".env")
+    if os.path.exists(env):
+        with open(env, encoding="utf-8-sig") as f:  # -sig: Windows Notepad writes a BOM
+            for line in f:
+                if line.strip().startswith(name + "="):
+                    return line.split("=", 1)[1].strip().strip('"\'') or None
+    return None
+
+
+def default_voice():
+    return ST_VOICE
+
+
+def check_voice(voice):
+    """Full voice id for --voice, or ValueError for an unknown voice or a Google voice with no GOOGLE_TTS_API_KEY.
+    produce.py calls this once at start, so a wrong voice stops the run with one clear message instead of a SKIP per video."""
+    v = voice_id(voice)
+    if ("Chirp3-HD" in v or "Chirp-HD" in v) and not env_key("GOOGLE_TTS_API_KEY"):
+        raise ValueError(f"{v} is a Google voice and needs GOOGLE_TTS_API_KEY (environment or .env); or use --voice F1 (Supertonic)")
+    return v
+
+
+def voice_id(voice):
+    """Full voice id, or ValueError. A bare name maps to its Korean voice (Kore → ko-KR-Chirp3-HD-Kore, SunHi → ko-KR-SunHiNeural):
+    sent as is, 'Kore' went to edge-tts and every video of the batch failed on 'Invalid voice'."""
+    v = (voice or "").strip()
+    m = re.fullmatch(r"(?i)(?:supertonic(?:-3)?[-_ ]?)?([FM][1-5])", v)  # F1, M1, Supertonic-F1, supertonic-3-m1
+    if m:
+        return f"Supertonic-{m.group(1).upper()}"
+    known = {**{f"ko-KR-Chirp3-HD-{n}": (n, f"Chirp3-HD-{n}") for n in CHIRP3_HD},  # the …Neural spellings only for edge voices (not KoreNeural)
+             **{full: (n, full.split("-", 2)[2], n + "Neural", f"ko-KR-{n}Neural") for n, full in EDGE_KO.items()}}
+    for full, alias in known.items():  # any case, with or without the language: kore, Chirp3-HD-Kore, SunHiNeural, ko-KR-HyunsuNeural
+        if v.lower() in {x.lower() for x in (full, *alias)}:
+            return full
+    m = re.fullmatch(r"([a-z]{2,3}-[A-Z]{2,})-(?:Chirp3-HD-(\w+)|(Chirp-HD-\w+)|\w+Neural)", v)
+    # by shape: another language (its voice lists are not kept here) and Google's Chirp-HD voices (listing them needs the key);
+    # the engine's own error names a wrong one. A ko-KR id outside the lists above is a typo (ko-KR-SunHeeNeural)
+    if m and (m.group(3) or m.group(1) != "ko-KR" and (not m.group(2) or m.group(2) in CHIRP3_HD)):
+        return v
+    raise ValueError(f"unknown voice {voice!r}: use F1 or M1 (Supertonic, the house voices; F2-F5, M2-M5 also work), ko-KR-Chirp3-HD-<name> (Google, needs GOOGLE_TTS_API_KEY; <name> is one of {', '.join(CHIRP3_HD)}) "
+                     f"or an edge-tts voice ({', '.join(EDGE_KO.values())}); a bare name such as Kore or SunHi also works")
+
+
+VOICE = default_voice()
+
+
+# ---------------------------------------------------------------- spoken text
+_SUP, _SUB = "⁰¹²³⁴⁵⁶⁷⁸⁹", "₀₁₂₃₄₅₆₇₈₉"
+ENDS = ".?!。…"  # a line or sentence that ends in one of these is ended: a trailing ellipsis gets no full stop, and splits like "..."
+
+
+def _plain(ch):
+    """², ₂, ⁸, ①, ８, ⑩, Ⅱ … → the ASCII digits they stand for; any other character unchanged."""
+    if ch.isascii() or not ch.isnumeric():
+        return ch
+    nf = unicodedata.normalize("NFKC", ch)
+    if nf.isascii() and nf.isdigit():
+        return nf
+    if "\u2160" <= ch <= "\u217f":  # Ⅱ, ⅲ → 2, 3: NFKC makes them the letters II, iii, which the voice spells out
+        return str(int(unicodedata.numeric(ch)))
+    d = unicodedata.digit(ch, None)  # Arabic-Indic and other script digits, which NFKC leaves alone
+    return ch if d is None else str(d)
+
+
+# particles written after a symbol are re-picked for the word it is read as: 3 mL을 → 3 밀리리터를, H₂O를 → 물을
+_PAIRS = {"을": "을를", "를": "을를", "이": "이가", "가": "이가", "은": "은는", "는": "은는", "과": "과와", "와": "과와", "으로": "으로로", "로": "으로로"}
+_PART = r"(으로|을|를|이|가|은|는|과|와|로)(?![가-힣])"
+# m², cm³, ㎡ …: 제곱/세제곱 + the length; ahead of the other units, or "cm" would take "cm²" and leave the voice a bare "²"
+_LENGTH = {"km": "킬로미터", "cm": "센티미터", "mm": "밀리미터", "dm": "데시미터", "nm": "나노미터", "μm": "마이크로미터", "µm": "마이크로미터",
+           "㎚": "나노미터", "㎛": "마이크로미터", "m": "미터"}  # "m" last: "nm²" must not be read n + 제곱미터
+_POWER = {"2": "제곱", "3": "세제곱"}
+DOSE = {"mg": "밀리그램", "g": "그램", "μg": "마이크로그램", "µg": "마이크로그램"}  # 30 mg/kg/day
+PER = {"s": "초", "min": "분", "h": "시간", "hr": "시간", "10a": "10아르", "a": "아르", "ha": "헥타르", "mL": "밀리리터", "ml": "밀리리터", "cm": "센티미터", "L": "리터", "kg": "킬로그램", "g": "그램", "head": "마리", "well": "웰", "mol": "몰"}  # 'per' denominators
+AREA = [(u + p, _POWER[_plain(p)] + k) for u, k in _LENGTH.items() for p in "²³"] + [
+    (ch, _POWER[nf[-1]] + _LENGTH[nf[:-1]]) for ch in "㎟㎠㎡㎢㎣㎤㎥㎦" for nf in [unicodedata.normalize("NFKC", ch)]]
+AREAS = "|".join(sorted({k for _, k in AREA}, key=len, reverse=True))  # 제곱미터 … after a slash: kg/m² is per square metre
+# formulas a narrator reads by name; with plain digits too (CO2) only for three or more symbols, since N2 or O2 can label a plot
+_CHEM = {"H₂O₂": "과산화수소", "CO₂": "이산화탄소", "H₂O": "물", "CH₄": "메탄", "NH₃": "암모니아", "N₂O": "아산화질소", "NO₂": "이산화질소",
+         "SO₂": "이산화황", "O₂": "산소", "N₂": "질소", "H₂": "수소", "O₃": "오존", "H₂S": "황화수소",
+         "C₂H₄": "에틸렌", "C₂H₅OH": "에탄올", "CH₃COOH": "아세트산", "KMnO₄": "과망가니즈산칼륨", "NaClO": "차아염소산나트륨", "ClO₂": "이산화염소",
+         "Ca₃(PO₄)₂": "인산칼슘",
+         "GA₃": "지베렐린산", "GA₄₊₇": "지베렐린 4, 7", "MeJA": "메틸 자스모네이트", "2,4-D": "이사디",  # plant growth regulators (GA₃ was read 가)
+         "CaCO₃": "탄산칼슘", "CaCl₂": "염화칼슘", "NaCl": "염화나트륨", "KCl": "염화칼륨", "Na₂CO₃": "탄산나트륨", "KH₂PO₄": "인산이수소칼륨", "K₂HPO₄": "인산수소이칼륨",
+         "MgSO₄": "황산마그네슘", "Ca(OH)₂": "수산화칼슘", "Ca(NO₃)₂": "질산칼슘", "Mg(NO₃)₂": "질산마그네슘",
+         "(NH₄)₂SO₄": "황산암모늄", "NH₄NO₃": "질산암모늄", "KNO₃": "질산칼륨", "H₃PO₄": "인산", "CuSO₄": "황산구리", "ZnSO₄": "황산아연", "HCl": "염산", "NaOH": "수산화나트륨", "KOH": "수산화칼륨", "H₂SO₄": "황산", "HNO₃": "질산",
+         "NO₃⁻-N": "질산태 질소", "NH₄⁺-N": "암모늄태 질소", "NO₃-N": "질산태 질소", "NH₄-N": "암모늄태 질소",
+         "NO₃⁻": "질산 이온", "NH₄⁺": "암모늄 이온", "PO₄³⁻": "인산 이온",
+         "Ca²⁺": "칼슘 이온", "Mg²⁺": "마그네슘 이온", "Fe²⁺": "철 이온", "Fe³⁺": "철 이온", "K⁺": "칼륨 이온", "Na⁺": "나트륨 이온",
+         "NO₂⁻-N": "아질산태 질소", "NO₂⁻": "아질산 이온", "SO₄²⁻": "황산 이온", "HPO₄²⁻": "인산수소 이온", "H₂PO₄⁻": "인산이수소 이온",
+         "HCO₃⁻": "탄산수소 이온", "CO₃²⁻": "탄산 이온", "Cl⁻": "염화 이온", "OH⁻": "수산화 이온", "H⁺": "수소 이온",
+         "K₂O": "산화칼륨", "P₂O₅": "오산화인", "SiO₂": "이산화규소", "Fe₂O₃": "산화철", "CaO": "산화칼슘", "MgO": "산화마그네슘",
+         "Cu²⁺": "구리 이온", "Zn²⁺": "아연 이온", "Mn²⁺": "망가니즈 이온", "Al³⁺": "알루미늄 이온"}  # the -N forms first: 질소 in that form, not the ion
+FORMULAS = [(re.sub(f"[{_SUB}]", lambda m: f"[{m.group()}{_plain(m.group())}]", re.escape(f)) if len(f) > 2 else re.escape(f), k) for f, k in _CHEM.items()]  # escaped: Ca(OH)₂
+UNITS = AREA + [("Mpa", "메가파스칼"), ("kpa", "킬로파스칼"), ("kN", "킬로뉴턴"), ("mmHg", "밀리미터 수은주"), ("IU", "국제단위"), ("psi", "피에스아이"), ("kgf", "킬로그램힘"), ("atm", "기압"), ("bar", "바"), ("mesh", "메시"), ("MPa", "메가파스칼"), ("kPa", "킬로파스칼"), ("rpm", "알피엠"), ("mL", "밀리리터"), ("ml", "밀리리터"), ("μL", "마이크로리터"),
+         ("µL", "마이크로리터"), ("ng", "나노그램"), ("pg", "피코그램"), ("mg", "밀리그램"), ("kg", "킬로그램"), ("μg", "마이크로그램"), ("µg", "마이크로그램"), ("μm", "마이크로미터"),
+         ("µm", "마이크로미터"), ("㎛", "마이크로미터"), ("nm", "나노미터"), ("mm", "밀리미터"), ("cm", "센티미터"), ("kbp", "킬로염기쌍"), ("kb", "킬로베이스"), ("bp", "염기쌍"),
+         ("kDa", "킬로달톤"), ("Da", "달톤"), ("dS/m", "데시지멘스 퍼 미터"), ("kcal", "킬로칼로리"), ("μS", "마이크로지멘스"), ("µS", "마이크로지멘스"), ("mS", "밀리지멘스"), ("mPa·s", "밀리파스칼초"), ("Pa·s", "파스칼초"), ("W/m·K", "와트 퍼 미터 켈빈"), ("MJ", "메가줄"), ("kJ", "킬로줄"), ("N·m", "뉴턴미터"), ("GPa", "기가파스칼"), ("mPa", "밀리파스칼"),
+         ("Pa", "파스칼"), ("mmol", "밀리몰"), ("μmol", "마이크로몰"), ("µmol", "마이크로몰"), ("mol", "몰"), ("cc", "시시"), ("ha", "헥타르"), ("kHz", "킬로헤르츠"), ("Hz", "헤르츠"), ("kWh", "킬로와트시"), ("Wh", "와트시"), ("kW", "킬로와트"), ("W", "와트"), ("V", "볼트"), ("min", "분"),
+         ("hr", "시간"), ("h", "시간"), ("kGy", "킬로그레이"), ("Gy", "그레이"), ("lux", "럭스"), ("lx", "럭스"), ("kV", "킬로볼트"), ("GHz", "기가헤르츠"), ("MHz", "메가헤르츠"), ("dB(A)", "데시벨 에이"), ("dB", "데시벨"), ("ppm", "피피엠"), ("ppb", "피피비"), ("t", "톤"), ("g", "그램"), ("L", "리터"), ("mM", "밀리몰"), ("nM", "나노몰"), ("μM", "마이크로몰"), ("µM", "마이크로몰"), ("M", "몰"),
+         ("s", "초"), ("m", "미터")]  # s and m last: every longer unit starting with them (min, mL, mg …) is read before
+
+
+_SINO = "영일이삼사오육칠팔구"
+
+
+def sino(n):
+    """An integer in Sino-Korean words: 50 → 오십, 120 → 백이십, 3000 → 삼천."""
+    if n == 0:
+        return "영"
+    out = ""
+    for big, word in ((10 ** 8, "억"), (10 ** 4, "만")):
+        if n >= big:
+            out += ("" if word == "만" and n // big == 1 else sino(n // big)) + word  # 만 이천, not 일만
+            n %= big
+    for unit, word in ((1000, "천"), (100, "백"), (10, "십")):
+        d, n = divmod(n, unit)
+        if d:
+            out += ("" if d == 1 else _SINO[d]) + word
+    return out + (_SINO[n] if n else "")
+
+
+_SAY = []  # [(written, said)] of the content being voiced: its "say" map, set by readings() for one narrate()/check()
+
+
+def readings(c):
+    """Use content c's "say" map ({"DEW POT": "듀 팟"}) in speak() from now on: brand and product names the voice would
+    spell out letter by letter are said as written there, while screen and captions keep the written name."""
+    global _SAY
+    say = (c or {}).get("say") or {}
+    _SAY = sorted(((w, r) for w, r in say.items() if isinstance(w, str) and isinstance(r, str) and w.strip() and r.strip()),
+                  key=lambda x: len(x[0]), reverse=True)  # longest first: "BORA CELL" before "BORA"
+
+
+def speak(text):
+    """What the screen writes → what a narrator says. Authored lines already written for the ear pass through unchanged."""
+    # only tag-shaped text goes (<br />, <b>): '수분 <5%, 순도 >99%' keeps its figures
+    t = html.unescape(re.sub(r"</?[A-Za-z][^<>]*>", " ", text.replace("|", ""))).replace("−", "-")
+    # ①, ８, ⑩ → 1, 8, 10, so the rules below see a number. Sub- and superscripts stay as written (Fe₂O₃, NH₄⁺, SO₄²⁻, 95%¹):
+    # the voice reads them as before and the caption keeps them, where plain digits ran into one number (SO42⁻)
+    t = "".join(ch if ch in _SUP + _SUB else _plain(ch) for ch in t)
+    for w, r in _SAY:  # the content's own readings first: DEW POT → 듀 팟 (its particle re-picked: BORA CELL이 → 보라 셀이)
+        t = re.sub(rf"(?<![A-Za-z0-9가-힣]){re.escape(w)}(?![A-Za-z0-9])(?:{_PART})?", lambda m, r=r: _say(r, m.group(1)), t)
+    t = re.sub(r"(?<![A-Za-z])CRISPR(?:\s*[/-]\s*Cas\s*9)?(?![A-Za-z])", lambda m: "크리스퍼 카스나인" if "Cas" in m.group() else "크리스퍼", t)  # spelled out letter by letter
+    # an equivalent written between the unit and its per-part (12 mg GAE/g: gallic acid equivalents per gram) moves after the
+    # whole unit, so the per rules below read it: 그램당 12 밀리그램 GAE. Left as it was, the voice said 슬래시 g
+    t = re.sub(r"(?<![A-Za-z])((?:m|μ|µ|n)?g)\s+([A-Z]{1,3}E)\s*/\s*(100\s*g|kg|g|mL|L)(?![A-Za-z])", r"\1/\3 \2", t)
+    t = re.sub(r"(?<=\d)\s*a(?=당)", "아르", t)  # 10 a당 → 10아르당 (the farm-area unit, read as a letter)
+    # moisture bases: 12% (w.b.) → 12퍼센트, 습량 기준; 8% d.b. → 8퍼센트 건량 기준
+    t = re.sub(r"(?<![A-Za-z])([wd])\.\s?b\.?(?![A-Za-z])", lambda m: {"w": "습량 기준", "d": "건량 기준"}[m.group(1)], t)
+    # colour and water activity: L*a*b* → L, a, b; a* 값 → a 값 (the star was read aloud); aw 0.85 → 수분활성도 0.85; 1,200 cP → 센티푸아즈
+    t = re.sub(r"(?<![A-Za-z0-9])L\*\s*a\*\s*b\*", "L, a, b", t)
+    t = re.sub(r"(?<![A-Za-z0-9*])([Lab])\*(?![A-Za-z0-9*])", r"\1", t)
+    t = re.sub(r"(?<![A-Za-z])[Aa][Ww](?![A-Za-z])(?=\s*(?:[\d<>≤≥]|값|가|이|는|은|를|을))", "수분활성도", t)
+    t = re.sub(r"(?<=\d)\s*cP(?![A-Za-z])", " 센티푸아즈", t)
+    t = re.sub(r"(?<![A-Za-z])C\s*/\s*N\s*(?:(비|율)|ratio(?![A-Za-z]))", lambda m: "탄질" + {"율": "률"}.get(m.group(1), m.group(1) or "비"), t)  # C/N 비 → 탄질비
+    # a fertilizer rate: N-P₂O₅-K₂O = 10-5-8 kg/10a → 10아르당 질소, 인산, 칼리 각각 10, 5, 8 킬로그램 (the dashes were read as
+    # ranges and the oxides by their chemical names)
+    t = re.sub(r"(?<![A-Za-z])\(?\s*N\s*-\s*(?:P₂O₅|P2O5|P)\s*-\s*(?:K₂O|K2O|K)(?![A-Za-z0-9₀-₉])\s*\)?\s*(?:=|:)?\s*(?:\(([^()]*)\))?\s*"
+               r"(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)(?:\s*(kg|g)\s*/\s*(10a|ha|a)(?![A-Za-z]))?",
+               lambda m: (" " if m.group().startswith("(") else "") + (f"{PER[m.group(6)]}당 " if m.group(5) else "") + f"질소, 인산, 칼리 각각 {m.group(2)}, {m.group(3)}, {m.group(4)}"
+               + (f" {PER[m.group(5)]}" if m.group(5) else ""), t)
+    for f, k in FORMULAS:  # CO₂ → 이산화탄소, H₂O₂ → 과산화수소 (not inside a longer formula or word, nor an ion: NO₂⁻ is not NO₂)
+        # 이산화탄소(CO₂)를: the name once, not twice. Only the bare name: 부산물(H₂O) keeps its aside (부산물, 물)
+        t = re.sub(rf"(?<![가-힣]){k}\s*\(\s*{f}\s*\)|(?<![A-Za-z0-9{_SUB}]){f}\s*\(\s*{k}\s*\)", k, t)
+        t = re.sub(rf"(?<![A-Za-z0-9{_SUB}]){f}(?![A-Za-z0-9{_SUB}{_SUP}⁺⁻])(?:{_PART})?", lambda m, k=k: _say(k, m.group(1)), t)
+    t = re.sub(r"(?<=\d)\s*d(?=\s*(?:후|간|째|동안|이내|이상|이하)(?![A-Za-z]))", "일", t)  # 7 d 후 → 7일 후
+    t = re.sub(r"(?<![A-Za-z])(OD|IC|EC|LD|ED|LC|TCID|CCID|A)([₀-₉]+)", lambda m: f"{m.group(1)} {_plain(m.group(2))}", t)  # OD₆₀₀, IC₅₀
+    t = re.sub(r"(?<=\d)\s*(k?)W\s*[·∙⋅]\s*h(?![A-Za-z])", r" \1Wh", t)  # 30 W·h → 30 Wh (와트시), not 와트, h
+    t = re.sub(r"(?<![\d/.])([1-9])\s*/\s*([2-9])(?=\s*(?:MS|B5|N6|WPM|LS)(?![A-Za-z]))", r"\2분의 \1", t)  # 1/2 MS 배지
+    t = re.sub(r"(?<![A-Za-z])(?:ca|approx)\.\s*(?=\d)|~\s*약\s*", "약 ", t)  # ca. 5배, ~약 30 → 약
+    # sequence listing and numbered items: SEQ ID NO: 1 → 서열번호 1, No. 3 균주 → 3번 균주
+    t = re.sub(r"\bSEQ\s*ID\s*NOS?\s*[.:]?\s*(?=\d)", "서열번호 ", t, flags=re.I)
+    t = re.sub(r"(?<![A-Za-z])No\.\s*(\d+)", r"\1번", t)
+    t = re.sub(r"(?<![\w&#])#\s*(\d+)(?=\s*(?:균주|계통|품종|시료|처리구|개체|라인|구획|시험구))", r"\1번", t)  # #3 계통 → 3번 계통
+    _sub = r"(?:실시예|제조예|비교예|시험예)"
+    t = re.sub(rf"((?<![가-힣])(?:표|도|{_sub})\s?)(\d+)-(\d+)(?![\d.])", r"\1\2 다시 \3", t)  # 표 2-1 → 표 2 다시 1
+    t = re.sub(rf"(?<![\w.\-])(\d+)-(\d+)(?=\s*{_sub})", r"\1 다시 \2", t)  # 3-1 실시예
+    t = re.sub(r"(?<![A-Za-z])FIGS?\.\s*(?=\d)|(?<![A-Za-z])Figs?\.\s*(?=\d)", "도 ", t)  # Fig. 3 → 도 3
+    # a particle written after an acronym follows how it is read, letter by letter: PCR으로 → PCR로, ELISA을 → ELISA를
+    t = re.sub(rf"(?<![A-Za-z])([A-Z][A-Z0-9]*[A-Z]){_PART}", lambda m: _say(m.group(1), m.group(2)), t)
+    t = re.sub(r"\s*[·∙⋅]\s*(kg|g|L|mL|h|min|s|d)⁻¹(?![A-Za-z])", r"/\1", t)
+    # a rate on its own: 0.5 h⁻¹ → 시간당 0.5 (the superscript was left after 시간); Vit. C → 비타민 C
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(h|hr|min|s|d)⁻¹(?![A-Za-z])", lambda m: f"{ {'h': '시간', 'hr': '시간', 'min': '분', 's': '초', 'd': '일'}[m.group(2)]}당 {m.group(1)}", t)
+    t = re.sub(r"(?<![A-Za-z])[Vv]it\.?\s*(?=[A-EK](?![A-Za-z]))", "비타민 ", t)
+    # light intensity (PPFD): 200 μmol/m²/s → 제곱미터 초당 200 마이크로몰
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*[μµ]mol\s*(?:/\s*m²\s*/\s*s|m⁻²\s*s⁻¹|·m⁻²·s⁻¹)", r"제곱미터 초당 \1 마이크로몰", t)
+    t = re.sub(r"Δ\s*(?=[\dA-Za-z가-힣])", "델타 ", t)  # ΔE 2.5, Δ 3 → 델타
+    # Greek letters were left to the voice: β-카로틴 → 베타 카로틴, α-토코페롤, Ψ (μ stays a unit prefix)
+    t = re.sub(r"([αβγδεκλσθωψΨΩ])(?:\s*-\s*(?=[A-Za-z가-힣\d]))?", lambda m: {"α": "알파", "β": "베타", "γ": "감마", "δ": "델타", "ε": "엡실론", "κ": "카파", "λ": "람다", "σ": "시그마", "θ": "세타", "ω": "오메가", "ψ": "프사이", "Ψ": "프사이", "Ω": "옴"}[m.group(1)] + (" " if "-" in m.group() else ""), t)
+    t = re.sub(r"(\d(?:\.\d+)?)\s*N\s+(?=(?:(?:Na|K|H|Ca|Mg|Li|NH)[A-Za-z0-9₀-₉]*(?![A-Za-z])|염산|황산|질산|수산화))", r"\1 노말 ", t)  # 0.1N NaOH: normality (the formula may already be read by name)
+    t = re.sub(r"(\d+\s*(?:분|초|시간|일))\s*/\s*회", r"회당 \1", t)  # 30분/회 → 회당 30분  # 1.5 mg·kg⁻¹ is 1.5 mg/kg (a rate below)
+    t = re.sub(r"(\d+)\s*L\s*:\s*(\d+)\s*D(?![A-Za-z])", r"명기 \1시간, 암기 \2시간", t)  # photoperiod 16L:8D, not litres
+    t = re.sub(r"(\d)\s*(?:℃|°C|° C)", r"\1도", t)
+    t = re.sub(r"°\s*(?:Brix|Bx)|(?<![A-Za-z])Brix(?![A-Za-z])", "브릭스", t)
+    t = re.sub(r"(?<=\d)\s*Bx(?![A-Za-z])", " 브릭스", t)  # 15 Bx
+    t = re.sub(r"(\d)\s*°(?![A-Za-z])", r"\1도", t)  # 12° (an angle, or a degree Brix written after the number)
+    t = re.sub(r"(\d[\d.,]*(?:\s*%?\s*[~∼〜–]\s*\d[\d.,]*)?)\s*%\s*RH\b", r"상대습도 \1%", t)  # 60 %RH → 상대습도 60퍼센트, 60~70% RH → 상대습도 60~70%
+    t = re.sub(r"(℃|°C|(?<=\d)도)\s*/\s*(?=상대습도)", r"\1, ", t)  # 25 °C/60 %RH → 25도, 상대습도 60퍼센트
+    t = re.sub(r"\(?\s*\b([wv])/\1(?:/\1)+\b\s*\)?", lambda m: " 중량비" if m.group(1) == "w" else " 부피비", t)  # 1:3:6 (w/w/w)
+    t = re.sub(r"(?<![A-Za-z/])(w/v|v/v|w/w)(?![A-Za-z/%])",  # (w/v) after a concentration
+               lambda m: {"w/v": "중량 대 부피", "v/v": "부피 대 부피", "w/w": "중량 대 중량"}[m.group(1)], t)  # 당도: 12 °Brix, °Brix 12
+    t = re.sub(r"(\d|°C|℃|%|(?<=\d)도)\s*±\s*(\d)", r"\1 플러스마이너스 \2", t)  # 6.5±0.2, 36.5 °C ± 0.5 °C
+    t = re.sub(r"/\s*kg\s*(?:BW|bw|b\.w\.)\s*/", "/kg/", t)  # 1 g/kg BW/day: the same dose per body weight per day
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(mg|g|μg|µg)\s*/\s*kg\s*(?:BW|bw|b\.w\.)(?![A-Za-z])",
+               lambda m: f"체중 킬로그램당 {m.group(1)} {DOSE[m.group(2)]}", t)  # 10 mg/kg BW
+    t = re.sub(r"dS\s*m\s*⁻¹", "dS/m", t)  # 9 dS m⁻¹
+    # a dose per body weight per day: 30 mg/kg/day → 하루 체중 킬로그램당 30 밀리그램
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(mg|g|μg|µg)\s*/\s*kg\s*/\s*(?:day|d|일)(?![A-Za-z가-힣])",
+               lambda m: f"하루 체중 킬로그램당 {m.group(1)} {DOSE[m.group(2)]}", t)
+    # 1:10 비율 → 1 대 10 비율, 1:2:3 → 1 대 2 대 3, 1:0.5의 중량비, 1:1 (w/w); a bare 10:30 stays a time
+    t = re.sub(r"\d+(?:\.\d+)?(?:\s*:\s*\d+(?:\.\d+)?)+(?=\s*(?:비율|비|의 비율|의 중량비|의 부피비|의 몰비|중량비|부피비|몰비|로 혼합|으로 혼합|\s*(?:(?:으로|로)\s*)?(?:혼합|희석|배합)|\s*\(?(?:중량|부피) 대))",
+               lambda m: re.sub(r"\s*:\s*", " 대 ", m.group()), t)
+    # a light/dark cycle: 16/8 h 광주기 → 16 대 8 시간 (the two add up to a day; 1/2 h stays a fraction)
+    t = re.sub(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{1,2})\s*(?:h|hr|시간)(?![A-Za-z가-힣/])",
+               lambda m: f"{m.group(1)} 대 {m.group(2)} 시간" if int(m.group(1)) + int(m.group(2)) == 24 else m.group(), t)
+    t = re.sub(r"(\d+)\s*회\s*/\s*(일|주|월|년)", lambda m: f'{dict(일="하루", 주="주", 월="월", 년="연")[m.group(2)]} {m.group(1)}회', t)  # 1회/일 → 하루 1회
+    t = re.sub(r"(?<![\d/.])(\d)\s*/\s*(\d{1,2})(?=\s*(?:로|으로|수준|이하|이상|가량|정도|만큼))", r"\2분의 \1", t)  # 1/3로 → 3분의 1로
+    t = re.sub(r"(?<![\d.])(\d+)\s*\^\s*(-?)(\d+)", lambda m: f"{m.group(1)}의 {'마이너스 ' if m.group(2) else ''}{m.group(3)}제곱", t)  # 10^6 → 10의 6제곱
+    t = re.sub(r"(?<![A-Za-z])[Pp]\s*<\s*(0\.\d+)", r"P값 \1 미만", t)  # P<0.05 → P값 0.05 미만
+    t = re.sub(r"(?<=약 )(\d)\s*/\s*(\d{1,2})(?![\d/.])", r"\2분의 \1", t)  # 약 1/3 → 약 3분의 1
+    t = re.sub(r"[Ø⌀]\s*(?=\d)", "지름 ", t)  # Ø 30 mm → 지름 30 밀리미터
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?\s*(?:mm|cm|μm|µm|m))\s*[φΦ⌀Ø](?![A-Za-z])", r"지름 \1", t)  # 3 mm φ → 지름 3 밀리미터
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?\s*[A-Za-zμµ]+)\s*[×x]\s*(\d+)\s*회", r"\1씩 \2회", t)  # 10 mL × 3회 → 10 밀리리터씩 3회
+    t = re.sub(r"(\d[\d,]*)\s*×(?!\s*[\dA-Za-z(])", r"\1배", t)  # 1,000× (a magnification) → 천 배
+    # an arrow before the same word says it twice: 3배↑ 증가 → 3배 증가 (not 3배 증가 증가)
+    t = re.sub(r"(?<=[\d%배])\s*[↑↓](?=\s*(?:증가|감소|상승|하락|향상|저하|개선|감축|줄|늘|높|낮))", "", t)
+    t = re.sub(r"(?<=[\d%배])\s*↑", " 증가", t)  # 2.5배↑ → 2.5배 증가 (an arrow after a figure)
+    t = re.sub(r"(?<=[\d%배])\s*↓", " 감소", t)
+    # 50배 was voiced with the native numeral (쉰 배); a multiple of ten or more is said in Sino-Korean: 오십 배 (두 배 stays)
+    t = re.sub(r"(?<![\d.,])(\d{2,}|\d{1,3}(?:,\d{3})+)\s*배(?!양|지|율|수|추|아|합|출|열|치|관|송|터|선|분|포|경)",
+               lambda m: sino(int(m.group(1).replace(",", ""))) + " 배", t)  # not 10배양 / 배지 / 배율 …
+    t = re.sub(r"(\d)\s*‰", r"\1퍼밀", t)  # 35‰ (salinity)
+    t = re.sub(r"(?<![A-Za-z])([Ll]og)\s*₁₀", r"\1", t)  # log₁₀: the common logarithm, said as 로그
+    # 3 log CFU/g → 그램당 3 로그 CFU (a log reduction of a count)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*log\s*(CFU|cfu|PFU|pfu)\s*/\s*(g|mL|ml)(?![A-Za-z])", lambda m: f"{PER[m.group(3)]}당 {m.group(1)} 로그 {m.group(2)}", t)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*log(?![A-Za-z])", r"\1 로그", t)
+    t = re.sub(r"(?<![A-Za-z])[Ll]og\s*(?=\d)", "로그 ", t)  # Log 3 감소
+    t = re.sub(r"(\d(?:\.\d+)?\s*배)\s*[~∼〜]\s*(?=\d)", r"\1에서 ", t)  # 1.5배~2배
+    t = re.sub(r"(명|명기)\s*/\s*(?=\d)", r"\1, ", t)  # 12 h 명/12 h 암: a light/dark cycle
+    t = re.sub(r"(\d)\s*%\s*p(?![A-Za-z])", r"\1퍼센트포인트", t)  # 5%p: percentage points
+    t = re.sub(r"(\d)\s*(?:wt|w/w)\s*\.?\s*%", r"\1중량퍼센트", t)  # 0.1 wt%
+    t = re.sub(r"(\d)\s*w/v\s*%", r"\1 중량 대 부피 퍼센트", t)  # 0.1 w/v%
+    t = re.sub(r"(\d)\s*(?:vol|v/v)\s*\.?\s*%", r"\1부피퍼센트", t)
+    t = re.sub(r"(\d)\s*%", r"\1퍼센트", t)
+    t = re.sub(r"(\d)\s*[×x]\s*g(?![A-Za-z])", r"\1 지", t)  # 1,500×g: a centrifugal force, not a product
+    t = re.sub(r"(\d)\s*(rpm|지)\s*/\s*(\d[\d,]*\s*(?:초|분|시간))",  # 12,000 rpm/10분 → 12,000 알피엠으로 10분
+               lambda m: f"{m.group(1)} {m.group(2)}{'로' if m.group(2) == '지' else '으로'} {m.group(3)}", t)
+    t = re.sub(r"(\d)\s*×\s*(\d)", r"\1 곱하기 \2", t)
+    t = re.sub(r"(\d)\s*[xX]\s*(?=10⁻?[{_SUP}])".replace("{_SUP}", _SUP), r"\1 곱하기 ", t)  # 1x10⁸ written with a letter x
+    t = re.sub(rf"(\d)(⁻?)([{_SUP}]+)(?:{_PART})?", lambda m: _say(  # 10⁸ → 10의 8제곱, 10⁻³ → 10의 마이너스 3제곱
+        f'{m.group(1)}의 {"마이너스 " if m.group(2) else ""}{"".join(map(_plain, m.group(3)))}제곱', m.group(4)), t)
+    t = re.sub(r"제곱(?=[A-Za-zμµ0-9])", "제곱 ", t)  # 10⁸CFU → 10의 8제곱 CFU
+    for u, k in UNITS:  # a unit right after a number (or its exponent: 10⁻³ M → …3제곱 몰), not inside a word
+        t = re.sub(rf"(\d|제곱)\s*{re.escape(u)}(?![A-Za-z])", rf"\1 {k}", t)
+    for u, k in AREA:  # an area or volume with no number before it: kg/m², 주/㎡
+        t = re.sub(rf"(?<![A-Za-zμµ]){re.escape(u)}(?![A-Za-z])", k, t)
+    # particles written for the symbol now follow a spoken word: 3 mL을 → 3 밀리리터를
+    spoken = "|".join(sorted({k for _, k in UNITS} | {"도", "퍼센트", "중량퍼센트", "부피퍼센트", "퍼센트포인트"}, key=len, reverse=True))
+    t = re.sub(rf"((?:\d|제곱)\s*(?:{spoken})){_PART}", lambda m: josa(m.group(1), _PAIRS[m.group(2)]), t)
+    # any other square or cube after a letter: R² → R 제곱, m/s² → m/s 제곱 (an ion charge such as Ca²⁺ stays as written)
+    t = re.sub(rf"([A-Za-z])([²³])(?![{_SUP}⁺⁻])(?:{_PART})?", lambda m: _say(f"{m.group(1)} {_POWER[_plain(m.group(2))]}", m.group(3)), t)
+    t = re.sub(r"제곱(?=[A-Za-z0-9])", "제곱 ", t)
+    t = re.sub(r"(\d)\s*/\s*(분|시간|일|초)", r"\1 \2당", t)
+    t = re.sub(rf"(\d(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)(?=\s*(?:{spoken}))", r"\1에서 \2", t)  # 60-80도 → 60에서 80도
+    t = re.sub(r"(\d(?:\.\d+)?)\s*[~∼〜–—]\s*(-?\d)", r"\1에서 \2", t)  # ranges: 50~90분 → 50에서 90분 (before a rate)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?\s*시간)\s*/\s*(?:day|d|일)(?![A-Za-z가-힣])", r"하루 \1", t)  # 2 h/day, 12시간/일 → 하루 2 시간
+    # a per-amount with a number below the line: 300 밀리그램/100 그램 → 100 그램당 300 밀리그램
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?\s*도)\s*/\s*(\d[\d,]*\s*(?:분|초|시간|일))", r"\1에서 \2", t)  # 65℃/30분: a heat treatment
+    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?\s*(?:{spoken}))\s*/\s*(\d[\d,]*\s*(?:그램|킬로그램|밀리그램|리터|밀리리터|마이크로리터))(?![가-힣])",
+               r"\2당 \1", t)  # per an amount of mass or volume only
+    # a power of ten with its unit per volume: 5.0 곱하기 10의 마이너스 3제곱 몰/L → 리터당 …
+    t = re.sub(r"이온\s+이온", "이온", t)  # Fe²⁺ 이온 → 철 이온, not 철 이온 이온
+    t = re.sub(rf"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱\s*(?:{spoken}))\s*/\s*(L|mL|ml|g|kg)(?![A-Za-z])",
+               lambda m: f"{PER[m.group(2)]}당 {m.group(1)}", t)
+    # a count per gram or millilitre: 10⁸ CFU/g → 그램당 10의 8제곱 CFU
+    t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?)\s*"
+               r"(?:CFU|cfu|PFU|pfu|cells?|개))\s*/\s*(g|mL|ml|L|well|plate)(?![A-Za-z])",
+               lambda m: f"{PER.get(m.group(2), dict(well='웰', plate='플레이트').get(m.group(2)))}당 {m.group(1)}", t)
+    t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?)\s*"
+               r"(?:CFU|cfu|cells?|개))\s*/\s*(제곱센티미터|제곱미터|제곱밀리미터)", r"\2당 \1", t)  # 2 × 10⁵ cells/cm²
+    t = re.sub(r"(?<=[\d제곱 ])cells?(?![A-Za-z])", "세포", t)  # 2.5×10⁸ cells/mL → 밀리리터당 … 8제곱 세포
+    # a conductivity: 1×10⁻⁴ S/cm → 센티미터당 1 곱하기 10의 마이너스 4제곱 지멘스
+    t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?))\s*S\s*/\s*(cm|m)(?![A-Za-z])",
+               lambda m: f"{PER.get(m.group(2), '미터')}당 {m.group(1)} 지멘스", t)
+    # a rate after a spoken unit: 3,250 킬로그램/10a → 10아르당 3,250 킬로그램, 2 밀리그램/L → 리터당 2 밀리그램
+    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|a|mL|L|kg|g|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z가-힣])",
+               lambda m: _say(("하루 " if m.group(2) in ("일", "day") else f"{PER.get(m.group(2), m.group(2))}당 ") + m.group(1), m.group(3)), t)
+    # 2.5 g/L을 → 리터당 2.5 그램을, 2 L/분 → 분당 2 리터, 3 kg/일 → 하루 3 킬로그램
+    t = re.sub(r"([가-힣]+당 \d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*[가-힣]+)\s*/\s*(day|d|일|year|yr|년|h|hr|min|kg|g|L|mL)(?![A-Za-z가-힣])",
+               lambda m: {"day": "하루 ", "d": "하루 ", "일": "하루 ", "h": "시간당 ", "hr": "시간당 ", "min": "분당 ", "kg": "킬로그램당 ",
+                          "g": "그램당 ", "L": "리터당 ", "mL": "밀리리터당 "}.get(m.group(2), "연간 ")
+               + m.group(1), t)  # 0.3 g/L/day, 10 kg/ha/년, 10 g/L/h
+    t = re.sub(r"(\d(?:\.\d+)?)\s+-\s*(\d)", r"\1에서 \2", t)
+    t = re.sub(r"(pH\s*\d+(?:\.\d+)?)\s*-\s*(?=\d)", r"\1에서 ", t)  # pH 6.5-7.0 (bare hyphens elsewhere stay: numbers, dates)
+    t = re.sub(rf"(\d\s*(?:{spoken}))\s*[×xX]\s*(?=\d)", r"\1 곱하기 ", t)
+    t = re.sub(rf"(\d\s*(?:{spoken}))\s*[~∼〜]\s*(?=\d)", r"\1에서 ", t)  # 300 nm~400 nm: a range with the unit on both ends  # 10 mm × 20 mm: the sizes of a part
+    # an inequality before a figure is read after it: <5% → 5퍼센트 미만, ≤ 40℃ → 40도 이하, <5 mg/L → 리터당 5 밀리그램 미만
+    t = re.sub(r"(?<=[A-Za-z가-힣])([≤≥＜＞])(?=\s*\d)", r" \1", t)  # pH≥7 → pH 7 이상 (glued to the name)
+    t = re.sub(rf"(?<![\w<>])([<>≤≥＜＞])\s*((?:\S+당 )?\d[\d,]*(?:\.\d+)?(?:의 (?:마이너스 )?\d+제곱)?(?:\s*(?:{spoken}|[A-Za-z]+))?)",
+               lambda m: f'{m.group(2)} {dict(zip("<>≤≥＜＞", ["미만", "초과", "이하", "이상", "미만", "초과"]))[m.group(1)]}', t)
+    t = re.sub(r"(?<![\d.])-(\d+(?:\.\d+)?)도", r"영하 \1도", t)  # -40도 → 영하 40도
+    t = re.sub(r"(?<![\d.])-(\d+(?:\.\d+)?)에서 (?=영하)", r"영하 \1에서 ", t)
+    t = re.sub(r"(?:(?<=\s)|^)-(?=\d)", "마이너스 ", t)  # 수분퍼텐셜 -1.5 메가파스칼 (the sign was dropped)
+    t = re.sub(r"\s*±\s*", " 플러스마이너스 ", t)  # SD ± 0.3 (25±2 is read the same way above)
+    t = re.sub(r"(\S+)\s*=\s*(?=\d|[가-힣]+당 \d)", lambda m: josa(m.group(1), "은는") + " ", t)  # 1 바 = 100 킬로파스칼 → 1 바는 100 …
+    t = re.sub(r"\s*[·•ㆍ]\s*", ", ", t)  # 가열·가압 → 가열, 가압 (the voice breathes at the comma)
+    t = re.sub(r"(\S+)\s+\+\s+", lambda m: josa(m.group(1), "과와") + " ", t)  # 팽화미 + 맥아 → 팽화미와 맥아
+    t = re.sub(rf"(\d(?:[\d,]*\d)?(?:\.\d+)?\s*(?:{spoken})?)\s*[→⇒]\s*(?=\d)", r"\1에서 ", t)  # 23.6→14.6으로 → 23.6에서 14.6으로
+    t = re.sub(r"\s*[→⇒]\s*", ", 그다음 ", t)
+    t = re.sub(r"[\"“”‘’'「」『』《》〈〉\[\]{}]", "", t)
+    # an aside with a particle written after it would leave ', 딸기,은': say the word with its own particle (설향(딸기)은 → 설향은)
+    # company forms are read out: (주)에이비씨 → 주식회사 에이비씨, 한국(주) → 한국 주식회사
+    for short, full in (("주", "주식회사"), ("재", "재단법인"), ("사", "사단법인"), ("유", "유한회사")):
+        t = re.sub(rf"(?<=\S)\s*(?:\(\s*{short}\s*\){'|㈜' if short == '주' else ''})", " " + full, t)
+        t = re.sub(rf"(?:\(\s*{short}\s*\){'|㈜' if short == '주' else ''})\s*", full + " ", t)
+    # a range of bracketed labels is a range, not two asides: (A)~(C) → A에서 C (read as "A,~, C" before)
+    t = re.sub(r"\(([^()\s]{1,4})\)\s*[~∼〜]\s*\(([^()\s]{1,4})\)", r"\1에서 \2", t)
+    # a ratio written with a slash between words: 나트륨 이온/칼륨 이온 비율 → 나트륨 이온 대 칼륨 이온 비율
+    t = re.sub(r"(?<=[가-힣])\s*/\s*(?=[가-힣][^/]{0,12}?\s*(?:비율|비(?![가-힣])))", " 대 ", t)
+    t = re.sub(r"(?<![\d./])(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)(?=\s*(?:흡광도\s*)?(?:비율|비(?![가-힣])))", r"\1 대 \2", t)  # A260/280 비율 → 260 대 280 비율
+    # an aside first on the line with a particle after it: (KIST)가 → KIST가
+    t = re.sub(rf"(?:^|(?<=\s))\(([^()]*)\){_PART}", lambda m: _say(m.group(1), m.group(2)), t)
+    t = re.sub(rf"(\S+?)\s*\(([^()]*)\){_PART}", lambda m: _say(m.group(1), m.group(3)), t)
+    # a particle that does not change with the word (에, 의, 에서 …) keeps it and the aside follows: 세포(45%)에 → 세포에, 45%,
+    t = re.sub(r"(\S+?)\s*\(([^()]*)\)(에서|에게|에|의|도|만|까지|부터|보다|간|동안)(?![가-힣])", r"\1\3, \2,", t)
+    t = re.sub(r"\s*\(([^)]*)\)", r", \1,", t)  # asides in brackets become a short pause on each side
+    # a connective that opens a sentence gets its own short pause, the way a narrator breathes after it: 그 결과 수확량이 →
+    # 그 결과, 수확량이. Without the comma the voice runs it into the clause in one flat breath
+    t = re.sub(r"(^|[.?!]\s+)(그 결과|또한|특히|이를 통해|이를 바탕으로|따라서|즉|이처럼|게다가|무엇보다|덕분에|나아가)\s+(?=[^\s,])", r"\1\2, ", t)
+    # a range between words left over (the numeric ones are read above): 제1항~제5항 → 제1항에서 제5항, A~C 처리구 → A에서 C 처리구.
+    # Left as '~' a voice says nothing or "물결"
+    t = re.sub(r"(?<=[\w)])\s*[~∼〜]\s*(?=[\w(])", "에서 ", t)
+    t = re.sub(r",\s*([,.?!])", r"\1", t)
+    t = re.sub(r"\s+([,.?!])", r"\1", t)
+    # a full stop put after an end mark goes: '흡입한다..' → '흡입한다.', '어렵다?.' → '어렵다?'; an ellipsis ('...') is a pause and stays
+    t = re.sub(r"(?<!\.)\.\.(?=\s|$)", ".", t)
+    t = re.sub(r"([?!…])\.(?=\s|$)", r"\1", t)
+    t = re.sub(r"\s{2,}", " ", t).strip().lstrip(",").strip().rstrip(",").rstrip()  # an aside at the very end leaves no ',' before the stop
+    return t if not t or t[-1] in ENDS else t + "."
+
+
+def _say(word, particle):
+    return josa(word, _PAIRS[particle]) if particle else word
+
+
+def has_words(text):
+    """False for a line with nothing to voice ('.', '…', ''): sent to TTS it fails the video or burns a '.' caption."""
+    return bool(re.search(r"[^\W_]", text or ""))
+
+
+_DIGIT_CODA = {"0": True, "1": True, "2": False, "3": True, "4": False, "5": False, "6": True, "7": True, "8": True, "9": False}
+_RIEUL = {"1", "7", "8"}
+
+
+def josa(word, pair):
+    """Korean particle after `word` as it is read aloud: pair is "은는", "이가", "을를", "과와" or "으로로"."""
+    w = re.sub(r"[\s.,)\]]+$", "", word)
+    ch = _plain(w[-1:])[-1:]  # ², ₂, ①, ８ count as the digit they stand for (looked up as they are, they raised KeyError)
+    if re.search(r"(?:(?:[kcmdnμµ]?m|[㎚㎛])[²³]|[㎟-㎦])$", w):  # m², cm³, ㎡ are read …미터
+        has, rieul = False, False
+    elif re.search(rf"(?:\d⁻?[{_SUP}]+|[A-Za-z][²³])$", w):  # 10⁸ is read 10의 8제곱, R² R 제곱
+        has, rieul = True, False
+    elif "가" <= ch <= "힣":
+        coda = (ord(ch) - 0xAC00) % 28
+        has, rieul = coda != 0, coda == 8
+    elif ch.isdigit():
+        has, rieul = _DIGIT_CODA.get(ch, False), ch in _RIEUL
+    elif ch.isalpha() and (ch.isupper() or re.search(r"(?:^|[^A-Za-z])[a-z]$", w)):  # an acronym, or one letter (r = 0.9), is read
+        has, rieul = ch.upper() in "LMNR", ch.upper() in "LR"  # letter by letter: 엘, 엠, 엔, 알 end in a consonant (PCR로, DNA를)
+    elif ch.isalpha():  # a word read in English: sensor가, polymer를, film을
+        has, rieul = ch in "lmn" or w.endswith("ng"), ch == "l"
+    else:
+        has, rieul = False, False
+    if pair == "으로로":
+        return word + ("로" if not has or rieul else "으로")
+    return word + (pair[0] if has else pair[1:])
+
+
+# template S: the signature scenes are voiced one by one (scene key → line), the frame scenes keep the section lines
+SIG_SCENES = ("route", "journey", "parts", "run", "path", "problem", "primers", "probe", "result", "tubes", "gel", "mix", "effect", "tree", "traits",
+              "anatomy")
+SIG_FRAME = {"teaser": "hook", "proof": "proof", "features": "features", "apps": "apps", "outro": "outro"}
+
+
+def scene_key(fname):
+    return re.sub(r"^[a-z]+\d*-", "", os.path.basename(fname)[:-5])
+
+
+def section_of(fname):
+    key = scene_key(fname)
+    return next((s for s, ks in KEYS.items() if key in ks), None)
+
+
+def scenes(index_html):
+    return [(m.group(1), m.group(2), float(m.group(3)), float(m.group(4))) for m in re.finditer(
+        r'<div id="([^"]+)" data-composition-id="[^"]+" data-composition-src="(compositions/[^"]+)" data-start="([\d.]+)" data-duration="([\d.]+)"', index_html)
+        if m.group(1) != "tx"]
+
+
+def _clean(s):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", (s or "").replace("|", ""))).strip()
+
+
+def _end(s):
+    """s as one sentence: '' stays '' (nothing to voice), and a full stop is added only when s has no end mark (no '?.' or '..')."""
+    s = _clean(s)
+    return s if not s or s[-1] in ENDS else s + "."
+
+
+def _seq(i, n):
+    """Connective for item i of n, so a listed process is told as a flow."""
+    if i == 0:
+        return "먼저"
+    if i == n - 1:
+        return "마지막으로"
+    return ("이어서", "다음으로", "그다음")[(i - 1) % 3]
+
+
+def _as_written(written, said):
+    """The line as the screen writes it (50배, 2.0 mg/L) when it is voiced exactly like the spelled-out one; captions then
+    show the figures as on screen. Any difference in the voice keeps the spelled-out line."""
+    return written if speak(written) == speak(said) else said
+
+
+def _value_line(it):
+    """'<label>은 <value>입니다.' / '…을 기록했습니다.' for one proof item, written as on screen when that reads the same."""
+    val = speak(f'{it.get("big", "")}{it.get("u", "")}').rstrip(".")
+    raw = _clean(f'{it.get("big", "")}{it.get("u", "")}')
+    head = josa(_clean(it["l"]), "은는")
+    if re.search(r"[0-9]$", val):
+        said = f'{head} {josa(val, "을를")} 기록했습니다.'
+        written = f'{head} {raw}{josa(val, "을를")[len(val):]} 기록했습니다.'
+    else:
+        said = f'{head} {val}입니다.'
+        written = f'{head} {raw}입니다.'
+    return _as_written(written, said)
+
+
+def auto_script(c):
+    """Fallback when the content has no authored narration: told as sentences, not read off the slide."""
+    steps = c["process"]["steps"]
+    pr = c["proof"]
+    if pr.get("kind") == "anatomy":
+        proof = f'{josa(_clean(pr.get("title", "핵심 구성")), "은는")} {", ".join(p["n"] for p in pr["parts"][:3])} 등으로 이루어집니다.'
+    else:
+        it = pr["items"][0]
+        # a plain number is 'recorded'; '²'.isdigit() is True too, so the test is for ASCII digits only
+        proof = "그 결과 " + _value_line(it)
+    ft = c.get("features") or {}
+    feats = [f.get("l") or f.get("t") or f.get("n") for f in (ft.get("tiles") or ft.get("items") or []) if isinstance(f, dict)]
+    feats = [_clean(f) for f in feats if f][:2]
+    return {
+        "hook": f'{_clean(c["headline"])}.',
+        "overview": f'{c["institute"]}{"에서" if c.get("institute") else ""} 개발한 {_clean(c["sub"])}입니다.',
+        "process": f'공정은 {steps[0]["n"]}에서 시작해, {steps[-1]["n"]}까지 차례로 이어집니다.' if len(steps) > 1
+                   else f'핵심 공정은 {steps[0]["n"]}입니다.',
+        "proof": proof,
+        "figures": "명세서 도면으로 구조를 살펴봅니다.",
+        "features": (f'{feats[0]}, 그리고 {josa(feats[1], "이가")} 이 기술의 강점입니다.' if len(feats) > 1
+                     else f'{josa(_clean(c["features"].get("title", "핵심 특장점")), "을를")} 정리했습니다.'),
+        "apps": f'{", ".join(a["n"] for a in c["apps"][:3])} 같은 분야에 활용할 수 있습니다.',
+        "outro": f'{josa(contact_label(c), "은는")} {contact(c)}입니다.',
+    }
+
+
+def auto_extra(c):
+    """A second sentence per section for the auto script, from the content: a scene of 10-13 s held one short line and was
+    half silent. fit() voices it only when it fits at a natural pace (+0/+6 %); otherwise the scene keeps the first line."""
+    def cl(xs):
+        return [_clean(x) for x in xs if x and _clean(x)]
+    out = {}
+    if c.get("title") and _clean(c["title"]) != _clean(c.get("headline")):
+        out["hook"] = f'{_clean(c["title"])}입니다.'
+    chips = [ch for ch in c.get("chips") or [] if isinstance(ch, dict) and ch.get("k") and ch.get("v")
+             and ":" not in f'{ch["k"]}{ch["v"]}']  # a ratio chip (팽화미 : 맥아 10–45 : 55–90%) reads badly as a sentence
+    if chips:
+        out["overview"] = " ".join(f'{josa(_clean(ch["k"]), "은는")} {_clean(str(ch["v"]))}{ch.get("u") or ""}입니다.' for ch in chips[:2])
+    steps = cl(st.get("n") for st in c["process"]["steps"])
+    mid = steps[1:-1]
+    if mid:
+        listed = josa(mid[0], "과와") + " " + mid[1] if len(mid) == 2 else ", ".join(mid[:3])
+        out["process"] = f'중간에 {josa(listed, "을를")} 거칩니다.' if len(mid) <= 3 else f'중간에 {", ".join(mid[:3])} 등을 거칩니다.'
+    pr = c["proof"]
+    if pr.get("kind") == "anatomy":
+        rest = cl(p.get("n") for p in (pr.get("parts") or [])[3:5])
+        if rest:
+            out["proof"] = f'그 밖에 {", ".join(rest)}도 들어갑니다.'
+    else:
+        lines = []
+        for it in (pr.get("items") or [])[1:3]:
+            val = speak(f'{it.get("big", "")}{it.get("u", "")}').rstrip(".")
+            if it.get("l") and has_words(val) or re.search(r"[0-9]", val):
+                lines.append(_value_line(it))
+        if lines:
+            out["proof"] = "또한 " + " ".join(lines)
+    ft = c.get("features") or {}
+    feats = cl((f.get("l") or f.get("t") or f.get("n")) for f in (ft.get("tiles") or ft.get("items") or []) if isinstance(f, dict))
+    if len(feats) > 2:
+        out["features"] = f'{josa(feats[2], "과와")} {feats[3]}도 장점입니다.' if len(feats) > 3 else f'{feats[2]}도 장점입니다.'
+    apps = cl(a.get("n") for a in c.get("apps") or [])
+    if len(apps) > 3:
+        out["apps"] = f'{", ".join(apps[3:5])}에도 쓸 수 있습니다.'
+    return {k: v for k, v in out.items() if has_words(v)}
+
+
+def short_script(c):
+    """Shorter stand-ins per section, longest first, for scenes the full line cannot fill (short-form B/C/F scenes run
+    3-5 s): a scene that would otherwise stay silent says one of these instead. Each is a complete sentence."""
+    def first(xs):
+        return [_clean(x) for x in xs if x]
+    steps = first(st.get("n") for st in c["process"]["steps"])
+    pr = c["proof"]
+    ft = c.get("features") or {}
+    feats = first((f.get("l") or f.get("t") or f.get("n")) for f in (ft.get("tiles") or ft.get("items") or []) if isinstance(f, dict))
+    apps = first(a.get("n") for a in c.get("apps") or [])
+    inst = (c.get("institute") or "").split()
+    out = {
+        "hook": first([c.get("headline")]) and [f'{_clean(c["headline"])}.'] + ([f'{_clean(c["name"])}.'] if c.get("name") else []),
+        "overview": [f'{josa(inst[-1], "이가")} 개발한 기술입니다.'] if inst else [],
+        "process": ([f'{steps[0]}부터 {steps[-1]}까지 {len(steps)}단계입니다.'] if len(steps) > 1 else [])
+                   + ([f'{len(steps)}단계 공정입니다.'] if steps else []),
+        "figures": ["명세서 도면입니다."],
+        "features": ([f'강점은 {feats[0]}, {feats[1]}입니다.'] if len(feats) > 1 else [])
+                    + ([f'강점은 {feats[0]}입니다.'] if feats else []),
+        "apps": ([f'{apps[0]}, {apps[1]}에 활용됩니다.'] if len(apps) > 1 else []) + ([f'{apps[0]}에 활용됩니다.'] if apps else []),
+    }
+    if pr.get("kind") == "anatomy":
+        parts = first(p.get("n") for p in pr.get("parts") or [])
+        out["proof"] = ([f'핵심은 {parts[0]}, {parts[1]}입니다.'] if len(parts) > 1 else []) + ([f'핵심은 {parts[0]}입니다.'] if parts else [])
+    elif pr.get("items"):
+        def pair(it):  # (as written, as said) for '<label> <value>'
+            v = str(it.get("big", "")) + str(it.get("u", ""))
+            return f'{_clean(it["l"])} {_clean(v)}', f'{_clean(it["l"])} {speak(v).rstrip(".")}'
+        items = [x for x in pr["items"][:2] if x.get("l") and str(x.get("big", "")).strip()]
+        ps = [pair(x) for x in items]
+        two = [_as_written(f"{ps[0][0]}, {ps[1][0]}.", f"{ps[0][1]}, {ps[1][1]}.")] if len(ps) > 1 else []
+        out["proof"] = two + [_as_written(f"{ps[0][0]}.", f"{ps[0][1]}.")] if ps else []
+    return {k: [x for x in v if has_words(x)] for k, v in out.items()}
+
+
+def auto_sig_script(c):
+    """Per-scene lines for template S when the signature block has no authored narration."""
+    sg = c["signature"]
+    out = {}
+    if sg.get("removed"):
+        note = _clean(sg.get("removed_note", ""))
+        out["route"] = f'기존 공정에서 {note + "하던 " if note else ""}{sg["removed"]} 단계가 빠집니다.'
+    if sg.get("stages"):
+        st = sg["stages"]
+        lines = []
+        for i, s_ in enumerate(st):
+            lead = _seq(i, len(st))
+            if s_.get("t"):
+                lo, hi = s_["t"]
+                temp = f"{lo}도에서" if lo == hi else f"{lo}에서 {hi}도 사이에서"
+                end = ("진행합니다", "이뤄집니다")[len(lines) % 2]  # alternate the verb so the list does not drone
+                lines.append(f'{lead} {josa(s_["n"], "은는")} {temp} {end}.')
+            else:
+                lines.append(f'{lead} {s_["n"]} 단계를 거칩니다.')
+        if sg.get("product"):
+            lines.append(f'그러면 {josa(sg["product"], "이가")} 완성됩니다.')
+        out["journey"] = " ".join(lines)
+    if sg.get("callouts"):
+        out["parts"] = f'주요 구성은 {", ".join(p["n"] for p in sg["callouts"][:4])}입니다.'
+    run = sg.get("run") or {}
+    if run:
+        rs_ = run.get("steps", [])[:3]
+        out["run"] = " ".join(x for x in [_end(run.get("title", SIG_TITLES["run"]))] + [
+            _end(f'{_seq(i, len(rs_))} {_clean(q["n"])}' + (f', {_clean(q["d"])}' if q.get("d") else "")) for i, q in enumerate(rs_)] if x)
+    if sg.get("path"):
+        out["path"] = _end(sg["path"].get("title", SIG_TITLES["path"]))
+    if sg.get("problem"):
+        out["problem"] = _end(problem_title(c))
+    if sg.get("primers"):
+        out["primers"] = f'{len(sg["primers"])}개의 프라이머가 {sg.get("target", "표적")}의 {len(sg.get("layout", []))}개 부위를 정확히 찾아 붙습니다.'
+    if sg.get("probe"):
+        out["probe"] = "여기에 프로브를 더하면, 비특이 신호는 사라지고 표적 신호만 남습니다."
+    if sg.get("components"):
+        out["mix"] = f'{josa(", ".join(p["n"] for p in sg["components"][:3]), "을를")} 정해진 비율로 배합합니다.'
+    if sg.get("effects"):
+        out["effect"] = " ".join(f'{josa(e["l"], "은는")} 대조군 {e["control"]}에서 {josa(str(e["treated"]) + e.get("unit", ""), "으로로")} 달라졌습니다.'
+                                 for e in sg["effects"][:2])
+    if sg.get("steps") and sg.get("type") == "lineage":
+        out["tree"] = f'{josa(sg.get("variety", "신품종"), "은는")} {sg["steps"][0]["l"]}에서 출발해, {sg["steps"][-1]["l"]}까지 거쳐 선발했습니다.'
+    if sg.get("type") == "claim":
+        cl = sg["claim"]
+        feat = ", ".join(cl["elements"][i]["n"] for i in cl["feature"]["idx"])
+        out["anatomy"] = (f'청구항 {cl["no"]}의 {josa(cl["preamble"], "은는")} {josa(", ".join(e["n"] for e in cl["elements"][:4]), "으로로")} 이루어집니다. '
+                          f'그중 핵심은 {feat}입니다.')
+        out["tree"] = f'여기서 {", ".join(d["l"] for d in sg["deps"][:3])} 등으로 권리가 이어집니다.'
+        ev = sg.get("evidence")
+        if ev:
+            out["tree"] += f' 실제로 {josa(ev["l"], "은는")} {ev["control"]}에서 {josa(str(ev["treated"]) + ev.get("u", ""), "으로로")} 달라졌습니다.'
+    if sg.get("traits"):
+        out["traits"] = " ".join(f'{josa(t["l"], "은는")} {t["new"]}{t.get("unit", "")}입니다.' for t in sg["traits"][:2])
+    rs = sg.get("result") or {}
+    if rs:
+        out[{"ct": "result", "tubes": "tubes", "gel": "gel"}[rs["kind"]]] = " ".join(
+            x for x in (_end(rs.get("title", SIG_TITLES[rs["kind"]])), _end(rs.get("note", ""))) if x)
+    return out
+
+
+def sig_script(c):
+    """Scene key → line for template S: signature.narration first, then the content's section lines, then generated.
+    A line of punctuation only ('.', '…') counts as not written. An empty signature.narration line ("run": "" or null) keeps that
+    scene silent, as it always did; one still empty after the fallbacks leaves its scene unvoiced too."""
+    base = auto_script(c)
+    sec = {k: v for k, v in (c.get("narration") or {}).items() if has_words(v)}
+    out = {k: sec.get(v) or base[v] for k, v in SIG_FRAME.items()}
+    out.update(auto_sig_script(c))
+    out.update({k: v for k, v in (c["signature"].get("narration") or {}).items() if not v or has_words(v)})
+    return {k: v for k, v in out.items() if k not in SILENT and v and has_words(speak(v))}
+
+
+def duration(path):
+    # a busy machine can fail to start ffprobe at all (no output, no message); wait and try again before giving up
+    for wait in (0, 2, 5, 15):
+        time.sleep(wait)
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True)
+        try:
+            return float(r.stdout.strip())
+        except ValueError:  # a 0 s clip would "fit" every scene and overlap the next line
+            pass
+    raise RuntimeError(f"ffprobe could not read {os.path.basename(path)} (exit {r.returncode}): {r.stderr.strip()[-200:]}")
+
+
+def _google(text, voice, rate, dst):
+    key = env_key("GOOGLE_TTS_API_KEY")
+    if not key:
+        raise RuntimeError(f"{voice} needs GOOGLE_TTS_API_KEY (environment or .env); or pass --voice F1 (Supertonic)")
+    body = {"input": {"text": text}, "voice": {"languageCode": "-".join(voice.split("-")[:2]), "name": voice},
+            "audioConfig": {"audioEncoding": "MP3", "speakingRate": round(1 + int(rate.strip("%+")) / 100, 2), "sampleRateHertz": 24000}}
+    req = urllib.request.Request(GOOGLE_TTS, data=json.dumps(body).encode("utf-8"),
+                                 headers={"Content-Type": "application/json; charset=utf-8", "X-Goog-Api-Key": key})
+    for wait in (0, 2, 5, 15):  # quota bursts (429) and brief outages: back off, then give up loudly
+        time.sleep(wait)
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                audio = json.load(r)["audioContent"]
+            break
+        except urllib.error.HTTPError as e:
+            err = f"Google TTS {e.code}: {e.read()[:300].decode('utf-8', 'replace')}"
+            if e.code not in (429, 500, 502, 503, 504):
+                raise RuntimeError(err) from None
+        except OSError as e:
+            err = f"Google TTS: {e}"
+    else:
+        raise RuntimeError(err)
+    with open(dst, "wb") as f:
+        f.write(base64.b64decode(audio))
+
+
+def _uv_env():
+    """uv and the Python tools it runs use the OS certificate store (see _edge); a setting the user made is left as it is."""
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    if "UV_NATIVE_TLS" not in env and "UV_SYSTEM_CERTS" not in env:
+        env.update(UV_NATIVE_TLS="1", UV_SYSTEM_CERTS="1")
+    return env
+
+
+def _supertonic(text, voice, rate, dst):
+    """Supertonic 3 on this machine through uvx (pinned package; pip-system-certs for the one-time model download behind a
+    TLS-inspecting proxy). The pace is the model's speed: +6 % is 1.05 x 1.06. Writes a WAV and encodes it to dst (MP3)."""
+    speed = round(ST_SPEED * (1 + int(rate.strip("%+")) / 100), 3)
+    wav = dst[:-4] + ".wav"
+    cmd = [UVX, "--python", ">=3.10", "--from", SUPERTONIC, "--with", SYS_CERTS, "supertonic", "tts", text, "-o", wav,
+           "--model", "supertonic-3", "--voice", voice.split("-", 1)[1], "--lang", "ko", "--speed", str(speed)]
+    try:
+        r = subprocess.run(cmd, capture_output=True, timeout=900, env=_uv_env())  # the first call downloads the model
+        if r.returncode != 0 or not os.path.exists(wav):
+            err = [x.strip() for x in (r.stderr or b"").decode("utf-8", "replace").splitlines() if x.strip()]
+            last = [x for x in err if not x.startswith(("warning:", "hint:"))][-1:] or err[-1:] or ["no error output"]
+            raise RuntimeError(f"Supertonic failed (exit {r.returncode}, voice {voice}): {last[0]}"[:300])
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", wav, "-ar", "24000", "-ac", "1",
+                        "-c:a", "libmp3lame", "-q:a", "2", "-f", "mp3", dst], check=True, capture_output=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"Supertonic timed out (voice {voice})") from None
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError(f"ffmpeg could not encode the Supertonic clip: {(e.stderr or b'').decode('utf-8', 'replace')[-200:]}") from None
+    finally:
+        if os.path.exists(wav):
+            os.remove(wav)
+
+
+def ready(voice):
+    """The voice that will speak: a Supertonic voice is tried once with a short line (this also downloads the model on the first
+    run); if it cannot run here, the edge-tts voice of the same sex is used for the whole run instead of a mix line by line.
+    Returns (voice, note): note says why it fell back, or is None."""
+    if not voice.startswith("Supertonic-"):
+        return voice, None
+    os.makedirs(CACHE, exist_ok=True)
+    probe = os.path.join(CACHE, f"ready-{os.getpid()}.mp3")
+    try:
+        _supertonic("확인합니다.", voice, "+0%", probe)  # past the cache: a cached line says nothing about this machine
+        return voice, None
+    except (RuntimeError, OSError) as e:
+        alt = ST_FALLBACK[voice.split("-", 1)[1][0]]
+        return alt, f"{voice} unavailable ({str(e)[:200]}) - using {alt}"
+    finally:
+        if os.path.exists(probe):
+            os.remove(probe)
+
+
+def _edge(text, voice, rate, dst):
+    # uv (PyPI fetch) and edge-tts (aiohttp, certifi only) each trust just their own bundled roots, so behind a TLS-inspecting proxy
+    # (agency and company networks) every call failed. Both now use the OS store, which also holds a root CA pushed by the
+    # organisation: pip-system-certs for edge-tts, native TLS for uv. uv's native TLS goes in by environment, not as --native-tls:
+    # uv 0.11 already warns that flag will be removed, and an unknown flag would fail every call, while an unknown variable is ignored
+    # (UV_NATIVE_TLS for older uv, UV_SYSTEM_CERTS for newer). A setting the user made is left as it is.
+    env = _uv_env()  # PYTHONIOENCODING: on Windows the error text would otherwise come back in cp949
+    cmd = [UVX, "--python", ">=3.10", "--from", EDGE_TTS, "--with", SYS_CERTS,  # pip-system-certs needs 3.10+: never resolve on an older Python
+           "edge-tts", "--voice", voice, f"--rate={rate}", f"--text={text}", "--write-media", dst]
+    # the free service now and then sends no audio for a valid line, in bursts (Hyunsu often, 2026-11: a later try works).
+    # It answers a voice that does not exist the same way, so only the Korean voices known to exist get the retries
+    # (0 + 2 + 5 + 15 s); another language's voice, which check_voice passes by its shape alone, fails at once.
+    known = voice in EDGE_KO.values()
+    for tries, wait in enumerate((0, 2, 5, 15) if known else (0,), 1):  # the same back-off as _google and duration
+        time.sleep(wait)
+        try:
+            subprocess.run(cmd, check=True, capture_output=True, timeout=300, env=env)
+            return
+        except subprocess.CalledProcessError as e:  # its str() is the whole command and 'exit status 1': the cause is the last stderr line
+            err = [s.strip() for s in (e.stderr or b"").decode("utf-8", "replace").splitlines() if s.strip()]
+            last = [s for s in err if not s.startswith(("warning:", "hint:"))][-1:] or err[-1:] or ["no error output"]  # uv's notes come around it
+            # anything else (a certificate error, a bad option) is final
+            if "NoAudioReceived" not in last[0] or not known or tries == 4:
+                hint = "" if known or "NoAudioReceived" not in last[0] else " - is the voice right? (edge-tts --list-voices)"
+                raise RuntimeError(f"edge-tts failed (exit {e.returncode}, voice {voice}): {last[0]}"[:300] + hint) from None
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(f"edge-tts timed out after 300 s (voice {voice})") from None
+
+
+VOICE_LUFS = -16.5  # every line at the same loudness: the voices come back 1-2 LU apart from line to line
+EDGE_SIL = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence={}"  # silence below -45 dB, keeping the given seconds
+
+
+def tidy(raw):
+    """The clip as voiced: the voice's own silence trimmed off both ends and its loudness set to VOICE_LUFS. The TTS services
+    pad every line with about 0.2 s before and 0.9 s after the speech, which took a second of each scene: lines were sped up to
+    +12-18 % to fit while the scene stayed silent. The scene's own lead and tail (narrate) now give the pause between lines.
+    Cached next to the raw clip; if ffmpeg cannot do it, the raw clip is used as before."""
+    out = raw[:-4] + ".t2.mp3"  # t2: peaky clips are now limited up to VOICE_LUFS (t1 stopped at the peak cap)
+    if os.path.exists(out):
+        return out
+    trim = f"{EDGE_SIL.format(0.04)},areverse,{EDGE_SIL.format(0.15)},areverse"
+    try:
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", raw, "-af", trim + ",ebur128=peak=true", "-f", "null", "-"],
+                           capture_output=True, text=True, timeout=120)
+        lufs = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)[-1])
+        peak = float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r.stderr)[-1])
+        gain = max(-12.0, min(VOICE_LUFS - lufs, 12.0))  # never more than 12 dB up
+        # Supertonic's clips come out near -26 LUFS and peak about 18 dB over their loudness: held to +6 dB and under -1.5 dBFS
+        # by gain alone they stayed near -20 LUFS (the video at -18 instead of -14). A limiter takes the peaks over -2 dBFS down.
+        lim = ",alimiter=limit=0.79:level=false:attack=2:release=40" if gain > -1.5 - peak else ""
+        tmp = f"{out}.{os.getpid()}.part.mp3"
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", raw, "-af", f"{trim},volume={gain:.2f}dB{lim}",
+                        "-ar", "24000", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "2", tmp],  # VBR: a fixed rate low-passed it 0.5 LU quieter
+                       check=True, capture_output=True, timeout=120)
+        if played(tmp) < 0.3:  # a clip trimmed to nothing (a threshold above the voice): keep the raw one
+            os.remove(tmp)
+            return raw
+        os.replace(tmp, out)
+        return out
+    except (subprocess.SubprocessError, OSError, IndexError, ValueError, RuntimeError):
+        return raw
+
+
+# Supertonic reads digits and Latin letters poorly (2026-12 whisper check: 12,500 → "c2500", 0.35 → "0.3보", LED → "AD",
+# UV 처리 → "유비 철유"), while the same line in Hangul comes out right. So for Supertonic only, the line is spelled out first:
+# numbers in Sino-Korean (native before the counters below), and short Latin abbreviations by their letter names.
+_SINO = "영일이삼사오육칠팔구"
+_NATIVE1 = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"]
+_NATIVE10 = ["", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔"]
+_COUNTER = r"(?:개|가지|시간|명|마리|번|군데|곳|살|달|차례|줄|그루|포기|송이|켤레|벌|장|권|대|척|채|잔|병|봉지|상자|사람)"
+_LETTER = {"A": "에이", "B": "비", "C": "씨", "D": "디", "E": "이", "F": "에프", "G": "지", "H": "에이치", "I": "아이",
+           "J": "제이", "K": "케이", "L": "엘", "M": "엠", "N": "엔", "O": "오", "P": "피", "Q": "큐", "R": "알", "S": "에스",
+           "T": "티", "U": "유", "V": "브이", "W": "더블유", "X": "엑스", "Y": "와이", "Z": "제트"}
+
+
+def _sino(n):
+    """Sino-Korean reading of a whole number: 12500 → 만 이천오백, 10 → 십, 0 → 영."""
+    if n == 0:
+        return "영"
+    out = []
+    for unit, big in ((10 ** 12, "조"), (10 ** 8, "억"), (10 ** 4, "만"), (1, "")):
+        part, n = divmod(n, unit)
+        if not part:
+            continue
+        w = ""
+        for d, name in ((1000, "천"), (100, "백"), (10, "십"), (1, "")):
+            k, part = divmod(part, d)
+            if k:
+                w += ("" if k == 1 and name else _SINO[k]) + name
+        out.append("" if w == "일" and big == "만" else w)
+        out[-1] += big
+    return " ".join(out)
+
+
+def _native(n):
+    """Native Korean count, 1-99, in its form before a counter: 1 → 한, 20 → 스무, 72 → 일흔두."""
+    t, o = divmod(n, 10)
+    if t == 2 and o == 0:
+        return "스무"
+    return _NATIVE10[t] + _NATIVE1[o]
+
+
+def st_text(text):
+    """The line as Supertonic is given it: digits and short Latin abbreviations spelled in Hangul (captions keep the figures)."""
+    def num(m):
+        whole, frac, after = m.group(1).replace(",", ""), m.group(2), m.group(3)
+        n = int(whole)
+        if not frac and after.startswith("월") and n in (6, 10):
+            return "유" if n == 6 else "시"  # 유월, 시월
+        if not frac and after.startswith("번째") and 0 < n < 100:
+            return "첫 " if n == 1 else _native(n) + " "
+        # 번 before a name is a number, not a count: 3번 균주 → 삼 번 균주 (세 번 is "three times")
+        if not frac and re.match(r"\s*번\s*(?:균주|계통|품종|시료|처리구|서열|도면|청구항|실시예|개체|라인|구획|포장|시험구|단계|공정|항목|구간)", m.string[m.end():]):
+            return _sino(n) + " "
+        if not frac and 0 < n < 100 and re.match(_COUNTER, after):
+            return _native(n) + " "
+        return _sino(n) + (" 점 " + "".join(_SINO[int(d)] for d in frac) if frac else "")
+    t = re.sub(r"(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?=\s*(\S*))", num, text)
+    t = re.sub(r"(?<![A-Za-z])(?=[A-Za-z]*[A-Z])[A-Za-z]{1,5}(?![A-Za-z])", lambda m: "".join(_LETTER[c.upper()] for c in m.group(0)), t)
+    return re.sub(r"\s{2,}", " ", t).strip()
+
+
+def synth(text, voice, rate):
+    os.makedirs(CACHE, exist_ok=True)
+    if voice.startswith("Supertonic-"):
+        text = st_text(text)
+    h = hashlib.sha1(f"{voice}|{rate}|{text}".encode("utf-8")).hexdigest()[:16]
+    mp3 = os.path.join(CACHE, h + ".mp3")
+    if not os.path.exists(mp3):
+        tmp = f"{mp3}.{os.getpid()}.part.mp3"  # per process: two renderers may synthesize the same line at once
+        try:
+            if voice.startswith("Supertonic-"):
+                _supertonic(text, voice, rate, tmp)
+            elif "Chirp3-HD" in voice or "Chirp-HD" in voice:
+                _google(text, voice, rate, tmp)
+            else:
+                _edge(text, voice, rate, tmp)
+            os.replace(tmp, mp3)
+        finally:  # a failed call leaves a 0-byte or partial clip behind
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:  # Windows: still held open; never hide the real error behind this one
+                    pass
+    mp3 = tidy(mp3)
+    return mp3, (played(mp3) if mp3.endswith(".t2.mp3") else duration(mp3))
+
+
+def played(path):
+    """Seconds of sound a re-encoded clip plays: its container length also counts the encoder's padding (+0.07 s), so the
+    slot ran past the media and hyperframes check warned clip_media_fit on every line."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", path, "-f", "s16le", "-ac", "1", "-ar", "24000", "-"],
+                       capture_output=True, timeout=120)
+    return len(r.stdout) / 48000 if r.returncode == 0 and r.stdout else duration(path)
+
+
+_NOEND = re.compile(r"(?:(?<![A-Za-z])(?:Fig|FIG|No|ca|vs|al|approx|e\.g|i\.e|cf)|(?<![\d.,])\d{1,2})\.(?=\s)")
+
+
+def sentences(text):
+    """Sentences of a spoken line. The stop of an abbreviation (Fig. 3, ca. 5) or a list number (1. 혼합) ends none."""
+    hold = _NOEND.sub(lambda m: m.group()[:-1] + "\u2024", text.strip())  # one dot leader holds that stop through the split
+    return [s.replace("\u2024", ".") for s in re.split(rf"(?<=[{ENDS}])\s+", hold) if has_words(s)]
+
+
+def written_sentences(text):
+    """The sentences of a line as written (figures and units as on screen), split like sentences() splits the spoken line."""
+    t = html.unescape(re.sub(r"</?[A-Za-z][^<>]*>", " ", (text or "").replace("|", "")))
+    t = re.sub(r"\s+", " ", t).strip()
+    hold = _NOEND.sub(lambda m: m.group()[:-1] + "\u2024", t)
+    return [s.replace("\u2024", ".") for s in re.split(rf"(?<=[{ENDS}])\s+", hold) if has_words(speak(s))]
+
+
+def caption_text(source, voiced):
+    """What the captions show for a voiced clip: the same sentences as written in the script, when they line up one to one
+    with the spoken ones (the voice still says 오십 배, the caption shows 50배); otherwise exactly what was voiced."""
+    ws, ss = written_sentences(source), sentences(speak(source))
+    n = len(sentences(voiced))
+    if len(ws) == len(ss) and " ".join(ss[:n]) == voiced:
+        shown = " ".join(ws[:n]).strip()
+        return shown if shown[-1:] in ENDS else shown + "."
+    return voiced
+
+
+def spoken(text):
+    """The whole line as fit() voices it when nothing has to be cut (a stray '…' piece is dropped there too)."""
+    return " ".join(sentences(speak(text)))
+
+
+RATES = ("+0%", "+6%", "+12%", "+18%")
+
+
+def fit(text, avail, voice, core=None, fastest="+18%"):
+    """Voice text so it lasts at most avail seconds: faster first, then drop trailing sentences.
+    core: how many leading sentences are the line itself; any after them are optional extras (auto_extra), voiced only
+    when they fit at a natural pace (+0/+6 %) and dropped first, so an extra never speeds the line up.
+    fastest: the highest rate tried (narrate tries a shorter stand-in at a natural pace before going past +12 %)."""
+    parts = sentences(speak(text))
+    core = len(parts) if core is None else max(1, min(core, len(parts)))
+    for n in range(len(parts), core, -1):
+        t = " ".join(parts[:n])
+        for rate in ("+0%", "+6%"):
+            mp3, dur = synth(t, voice, rate)
+            if dur <= avail:
+                return t, mp3, dur, rate
+    parts = parts[:core]
+    while parts:
+        t = " ".join(parts)
+        for rate in RATES[:RATES.index(fastest) + 1]:  # natural pace first; speed up only as much as the scene needs
+            mp3, dur = synth(t, voice, rate)
+            if dur <= avail:
+                return t, mp3, dur, rate
+        parts = parts[:-1]
+    return None
+
+
+def assign(slots, script, merged=None):
+    """Lines per voiced section. A section the template has no scene for joins the scene before it (merged, when given,
+    records which: {'hook': ['overview']} for template H)."""
+    have = {section_of(f) for _, f, _, _ in slots}
+    texts = {}
+    for sec in ORDER:
+        line = (script.get(sec) or "").strip()
+        if not has_words(speak(line)):
+            continue
+        if line[-1] not in ENDS:  # lines are joined below: unended, hook and overview ran into one sentence fit() could only drop whole
+            line = line.rstrip(" ,;:") + "."
+        if sec in have:
+            texts[sec] = (texts.get(sec, "") + " " + line).strip()
+            continue
+        if sec == "figures":
+            continue
+        prev = next((p for p in reversed(ORDER[:ORDER.index(sec)]) if p in have), None)
+        nxt = next((p for p in ORDER[ORDER.index(sec) + 1:] if p in have), None)
+        tgt = prev or nxt
+        if tgt:
+            texts[tgt] = (texts.get(tgt, "") + " " + line).strip()
+            if merged is not None:
+                merged.setdefault(tgt, []).append(sec)
+    return texts
+
+
+SLOW = (("-10%", 2.5), ("-6%", 1.5))  # (rate, spare seconds a line at +0 % must leave for it)
+
+
+def settle(got, avail, voice):
+    """A line that fits at a natural pace with a lot of the scene left over is read a little slower, so it fills the scene
+    instead of ending early in a long silence, and keeps 0.3 s spare. Only from +0 %: a line already sped up has no room."""
+    t, mp3, dur, rate = got
+    if rate != "+0%":
+        return got
+    for slow, need in SLOW:
+        if avail - dur >= need:
+            m2, d2 = synth(t, voice, slow)
+            if d2 <= avail - 0.3:
+                return t, m2, d2, slow
+    return got
+
+
+def fill(got, source, avail, voice, alts):
+    """A line cut to fit (template H says hook and overview in one scene; the overview sentence is dropped first) gets the
+    dropped section's short stand-in back when it fits at a natural pace: '…기술입니다.' instead of a silent second half."""
+    t = got[0]
+    for alt in alts:
+        cand = t + " " + spoken(alt)
+        for r in ("+0%", "+6%"):
+            mp3, d = synth(cand, voice, r)
+            if d <= avail:
+                ws, n = written_sentences(source), len(sentences(t))
+                kept = " ".join(ws[:n]) if len(ws) == len(sentences(speak(source))) else t
+                return (cand, mp3, d, r), kept + " " + alt
+    return got, source
+
+
+def plan(c, slots):
+    """The line of each scene: (texts by section or scene key, keyof, short stand-ins, optional extras, merged sections).
+    Shared by the voice-over (narrate) and the captions-only track (subtitle), so both show the same script."""
+    shorts, extra, merged = {}, {}, {}  # template S scenes are written to fit (signature.narration, checked by --check)
+    if c.get("signature") and any(scene_key(f) in SIG_SCENES for _, f, _, _ in slots):
+        return sig_script(c), scene_key, shorts, extra, merged
+    authored = {k: v for k, v in (c.get("narration") or {}).items() if has_words(v)}  # '' or '.' falls back like a missing line
+    script = {k: v for k, v in {**auto_script(c), **authored}.items() if k not in SILENT}  # unwritten sections fall back
+    if not pick_figures(c):  # the figures scene falls back to step pictograms: no line about drawings
+        script.pop("figures", None)
+    texts = assign(slots, script, merged)
+    shorts = short_script(c)
+    extra = {k: v for k, v in auto_extra(c).items() if k not in authored}  # only after auto lines, not the author's
+    return texts, section_of, shorts, extra, merged
+
+
+READ_CPS = 9.0  # captions without a voice: at most this many letters (spaces aside) per second on screen
+
+
+def _letters(s):
+    return len(re.sub(r"\s", "", s))
+
+
+def _readable(source, core, avail):
+    """The written sentences of source that can be read in avail seconds: all, else the core ones, else fewer from the
+    start (at least one sentence is never cut into pieces). None when not even the first sentence can be read in time."""
+    ws = written_sentences(source)
+    core = len(ws) if core is None else max(1, min(core, len(ws)))
+    for n in list(range(len(ws), core, -1)) + list(range(core, 0, -1)):
+        shown = " ".join(ws[:n]).strip()
+        if shown and _letters(shown) <= READ_CPS * avail:
+            return shown if shown[-1:] in ENDS else shown + "."
+    return None
+
+
+def subtitle(out, c, lead=0.6, tail=0.7):
+    """Captions without a voice-over: the same script narrate() would say, as written, on the caption band of each scene,
+    timed over the scene (no speech synthesis, nothing leaves the machine). A line too long to read in its scene loses its
+    trailing sentences, then gives way to its short stand-in. Writes captions.html, narration.srt and captions.txt;
+    returns the report lines."""
+    import captions as cap
+    ip = os.path.join(out, "index.html")
+    html_ = open(ip, encoding="utf-8").read()
+    html_ = re.sub(r'\s*<audio id="nar-[^>]*></audio>', "", html_)  # built again after a narrated run: no voice clips
+    open(ip, "w", encoding="utf-8").write(html_)
+    slots = scenes(html_)
+    texts, keyof, shorts, extra, _ = plan(c, slots)
+    lines, report = [], []
+    for i, (sid, f, st, du) in enumerate(slots):
+        sec = keyof(f)
+        if sec not in texts:
+            continue
+        nxt = slots[i + 1][2] if i + 1 < len(slots) else st + du
+        start = st + (0.75 if st == 0 else lead)
+        avail = max(1.0, nxt + 0.25 - start - tail)
+        core = len(written_sentences(texts[sec]))
+        source = texts[sec] + (" " + extra[sec] if extra.get(sec) else "")
+        shown = _readable(source, core, avail)
+        for alt in ([] if shown else shorts.get(sec, [])):
+            shown = _readable(alt, None, avail)
+            if shown:
+                break
+        if not shown:
+            report.append(f"{sid}: no fit ({avail:.1f}s)")
+            continue
+        lines.append((start, avail, shown, sid))
+        report.append(f"{sid} [{sec}] {start:.1f}s +{avail:.1f}s: {shown}")
+    open(os.path.join(out, "captions.txt"), "w", encoding="utf-8").write("\n".join(["captions only (no voice)"] + report) + "\n")
+    report.append(f"captions: {cap.mount(out, lines)} cues")
+    return report
+
+
+# lead/tail: the pause before a line and before the next scene. The clips carry no silence of their own (tidy), so the voice
+# starts about when it did with the untrimmed clips (0.45 s + 0.2 s of padding) and ends at least 0.45 s before the cross-fade
+def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
+    # a bare name (Kore) is voiced and recorded in narration.txt under its full id. The Google key is checked per clip, not here,
+    # so lines already in the voice cache still work without it (produce.py checks it once with check_voice)
+    voice = voice_id(voice)
+    readings(c)
+    ip = os.path.join(out, "index.html")
+    html = open(ip, encoding="utf-8").read()
+    html = re.sub(r'\s*<audio id="nar-[^>]*></audio>', "", html)
+    slots = scenes(html)
+    texts, keyof, shorts, extra, merged = plan(c, slots)
+    vdir = os.path.join(out, "assets", "voice")
+    os.makedirs(vdir, exist_ok=True)
+    clips, report, voiced = [], [], []
+    for i, (sid, f, st, du) in enumerate(slots):
+        sec = keyof(f)
+        if sec not in texts:
+            continue
+        nxt = slots[i + 1][2] if i + 1 < len(slots) else st + du
+        start = st + (0.75 if st == 0 else lead)
+        avail = max(1.0, nxt + 0.25 - start - tail)  # may run into the cross-fade, never past it
+        core = len(sentences(speak(texts[sec])))
+        source = texts[sec] + (" " + extra[sec] if extra.get(sec) else "")
+        got = fit(source, avail, voice, core, fastest="+12%")
+        # a shorter line at a natural pace beats the full one sped up. The hook's stand-ins are its headline, then the bare
+        # name: only the headline is said calmly in its place (a hook of the name alone is too thin to open on)
+        calm = [] if got else shorts.get(sec, [])[:1 if sec == "hook" else None]
+        for alt in calm:  # a shorter line at a natural pace beats the full one at +18 %
+            got = fit(alt, avail, voice, fastest="+6%")
+            if got:
+                source = alt
+                break
+        if not got:
+            got = fit(source, avail, voice, core)  # no short line fits calmly: the full line as fast as it must go
+        for alt in ([] if got else shorts.get(sec, [])):  # too long even spoken faster: a shorter line beats a silent scene
+            got = fit(alt, avail, voice)
+            if got:
+                source = alt
+                break
+        if not got:
+            report.append(f"{sid}: no fit ({avail:.1f}s)")
+            continue
+        if not got[0].startswith(spoken(texts[sec])):  # cut: a merged section's stand-in in place of its dropped sentence
+            got, source = fill(got, source, avail, voice, [a for m in merged.get(sec, []) for a in shorts.get(m, [])])
+        got = settle(got, avail, voice)
+        t, mp3, dur, rate = got
+        # what is still left over is split: a little more breath before the line (at most 0.3 s), the rest after it
+        shift = min(0.3, max(0.0, avail - dur) * 0.25)
+        start, avail = start + shift, avail - shift
+        name = f"{sid}.mp3"
+        with open(mp3, "rb") as a, open(os.path.join(vdir, name), "wb") as b:
+            b.write(a.read())
+        clips.append(f'      <audio id="nar-{sid}" class="clip" src="assets/voice/{name}" data-start="{start:.2f}" data-duration="{dur:.2f}" '
+                     f'data-track-index="{20 + len(clips) % 2}" data-volume="1"></audio>')
+        voiced.append((start, dur, caption_text(source, t), sid))  # captions in written form; narration.txt keeps what was said
+        report.append(f"{sid} [{sec}] {start:.1f}s +{dur:.1f}s/{avail:.1f}s rate {rate}{'' if t.startswith(spoken(texts[sec])) else ' (shortened)'}: {t}")
+    block = "\n".join(clips)
+    if AUDIO_MARK in html:
+        html = html.replace(AUDIO_MARK, block + "\n" + AUDIO_MARK, 1)
+    elif clips:  # an older build without the mark: close the voice clips into the main composition instead
+        html, k = re.subn(r'(\n\s*</div>\s*\n\s*<script>)', lambda m: "\n" + block + m.group(1), html, count=1)
+        if not k:
+            raise RuntimeError("index.html: no place to mount the narration clips")
+    open(ip, "w", encoding="utf-8").write(html)
+    open(os.path.join(out, "narration.txt"), "w", encoding="utf-8").write("\n".join([f"voice: {voice}"] + report) + "\n")
+    if captions:  # burned-in captions of exactly what was voiced, and narration.srt
+        import captions as cap
+        json.dump(voiced, open(os.path.join(out, "captions.json"), "w", encoding="utf-8"), ensure_ascii=False)  # for retime()
+        report.append(f"captions: {cap.mount(out, voiced)} cues")
+    return report
+
+
+def check(paths, voice=VOICE, lead=0.6, tail=0.7):
+    """Dry run for template S contents (no build needed): voice each scene line and report the ones that would be sped up
+    past +6 % or cut. Fills the voice cache, so the later render reuses the clips. Returns the number of cut lines."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import build_sig
+    voice = voice_id(voice)
+    cut = 0
+    for p in paths:
+        c = json.load(open(p, encoding="utf-8"))
+        readings(c)
+        if not c.get("signature"):
+            print(os.path.basename(p), "- no signature (S only)")
+            continue
+        slots, _ = build_sig.slots_for(c)
+        texts = sig_script(c)
+        for i, (sid, f, st, du) in enumerate(slots):
+            key = scene_key(f + ".html")  # slots name the composition without its extension
+            if key not in texts:
+                continue
+            nxt = slots[i + 1][2] if i + 1 < len(slots) else st + du
+            start = st + (0.75 if st == 0 else lead)
+            avail = max(1.0, nxt + 0.25 - start - tail)
+            got = fit(texts[key], avail, voice)
+            if not got:
+                print(f"{os.path.basename(p)[:3]} {key:9s} NO FIT in {avail:.1f}s")
+                cut += 1
+                continue
+            t, _, dur, rate = got
+            shortened = t != spoken(texts[key])
+            cut += shortened
+            flag = "  <-- cut: shorten the line" if shortened else ("  <-- sped up " + rate if rate not in ("+0%", "+6%") else "")
+            print(f"{os.path.basename(p)[:3]} {key:9s} {dur:4.1f}/{avail:4.1f}s {rate}{flag}")
+    return cut
+
+
+def check_captions(paths, lead=0.6, tail=0.7):
+    """Dry run of the captions-only track for template S contents (no voice, no build): report each scene line that is too
+    long to read in its scene (trailing sentences dropped, or no caption at all). Returns the number of such lines."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import build_sig
+    cut = 0
+    for p in paths:
+        c = json.load(open(p, encoding="utf-8"))
+        if not c.get("signature"):
+            print(os.path.basename(p), "- no signature (S only)")
+            continue
+        slots, _ = build_sig.slots_for(c)
+        texts = sig_script(c)
+        for i, (sid, f, st, du) in enumerate(slots):
+            key = scene_key(f + ".html")
+            if key not in texts:
+                continue
+            nxt = slots[i + 1][2] if i + 1 < len(slots) else st + du
+            start = st + (0.75 if st == 0 else lead)
+            avail = max(1.0, nxt + 0.25 - start - tail)
+            whole = " ".join(written_sentences(texts[key]))
+            shown = _readable(texts[key], None, avail)
+            need = _letters(whole) / READ_CPS
+            if not shown:
+                print(f"{os.path.basename(p)[:3]} {key:9s} NO FIT: {need:4.1f}s of reading in {avail:.1f}s")
+                cut += 1
+            elif _letters(shown) < _letters(whole):
+                print(f"{os.path.basename(p)[:3]} {key:9s} {need:4.1f}/{avail:4.1f}s  <-- cut: shorten the line")
+                cut += 1
+            else:
+                print(f"{os.path.basename(p)[:3]} {key:9s} {need:4.1f}/{avail:4.1f}s")
+    return cut
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    a = sys.argv[1:]
+    if a and a[0] == "--check-captions":  # python -I tools/narration.py --check-captions data/content/<file>.json [...]
+        sys.exit(1 if check_captions([x for x in a[1:] if x.endswith(".json")]) else 0)
+    if a and a[0] == "--subtitle":  # python -I tools/narration.py --subtitle <project dir> <content.json>: captions only
+        for line in subtitle(a[1], json.load(open(a[2], encoding="utf-8"))):
+            print(line)
+        sys.exit(0)
+    try:
+        v = check_voice(a[a.index("--voice") + 1] if "--voice" in a else VOICE)
+    except ValueError as e:
+        sys.exit(f"narration: {e}")
+    v, note = ready(v)  # Supertonic that cannot run here: the edge voice of the same sex
+    if note:
+        print(f"NOTE {note}")
+    if a and a[0] == "--check":  # python -I tools/narration.py --check data/content/<file>.json [...]
+        sys.exit(1 if check([x for x in a[1:] if x.endswith(".json")], v) else 0)
+    for line in narrate(a[0], json.load(open(a[1], encoding="utf-8")), v, captions="--no-captions" not in a):
+        print(line)

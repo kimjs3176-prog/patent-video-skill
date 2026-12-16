@@ -48,7 +48,7 @@
 - palette: amber(식품·발효·곡물), green(작물·재배·친환경·토양), violet(바이오·기능성·화장품), aqua(장치·물·스마트팜·센서), rose(축산·반려동물·건강), blue(미생물·의약·분석·소프트웨어) 중 택1
 - hero, apps[].icon, proof.items[].icon: 아래 이름 중에서만
   beer rice flask leaf sprout cell dna pot drop snow chip fan shield bowl globe capsule bottle factory cup chart thermo gear spark home hand coins pin fork animal tractor sun seed fish box water sensor mushroom bee
-- illust(선택, 템플릿 J만): `{"world": "farm|field|home|brewery|kitchen|lab", "subject": "cow|rice|plant|beer|bowl|flask", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
+- illust(선택, 템플릿 J만): `{"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|rice|plant|mushroom|fish|beer|box|bowl|flask", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
 
 ## 스키마
 ```json

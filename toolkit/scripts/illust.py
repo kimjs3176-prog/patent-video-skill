@@ -12,26 +12,45 @@ scaleY, and characters only breathe between actions. Loops are yoyo tweens with 
 at rest and every frame is the same on every render.
 """
 
-WORLDS = ("farm", "field", "home", "brewery", "kitchen", "lab")
-SUBJECTS = ("cow", "rice", "plant", "beer", "bowl", "flask")
+import random
+
+WORLDS = ("farm", "field", "greenhouse", "forest", "sea", "home", "smartfarm", "brewery", "factory", "kitchen", "lab")
+SUBJECTS = ("cow", "rice", "plant", "mushroom", "fish", "beer", "box", "bowl", "flask")
 PEOPLE = ("farmer", "researcher")
-INDOOR = ("home", "brewery", "kitchen", "lab")
+INDOOR = ("home", "smartfarm", "brewery", "factory", "kitchen", "lab")
 GROUND = 780  # stage y where the floor / ground starts
 
 
 # hero icon (content "hero") -> the world, subject and person of the story; content "illust" overrides any of the three
+# (the patent's field: livestock, rice and field crops, horticulture, forest products, fisheries, home devices, smart
+# farming, brewing, food processing, cooking, bio/lab)
 _CAST = [
     (("animal",), ("farm", "cow", "farmer")),
-    (("rice", "seed", "sprout", "leaf", "tractor", "sun", "bee", "water"), ("field", "rice", "farmer")),
-    (("pot", "home", "sensor", "fan", "drop", "snow"), ("home", "plant", "researcher")),
-    (("beer", "cup", "factory"), ("brewery", "beer", "researcher")),
-    (("bowl", "cookpot", "fork", "mushroom", "fish"), ("kitchen", "bowl", "researcher")),
+    (("rice", "seed", "tractor", "sun", "water"), ("field", "rice", "farmer")),
+    (("sprout", "leaf", "bee"), ("greenhouse", "plant", "farmer")),
+    (("mushroom",), ("forest", "mushroom", "farmer")),
+    (("fish",), ("sea", "fish", "farmer")),
+    (("pot", "home"), ("home", "plant", "researcher")),
+    (("sensor", "chip", "fan", "snow", "drop"), ("smartfarm", "plant", "researcher")),
+    (("beer", "cup"), ("brewery", "beer", "researcher")),
+    (("factory", "box", "gear", "bottle", "coins"), ("factory", "box", "researcher")),
+    (("bowl", "cookpot", "fork"), ("kitchen", "bowl", "researcher")),
 ]
+# no hero match: the signature type (template S's structure, when the content has one) still says what kind of patent it is
+_BY_TYPE = {"lineage": ("greenhouse", "plant", "farmer"), "loop": ("smartfarm", "plant", "researcher"),
+            "journey": ("factory", "box", "researcher")}
+
+
+def seed(c):
+    """A per-patent number, so two patents in the same world get different skies, clouds and trees."""
+    digits = "".join(ch for ch in str(c.get("appno", "")) if ch.isdigit())
+    return int(digits[-9:] or 0)
 
 
 def cast(c):
     hero = c.get("hero", "")
-    w, s, p = next((v for keys, v in _CAST if hero in keys), ("lab", "flask", "researcher"))
+    typ = (c.get("signature") or {}).get("type", "") if isinstance(c.get("signature"), dict) else ""
+    w, s, p = next((v for keys, v in _CAST if hero in keys), _BY_TYPE.get(typ, ("lab", "flask", "researcher")))
     o = c.get("illust") or {}
     w = o.get("world", w) if o.get("world") in WORLDS else w
     s = o.get("subject", s) if o.get("subject") in SUBJECTS else s
@@ -79,15 +98,27 @@ def _tree(x, y, k=1.0, a="#7fae5a", b="#6a9a49", c="#93c06a"):
             f'<circle cx="0" cy="-160" r="80" fill="{a}"/><circle cx="-46" cy="-126" r="50" fill="{b}"/><circle cx="48" cy="-130" r="54" fill="{c}"/></g>')
 
 
-def _outdoor(p, kind):
-    sky = (f'<linearGradient id="{p}-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcde4"/>'
-           f'<stop offset="0.7" stop-color="#d9eef0"/><stop offset="1" stop-color="#f6f1df"/></linearGradient>'
+SKIES = (("#8fcde4", "#d9eef0", "#f6f1df"), ("#f2b88a", "#f8dcc0", "#fbefdc"), ("#a6c8f0", "#e3ecf7", "#f4f1e8"))
+
+
+def _pine(x, y, k, a="#4f8a5b", b="#3f7a4d"):
+    return (f'<g transform="translate({x} {y}) scale({k:.2f})"><rect x="-9" y="-40" width="18" height="44" fill="#7a5232"/>'
+            f'<path d="M0 -250 L70 -130 L40 -130 L90 -40 L-90 -40 L-40 -130 L-70 -130 Z" fill="{a}"/>'
+            f'<path d="M0 -250 L-70 -130 L-40 -130 L-90 -40 L0 -40 Z" fill="{b}"/></g>')
+
+
+def _outdoor(p, kind, rnd, sun):
+    s0, s1, s2 = rnd.choice(SKIES)
+    sx, sy = sun
+    sky = (f'<linearGradient id="{p}-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{s0}"/>'
+           f'<stop offset="0.7" stop-color="{s1}"/><stop offset="1" stop-color="{s2}"/></linearGradient>'
            f'<radialGradient id="{p}-glow"><stop offset="0" stop-color="#fff6cf" stop-opacity="0.95"/>'
            f'<stop offset="0.5" stop-color="#ffe39a" stop-opacity="0.35"/><stop offset="1" stop-color="#ffe39a" stop-opacity="0"/></radialGradient>'
            f'<linearGradient id="{p}-gnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ccb72"/><stop offset="1" stop-color="#7fb35c"/></linearGradient>')
     art = (f'<rect width="1920" height="1080" fill="url(#{p}-sky)"/>'
-           f'<circle id="{p}-sun" cx="1600" cy="220" r="230" fill="url(#{p}-glow)"/><circle cx="1600" cy="220" r="74" fill="#fff1bf"/>'
-           + _clouds(p, [(330, 210, 1.0), (930, 150, 0.8), (1250, 290, 0.65)])
+           f'<circle id="{p}-sun" cx="{sx}" cy="{sy}" r="230" fill="url(#{p}-glow)"/><circle cx="{sx}" cy="{sy}" r="74" fill="#fff1bf"/>'
+           + _clouds(p, [(330 + rnd.randint(-90, 90), 210 + rnd.randint(-40, 30), 1.0), (930 + rnd.randint(-120, 120), 150 + rnd.randint(-20, 40), 0.8),
+                         (1250 + rnd.randint(-100, 60), 290 + rnd.randint(-40, 20), 0.65)])
            + '<path d="M0 650 C 260 570, 520 580, 780 630 S 1300 570, 1560 610 S 1820 600, 1920 610 L1920 800 L0 800 Z" fill="#bcdca0"/>'
            + '<path d="M0 720 C 360 670, 760 690, 1100 720 S 1700 680, 1920 710 L1920 800 L0 800 Z" fill="#a8d18a"/>')
     if kind == "farm":
@@ -98,11 +129,46 @@ def _outdoor(p, kind):
                 + _tree(1760, 790, 1.1) + _tree(620, 760, 0.6)
                 + '<g fill="#b98557"><rect x="0" y="712" width="1920" height="12" rx="5"/><rect x="0" y="744" width="1920" height="12" rx="5"/></g>'
                 + "".join(f'<rect x="{x}" y="696" width="20" height="92" rx="5" fill="#9e6e42"/>' for x in range(30, 1920, 140)))
+    elif kind == "forest":  # layered mountains and pines, a mossy log
+        art += '<path d="M0 640 L220 470 L420 600 L640 430 L900 610 L1160 460 L1420 620 L1680 480 L1920 600 L1920 800 L0 800 Z" fill="#9fc29a"/>'
+        art += '<path d="M0 700 L300 560 L560 690 L860 580 L1180 700 L1500 590 L1920 700 L1920 800 L0 800 Z" fill="#86b384"/>'
+        xs = sorted(rnd.sample(range(40, 1900, 60), 11))
+        art += "".join(_pine(x, 770 + rnd.randint(0, 24), 0.55 + rnd.random() * 0.6, *rnd.choice((("#4f8a5b", "#3f7a4d"), ("#5f9a63", "#4c8452"), ("#3f7a55", "#336a47")))) for x in xs)
+    elif kind == "sea":  # the sea to the horizon, a lighthouse, a boat; we stand on a wooden pier
+        art += (f'<rect x="0" y="560" width="1920" height="{GROUND - 560}" fill="url(#{p}-sea)"/>'
+                '<path d="M1000 566 C 1080 520, 1180 520, 1260 566 Z" fill="#8fbf86"/>'
+                '<g transform="translate(240 300)"><rect x="-30" y="0" width="60" height="270" fill="#f6f1e6"/><rect x="-30" y="60" width="60" height="40" fill="#e0574a"/>'
+                '<rect x="-30" y="160" width="60" height="40" fill="#e0574a"/><rect x="-40" y="-40" width="80" height="44" rx="8" fill="#3f5a6b"/>'
+                '<path d="M-50 -40 L0 -90 L50 -40 Z" fill="#e0574a"/><circle cx="0" cy="-18" r="14" fill="#ffe39a"/></g>'
+                f'<g id="{p}-boat"><path d="M720 640 L920 640 L890 680 L750 680 Z" fill="#e0574a"/><rect x="805" y="560" width="8" height="80" fill="#6b4a33"/>'
+                '<path d="M813 566 L880 630 L813 630 Z" fill="#fffaf0"/></g>'
+                + "".join(f'<path id="{p}-wv{i}" d="M-60 {600 + 55 * i} ' + " ".join("q 30 -14 60 0" for _ in range(36)) + '" stroke="#e6f6fb" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.8"/>' for i in range(3)))
+    elif kind == "greenhouse":  # inside a glasshouse: panes, arched ribs, planting beds
+        art += _tree(1760, 790, 0.9) + _tree(260, 780, 0.6)
     else:  # field: paddies in rows and a far farmhouse
         art += ('<g transform="translate(160 640)"><path d="M0 60 L70 10 L140 60 Z" fill="#c9674a"/><rect x="12" y="60" width="116" height="80" fill="#f3e3c6"/>'
                 '<rect x="54" y="92" width="32" height="48" fill="#a8744c"/></g>' + _tree(1720, 790, 1.0) + _tree(420, 770, 0.55))
+    if kind == "sea":
+        sky += (f'<linearGradient id="{p}-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fcbe0"/><stop offset="1" stop-color="#3f9fc4"/></linearGradient>')
+        art += (f'<rect x="0" y="{GROUND}" width="1920" height="{1080 - GROUND}" fill="#c99a6a"/>'
+                + "".join(f'<path d="M0 {y} H1920" stroke="#a87a4e" stroke-width="4"/>' for y in (GROUND, 850, 930, 1020))
+                + "".join(f'<rect x="{x}" y="{GROUND - 30}" width="26" height="60" rx="6" fill="#8a5a36"/>' for x in range(60, 1920, 300)))
+        return sky, art
     art += (f'<rect x="0" y="{GROUND}" width="1920" height="{1080 - GROUND}" fill="url(#{p}-gnd)"/>'
             f'<path d="M0 {GROUND} C 500 {GROUND - 14}, 1100 {GROUND + 14}, 1920 {GROUND - 6} L1920 {GROUND + 18} L0 {GROUND + 18} Z" fill="#b0d68a"/>')
+    if kind == "forest":
+        art += ('<g transform="translate(90 800)"><rect x="0" y="0" width="300" height="70" rx="35" fill="#9a6a3e"/><ellipse cx="290" cy="35" rx="26" ry="35" fill="#d6a66e"/>'
+                '<ellipse cx="290" cy="35" rx="14" ry="20" fill="none" stroke="#9a6a3e" stroke-width="4"/>'
+                '<rect x="60" y="-30" width="14" height="34" fill="#f3e3c6"/><path d="M40 -26 C 40 -60, 94 -60, 94 -26 Z" fill="#d9643f"/>'
+                '<rect x="150" y="-22" width="12" height="26" fill="#f3e3c6"/><path d="M134 -18 C 134 -44, 178 -44, 178 -18 Z" fill="#e0784f"/></g>')
+    if kind == "greenhouse":
+        for r, y in enumerate((830, 920, 1010)):
+            art += f'<rect x="0" y="{y}" width="1920" height="44" rx="10" fill="#8a5a3a"/>'
+            art += "".join(f'<path d="M{x} {y + 6} c -14 -30, -4 -40, 0 -44 c 4 4, 14 14, 0 44 Z" fill="#7fbf5a"/>' for x in range(40 + 40 * (r % 2), 1920, 90))
+        art += "".join(f'<path d="M{x} 0 V{GROUND}" stroke="#ffffff" stroke-width="10" opacity="0.6"/>' for x in range(0, 1921, 240))
+        art += '<path d="M0 230 C 480 120, 1440 120, 1920 230" stroke="#ffffff" stroke-width="12" fill="none" opacity="0.6"/>'
+        art += '<path d="M0 470 H1920" stroke="#ffffff" stroke-width="8" opacity="0.5"/><path d="M0 120 H1920" stroke="#9fb7c4" stroke-width="8"/>'
+        art += "".join(f'<path d="M{x} 120 v 22" stroke="#9fb7c4" stroke-width="5"/><circle cx="{x}" cy="146" r="5" fill="#8fd0ea"/>' for x in range(100, 1920, 200))
     if kind == "field":
         for r, (y, h, col) in enumerate([(820, 40, "#8fc36a"), (880, 50, "#a5cf78"), (950, 60, "#8fc36a"), (1030, 50, "#a5cf78")]):
             art += f'<rect x="0" y="{y}" width="1920" height="{h}" fill="{col}"/>'
@@ -119,14 +185,35 @@ def _window(p, x=1320, y=170, w=400, h=340):
             f'<rect x="{x - 40}" y="{y - 30}" width="60" height="{h + 70}" rx="20" fill="#e9b98f"/><rect x="{x + w - 20}" y="{y - 30}" width="60" height="{h + 70}" rx="20" fill="#e9b98f"/>')
 
 
-def _indoor(p, kind):
+def _indoor(p, kind, rnd):
     wall, floor, base = {"home": ("#f7e9d6", "#d8b089", "#c49a72"), "brewery": ("#f1e2cd", "#b8a28a", "#a08a72"),
-                         "kitchen": ("#f6ecdd", "#cfa77f", "#b88f68"), "lab": ("#e5eff3", "#c2d3db", "#a9bcc6")}[kind]
+                         "kitchen": ("#f6ecdd", "#cfa77f", "#b88f68"), "lab": ("#e5eff3", "#c2d3db", "#a9bcc6"),
+                         "factory": ("#e3e8ec", "#b9c0c6", "#9aa3ab"), "smartfarm": ("#e2ece8", "#c4d2cd", "#a7b8b2")}[kind]
+    wall = rnd.choice((wall, _mix(wall, "#ffffff", 0.35), _mix(wall, "#e9d8c4", 0.3)))
     defs = (f'<linearGradient id="{p}-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcde4"/><stop offset="1" stop-color="#e6f4f1"/></linearGradient>'
             f'<clipPath id="{p}-wclip"><rect x="1320" y="170" width="400" height="340"/></clipPath>')
     art = f'<rect width="1920" height="1080" fill="{wall}"/>' + _window(p)
     art += f'<polygon points="1320,510 1720,510 1880,{GROUND} 1160,{GROUND}" fill="#fff6dc" opacity="0.35"/>'
-    if kind == "home":
+    if kind in ("home", "kitchen", "lab", "brewery") and rnd.random() < 0.7:  # a wall clock, somewhere free
+        cx = rnd.choice((900, 1000, 1110))
+        art += (f'<circle cx="{cx}" cy="140" r="44" fill="#fffaf2"/><circle cx="{cx}" cy="140" r="44" fill="none" stroke="#8a6a4e" stroke-width="7"/>'
+                f'<path d="M{cx} 140 V112 M{cx} 140 L{cx + 20} 150" stroke="#3b2a22" stroke-width="5" stroke-linecap="round"/>')
+    if kind == "factory":
+        art += ('<g fill="#7d8b96"><rect x="0" y="90" width="1200" height="16"/><rect x="0" y="126" width="1200" height="10"/></g>'
+                '<g transform="translate(90 420)"><rect x="0" y="0" width="300" height="360" rx="16" fill="#8fa9b6"/><rect x="24" y="30" width="252" height="120" rx="10" fill="#56707e"/>'
+                '<rect x="40" y="200" width="220" height="24" rx="12" fill="#6f8a98"/><rect x="40" y="250" width="220" height="24" rx="12" fill="#6f8a98"/></g>'
+                + "".join(f'<circle id="{p}-lt{i}" cx="{130 + 44 * i}" cy="510" r="12" fill="{c}"/>' for i, c in enumerate(("#5fd38a", "#ffd25a", "#e0574a", "#5fb6dc")))
+                + '<g transform="translate(470 470)"><rect x="0" y="0" width="420" height="310" rx="16" fill="#a9bcc6"/><rect x="30" y="30" width="160" height="120" rx="10" fill="#e6eef2"/>'
+                f'<circle cx="300" cy="100" r="64" fill="#e6eef2"/><g id="{p}-fan"><path d="M300 100 L300 46 A54 54 0 0 1 346 74 Z M300 100 L346 126 A54 54 0 0 1 300 154 Z M300 100 L254 126 A54 54 0 0 1 254 74 Z" fill="#7d97a6"/></g>'
+                '<rect x="30" y="190" width="360" height="90" rx="10" fill="#8fa9b6"/></g>')
+    elif kind == "smartfarm":
+        for c, x in enumerate((70, 440, 810)):
+            art += f'<rect x="{x}" y="200" width="16" height="{GROUND - 200}" fill="#8fa9b6"/><rect x="{x + 310}" y="200" width="16" height="{GROUND - 200}" fill="#8fa9b6"/>'
+            for r, y in enumerate((300, 450, 600)):
+                art += (f'<rect x="{x}" y="{y}" width="326" height="14" rx="4" fill="#8fa9b6"/>'
+                        f'<rect id="{p}-led{c}{r}" x="{x + 16}" y="{y - 96}" width="294" height="8" rx="4" fill="{("#f08fd0", "#b48cff", "#8fd0ff")[(c + r) % 3]}"/>'
+                        + "".join(f'<path d="M{x + 40 + 50 * k} {y} c -16 -26, -4 -40, 0 -44 c 4 4, 16 18, 0 44 Z" fill="#6fbf5a"/>' for k in range(6)))
+    elif kind == "home":
         art += ('<rect x="160" y="330" width="420" height="18" rx="6" fill="#b98557"/>'
                 '<g><rect x="190" y="250" width="34" height="80" rx="4" fill="#e0785a"/><rect x="228" y="262" width="30" height="68" rx="4" fill="#5b8fb0"/>'
                 '<rect x="262" y="244" width="36" height="86" rx="4" fill="#e8b84f"/><rect x="302" y="270" width="28" height="60" rx="4" fill="#7fae5a"/></g>'
@@ -161,7 +248,9 @@ def _indoor(p, kind):
                 '<g transform="translate(860 470)"><rect x="0" y="130" width="120" height="20" rx="6" fill="#56707e"/><path d="M60 130 V60 L100 30" stroke="#56707e" stroke-width="22" stroke-linecap="round" fill="none"/>'
                 '<rect x="84" y="0" width="36" height="70" rx="10" fill="#7d97a6" transform="rotate(-35 100 30)"/><rect x="20" y="100" width="80" height="12" rx="6" fill="#7d97a6"/></g>')
     art += (f'<rect x="0" y="{GROUND}" width="1920" height="{1080 - GROUND}" fill="{floor}"/><rect x="0" y="{GROUND - 6}" width="1920" height="14" fill="{base}"/>')
-    if kind in ("brewery", "lab"):  # tiled floor
+    if kind == "factory":  # a yellow safety line along the wall
+        art += "".join(f'<path d="M{x} {GROUND + 30} l40 0 l-20 22 l-40 0 Z" fill="#f2c94c"/>' for x in range(0, 1960, 80))
+    if kind in ("brewery", "lab", "factory", "smartfarm"):  # tiled floor
         art += "".join(f'<path d="M{x} {GROUND} L{x + (x - 960) * 0.4:.0f} 1080" stroke="{base}" stroke-width="3" opacity="0.6"/>' for x in range(0, 1921, 160))
         art += "".join(f'<path d="M0 {y} H1920" stroke="{base}" stroke-width="3" opacity="0.6"/>' for y in (850, 940, 1040))
     else:  # wood boards
@@ -171,9 +260,17 @@ def _indoor(p, kind):
     return defs, art
 
 
-def world(kind, p):
-    """(svg, ambient(t0, d) -> js lines). svg is the full 1920x1080 background, wrapped in the camera group p-cam."""
-    defs, art = (_indoor if kind in INDOOR else _outdoor)(p, kind)
+def _mix(a, b, f):
+    ha, hb = a.lstrip("#"), b.lstrip("#")
+    return "#" + "".join("%02x" % round(int(ha[i:i + 2], 16) * (1 - f) + int(hb[i:i + 2], 16) * f) for i in (0, 2, 4))
+
+
+def world(kind, p, seed=0):
+    """(svg, ambient(t0, d) -> js lines). svg is the full 1920x1080 background, wrapped in the camera group p-cam.
+    seed (illust.seed(content)) varies the sky, sun, clouds, trees and wall per patent; every scene of a video uses the same."""
+    rnd = random.Random(f"{kind}-{seed}")
+    sun = rnd.choice(((1600, 220), (1480, 250), (1700, 200)))
+    defs, art = (_indoor(p, kind, rnd) if kind in INDOOR else _outdoor(p, kind, rnd, sun))
     svg = f'<defs>{defs}</defs>{art}'
 
     def ambient(t0, d):
@@ -182,7 +279,15 @@ def world(kind, p):
         for i in range(n):
             js.append(f'    tl.fromTo("#{p}-cl{i}", {{ x: 0 }}, {{ x: {60 + 30 * i}, duration: {d:.2f}, ease: "none" }}, {t0:.2f});')
         if kind not in INDOOR:
-            js.append(loop(f"#{p}-sun", "scale: 1.12", "1600 220", 1.3, t0, d))
+            js.append(loop(f"#{p}-sun", "scale: 1.12", f"{sun[0]} {sun[1]}", 1.3, t0, d))
+        if kind == "sea":
+            js += [f'    tl.fromTo("#{p}-wv{i}", {{ x: 0 }}, {{ x: {-60 if i % 2 else 60}, duration: {d:.2f}, ease: "none" }}, {t0:.2f});' for i in range(3)]
+            js.append(loop(f"#{p}-boat", "y: 8, rotation: 2", "", 1.1, t0, d))
+        if kind == "factory":
+            js += [loop(f"#{p}-lt{i}", "opacity: 0.25", "", 0.35 + 0.1 * i, t0 + 0.2 * i, d, "steps(1)") for i in range(4)]
+            js.append(f'    tl.fromTo("#{p}-fan", {{ rotation: 0 }}, {{ rotation: {int(d * 240)}, svgOrigin: "300 100", duration: {d:.2f}, ease: "none" }}, {t0:.2f});')
+        if kind == "smartfarm":
+            js += [loop(f"#{p}-led{c}{r}", "opacity: 0.45", "", 0.9 + 0.12 * (c + r), t0 + 0.1 * (c * 3 + r), d) for c in range(3) for r in range(3)]
         if kind == "brewery":
             js.append(loop(f"#{p}-gn0", "rotation: 50", "265 500", 0.9, t0, d))
             js.append(loop(f"#{p}-gn1", "rotation: -40", "575 500", 1.1, t0, d))
@@ -317,8 +422,78 @@ def _flask(p, pal):
     return svg, (210, 374), 380, rig
 
 
+def _mushroom(p, pal):
+    caps = [(90, 250, 70, "#c8743f"), (200, 220, 90, "#b8622f"), (300, 262, 60, "#d68a50")]
+    svg = ('<ellipse cx="200" cy="396" rx="200" ry="14" fill="#000" opacity="0.12"/>'
+           '<rect x="10" y="300" width="380" height="96" rx="48" fill="#8a5a36"/><ellipse cx="384" cy="348" rx="30" ry="48" fill="#d6a66e"/>'
+           '<ellipse cx="384" cy="348" rx="16" ry="28" fill="none" stroke="#8a5a36" stroke-width="5"/>'
+           '<path d="M40 330 C 120 322, 220 338, 330 326" stroke="#6b4428" stroke-width="5" fill="none"/>'
+           '<path d="M60 366 C 160 358, 240 372, 340 362" stroke="#6b4428" stroke-width="5" fill="none"/>')
+    for i, (x, y, r, f) in enumerate(caps):
+        svg += (f'<g id="{p}-mu{i}"><path d="M{x - r * 0.28:.0f} 306 C {x - r * 0.3:.0f} {y + 30}, {x - r * 0.2:.0f} {y + 6}, {x - r * 0.18:.0f} {y} '
+                f'L{x + r * 0.18:.0f} {y} C {x + r * 0.2:.0f} {y + 6}, {x + r * 0.3:.0f} {y + 30}, {x + r * 0.28:.0f} 306 Z" fill="#f3e6cc"/>'
+                f'<path d="M{x - r} {y + 4} C {x - r} {y - r * 0.9:.0f}, {x + r} {y - r * 0.9:.0f}, {x + r} {y + 4} C {x + r * 0.5:.0f} {y + 18}, {x - r * 0.5:.0f} {y + 18}, {x - r} {y + 4} Z" fill="{f}"/>'
+                f'<ellipse cx="{x - r * 0.35:.0f}" cy="{y - r * 0.4:.0f}" rx="{r * 0.16:.0f}" ry="{r * 0.1:.0f}" fill="#fff" opacity="0.5"/></g>')
+    svg += "".join(f'<circle id="{p}-spo{i}" cx="{120 + 60 * i}" cy="200" r="5" fill="#f7e7c4" opacity="0"/>' for i in range(4))
+
+    def rig(t0, d):
+        js = [loop(f"#{p}-mu{i}", "scaleY: 1.05, scaleX: 0.97", f"{x} 306", 0.9 + 0.15 * i, t0 + 0.12 * i, d) for i, (x, _, _, _) in enumerate(caps)]
+        n = max(1, int((d - 0.6) / 1.8) - 1)
+        js += [f'    tl.fromTo("#{p}-spo{i}", {{ y: 0, x: 0, opacity: 0.9 }}, {{ y: -120, x: {(-1) ** i * 30}, opacity: 0, duration: 1.7, ease: "sine.out", repeat: {n}, repeatDelay: 0.1 }}, {t0 + 0.4 * i:.2f});' for i in range(4)]
+        return js
+    return svg, (200, 396), 330, rig
+
+
+def _fish(p, pal):
+    a1 = pal[0]
+    fish = [(150, 200, 1.0, "#f08a4b"), (270, 280, 0.8, a1), (120, 320, 0.7, "#f2c94c")]
+    svg = ('<ellipse cx="210" cy="414" rx="210" ry="14" fill="#000" opacity="0.12"/>'
+           '<rect x="20" y="80" width="380" height="320" rx="22" fill="#bfe6f2" opacity="0.65"/>'
+           '<rect x="30" y="120" width="360" height="270" rx="14" fill="#7fcbe0"/>'
+           '<path d="M30 360 C 120 340, 260 350, 390 336 L390 376 C 390 384, 384 390, 376 390 L44 390 C 36 390, 30 384, 30 376 Z" fill="#e8d3a6"/>'
+           '<path d="M330 360 C 320 300, 350 270, 340 220 M350 360 C 360 320, 340 290, 362 250" stroke="#5fae6a" stroke-width="9" fill="none" stroke-linecap="round"/>'
+           '<rect x="12" y="70" width="396" height="24" rx="8" fill="#5c7f8f"/><rect x="12" y="396" width="396" height="20" rx="6" fill="#5c7f8f"/>'
+           '<rect x="44" y="140" width="14" height="200" rx="7" fill="#fff" opacity="0.35"/>')
+    for i, (x, y, k, f) in enumerate(fish):
+        svg += (f'<g id="{p}-fi{i}"><g transform="translate({x} {y}) scale({k})"><g id="{p}-ft{i}"><path d="M-46 0 L-80 -26 L-74 0 L-80 26 Z" fill="{f}"/></g>'
+                f'<ellipse cx="0" cy="0" rx="52" ry="30" fill="{f}"/><path d="M-8 -28 C 6 -46, 26 -40, 30 -24 Z" fill="{f}"/>'
+                '<circle cx="28" cy="-6" r="7" fill="#fff"/><circle cx="30" cy="-6" r="3.5" fill="#2b2320"/></g></g>')
+    svg += "".join(f'<circle id="{p}-bu{i}" cx="{200 + 40 * i}" cy="330" r="{5 + i % 2 * 3}" fill="#fff" opacity="0"/>' for i in range(3))
+
+    def rig(t0, d):
+        js = []
+        for i, (x, y, k, _) in enumerate(fish):
+            js.append(loop(f"#{p}-fi{i}", f"x: {(-1) ** i * 26}, y: {6 - 4 * i}", "", 1.3 + 0.2 * i, t0 + 0.1 * i, d))
+            js.append(loop(f"#{p}-ft{i}", "scaleY: 0.6", "-46 0", 0.25 + 0.05 * i, t0, d))
+        n = max(1, int((d - 0.6) / 1.6) - 1)
+        js += [f'    tl.fromTo("#{p}-bu{i}", {{ y: 0, opacity: 0.85 }}, {{ y: -190, opacity: 0, duration: 1.5, ease: "none", repeat: {n}, repeatDelay: 0.1 }}, {t0 + 0.45 * i:.2f});' for i in range(3)]
+        return js
+    return svg, (210, 414), 350, rig
+
+
+def _box(p, pal):
+    a1, a2, _ = pal
+    svg = ('<ellipse cx="210" cy="404" rx="210" ry="14" fill="#000" opacity="0.12"/>'
+           + "".join(f'<g id="{p}-jr{i}"><rect x="{100 + 80 * i}" y="120" width="62" height="110" rx="12" fill="{c}"/>'
+                     f'<rect x="{96 + 80 * i}" y="104" width="70" height="24" rx="6" fill="#5c4a3c"/>'
+                     f'<rect x="{108 + 80 * i}" y="156" width="46" height="44" rx="6" fill="#fffaf0"/></g>'
+                     for i, c in enumerate((a1, "#e9a23b", a2)))
+           + f'<g id="{p}-fl0"><path d="M60 214 L20 150 L196 150 L210 214 Z" fill="#d8a46a"/></g>'
+           + f'<g id="{p}-fl1"><path d="M360 214 L400 150 L224 150 L210 214 Z" fill="#c8945a"/></g>'
+           '<path d="M60 210 L360 210 L360 392 C 360 398, 356 402, 350 402 L70 402 C 64 402, 60 398, 60 392 Z" fill="#c8945a"/>'
+           '<path d="M60 210 L360 210 L350 236 L70 236 Z" fill="#a9763f"/>'
+           '<rect x="150" y="270" width="120" height="70" rx="10" fill="#fffaf0"/><path d="M172 296 H248 M172 316 H230" stroke="#a9763f" stroke-width="7" stroke-linecap="round"/>')
+
+    def rig(t0, d):
+        js = [loop(f"#{p}-fl0", "rotation: -6", "60 214", 1.1, t0, d), loop(f"#{p}-fl1", "rotation: 6", "360 214", 1.1, t0 + 0.2, d - 0.2)]
+        js += [loop(f"#{p}-jr{i}", "y: -14", "", 0.7 + 0.1 * i, t0 + 0.2 * i, d) for i in range(3)]
+        return js
+    return svg, (210, 404), 310, rig
+
+
 # the point a callout should touch, in each subject's local units (the glass, not the bottle; the cow's head)
-FOCUS = {"cow": (600, 150), "rice": (160, 190), "plant": (150, 130), "beer": (115, 250), "bowl": (180, 130), "flask": (175, 300)}
+FOCUS = {"cow": (600, 150), "rice": (160, 190), "plant": (150, 130), "beer": (115, 250), "bowl": (180, 130), "flask": (175, 300),
+         "mushroom": (200, 200), "fish": (150, 200), "box": (210, 170)}
 
 
 def focus(kind, x, y, height):
@@ -329,7 +504,8 @@ def focus(kind, x, y, height):
     return x + (fx - anchor[0]) * s, y + (fy - anchor[1]) * s
 
 
-SUBJECT_FN = {"cow": _cow, "rice": _rice, "plant": _plant, "beer": _beer, "bowl": _bowl, "flask": _flask}
+SUBJECT_FN = {"cow": _cow, "rice": _rice, "plant": _plant, "mushroom": _mushroom, "fish": _fish, "beer": _beer, "box": _box,
+              "bowl": _bowl, "flask": _flask}
 
 
 def subject(kind, p, pal, x, y, height):

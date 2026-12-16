@@ -13,6 +13,17 @@ class CastTest(unittest.TestCase):
         self.assertEqual(illust.cast({"hero": "beer"}), ("brewery", "beer", "researcher"))
         self.assertEqual(illust.cast({"hero": "pot"}), ("home", "plant", "researcher"))
         self.assertEqual(illust.cast({"hero": "cell"}), ("lab", "flask", "researcher"))
+        self.assertEqual(illust.cast({"hero": "fish"}), ("sea", "fish", "farmer"))
+        self.assertEqual(illust.cast({"hero": "mushroom"})[:2], ("forest", "mushroom"))
+        self.assertEqual(illust.cast({"hero": "sensor"})[0], "smartfarm")
+        self.assertEqual(illust.cast({"hero": "box"})[:2], ("factory", "box"))
+        self.assertEqual(illust.cast({"hero": "zzz", "signature": {"type": "lineage"}})[0], "greenhouse")
+
+    def test_seed_varies_world(self):
+        self.assertEqual(illust.seed({"appno": "10-2019-0145266"}), 190145266)
+        skies = {illust.world("field", "t", n)[0] for n in range(12)}
+        self.assertGreater(len(skies), 3)
+        self.assertEqual(illust.world("lab", "t", 5)[0], illust.world("lab", "t", 5)[0])
 
     def test_override_and_bad_values(self):
         self.assertEqual(illust.cast({"hero": "cell", "illust": {"world": "farm", "subject": "cow"}}), ("farm", "cow", "researcher"))
@@ -27,9 +38,11 @@ class CastTest(unittest.TestCase):
     def test_every_cast_draws(self):
         pal = ("#ffd36e", "#ff9f43", "#ff6b6b")
         for w in illust.WORLDS:
-            svg, amb = illust.world(w, "t")
+            svg, amb = illust.world(w, "t", 3)
             self.assertIn("<rect", svg)
-            self.assertTrue(all(j.startswith("    tl.") for j in amb(0, 6)))
+            for j in amb(0, 6):  # every ambient tween targets something drawn
+                self.assertTrue(j.startswith("    tl."))
+                self.assertIn('id="' + j.split('"#')[1].split('"')[0] + '"', svg)
         for s in illust.SUBJECTS:
             svg, rig, _ = illust.subject(s, "t", pal, 900, 900, 400)
             self.assertTrue(rig(0, 6))

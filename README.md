@@ -79,11 +79,12 @@ patents/1020190145266.srt   ← 자막
 ```
 
 이전 버전에서는 `/plugin marketplace add kimjs3176-prog/patent-video-skill` 뒤에 `/plugin install patent-tech-video@patent-video-skill`을 실행합니다.
-플러그인(`plugin/`)에는 작업 지침과 작성 규칙만 들어 있고, 영상을 만드는 프로그램은 다음 단계의 툴킷입니다.
+플러그인에는 작업 지침과 함께 영상을 만드는 툴킷(파이썬 스크립트·템플릿·폰트)도 들어 있습니다.
+Claude 데스크톱(Cowork)·claude.ai에서는 Releases 또는 `python toolkit/bundle_plugin.py --zip DIR`로 만든 `patent-tech-video.zip`을 설정의 스킬/플러그인 업로드로 올립니다.
 
-**2. 툴킷 설치** — 아래 [툴킷 설치](#툴킷-설치)대로 저장소를 받고 파이썬 패키지와 Node.js·ffmpeg를 준비합니다(처음 한 번).
+**2. 실행 환경 준비** — 파이썬 패키지와 Node.js 22+·ffmpeg를 준비합니다(처음 한 번, [툴킷 설치](#툴킷-설치)의 표).
 
-**3. Claude Code에 맡기기** — "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 툴킷 폴더를 한 번 묻고 프로젝트를 만든 뒤 기본값(S 템플릿, 자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
+**3. Claude Code에 맡기기** — "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 플러그인 안의 툴킷으로 프로젝트를 만든 뒤 기본값(S 템플릿, 자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
 
 <details>
 <summary><b>직접 명령으로 돌리기</b></summary>
@@ -210,7 +211,8 @@ flowchart LR
 
 ## 툴킷 설치
 
-툴킷은 이 저장소의 `toolkit/` 폴더입니다(파이썬 스크립트, 템플릿, 폰트, GSAP). 저장소를 받고 파이썬 패키지를 설치합니다.
+플러그인으로 설치했다면 툴킷은 이미 들어 있으니 파이썬 패키지만 설치합니다(`pip install -r <플러그인>/skills/patent-tech-video/toolkit/requirements.txt`).
+플러그인 없이 쓰려면 저장소를 받습니다. 툴킷 원본은 `toolkit/`이고, 고친 뒤 `python toolkit/bundle_plugin.py`로 플러그인 사본을 맞춥니다(테스트가 어긋남을 잡습니다).
 
 ```bash
 git clone https://github.com/kimjs3176-prog/patent-video-skill.git ~/patent-video-skill
