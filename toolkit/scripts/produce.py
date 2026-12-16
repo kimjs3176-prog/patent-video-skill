@@ -172,6 +172,7 @@ import narration  # noqa: E402
 import captions  # noqa: E402
 import fit916  # noqa: E402
 import framecheck  # noqa: E402
+import rendercheck  # noqa: E402
 import pronounce  # noqa: E402
 import postprocess  # noqa: E402
 
@@ -486,6 +487,17 @@ def one(path, render, want, prog):
     log(f"{slug} {'RENDERED' if ok else 'RENDER FAIL'} {progress(prog)} {time.time() - t:.0f}s warnings={len(warns)}"
         + ("" if ok else " " + ((r.stderr or "") + (r.stdout or ""))[-300:]))
     if not ok:
+        return
+    try:  # the file itself (size, length, sound, decodes), its loudness set, each narration line heard: <mp4>.rendercheck.txt
+        faults, notes = rendercheck.check(out, mp4, stt=STT)
+    except Exception as e:  # a check that cannot run does not hold the video back
+        log(f"{slug} render check failed: {type(e).__name__}: {str(e)[:200]}")
+        faults, notes = [], []
+    for n in notes:
+        log(f"{slug} {'SOUND ' if n.startswith('loudness') or n.startswith('audio') else ''}{n}")
+    if faults:  # not the video that was built: kept aside for a look, not delivered, rendered again on the next run
+        os.replace(mp4, mp4 + ".bad")
+        log(f"{slug} RENDER CHECK FAIL {'; '.join(faults)} - not exported (kept as {os.path.basename(mp4)}.bad); run again to render it again")
         return
     try:  # blank, flat or frozen scenes: reported for a person to look at (never blocks), details in <mp4>.framecheck.txt
         for sid, start, why in framecheck.check(out, mp4):
