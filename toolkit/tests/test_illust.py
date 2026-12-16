@@ -42,7 +42,7 @@ class CastTest(unittest.TestCase):
             self.assertIn("<rect", svg)
             for j in amb(0, 6):  # every ambient tween targets something drawn
                 self.assertTrue(j.startswith("    tl."))
-                self.assertIn('id="' + j.split('"#')[1].split('"')[0] + '"', svg)
+                self.assertIn('id="' + j.split('"#')[1].split('"')[0] + '"', svg + illust.FG["t"])
         for s in illust.SUBJECTS:
             svg, rig, _ = illust.subject(s, "t", pal, 900, 900, 400)
             self.assertTrue(rig(0, 6))

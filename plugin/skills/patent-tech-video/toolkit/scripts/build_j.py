@@ -43,7 +43,8 @@ def acc(pal):
 def j_css(pal):
     a = acc(pal)
     return f"""    .stg {{ position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }}
-    .cd {{ background: rgba(255, 253, 248, 0.95); border-radius: 30px; box-shadow: 0 18px 50px rgba(60, 40, 20, 0.16); }}
+    .cd {{ background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(255, 250, 241, 0.95)); border-radius: 30px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.95), inset 0 -3px 0 rgba(120, 80, 40, 0.07), 0 3px 8px rgba(60, 40, 20, 0.10), 0 26px 60px rgba(60, 40, 20, 0.20); }}
     .h {{ font-weight: 800; letter-spacing: -0.035em; line-height: 1.16; color: {INK}; }}
     .ac {{ color: {a}; }}
     .ey {{ display: inline-block; padding: 8px 22px; border-radius: 999px; background: {a}; color: #fff; font-size: 28px; font-weight: 700; letter-spacing: 0.01em; }}
@@ -60,7 +61,7 @@ def title(p, eyebrow, html, size=60, note=""):
 
 def stage(p, inner, over=""):
     return (f'<svg class="stg" viewBox="0 0 1920 1080" data-layout-ignore data-layout-allow-overflow>'
-            f'<g id="{p}-cam">{inner}</g>{over}</svg>')
+            f'<g id="{p}-cam">{inner}</g>{over}{illust.FG.get(p, "")}</svg>')
 
 
 def cam(p, d, s0=1.0, s1=1.04, origin="960 900"):
