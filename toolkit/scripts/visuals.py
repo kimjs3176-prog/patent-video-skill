@@ -192,6 +192,28 @@ def nobr(text, sep=" "):
     return re.sub(r"<br\s*/?>", sep, str(text or ""))
 
 
+def delta_text(bars):
+    """How this technology's bar (hi) differs from the first comparison bar: '−38%', '+12%', '+28.7%p', '2.3배', '동일'; '' when it can't be said.
+    The number only - whether lower is better is the content's to say (items[].s), not ours."""
+    hi = next((x for x in bars or [] if x.get("hi")), None)
+    base = next((x for x in bars or [] if not x.get("hi")), None)
+    try:
+        h, b0 = float(hi["v"]), float(base["v"])
+    except (TypeError, KeyError, ValueError):
+        return ""
+    if b0 <= 0 or h < 0:
+        return ""
+    pct = (h - b0) / b0 * 100
+    if abs(pct) < 0.5:
+        return "동일"
+    sign = "+" if pct > 0 else chr(0x2212)
+    if str(hi.get("t", "")).strip().endswith("%") and str(base.get("t", "")).strip().endswith("%"):
+        return f"{sign}{abs(h - b0):.1f}".rstrip("0").rstrip(".") + "%p"  # two percentages differ in points, not in percent
+    if pct >= 100:
+        return f"{h / b0:.1f}".rstrip("0").rstrip(".") + "배"
+    return f"{sign}{abs(pct):.0f}%"
+
+
 def fit_bars(bars, n):
     """At most n of a proof item's bars, in their order, never dropping the patent's own (hi) bars: those first, then the
     first bar (the control the others are read against), then the rest."""

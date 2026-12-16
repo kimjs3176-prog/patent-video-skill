@@ -194,10 +194,6 @@ def _indoor(p, kind, rnd):
             f'<clipPath id="{p}-wclip"><rect x="1320" y="170" width="400" height="340"/></clipPath>')
     art = f'<rect width="1920" height="1080" fill="{wall}"/>' + _window(p)
     art += f'<polygon points="1320,510 1720,510 1880,{GROUND} 1160,{GROUND}" fill="#fff6dc" opacity="0.35"/>'
-    if kind in ("home", "kitchen", "lab", "brewery") and rnd.random() < 0.7:  # a wall clock, somewhere free
-        cx = rnd.choice((900, 1000, 1110))
-        art += (f'<circle cx="{cx}" cy="140" r="44" fill="#fffaf2"/><circle cx="{cx}" cy="140" r="44" fill="none" stroke="#8a6a4e" stroke-width="7"/>'
-                f'<path d="M{cx} 140 V112 M{cx} 140 L{cx + 20} 150" stroke="#3b2a22" stroke-width="5" stroke-linecap="round"/>')
     if kind == "factory":
         art += ('<g fill="#7d8b96"><rect x="0" y="90" width="1200" height="16"/><rect x="0" y="126" width="1200" height="10"/></g>'
                 '<g transform="translate(90 420)"><rect x="0" y="0" width="300" height="360" rx="16" fill="#8fa9b6"/><rect x="24" y="30" width="252" height="120" rx="10" fill="#56707e"/>'

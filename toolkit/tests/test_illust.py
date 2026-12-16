@@ -51,5 +51,16 @@ class CastTest(unittest.TestCase):
             self.assertTrue(act.wave(1) and act.idle(0, 6))
 
 
+class DeltaTest(unittest.TestCase):
+    def test_delta_text(self):
+        from visuals import delta_text
+        self.assertEqual(delta_text([{"v": 23.6}, {"v": 14.6, "hi": True}]), "\u221238%")
+        self.assertEqual(delta_text([{"v": 5.4, "t": "5.4%"}, {"v": 5.4, "t": "5.4%", "hi": True}]), "동일")
+        self.assertEqual(delta_text([{"v": 45, "t": "45%"}, {"v": 73.74, "t": "73.74%", "hi": True}]), "+28.7%p")
+        self.assertEqual(delta_text([{"v": 1}, {"v": 50, "hi": True}]), "50배")
+        self.assertEqual(delta_text([{"v": 0}, {"v": 5, "hi": True}]), "")
+        self.assertEqual(delta_text([{"v": 5, "hi": True}]), "")
+
+
 if __name__ == "__main__":
     unittest.main()
