@@ -67,6 +67,11 @@ def cam(p, d, s0=1.0, s1=1.04, origin="960 900"):
     return f'    tl.fromTo("#{p}-cam", {{ scale: {s0}, svgOrigin: "{origin}" }}, {{ scale: {s1}, svgOrigin: "{origin}", duration: {d:.2f}, ease: "none" }}, 0);'
 
 
+def haze_svg(alpha):
+    """A wash inside the stage, over the world but under the props drawn after it."""
+    return f'<rect width="1920" height="1080" fill="#fbf6ec" opacity="{alpha}"/>'
+
+
 def haze(alpha=0.5):
     return f'<div style="position: absolute; inset: 0; background: rgba(255, 250, 240, {alpha})" data-layout-ignore></div>'
 
@@ -122,7 +127,7 @@ def j2(c, pal, d):
     chips = c["chips"][:4]
     y0, bh, gap = 400, 118, 22
     lines, bub = "", ""
-    fx, fy = sx + 40, 930 - H * 0.55
+    fx, fy = illust.focus(S, sx, 930, H)
     seen, ics = set(), []
     for ch in chips:  # one pictogram per chip, never the same twice (four spec chips all came out as thermometers)
         ic = step_icon(ch["k"], "chart")
@@ -196,7 +201,7 @@ def j3(c, pal, d):
                   f'<div class="nm" style="font-size: {tt}px">{even_wrap(st["n"], tt, w - 40)}</div>'
                   f'<div class="bg" style="font-size: {bs}px">{E(st["big"])}<small>{E(st.get("u", ""))}</small></div>'
                   f'<div class="ds">{E(st["d"])}</div></div>')
-    body = stage(p, wsvg + road + posts + tok) + title(p, "기술 핵심", grad_text(c["process"]["title"], "ac"), 60) + cards
+    body = stage(p, wsvg + haze_svg(0.32) + road + posts + tok) + title(p, "기술 핵심", grad_text(c["process"]["title"], "ac"), 60) + cards
     css = f"""
     .sc {{ position: absolute; top: 300px; height: 404px; padding: 24px 18px; text-align: center; border: 4px solid rgba(255, 255, 255, 0); }}
     .sc .no {{ font-family: Outfit, Pretendard; font-size: 28px; font-weight: 800; color: {a}; letter-spacing: 0.06em; }}
@@ -235,7 +240,7 @@ def j4(c, pal, d):
     css = f"""
     .bd {{ position: absolute; left: 720px; top: 150px; width: 1080px; height: 740px; overflow: hidden; }}
     .bd .eyb {{ font-family: Outfit, Pretendard; font-size: 28px; font-weight: 800; color: {a}; letter-spacing: 0.08em; }}
-    .blk {{ position: absolute; inset: 0; padding: 50px 56px; opacity: 0; }}
+    .blk {{ position: absolute; inset: 0; padding: 50px 56px; opacity: 0; display: flex; flex-direction: column; justify-content: center; }}
     .blk .lb {{ margin-top: 10px; font-size: 52px; font-weight: 800; letter-spacing: -0.035em; color: {INK}; white-space: nowrap; }}
     .blk .rw {{ display: flex; align-items: center; gap: 40px; margin-top: 10px; height: 190px; }}
     .blk .bn {{ font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.05em; color: {a}; white-space: nowrap; line-height: 1; }}
@@ -246,6 +251,8 @@ def j4(c, pal, d):
     .crow .bar {{ height: 48px; border-radius: 14px; background: #f0e8dc; position: relative; overflow: hidden; }}
     .crow .bar i {{ position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 14px; transform-origin: 0% 50%; transform: scaleX(0); background: #cdbfae; }}
     .crow.hi .bar i {{ background: linear-gradient(90deg, {pal[0]}, {pal[1]}); }}
+    .crow.tall {{ margin: 26px 0; }}
+    .crow.tall .bar {{ height: 64px; }}
     .crow .v {{ font-family: Outfit, Pretendard; font-size: 40px; font-weight: 800; text-align: right; color: {INK}; white-space: nowrap; }}
     .pl {{ display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid #ece2d4; }}
     .pl b {{ min-width: 58px; height: 52px; padding: 0 12px; border-radius: 26px; background: {a}; color: #fff; font-size: 28px; text-align: center; line-height: 52px; }}
@@ -285,7 +292,8 @@ def j4(c, pal, d):
             rows = ""
             if bars:
                 mx = it.get("max") or max(x["v"] for x in bars) * 1.15
-                rows = "".join(f'<div class="crow{" hi" if br.get("hi") else ""}"><div class="nm">{E(br["l"])}</div><div class="bar"><i id="{p}-f{i}-{j}"></i></div><div class="v">{E(br.get("t", ""))}</div></div>'
+                big_rows = len(bars[:4]) <= 2
+                rows = "".join(f'<div class="crow{" hi" if br.get("hi") else ""}{" tall" if big_rows else ""}"><div class="nm">{E(br["l"])}</div><div class="bar"><i id="{p}-f{i}-{j}"></i></div><div class="v">{E(br.get("t", ""))}</div></div>'
                                for j, br in enumerate(bars[:4]))
                 js += [f'    tl.fromTo("#{p}-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1.3, ease: "expo.out" }}, {bar_at(T[i] + 0.9, j, bars):.2f});'
                        for j, br in enumerate(bars[:4])]

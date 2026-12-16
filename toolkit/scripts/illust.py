@@ -317,6 +317,18 @@ def _flask(p, pal):
     return svg, (210, 374), 380, rig
 
 
+# the point a callout should touch, in each subject's local units (the glass, not the bottle; the cow's head)
+FOCUS = {"cow": (600, 150), "rice": (160, 190), "plant": (150, 130), "beer": (115, 250), "bowl": (180, 130), "flask": (175, 300)}
+
+
+def focus(kind, x, y, height):
+    """Stage point of the subject's focus when it stands at (x, y) at the given height (as subject() places it)."""
+    _, anchor, nat, _ = SUBJECT_FN[kind]("_", ("#000000",) * 3)
+    s = height / nat
+    fx, fy = FOCUS[kind]
+    return x + (fx - anchor[0]) * s, y + (fy - anchor[1]) * s
+
+
 SUBJECT_FN = {"cow": _cow, "rice": _rice, "plant": _plant, "beer": _beer, "bowl": _bowl, "flask": _flask}
 
 
