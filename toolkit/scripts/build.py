@@ -197,6 +197,10 @@ def em_width(text):
         o = ord(ch)
         if 0xAC00 <= o <= 0xD7A3 or 0x3130 <= o <= 0x318F or 0x4E00 <= o <= 0x9FFF:
             w += 0.98
+        elif ch in "WM":  # the widest capitals: a code name or unit made of them ran past its box at the 0.7 of other capitals
+            w += 0.95
+        elif ch in "mw%@":
+            w += 0.86
         elif ch.isupper():
             w += 0.7
         elif ch.isdigit():
@@ -373,7 +377,7 @@ def s3(c, pal):
     from visuals import process_icon
     for i, st in enumerate(steps):
         rows.append(f'<div class="s3-row" id="s3-r{i}" style="top: {i * row_h}px"><span class="n">{icon(process_icon(c, st), 44, "url(#s3-lg)", 6)}{E(st["n"])}</span>'
-                    f'<span class="d">{E(st["d"])}</span></div>')
+                    f'<span class="d" style="font-size: {fit(st["d"], 28, (702 - em_width(st["n"]) * 34) * 0.96)}px">{E(st["d"])}</span></div>')  # the room the name leaves in the 784px row
     bigs = []
     for i, st in enumerate(steps):
         txt = st["big"] + st.get("u", "")

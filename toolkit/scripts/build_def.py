@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, rgba  # noqa: E402
+from build import contact, contact_label, disclaimer, em_width, even_wrap, holder_line, E, PALETTES, ROOT, fit, rgba  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
@@ -804,15 +804,17 @@ def f4(c, pal, d):
     if bars:
         mx = it.get("max") or max(x["v"] for x in bars) * 1.15
         cols = [darken(b, 0.2), darken(cc, 0.15), darken(a, 0.25), "#9aa0a6"]
+        # the label column follows the longest label (300~400px); a label still wider than that shrinks instead of clipping
+        lw = int(min(400, max(300, max(em_width(x["l"]) for x in bars[:4]) * 30 + 8)))
         for j, br in enumerate(bars[:4]):
-            rows += (f'<div class="sr"><span>{E(br["l"])}</span><div class="tr"><i id="f4-f{j}" style="background: {cols[0] if br.get("hi") else "#b8bcc2"}"></i></div><em>{E(br.get("t", ""))}</em></div>')
+            rows += (f'<div class="sr" style="grid-template-columns: {lw}px 1fr 130px"><span style="font-size: {fit(br["l"], 30, lw - 4)}px">{E(br["l"])}</span><div class="tr"><i id="f4-f{j}" style="background: {cols[0] if br.get("hi") else "#b8bcc2"}"></i></div><em>{E(br.get("t", ""))}</em></div>')
             js.append(f'    tl.fromTo("#f4-f{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1, ease: "expo.out" }}, {bar_at(1.6, j, bars):.2f});')
     big = it["big"]
     body = f"""
       <div class="t" id="f4-t" style="top: 250px; font-size: 72px">{E(it["l"])}</div>
       <div class="card" id="f4-c" style="top: 470px; padding: 56px 56px 50px">
         <div style="display: flex; align-items: center; gap: 30px">
-          <div id="f4-badge" style="min-width: 260px; height: 220px; padding: 0 30px; border-radius: 40px; background: {darken(b, 0.25)}; color: #fff; display: flex; align-items: center; justify-content: center; font-family: Outfit, Pretendard; font-weight: 800; font-size: {fit(big + it.get("u", ""), 110, 420)}px; white-space: nowrap"><span id="f4-n">{E(big)}</span><span style="font-size: 0.45em">{E(it.get("u", ""))}</span></div>
+          <div id="f4-badge" style="min-width: 260px; height: 220px; padding: 0 30px; border-radius: 40px; background: {darken(b, 0.25)}; color: #fff; display: flex; align-items: center; justify-content: center; font-family: Outfit, Pretendard; font-weight: 800; font-size: {fit(big + it.get("u", ""), 110, 330)}px; white-space: nowrap; flex-shrink: 0"><span id="f4-n">{E(big)}</span><span style="font-size: 0.45em">{E(it.get("u", ""))}</span></div>
           <div style="font-size: 30px; font-weight: 600; color: #6e6e73; line-height: 1.45">{it.get("s", "")}</div></div>
         <div style="margin-top: 40px">{rows}</div>
         <div style="margin-top: 26px; font-size: 28px; color: #6e6e73">{E(c.get("source", ""))}</div></div>"""
