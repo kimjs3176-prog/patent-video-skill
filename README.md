@@ -51,7 +51,7 @@ patents/1020190145266.srt   ← 자막
 | 기술소개영상을 만들 때의 문제 | 보통의 방법 | 이 스킬 |
 |---|---|---|
 | 특허마다 영상이 비슷해 보인다 | 같은 템플릿에 문구만 교체 | 특허의 구조(재료 여정·매질 흐름·서열 판독·청구항)를 먼저 뽑아 **장면 자체를 바꾼다** |
-| 수치가 명세서와 어긋난다 | 사람이 옮겨 적음 | 명세서 수치를 그대로 쓰고 `validate.py`가 형식·글자 수·구조를 검사 |
+| 수치가 명세서와 어긋난다 | 사람이 옮겨 적음 | 명세서 수치를 그대로 쓰고 `validate.py`가 형식·글자 수·구조를, `storycheck.py`가 명세서 글과 대조해 없는 수치·배수·과장 표현을 검사 |
 | 도면이 정지 화면으로만 지나간다 | 도면 이미지 한 장 | 선 도면을 펜으로 그리듯 그린 뒤 **도면 부호 위치에 표식** |
 | 자막 제작이 따로 든다 | 수동 자막 | 대본을 장면마다 읽을 시간에 맞춰 자막 띠로 굽고 `.srt`도 자동 생성 |
 | 수백 건을 만들기 어렵다 | 한 편씩 편집 | 순번 구간 단위 일괄 제작, 재실행 시 바뀐 것만 다시 렌더(스킬이 업데이트되면 기존 영상도 새 버전으로) |
@@ -96,6 +96,7 @@ python -I tools/master_list.py "추천특허.xlsx"                     # 또는 
 python -I -X utf8 -u tools/kipris.py --all                         # .env의 KIPRIS_API_KEY 사용
 #  … data/content/<순번>-<출원번호>.json 작성 (Claude가 CONTENT_SPEC에 따라) …
 python -I -X utf8 tools/validate.py data/content/*.json
+python -I -X utf8 tools/storycheck.py data/content/*.json   # 이야기·대본 점검(명세서 대조)
 python -I -X utf8 tools/sigcheck.py data/content/*.json
 python -I -X utf8 -u tools/produce.py --template S                 # → patents/{출원번호}.mp4 · .jpg · .srt
 python -I -X utf8 -u tools/produce.py --template S 1-100           # 순번 구간만(양 끝 포함). 다른 창에서 101-200 → 렌더러 2개
@@ -125,7 +126,7 @@ flowchart LR
 | 1. 준비 | 프로젝트 폴더, 폰트·템플릿 복사, 엑셀·출원번호로 제작 순서 정리 | `setup_project.py`, `master_list.py` |
 | 2. 명세 수집 | 서지·청구항·공보 전문·도면 | `kipris.py`, `extract_figs.py` |
 | 3. 특징 구조화 | 한 문장 요약 + 다섯 질문 → `signature` (도면을 직접 열어 좌표를 찍음) | Claude / 서브에이전트, `sigcheck.py` |
-| 4. 콘텐츠 작성 | 명세서 수치 그대로, 읽기 쉬운 문장의 자막 대본 | `validate.py`, `narration.py --check-captions` |
+| 4. 콘텐츠 작성 | 스토리보드(한 줄 줄거리 → 장면별 메시지) 먼저, 명세서 수치 그대로, 읽기 쉬운 문장의 자막 대본 | `validate.py`, `storycheck.py`, `narration.py --check-captions` |
 | 5. 빌드·검사·렌더 | 템플릿 빌드 → (9:16) 화면 맞춤 → 자막 → HyperFrames 검사 → 렌더 → 화면 검사 → `patents/`로 내보내기 | `produce.py`, `fit916.py`, `captions.py`, `framecheck.py`, `export.py` |
 | 6. 마무리 | 원본 엑셀 사본의 마지막 열에 영상 파일명 기재 | `annotate_lists.py` |
 

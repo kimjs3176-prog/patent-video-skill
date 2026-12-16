@@ -30,7 +30,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 from hfpin import HF, NPX  # noqa: E402
 
-FLAGS = {"--narrate", "--no-narrate", "--captions", "--no-captions", "--music", "--no-music", "--stt", "--no-stt", "--no-render",
+FLAGS = {"--narrate", "--no-narrate", "--captions", "--no-captions", "--music", "--no-music", "--stt", "--no-stt", "--no-story", "--no-render",
          "--no-3d", "--keep-renders"}  # --no-3d, --music, --no-music: no effect (3D cover, background music removed); --keep-renders: see stamp()
 
 
@@ -166,6 +166,7 @@ import build_ghi  # noqa: E402
 import build_j  # noqa: E402
 import build_sig  # noqa: E402
 from validate import check as validate  # noqa: E402
+import storycheck  # noqa: E402
 from export import captions_of, export  # noqa: E402
 import narration  # noqa: E402
 import captions  # noqa: E402
@@ -185,6 +186,7 @@ NARRATE = True
 CAPTIONS = True
 STAMP = ""  # this skill version (stamp()), set by main()
 KEEP = False  # --keep-renders: renders made by an older version of the skill count as current (see stamp)
+STORY = True  # storycheck.py before each build: a claim the specification does not make stops that video; --no-story only logs it
 STT = True  # pronunciation check of every narration clip (pronounce.py, faster-whisper); --no-stt or no package skips it
 VOICE = narration.VOICE
 BUILDERS = {"A": build_a, "B": build_b.build, "C": build_c.build,
@@ -351,12 +353,13 @@ def progress(prog):
 
 
 def main():
-    global TEMPLATE, NARRATE, VOICE, CAPTIONS, STT, KEEP, STAMP
+    global TEMPLATE, NARRATE, VOICE, CAPTIONS, STT, KEEP, STAMP, STORY
     o = options(sys.argv[1:])
     KEEP, STAMP = "--keep-renders" in o["flags"], stamp()
     TEMPLATE, VOICE = o["template"], o["voice"] or VOICE
     NARRATE = "--narrate" in o["flags"]  # off by default: captions only; --narrate adds the voice-over
     CAPTIONS = "--no-captions" not in o["flags"]
+    STORY = "--no-story" not in o["flags"]
     STT = NARRATE and "--no-stt" not in o["flags"]
     if STT and not pronounce.available():
         STT = False
@@ -409,6 +412,18 @@ def one(path, render, want, prog):
     if v:
         log(f"{slug} SKIP content: {' / '.join(v)[:300]}")
         return
+    # the story: figures and strong words against the specification, the caption script against its scenes
+    found = storycheck.check(json.load(open(path, encoding="utf-8")), ROOT)
+    bad = [f"[{at}] {msg}" for lv, at, msg in found if lv == "오류"]
+    look = [f"[{at}] {msg}" for lv, at, msg in found if lv == "확인"]
+    craft = sum(1 for lv, _, _ in found if lv == "주의")
+    if look or craft:
+        log(f"{slug} story: 확인 {len(look)} · 주의 {craft} (python -I tools/storycheck.py data/content/{slug}.json)"
+            + (f" - {' / '.join(look)[:300]}" if look else ""))
+    if bad:
+        log(f"{slug} {'SKIP story' if STORY else 'story error (not blocking: --no-story)'}: {' / '.join(bad)[:400]}")
+        if STORY:
+            return
     try:  # the ending's holder line comes from the gazette; say so when it cannot (no biblio / full text fetched yet)
         from build import gazette_holder
         if not gazette_holder(json.load(open(path, encoding="utf-8")))[0]:

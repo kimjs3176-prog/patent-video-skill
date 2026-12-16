@@ -428,8 +428,13 @@ def j6(c, pal, d):
     over = f'<path id="{p}-rt" d="{route}" pathLength="1" stroke="#fffaf0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.9"/>'
     over += "".join(f'<path id="{p}-ln{i}" d="M{x:.0f} 650 V{py[i] - 100}" stroke="{a}" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round" opacity="0"/>' for i, x in enumerate(cx))
     over += "".join(illust.pin(f"{p}-pn{i}", x, py[i], pal[1] if not ap.get("claim") else a) for i, (x, ap) in enumerate(zip(cx, apps)))
+    def ps(ap):
+        """Size of a card's description: every line of it on one line of the card; two lines sit tighter above the claim mark."""
+        lines = ap["s"].split("<br />")
+        size = min(fit(x, 28, w - 48) for x in lines)
+        return f"{size}px; line-height: 1.3" if ap.get("claim") and len(lines) > 1 else f"{size}px"
     cards = "".join(f'<div class="uc cd" id="{p}-c{i}" style="left: {cx[i] - w / 2:.0f}px; width: {w:.0f}px"><div class="ic">{icon(ap["icon"], 54, a, 5)}</div>'
-                    f'<h4 style="font-size: {min(36, fit(ap["n"], 36, w - 40))}px">{E(ap["n"])}</h4><p>{ap["s"]}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>'
+                    f'<h4 style="font-size: {min(36, fit(ap["n"], 36, w - 40))}px">{E(ap["n"])}</h4><p style="font-size: {ps(ap)}">{ap["s"]}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>'
                     for i, ap in enumerate(apps))
     body = stage(p, wsvg, over) + haze(0.1) + title(p, "활용 분야", '기술이전 시 <span class="ac">활용분야</span>', 60) + cards
     css = f"""
