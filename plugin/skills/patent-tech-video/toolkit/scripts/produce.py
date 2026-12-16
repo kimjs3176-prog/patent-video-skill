@@ -1,0 +1,497 @@
+"""Build, check and render every content JSON in production order. Resumable.
+
+Usage: python -I -u tools/produce.py [--template A..I|S] [--narrate [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]]
+       [--no-captions] [--no-render] [--keep-renders] [order | N-M | N~M ...]
+Orders pick contents by their file-name prefix (7 137 146); N-M or N~M is an inclusive range (1-100, 101~205), so two renderers
+can split a batch. An unknown argument stops the run instead of being ignored. Needs Node.js 22+ (hyperframes@0.9.107).
+Template A writes renders/<order>-<appno>.mp4; template X writes renders_x/... By default a video has no voice-over: it carries
+burned-in captions of its script, timed over each scene (narration.subtitle, no speech synthesis). --narrate (or
+"narration": true in brief.json) adds a synthesized voice-over (suffix _nar); its narration.txt (voice + lines) is kept beside
+the mp4, and a different --voice re-renders. --no-captions leaves the captions out; the .srt goes beside the mp4 and to
+patents/, and turning captions on or off re-renders (the .srt beside the mp4 records which way it was made). A render made by an older
+version of the skill (tools, templates) is made again; --keep-renders keeps it.
+Each successful render is also delivered as patents/{출원번호}.mp4 with a thumbnail patents/{출원번호}.jpg (tools/export.py).
+One log line per video in renders*/produce.log; RENDERED lines carry [i/N] and the estimated time left.
+Videos carry no background music: captions, the transition sound effects and, with --narrate, the voice-over.
+"""
+import glob
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# python -I ignores PYTHONIOENCODING: keep progress output (Korean, CLI bars) printable on a cp949 console
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+from hfpin import HF, NPX  # noqa: E402
+
+FLAGS = {"--narrate", "--no-narrate", "--captions", "--no-captions", "--music", "--no-music", "--stt", "--no-stt", "--no-render",
+         "--no-3d", "--keep-renders"}  # --no-3d, --music, --no-music: no effect (3D cover, background music removed); --keep-renders: see stamp()
+
+
+def die(msg):
+    print("produce:", msg, file=sys.stderr, flush=True)
+    sys.exit(2)
+
+
+def brief():
+    """The choices asked at the start (SKILL.md step 0), saved as PROJ/brief.json: the defaults of every run. {} if none."""
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brief.json")  # PROJ/brief.json (read before ROOT is set)
+    try:
+        b = json.load(open(p, encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except ValueError as e:
+        die(f"brief.json is not valid JSON: {e}")
+    return b if isinstance(b, dict) else {}
+
+
+def options(argv):
+    """Flags and the orders to make. Anything unknown stops the run: a typo ('--templte', '1–100') must not mean 'everything'.
+    brief.json gives the defaults (template, voice, narration, captions, stt); arguments override them."""
+    b = brief()
+    tpl = b.get("templates") or b.get("template") or "A"
+    o = {"template": tpl[0] if isinstance(tpl, list) else tpl, "voice": b.get("voice"), "flags": set(), "want": []}
+    for key in ("narration", "captions", "stt"):  # a 'false' in brief.json is the --no-… flag
+        if b.get(key) is False:
+            o["flags"].add("--no-" + {"narration": "narrate"}.get(key, key))
+    if b.get("narration") is True:  # the voice-over is off unless asked for (here or with --narrate)
+        o["flags"].add("--narrate")
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in ("--template", "--voice"):
+            if i + 1 >= len(argv) or argv[i + 1].startswith("-"):
+                die(f"{a} needs a value")
+            o[a[2:]] = argv[i + 1]
+            i += 2
+            continue
+        m = re.fullmatch(r"([0-9]+)(?:[-~]([0-9]+))?", a)  # 137, 1-100, 101~205
+        if a in FLAGS:
+            o["flags"].add(a)
+            if not a.startswith("--no-"):  # --captions on the command line wins over captions: false in brief.json
+                o["flags"].discard("--no-" + a[2:])
+            elif a == "--no-narrate":  # and --no-narrate over narration: true
+                o["flags"].discard("--narrate")
+        elif m:
+            lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
+            if lo > hi:
+                die(f"range {a}: the first order is after the last")
+            o["want"].append((lo, hi))
+        else:
+            die(f"unknown argument {a!r} (see the usage at the top of tools/produce.py)")
+        i += 1
+    o["template"] = o["template"].upper()
+    if o["template"] not in tuple("ABCDEFGHIJS"):  # the keys of BUILDERS
+        die(f"--template {o['template']}: one of A-J or S")
+    return o
+
+
+def node_major():
+    try:
+        r = subprocess.run(["node", "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.match(r"v?(\d+)\.", r.stdout.strip())
+    return int(m.group(1)) if m else None
+
+
+def preflight():
+    """Stop before any work when no video could get through; otherwise every one fails on its own, an hour or more later."""
+    v = node_major()
+    if v is None or not shutil.which(NPX):
+        die("Node.js (node and npx) not found on PATH - HyperFrames needs Node.js 22 or newer: https://nodejs.org")
+    if v < 22:  # hyperframes@0.9.107 declares engines node >=22; on 18/20 every check fails after build and narration
+        die(f"Node.js {v} found - {HF} needs Node.js 22 or newer: install the current LTS from https://nodejs.org")
+    missing = [x for x in ("ffmpeg", "ffprobe") if not shutil.which(x)]
+    if missing:  # narration timing, the thumbnail and every export need them: say so now, not after the first render
+        die(f"{' and '.join(missing)} not found on PATH - install FFmpeg (https://ffmpeg.org/download.html) and open a new terminal")
+    if importlib.util.find_spec("numpy") is None:  # the drawings' pen strokes (figtrace.py)
+        die("python package numpy is missing for this Python (python -I does not see user-site packages): "
+            "python -m pip install numpy  (or -r requirements.txt of the toolkit)")
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # PROJ: tools/ sits in it
+    fonts = [os.path.join(root, "assets", "fonts", "NotoSansKR-VF.ttf"),
+             os.path.join(root, "assets", "fonts_serif", "NotoSerifKR-VF.ttf")]
+    gone = [os.path.relpath(p, root) for p in fonts if not os.path.exists(p)]  # fetched, not shipped with the skill
+    if gone:  # every template renders with them: stop before build and narration instead of rendering in a fallback font
+        die(f"font file(s) missing: {', '.join(gone)} - the Korean fonts are downloaded once, not part of the skill: "
+            "python -I tools/fetch_fonts.py .  (Noto Sans KR, Noto Serif KR, SIL OFL, from Google Fonts)")
+
+
+def voice_ready(nar, voice):
+    """The voice can speak on this machine: say so once, at start, instead of 'SKIP narration failed' for every video.
+    Returns the voice id narration records (check_voice: bare names → full IDs; unknown voices, a Chirp voice without its key)."""
+    try:
+        voice = nar.check_voice(voice)
+    except Exception as e:
+        die(f"voice {voice}: {e}")
+    google = "Chirp3-HD" in voice or "Chirp-HD" in voice  # the same routing as narration.synth
+    if not google and not shutil.which(nar.UVX):
+        die(f"narration with {voice} runs {'Supertonic' if voice.startswith('Supertonic-') else 'edge-tts'} through uv's uvx, "
+            "which is not installed - install uv (https://docs.astral.sh/uv/ : 'pip install uv' or 'winget install astral-sh.uv'), "
+            "or put GOOGLE_TTS_API_KEY in .env and pass --voice Kore, or run with --no-narrate")
+    if voice.startswith("Supertonic-") and voice not in READY:
+        print(f"voice {voice}: checking Supertonic (the first run downloads its model, about 380 MB) ...", flush=True)
+    got, note = nar.ready(voice)  # Supertonic that cannot run here: the edge voice of the same sex for the whole run
+    if note and voice not in READY:
+        print(f"NOTE {note}", flush=True)
+    READY[voice] = got
+    return got
+
+
+READY = {}  # voice asked → voice that speaks, so the check and its note come once per run
+
+
+def voice_first(voice):
+    """voice_ready() before anything is built, so a wrong voice or a missing uvx stops the run at once."""
+    import narration as nar
+    voice_ready(nar, voice or nar.VOICE)
+
+
+if __name__ == "__main__":
+    OPTS = options(sys.argv[1:])  # before anything is built
+    preflight()
+    if "--narrate" in OPTS["flags"]:
+        voice_first(OPTS["voice"])
+from build import build as build_a  # noqa: E402
+import build_b  # noqa: E402
+import build_c  # noqa: E402
+import build_def  # noqa: E402
+import build_ghi  # noqa: E402
+import build_j  # noqa: E402
+import build_sig  # noqa: E402
+from validate import check as validate  # noqa: E402
+from export import captions_of, export  # noqa: E402
+import narration  # noqa: E402
+import captions  # noqa: E402
+import fit916  # noqa: E402
+import framecheck  # noqa: E402
+import pronounce  # noqa: E402
+import postprocess  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# --yes: npm otherwise asks before installing the pinned version, and with output captured a person never sees the prompt
+HYPERFRAMES = [NPX, "--yes", HF]
+ENV = dict(os.environ, HYPERFRAMES_SKIP_SKILLS="1")
+
+
+TEMPLATE = "A"
+NARRATE = True
+CAPTIONS = True
+STAMP = ""  # this skill version (stamp()), set by main()
+KEEP = False  # --keep-renders: renders made by an older version of the skill count as current (see stamp)
+STT = True  # pronunciation check of every narration clip (pronounce.py, faster-whisper); --no-stt or no package skips it
+VOICE = narration.VOICE
+BUILDERS = {"A": build_a, "B": build_b.build, "C": build_c.build,
+            "D": lambda p: build_def.build("D", p), "E": lambda p: build_def.build("E", p), "F": lambda p: build_def.build("F", p),
+            "G": lambda p: build_ghi.build("G", p), "H": lambda p: build_ghi.build("H", p), "I": lambda p: build_ghi.build("I", p),
+            "J": build_j.build,
+            "S": build_sig.build}
+
+
+def render_dir():
+    return os.path.join(ROOT, "renders" if TEMPLATE == "A" else "renders_" + TEMPLATE.lower())
+
+
+def log(msg):
+    os.makedirs(render_dir(), exist_ok=True)
+    with open(os.path.join(render_dir(), "produce.log"), "a", encoding="utf-8") as f:
+        f.write(time.strftime("%H:%M:%S ") + msg + "\n")
+    print(msg, flush=True)
+
+
+def run_tree(cmd, timeout, **kw):
+    """subprocess.run for npx: on timeout the whole process tree goes (npx → node → Chrome), not only npx. Killing just the
+    child left node rendering on (POSIX: an mp4 written later, unchecked) and, on Windows, kept run() waiting on the pipes."""
+    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                          encoding="utf-8", errors="replace", **group, **kw) as p:
+        try:
+            out, err = p.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+            else:
+                import signal
+                try:
+                    os.killpg(p.pid, signal.SIGKILL)
+                except OSError:
+                    pass
+            p.communicate()
+            raise
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+
+
+def check_project(out):
+    """(error count, warning codes) from `hyperframes check`; a check that did not run counts as an error."""
+    t0 = time.time()
+    try:
+        r = run_tree(HYPERFRAMES + ["check", "--json"], 600, cwd=out, env=ENV)
+    except subprocess.TimeoutExpired:
+        return 1, ["check:timeout"]
+    # the report printed by this run (0.9 prints it, and a cached result of an unchanged project is printed but not saved
+    # again), else the report file this run wrote. An older file must not pass a project whose check crashed
+    d = None
+    out_txt = (r.stdout or "").strip()
+    if "{" in out_txt:
+        try:
+            d = json.loads(out_txt[out_txt.index("{"):])
+        except ValueError:
+            d = None
+    if not (isinstance(d, dict) and "ok" in d):
+        reports = [p for p in glob.glob(os.path.join(out, ".hyperframes", "artifacts", "checks", "*.json")) if os.path.getmtime(p) >= t0 - 1]
+        if not reports:
+            return 1, [f"check:no-report rc={r.returncode} {(r.stderr or r.stdout or '').strip()[-200:]}"]
+        d = json.load(open(max(reports, key=os.path.getmtime), encoding="utf-8"))
+    errs = sum(v.get("errorCount", 0) for v in d.values() if isinstance(v, dict) and "ok" in v)
+    warns = [f'{k}:{x.get("code")}' for k, v in d.items() if isinstance(v, dict) for x in v.get("findings", []) if x.get("severity") == "warning"]
+    return errs, warns
+
+
+def rendered_voice(mp4):
+    """Voice of an earlier narrated render, from the narration.txt copied beside it (house voice when it predates the copy)."""
+    try:  # errors=replace: the voice line is ASCII even when the file was re-saved in another code page (Notepad, cp949)
+        line = open(mp4[:-4] + ".narration.txt", encoding="utf-8", errors="replace").readline()
+    except OSError:
+        return narration.VOICE
+    return line[len("voice: "):].strip() if line.startswith("voice: ") else narration.VOICE
+
+
+def sections(out, nofit):
+    """'f2: no fit (3.8s)' → 'f2 [narration.overview]: no fit (3.8s)': the content field that voices that scene (template S:
+    signature.narration.<scene>, which overrides every other source). narration.txt has no text for such a scene."""
+    try:
+        sc = {sid: f for sid, f, _, _ in narration.scenes(open(os.path.join(out, "index.html"), encoding="utf-8").read())}
+        key = narration.scene_key if TEMPLATE == "S" else narration.section_of  # narration.narrate's keyof
+        field = {sid: ("signature.narration." if TEMPLATE == "S" else "narration.") + key(f) for sid, f in sc.items() if key(f)}
+    except Exception:  # only a hint: the warning itself must get out
+        return nofit
+    # an entry that already names its section ('f2 [overview]: no fit') has no bare scene id before the ':' and stays as it is
+    return [r.replace(":", f" [{field[r.split(':')[0]]}]:", 1) if r.split(":")[0] in field else r for r in nofit]
+
+
+def order_of(path):
+    name = os.path.basename(path)
+    head = name.split("-")[0]  # [0-9]: str.isdigit() also passes '²' and '①', which int() then refuses
+    return int(head) if re.fullmatch(r"[0-9]+", head) and "-" in name else None
+
+
+def target(slug):
+    return os.path.join(render_dir(), slug + ("" if TEMPLATE == "A" else "_" + TEMPLATE.lower()) + ("_nar" if NARRATE else "") + ".mp4")
+
+
+def newest_input(path):
+    """mtime of the newest file this video is made from: its content, branding.json (contact, holder and disclaimer of every
+    ending) and the patent's gazette data (holder, figures). Editing any of them makes the render out of date."""
+    appno = os.path.basename(path)[:-5].split("-", 1)[-1]
+    srcs = [path, os.path.join(ROOT, "branding.json"), os.path.join(ROOT, "data", "patents", appno, "biblio.json"),
+            os.path.join(ROOT, "brief.json")]
+    return max(os.path.getmtime(p) for p in srcs if os.path.exists(p))
+
+
+def stamp(root=None):
+    """Fingerprint of the skill code that makes a video: the project's tools/*.py, template/ and the bundled GSAP. Written
+    beside each render (<mp4>.skill); a render made before the skill was updated (new icons, readings, layouts) no longer
+    matches and is made again, unless --keep-renders. A render from before stamps existed counts as made by an older skill."""
+    import hashlib
+    root = root or ROOT
+    h = hashlib.sha1()
+    files = sorted(glob.glob(os.path.join(root, "tools", "*.py")) + glob.glob(os.path.join(root, "template", "*"))
+                   + glob.glob(os.path.join(root, "assets", "vendor", "*")))
+    for f in files:
+        if os.path.isfile(f):
+            h.update(os.path.relpath(f, root).replace(os.sep, "/").encode())
+            h.update(open(f, "rb").read().replace(b"\r\n", b"\n"))  # a Windows checkout of the same code is the same code
+    return h.hexdigest()[:16]
+
+
+def stamped(mp4):
+    p = mp4[:-4] + ".skill"
+    return open(p, encoding="utf-8").read().strip() if os.path.exists(p) else None
+
+
+def current(path, mp4):
+    """mp4 is an up-to-date render of path: newer than its content (edited content gets re-rendered), with the requested voice
+    and captions (the .srt beside a narrated render is there exactly when it was made with captions). An .srt older than
+    the mp4 (left by older code beside a captionless re-render) counts for neither way: the video is rendered again."""
+    if not (os.path.exists(mp4) and os.path.getmtime(mp4) > newest_input(path)):
+        return False
+    if not KEEP and stamped(mp4) != STAMP:  # made by an older version of the skill
+        return False
+    caps = bool(captions_of(mp4)) if CAPTIONS else not os.path.exists(mp4[:-4] + ".srt")
+    return caps and (not NARRATE or rendered_voice(mp4) == VOICE)
+
+
+def wanted(order, want):
+    return not want or any(lo <= order <= hi for lo, hi in want)
+
+
+def due(path, render, want):
+    """one() will build this file (for the [i/N] count)."""
+    try:
+        order = order_of(path)
+        return order is not None and wanted(order, want) and not (render and current(path, target(os.path.basename(path)[:-5])))
+    except OSError:  # removed or renamed meanwhile
+        return False
+    except Exception:  # counted: one() meets the same problem and logs it as this file's FAIL, the batch goes on
+        return True
+
+
+def progress(prog):
+    """'[i/N ~1h05m left]': this video's place among those due in this run, and the rest at the pace so far."""
+    i, n = prog["i"], max(prog["n"], prog["i"])
+    s = (time.time() - prog["t0"]) / i * (n - i)
+    left = "" if n == i else f" ~{int(s // 3600)}h{int(s % 3600 // 60):02d}m left" if s >= 3600 else f" ~{max(1, round(s / 60))}m left"
+    return f"[{i}/{n}{left}]"
+
+
+def main():
+    global TEMPLATE, NARRATE, VOICE, CAPTIONS, STT, KEEP, STAMP
+    o = options(sys.argv[1:])
+    KEEP, STAMP = "--keep-renders" in o["flags"], stamp()
+    TEMPLATE, VOICE = o["template"], o["voice"] or VOICE
+    NARRATE = "--narrate" in o["flags"]  # off by default: captions only; --narrate adds the voice-over
+    CAPTIONS = "--no-captions" not in o["flags"]
+    STT = NARRATE and "--no-stt" not in o["flags"]
+    if STT and not pronounce.available():
+        STT = False
+        log("pronunciation check off: faster-whisper is not installed (python -m pip install faster-whisper==1.2.1)")
+    render, want = "--no-render" not in o["flags"], o["want"]
+    if NARRATE:  # again here (cheap): main() is also called on its own, without the __main__ block's voice_first()
+        VOICE = voice_ready(narration, VOICE)
+    done, prog = set(), {"i": 0, "n": 0, "t0": time.time()}
+    while True:  # re-scan after each pass so contents written meanwhile are picked up
+        files = [p for p in sorted(glob.glob(os.path.join(ROOT, "data", "content", "*.json")))
+                 if (p, os.path.getmtime(p)) not in done]
+        if not files:
+            break
+        prog["n"] += sum(due(p, render, want) for p in files)
+        for path in files:
+            done.add((path, os.path.getmtime(path)))
+            try:
+                one(path, render, want, prog)
+            except Exception as e:  # one bad content file must not stop the batch
+                log(f"{os.path.basename(path)[:-5]} FAIL {type(e).__name__}: {str(e)[:300]}")
+
+
+def one(path, render, want, prog):
+    src_mtime = os.path.getmtime(path)  # before anything reads the content: an edit from here on is checked after the render
+    order = order_of(path)
+    if order is None:
+        log(f"{os.path.basename(path)} SKIP file name is not <order>-<appno>.json")
+        return
+    if not wanted(order, want):
+        return
+    slug = os.path.basename(path)[:-5]
+    appno = slug.split("-", 1)[1]
+    mp4 = target(slug)
+    if render and current(path, mp4):
+        # re-deliver when an earlier export failed: patents/ files missing, or the older of them predates this render
+        # (os.replace refused by a player holding the file on Windows, or the thumbnail failed after the mp4 was replaced)
+        have = [os.path.join(ROOT, "patents", appno + x) for x in (".mp4", ".jpg")]
+        if not all(map(os.path.exists, have)) or min(map(os.path.getmtime, have)) < os.path.getmtime(mp4):
+            dst, jpg = export(mp4, appno)
+            log(f"{slug} exported {os.path.relpath(dst, ROOT)} {os.path.relpath(jpg, ROOT)}")
+        return
+    prog["i"] += 1
+    if TEMPLATE == "S" and "signature" not in json.load(open(path, encoding="utf-8")):
+        log(f"{slug} SKIP template S needs a signature block (CONTENT_SPEC: 시그니처 장면)")
+        return
+    notes = []  # validate's non-blocking findings (long unbroken words; for A-J the S-only signature block)
+    v = validate(path, TEMPLATE, notes)
+    if notes:
+        log(f"{slug} note (not blocking {TEMPLATE}): {' / '.join(notes)[:400]}")
+    if v:
+        log(f"{slug} SKIP content: {' / '.join(v)[:300]}")
+        return
+    try:  # the ending's holder line comes from the gazette; say so when it cannot (no biblio / full text fetched yet)
+        from build import gazette_holder
+        if not gazette_holder(json.load(open(path, encoding="utf-8")))[0]:
+            log(f"{slug} holder: no gazette data (data/patents/<appno>) - the ending uses branding.json's holder")
+    except Exception:
+        pass
+    out = BUILDERS[TEMPLATE](path)
+    postprocess.run(out)  # pen draw-ons, font subsets
+    if TEMPLATE in "BCF":  # 9:16: each scene's content enlarged and centred instead of leaving the lower half empty
+        try:
+            fit916.fit(out, fit916.snapshot_with(HYPERFRAMES, ENV), CAPTIONS, centre_line=TEMPLATE == "F")
+        except Exception as e:  # a scene that cannot be measured keeps its layout; so does the video
+            log(f"{slug} 9:16 fit skipped: {type(e).__name__}: {str(e)[:200]}")
+    if NARRATE:
+        try:
+            rep = narration.narrate(out, json.load(open(path, encoding="utf-8")), VOICE, captions=CAPTIONS)
+        except Exception as e:  # network or TTS failure: skip this video (no silent render), say why
+            log(f"{slug} SKIP narration failed: {e}")
+            return
+        nofit = [r for r in rep if re.match(r"[^:]*: no fit", r)]  # 's5: no fit (3.1s)'
+        log(f"{slug} narration " + " | ".join(r.split(":")[0] for r in rep if r not in nofit))
+        if nofit:  # the video still renders, but these scenes are silent: their line is too long even at the fastest rate
+            log(f"{slug} NO-FIT {' | '.join(sections(out, nofit))} - left silent, too long even spoken faster: shorten that line in "
+                f"{os.path.relpath(path, ROOT)} (or write a short one where it is generated)")
+        if STT:  # listen back to every clip: a misread number or word is reported for a person to hear (never blocks)
+            try:
+                for sid, meant, heard, why in pronounce.check(out):
+                    log(f"{slug} PRON {sid}: {why} - meant '{meant}' heard '{heard}' (listen to this scene)")
+                if CAPTIONS:  # the words' times are known now: each caption chunk appears when its first word is said
+                    captions.retime(out)
+            except Exception as e:
+                log(f"{slug} pronunciation check failed: {type(e).__name__}: {str(e)[:200]}")
+    elif CAPTIONS:  # no voice-over: the script as captions over each scene
+        try:
+            rep = narration.subtitle(out, json.load(open(path, encoding="utf-8")))
+        except Exception as e:  # a video without its captions is not what was asked for: skip it, say why
+            log(f"{slug} SKIP captions failed: {type(e).__name__}: {str(e)[:200]}")
+            return
+        nofit = [r for r in rep if re.match(r"[^:]*: no fit", r)]
+        if nofit:
+            log(f"{slug} NO-FIT {' | '.join(sections(out, nofit))} - no caption, the line is too long to read in its scene: "
+                f"shorten that line in {os.path.relpath(path, ROOT)}")
+    errs, warns = check_project(out)
+    if errs:
+        log(f"{slug} SKIP check errors={errs} {warns[:5]}")
+        return
+    if not render:
+        log(f"{slug} built ok warnings={len(warns)} {sorted(set(warns))[:4]}")
+        return
+    t = time.time()
+    # -o: npx.cmd goes through cmd.exe, which cuts an unquoted absolute path at '&' (D:\R&D\...), so on Windows it is relative
+    # to the project. Elsewhere it stays absolute: node resolves a relative one from the real directory, past a symlinked videos/
+    o = os.path.relpath(mp4, out) if os.name == "nt" else mp4
+    try:
+        r = run_tree(HYPERFRAMES + ["render", "-q", "delivery", "-o", o], 1800, cwd=out, env=ENV)
+    except subprocess.TimeoutExpired:
+        log(f"{slug} RENDER FAIL {progress(prog)} timeout after {time.time() - t:.0f}s")
+        return
+    ok = r.returncode == 0 and os.path.exists(mp4) and os.path.getmtime(mp4) >= t - 1
+    log(f"{slug} {'RENDERED' if ok else 'RENDER FAIL'} {progress(prog)} {time.time() - t:.0f}s warnings={len(warns)}"
+        + ("" if ok else " " + ((r.stderr or "") + (r.stdout or ""))[-300:]))
+    if not ok:
+        return
+    try:  # blank, flat or frozen scenes: reported for a person to look at (never blocks), details in <mp4>.framecheck.txt
+        for sid, start, why in framecheck.check(out, mp4):
+            log(f"{slug} FRAME {sid} at {start:.1f}s: {'; '.join(why)} (look at this scene)")
+    except Exception as e:
+        log(f"{slug} frame check failed: {type(e).__name__}: {str(e)[:200]}")
+    open(mp4[:-4] + ".skill", "w", encoding="utf-8").write(STAMP + "\n")  # which skill version made it (see stamp)
+    if NARRATE:  # remembers the voice of this render (see rendered_voice)
+        shutil.copyfile(os.path.join(out, "narration.txt"), mp4[:-4] + ".narration.txt")
+    srt, side = os.path.join(out, "narration.srt"), mp4[:-4] + ".srt"  # and whether it has captions (see current)
+    if CAPTIONS and os.path.exists(srt):
+        shutil.copyfile(srt, side)
+    elif os.path.exists(side):
+        os.remove(side)  # a render without captions: the old cues must not be delivered with it (export drops patents/*.srt)
+    if os.path.getmtime(path) != src_mtime:  # edited while being built or rendered: this video shows the older content
+        os.utime(mp4, (src_mtime, src_mtime))  # not newer than the edit, so this run's re-scan (or the next run) renders it again
+        log(f"{slug} content changed during build/render - rendering again")
+        return
+    dst, jpg = export(mp4, appno)  # deliverable: patents/{출원번호}.mp4 + .jpg (+ .srt)
+    log(f"{slug} exported {os.path.relpath(dst, ROOT)} {os.path.relpath(jpg, ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

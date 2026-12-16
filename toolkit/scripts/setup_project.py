@@ -23,7 +23,11 @@ import sys
 import time
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the toolkit folder
-REFS = os.path.join(os.path.dirname(SKILL), "plugin", "skills", "patent-tech-video", "references")  # same checkout
+# the content spec + examples: beside the toolkit when it is the copy inside the installed plugin's skill folder
+# (<skill>/toolkit, <skill>/references), else in the plugin folder of the same repository checkout
+REFS = next((r for r in (os.path.join(os.path.dirname(SKILL), "references"),
+                         os.path.join(os.path.dirname(SKILL), "plugin", "skills", "patent-tech-video", "references")) if os.path.isdir(r)),
+            os.path.join(os.path.dirname(SKILL), "plugin", "skills", "patent-tech-video", "references"))
 SFX_FALLBACK = os.path.join(os.path.expanduser("~"), ".claude", "skills", "media-use", "audio", "assets", "sfx")
 sys.path.insert(0, os.path.join(SKILL, "scripts"))
 from hfpin import HF  # noqa: E402  the HyperFrames pin produce.py checks and renders with

@@ -53,8 +53,12 @@
 
 ## J 일러스트 스토리 (tools/build_j.py) 16:9 · 60초
 외부 그림 없이 코드로 그린 평면 벡터 일러스트(`tools/illust.py`). 부위마다 따로 움직인다(꼬리·머리·잎·벼 이삭이 제 박자로 흔들림, 눈 깜박임, 팔 흔들기·가리키기, 등장은 살짝 튀어 오르는 팝).
-대표 아이콘(`hero`)이 배역을 고른다: animal→농장·소·농부, rice/seed/sprout/leaf…→논·벼·농부, pot/home/sensor…→집·화분·연구원, beer/cup/factory→양조장·맥주·연구원,
-bowl/cookpot/fork…→주방·그릇·연구원, 그 밖→실험실·플라스크·연구원. 콘텐츠에 `"illust": {"world": "farm|field|home|brewery|kitchen|lab", "subject": "cow|rice|plant|beer|bowl|flask", "person": "farmer|researcher"}`를 넣으면 바꾼다.
+대표 아이콘(`hero`)이 특허 분야에 맞는 배경·주인공을 고른다(11가지):
+animal→농장·소, rice/seed/tractor/sun/water→논·벼, sprout/leaf/bee→온실·화분, mushroom→숲·버섯(통나무), fish→바다(부두)·수조,
+pot/home→집·화분, sensor/chip/fan/snow/drop→스마트팜(LED 재배 선반)·화분, beer/cup→양조장·맥주, factory/box/gear/bottle/coins→가공 공장·제품 상자,
+bowl/cookpot/fork→주방·그릇, 그 밖→실험실·플라스크(바깥 배경은 농부, 실내는 연구원). hero가 안 맞으면 `signature.type`으로 고른다
+(lineage→온실, loop→스마트팜, journey→공장). 같은 배경이라도 출원번호로 하늘색(낮·노을·맑음)·해·구름·나무 위치·벽 색·시계가 달라진다.
+콘텐츠에 `"illust": {"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|rice|plant|mushroom|fish|beer|box|bowl|flask", "person": "farmer|researcher"}`를 넣으면 바꾼다.
 세계+주인공+손 흔드는 인물과 제목 카드 → 주인공 클로즈업, 스펙 칩 말풍선이 점선으로 이어짐 → 길(실내는 컨베이어) 위 단계 표지판, 재료 토큰이 통통 튀며 이동 →
 인물이 보드를 가리키고 수치 카운트업·막대, 체크와 반짝임(anatomy: 도면+부품 목록) → **도면이 핀으로 꽂힘** → 주인공 양옆으로 특장점 → 활용분야 핀이 떨어지고 카드가 섬 → 엔딩 카드와 인사하는 인물.
 장면 전환: 강조색 가장자리의 크림 종이가 옆으로 지나감.

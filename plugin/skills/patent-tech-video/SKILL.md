@@ -15,9 +15,9 @@ Claude(또는 서브에이전트)는 **명세서를 읽고 그 기술만의 구�
 프라이머는 실제 염기가 찍히고 표적 부위가 켜진 뒤 명세서의 판독 방식(Ct 곡선·튜브 색·전기영동)으로 끝난다.
 그래서 S가 설 수 있는 특허는 S를 기본으로 권하고, 시그니처 설계를 콘텐츠 작성보다 먼저 한다.
 
-**이 스킬은 작업 지침만 담는다. 영상을 만드는 프로그램(파이썬 스크립트·템플릿·폰트)은 사용자가 따로 설치하는 툴킷이다.**
-툴킷은 GitHub 저장소 https://github.com/kimjs3176-prog/patent-video-skill 의 `toolkit/` 폴더이고, 설치 방법은 그 저장소 README의 "툴킷 설치"에 있다.
-작업 폴더 = `PROJ` (예: `~/patent-video-<주제>`), 툴킷 폴더 = `TOOLKIT` (사용자가 저장소를 받은 곳의 `toolkit/`, 예: `~/patent-video-skill/toolkit`). 모든 명령은 `PROJ`에서 실행.
+**영상을 만드는 프로그램(파이썬 스크립트·템플릿·폰트)인 툴킷은 이 스킬 안 `${CLAUDE_SKILL_DIR}/toolkit/`에 함께 들어 있다(`TOOLKIT`).**
+플러그인 없이 저장소를 받아 쓰는 경우엔 저장소의 `toolkit/`이 `TOOLKIT`이다. Node.js 22+·ffmpeg·파이썬 패키지(`TOOLKIT/requirements.txt`)는 사용자 PC에 있어야 한다.
+작업 폴더 = `PROJ` (예: `~/patent-video-<주제>`). 모든 명령은 `PROJ`에서 실행.
 `PROJ/tools/produce.py`가 있으면 툴킷이 이미 그 프로젝트에 들어 있는 것이다. 이 스킬의 `references/`(작성 규칙·템플릿 설명·예제)는 스킬 폴더 `${CLAUDE_SKILL_DIR}/references/`에서 읽는다.
 Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파이썬은 `python -I -X utf8 ...`로 실행한다
 (`-X utf8`은 `-I`와 함께 써도 적용된다. `PYTHONIOENCODING`은 `-I`가 무시하므로 효과가 없다). 아래의 `python -I` 명령도 모두 같다.
@@ -52,8 +52,8 @@ Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파�
 
 ## 0-1. 확인할 것 (처음 한 번)
 - **대상**: 엑셀(추천특허 목록 등), 출원번호 목록, 또는 공보 PDF. 건수가 많으면 파일럿 3건을 먼저 제안한다.
-- **툴킷**: `PROJ/tools/produce.py`가 없으면 툴킷 위치(`TOOLKIT`)를 묻고 1단계의 setup으로 프로젝트를 만든다. 툴킷이 아직 설치되지 않았으면 설치는 대신 하지 않고,
-  저장소 README의 "툴킷 설치" 절(https://github.com/kimjs3176-prog/patent-video-skill#툴킷-설치)을 안내한 뒤 사용자가 마치면 이어 간다.
+- **툴킷**: `PROJ/tools/produce.py`가 없으면 1단계의 setup으로 프로젝트를 만든다(툴킷 위치는 묻지 않는다). 파이썬 패키지가 없어 실패하면
+  `python -m pip install -r "${CLAUDE_SKILL_DIR}/toolkit/requirements.txt"`를 안내하고(설치는 대신 하지 않는다), Node.js·ffmpeg가 없으면 README의 "필요한 것" 표를 안내한다.
 - **KIPRIS Plus 서비스키**(키가 없고 공보 PDF도 없을 때만 묻는다): 키 값은 받지도 읽지도 출력하지도 않는다. 사용자가 README의 "KIPRIS 키 설정"대로 `PROJ`의 `.env`에 직접 적게 안내한다.
   키를 쓰지 않으면 사용자가 KIPRIS 웹에서 공보 PDF를 받아 `data/raw/<출원번호 숫자>.pdf`로 두고 `python -I tools/kipris.py --pdf <번호>...`로 전문·도면만 추출(청구항은 fulltext.txt에서 읽는다).
 - **템플릿**: 요청에 없으면 묻지 않고 **S**(시그니처가 서는 특허), 서지 않는 특허는 A로 만든다. 사용자가 고르면 아래 표의 것으로. 여러 개도 가능.
@@ -109,7 +109,7 @@ formula 41.0~46.7초, lineage 41.0~47.3초, claim 40.5~47.1초(단계·부품·�
 
 ## 1. 프로젝트 준비
 ```bash
-python -I "TOOLKIT/scripts/setup_project.py" PROJ   # TOOLKIT: 사용자가 알려 준 툴킷 폴더. 이미 tools/가 있는 PROJ면 건너뛴다
+python -I "${CLAUDE_SKILL_DIR}/toolkit/scripts/setup_project.py" PROJ   # 이미 tools/가 있는 PROJ면 건너뛴다
 cd PROJ   # 이후 모든 명령
 python -I tools/master_list.py "<목록1.xlsx>" "<목록2.xlsx>"     # 또는 출원번호들을 그대로 인자로
 ```

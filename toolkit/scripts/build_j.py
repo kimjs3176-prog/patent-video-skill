@@ -33,7 +33,7 @@ J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "
            ("j6", "j6-uses", 47.5, 6.5), ("j7", "j7-end", 53.5, 6.5)]
 # the subject's height on the stage in j1 (px); other scenes scale from it
 SPK = ((-160, 20), (170, -10), (60, -70))  # sparkles around the subject's top in j1
-HERO_H = {"cow": 400, "rice": 430, "plant": 450, "beer": 450, "bowl": 300, "flask": 380}
+HERO_H = {"cow": 400, "rice": 430, "plant": 450, "beer": 450, "bowl": 300, "flask": 380, "mushroom": 340, "fish": 400, "box": 380}
 
 
 def acc(pal):
@@ -84,7 +84,7 @@ def jscene(sid, pal, css, body, js, enter=True):
 def j1(c, pal, d):
     p = "j1"
     W, S, P = illust.cast(c)
-    wsvg, amb = illust.world(W, p)
+    wsvg, amb = illust.world(W, p, illust.seed(c))
     sx = 1450 if S == "cow" else 1480
     ssvg, srig, so = illust.subject(S, p, pal, sx, 900, HERO_H[S])
     px = 1000 if S == "cow" else 1080
@@ -119,7 +119,7 @@ def j1(c, pal, d):
 def j2(c, pal, d):
     p = "j2"
     W, S, _ = illust.cast(c)
-    wsvg, amb = illust.world(W, p)
+    wsvg, amb = illust.world(W, p, illust.seed(c))
     H = HERO_H[S] * 1.15
     sx = 600 if S != "cow" else 620
     ssvg, srig, so = illust.subject(S, p, pal, sx, 930, H)
@@ -164,7 +164,7 @@ def j2(c, pal, d):
 def j3(c, pal, d):
     p = "j3"
     W, S, _ = illust.cast(c)
-    wsvg, amb = illust.world(W, p)
+    wsvg, amb = illust.world(W, p, illust.seed(c))
     a = acc(pal)
     steps = c["process"]["steps"][:6]
     n = len(steps)
@@ -231,7 +231,7 @@ def j3(c, pal, d):
 def j4(c, pal, d):
     p = "j4"
     W, S, P = illust.cast(c)
-    wsvg, amb = illust.world(W, p)
+    wsvg, amb = illust.world(W, p, illust.seed(c))
     a = acc(pal)
     px, py, ph = 390, 960, 540
     psvg, act = illust.person(P, p, pal, px, py, ph)
@@ -325,7 +325,7 @@ def j4(c, pal, d):
 def jf(c, pal, d):
     p = "jf"
     W, _, _ = illust.cast(c)
-    wsvg, amb = illust.world(W, p)
+    wsvg, amb = illust.world(W, p, illust.seed(c))
     a = acc(pal)
     figs = pick_figures(c, 4)
     steps = c["process"]["steps"]
@@ -370,7 +370,7 @@ def jf(c, pal, d):
 def j5(c, pal, d):
     p = "j5"
     W, S, _ = illust.cast(c)
-    wsvg, amb = illust.world(W, p)
+    wsvg, amb = illust.world(W, p, illust.seed(c))
     a = acc(pal)
     H = min(HERO_H[S] * 1.05, 440)
     ssvg, srig, so = illust.subject(S, p, pal, 960, 900, H if S != "cow" else 330)
@@ -405,7 +405,7 @@ def j5(c, pal, d):
 def j6(c, pal, d):
     p = "j6"
     W, _, _ = illust.cast(c)
-    wsvg, amb = illust.world(W, p)
+    wsvg, amb = illust.world(W, p, illust.seed(c))
     a = acc(pal)
     apps = c["apps"][:5]
     k = len(apps)
@@ -443,7 +443,7 @@ def j6(c, pal, d):
 def j7(c, pal, d):
     p = "j7"
     W, S, P = illust.cast(c)
-    wsvg, amb = illust.world(W, p)
+    wsvg, amb = illust.world(W, p, illust.seed(c))
     psvg, act = illust.person(P, p, pal, 240, 980, 500)
     sh = {"cow": 260, "bowl": 200}.get(S, 320)
     ssvg, srig, so = illust.subject(S, p, pal, 1690 if S != "cow" else 1660, 980, sh)
