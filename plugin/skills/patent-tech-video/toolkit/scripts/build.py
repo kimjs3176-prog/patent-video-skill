@@ -519,7 +519,8 @@ def s4_stats(c, pal, recap=False):
       color: #14141c; background: linear-gradient(90deg, {a}, {b}); white-space: nowrap; }}
     .dl.same {{ color: #e8e8f0; background: rgba(255,255,255,0.14); }}
     .s4-tiles {{ position: absolute; left: 140px; width: 1640px; top: 752px; display: flex; gap: 24px; }}
-    .s4-tile {{ flex: 1; min-width: 0; height: 150px; border-radius: 22px; padding: 22px 30px; background: rgba(255,255,255,0.045); border: 1px solid {rgba(b, 0.75)}; }}
+    .s4-tile {{ flex: 1; min-width: 0; height: 150px; border-radius: 22px; padding: 22px 30px; border: 1px solid {rgba(b, 0.75)};
+      background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.025)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 14px 30px rgba(0,0,0,0.5); }}
     .s4-tile .tl {{ font-size: 28px; font-weight: 600; color: #b4b4c8; white-space: nowrap; overflow: hidden; }}
     .s4-tile .tv {{ margin-top: 8px; white-space: nowrap; display: flex; align-items: center; }}
     .s4-tile .tv b {{ font-size: 56px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }}

@@ -147,9 +147,11 @@ def j_route(c, pal, d):
       <div id="jr-note" style="position: absolute; left: {before[rm] + ws[rm] / 2 - 250:.0f}px; width: 500px; top: {y + 96}px; text-align: center; font-size: 30px; font-weight: 700; color: #ff8a8a; white-space: nowrap">{E(sg.get("removed_note", ""))} 생략</div>
       <div id="jr-count"><span class="n0">{len(conv)}</span><span class="un">단계</span><span class="ar">→</span><span class="n1 grad">{len(conv) - 1}</span><span class="un">단계</span></div>"""
     css = f"""    .rp {{ position: absolute; height: 76px; border-radius: 38px; display: flex; align-items: center; justify-content: center; font-size: {fs}px; font-weight: 700;
-      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); color: #e8e8f0; white-space: nowrap; }}
-    .rp.rm {{ border-color: rgba(255, 90, 90, 0.7); color: #ffb4b4; }}
-    .rp.rq {{ border-color: {rgba(b, 0.8)}; background: {rgba(b, 0.14)}; }}
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03)); border: 1px solid rgba(255, 255, 255, 0.16); color: #e8e8f0; white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 24px rgba(0, 0, 0, 0.45); }}
+    .rp.rm {{ border-color: rgba(255, 90, 90, 0.7); color: #ffb4b4; box-shadow: 0 0 0px rgba(255,90,90,0); }}
+    .rp.rq {{ border-color: {rgba(b, 0.8)}; background: linear-gradient(180deg, {rgba(b, 0.26)}, {rgba(b, 0.08)});
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 26px {rgba(b, 0.28)}, 0 10px 24px rgba(0, 0, 0, 0.45); }}
     .ra {{ position: absolute; font-size: 34px; color: #6e6e82; }}
     .rl {{ position: absolute; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 700; color: #a8a8bc; }}
     #jr-count {{ position: absolute; left: 0; right: 0; top: {y2 + 130}px; display: flex; justify-content: center; align-items: baseline; gap: 14px; font-weight: 800; white-space: nowrap; }}
@@ -354,6 +356,7 @@ def j_journey(c, pal, d):
                    f"left: 0px; top: 0px; background: radial-gradient(circle, {rgba(a, 0.26)} 0%, rgba(0,0,0,0) 65%)") + f"""
       <div id="jj-ped" data-layout-ignore></div>
       <div id="jj-ring" data-layout-ignore></div>
+      <div id="jj-spec" data-layout-ignore></div>
       {art}
       <div id="jj-prod" class="grad" style="position: absolute; left: 190px; width: 560px; top: 708px; text-align: center; font-size: 40px; font-weight: 800; white-space: nowrap; opacity: 0">{E(sg.get("product", ""))} 완성</div>
       {cards}
@@ -378,6 +381,9 @@ def j_journey(c, pal, d):
     .jc .s { font-size: 34px; color: #a8a8bc; margin-top: 18px; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
     .tl { position: absolute; text-align: center; font-size: 28px; color: #8e8ea3; white-space: nowrap; }
     .tl b { display: block; color: #e8e8f0; font-weight: 700; }""" + f"""
+    .jm {{ filter: drop-shadow(0 0 14px {rgba(b, 0.45)}) drop-shadow(0 18px 26px rgba(0, 0, 0, 0.55)); }}
+    #jj-spec {{ position: absolute; left: 262px; top: 276px; width: 300px; height: 190px; border-radius: 50%; transform: rotate(-24deg);
+      background: radial-gradient(ellipse at 40% 35%, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0) 68%); opacity: 0; }}
     #jj-ring {{ position: absolute; left: 230px; top: 252px; width: 480px; height: 480px; border-radius: 50%;
       background: conic-gradient(from 0deg, {rgba(a, 0)}, {rgba(a, 0.9)}, {rgba(b, 0.9)}, {rgba(cc, 0)} 70%, {rgba(cc, 0)});
       -webkit-mask: radial-gradient(circle, transparent 235px, #000 236px, #000 239px, transparent 240px);
@@ -385,7 +391,7 @@ def j_journey(c, pal, d):
     #jj-ped {{ position: absolute; left: 200px; top: 640px; width: 540px; height: 110px; border-radius: 50%;
       background: radial-gradient(ellipse, {rgba(b, 0.38)} 0%, {rgba(a, 0.10)} 45%, rgba(0,0,0,0) 70%); opacity: 0; }}"""
     js = ['    tl.fromTo(".tl", { opacity: 0 }, { opacity: 0.45, duration: 0.4 }, 0.3);',
-          '    tl.fromTo(["#jj-ped", "#jj-ring"], { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 1.0, ease: "expo.out", stagger: 0.15 }, 0.6);',
+          '    tl.fromTo(["#jj-ped", "#jj-ring", "#jj-spec"], { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 1.0, ease: "expo.out", stagger: 0.15 }, 0.6);',
           f'    tl.fromTo("#jj-ring", {{ rotation: 0 }}, {{ rotation: {round(36 * d)}, duration: {d:.1f}, ease: "none" }}, 0);',
           f'    tl.set("#jj-rail", {{ scaleX: 0, svgOrigin: "{x0 - 40} {yb}" }}, 0);']
     for i in range(n):  # the rail runs on to each stage as it comes up, and that stage's node lights

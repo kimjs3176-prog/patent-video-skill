@@ -256,6 +256,21 @@ def _indoor(p, kind, rnd):
     return defs, art
 
 
+FG, FG_AT = {}, {}  # per scene prefix: the foreground svg (stage() lays it over the cast) and the two tufts' base x
+
+
+def _tuft(gid, x, y, k, cols):
+    """A fan of long leaves growing up from (x, y)."""
+    FG_AT.setdefault(gid[:-4], [0, 0])[int(gid[-1])] = x
+    blades = ((-46, 200, -70), (-20, 270, -90), (6, 240, 80), (30, 190, 100))  # arching grass, tips drooping outward
+    out = ""
+    for i, (rot, ln, bend) in enumerate(blades):
+        ln *= k
+        out += (f'<path d="M-13 0 C -16 {-ln * 0.6:.0f}, {bend * 0.3:.0f} {-ln:.0f}, {bend:.0f} {-ln * 0.8:.0f} '
+                f'C {bend * 0.45:.0f} {-ln * 0.86:.0f}, 14 {-ln * 0.5:.0f}, 13 0 Z" fill="{cols[i % 2]}" transform="translate({x} {y}) rotate({rot})"/>')
+    return f'<g id="{gid}">{out}</g>'
+
+
 def _mix(a, b, f):
     ha, hb = a.lstrip("#"), b.lstrip("#")
     return "#" + "".join("%02x" % round(int(ha[i:i + 2], 16) * (1 - f) + int(hb[i:i + 2], 16) * f) for i in (0, 2, 4))
@@ -267,7 +282,27 @@ def world(kind, p, seed=0):
     rnd = random.Random(f"{kind}-{seed}")
     sun = rnd.choice(((1600, 220), (1480, 250), (1700, 200)))
     defs, art = (_indoor(p, kind, rnd) if kind in INDOOR else _outdoor(p, kind, rnd, sun))
+    # light and depth over the flat shapes: haze where the far ground meets the sky (or shade where the wall meets the
+    # floor and under the ceiling), and corners a little darker than the middle so the eye stays on the cast
+    defs += (f'<radialGradient id="{p}-vg" cx="0.5" cy="0.46" r="0.75"><stop offset="0.55" stop-color="#5a3a1e" stop-opacity="0"/>'
+             f'<stop offset="1" stop-color="#5a3a1e" stop-opacity="0.26"/></radialGradient>'
+             f'<linearGradient id="{p}-hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/>'
+             f'<stop offset="1" stop-color="#ffffff" stop-opacity="0.34"/></linearGradient>'
+             f'<linearGradient id="{p}-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a22" stop-opacity="0.16"/>'
+             f'<stop offset="1" stop-color="#3b2a22" stop-opacity="0"/></linearGradient>'
+             f'<filter id="{p}-bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>')
+    if kind in INDOOR:
+        art += (f'<rect x="0" y="0" width="1920" height="150" fill="url(#{p}-sh)"/>'
+                f'<rect x="0" y="{GROUND + 8}" width="1920" height="70" fill="url(#{p}-sh)"/>')
+    elif kind != "sea":
+        art += f'<rect x="0" y="{GROUND - 190}" width="1920" height="190" fill="url(#{p}-hz)"/>'
+    art += f'<rect width="1920" height="1080" fill="url(#{p}-vg)"/>'
     svg = f'<defs>{defs}</defs>{art}'
+    # the foreground: out-of-focus leaves in the bottom corners, drawn over the cast and outside the camera group (build_j.stage),
+    # so the world drifts behind them
+    greens = (("#3f7a45", "#57935a") if kind not in INDOOR else ("#4f8a5b", "#6aa56e"))
+    FG[p] = (f'<g filter="url(#{p}-bl)" opacity="0.92">' + _tuft(f"{p}-fg0", 40 + rnd.randint(0, 50), 1110, 0.8 + rnd.random() * 0.2, greens)
+             + _tuft(f"{p}-fg1", 1880 - rnd.randint(0, 50), 1110, 0.75 + rnd.random() * 0.25, greens[::-1]) + '</g>')
 
     def ambient(t0, d):
         js = []
@@ -284,6 +319,7 @@ def world(kind, p, seed=0):
             js.append(f'    tl.fromTo("#{p}-fan", {{ rotation: 0 }}, {{ rotation: {int(d * 240)}, svgOrigin: "300 100", duration: {d:.2f}, ease: "none" }}, {t0:.2f});')
         if kind == "smartfarm":
             js += [loop(f"#{p}-led{c}{r}", "opacity: 0.45", "", 0.9 + 0.12 * (c + r), t0 + 0.1 * (c * 3 + r), d) for c in range(3) for r in range(3)]
+        js += [loop(f"#{p}-fg{i}", f"rotation: {3 if i else -3}", f"{FG_AT[p][i]} 1110", 1.6 + 0.3 * i, t0 + 0.2 * i, d) for i in (0, 1)]
         if kind == "brewery":
             js.append(loop(f"#{p}-gn0", "rotation: 50", "265 500", 0.9, t0, d))
             js.append(loop(f"#{p}-gn1", "rotation: -40", "575 500", 1.1, t0, d))
