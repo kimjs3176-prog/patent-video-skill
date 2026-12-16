@@ -451,8 +451,10 @@ def s3(c, pal):
 """
 
 
-def s4_stats(c, pal):
-    from visuals import topic_icon
+def s4_stats(c, pal, recap=False):
+    """recap (template S): each figure carries its change against the comparison ('−38%', '동일'), and a tile per figure stays
+    along the bottom once shown, so the last frame holds all of them instead of only the last one."""
+    from visuals import topic_icon, delta_text
     a, b, cc = pal
     pr = c["proof"]
     items = pr["items"][:3]
@@ -460,18 +462,25 @@ def s4_stats(c, pal):
     span = (DUR["s4"] - 0.9) / k
     T = [round(0.7 + i * span, 2) for i in range(k)]
     stats, groups, bar_js = [], [], []
+    recap = recap and k >= 2
+    up = 56 if recap else 0  # the main block moves up to make room for the tiles
+    tiles = []
     for i, it in enumerate(items):
         big = it["big"]
+        dl = delta_text(it.get("bars")) if recap else ""
+        dl_html = f'<span class="dl{" same" if dl == "동일" else ""}">{E(dl)}</span>' if dl else ""
+        if recap:
+            tiles.append(f'<div class="s4-tile" id="s4-t{i}"><div class="tl">{E(it["l"])}</div><div class="tv"><b>{E(big)}</b><small>{E(it.get("u", ""))}</small>{dl_html}</div></div>')
         size = fit(big + it.get("u", ""), 200, 720)
         stats.append(f'<div class="s4-stat" id="s4-a{i}"><div class="big grad" style="font-size: {size}px"><span class="num">{E(big)}</span><small>{E(it.get("u", ""))}</small></div>'
-                     f'<div class="l">{E(it["l"])}</div><div class="s">{it.get("s", "")}</div></div>')
+                     f'<div class="l">{E(it["l"])}{dl_html}</div><div class="s">{it.get("s", "")}</div></div>')
         bars = it.get("bars") or []
         if bars:
             mx = it.get("max") or max(x["v"] for x in bars) * 1.15
             n = len(bars)
             rh = 112 if n <= 3 else 86
             bh = 40 if n <= 3 else 28  # bar thickness
-            top = 560 - (n * rh) // 2
+            top = 560 - up - (n * rh) // 2
             rows = [f'<div class="s4-grid" style="top: 38px; height: {(n - 1) * rh + 16 + bh}px" data-layout-ignore></div>']  # under the tracks
             for j, br in enumerate(bars):
                 cls = "s4-row hi" if br.get("hi") else "s4-row"
@@ -488,19 +497,34 @@ def s4_stats(c, pal):
                     bar_js.append(f'tl.fromTo("#s4-b{i}-{j} .sh", {{ xPercent: -120 }}, {{ xPercent: 520, duration: 1.1, ease: "power2.inOut" }}, {tb + 1.0:.2f});')  # parked off the bar until then
             groups.append(f'<div class="s4-bars" id="s4-g{i}" style="top: {top}px">{"".join(rows)}</div>')
         else:
-            groups.append(f'<div class="s4-bars" id="s4-g{i}" style="top: 440px">{icon(it.get("icon") or topic_icon(it["l"], "chart"), 260, "url(#s4-lg)", 3, f"class=s4-icon id=s4-ic{i}")}</div>')
+            groups.append(f'<div class="s4-bars" id="s4-g{i}" style="top: {440 - up}px">{icon(it.get("icon") or topic_icon(it["l"], "chart"), 260, "url(#s4-lg)", 3, f"class=s4-icon id=s4-ic{i}")}</div>')
     swap = []
     for i in range(k):
         if i > 0:
             swap.append(f'tl.to(["#s4-a{i - 1}", "#s4-g{i - 1}"], {{ opacity: 0, y: -24, duration: 0.35, ease: "power3.in" }}, {T[i] - 0.35:.2f});')
         swap.append(f'tl.fromTo(["#s4-a{i}", "#s4-g{i}"], {{ opacity: 0, y: 36 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, {T[i]:.2f});')
         swap.append(count_js(f"#s4-a{i} .num", items[i]["big"], T[i] + 0.15, 1.1, "expo.out"))
+        if recap:
+            swap.append(f'tl.fromTo("#s4-a{i} .dl", {{ opacity: 0, scale: 0.5 }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }}, {T[i] + 1.5:.2f});')
+            swap.append(f'tl.fromTo("#s4-t{i}", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }}, {min(T[i] + 2.0, DUR["s4"] - 1.2):.2f});')
+            if i > 0:
+                swap.append(f'tl.to("#s4-t{i - 1}", {{ borderColor: "rgba(255,255,255,0.12)", duration: 0.4 }}, {T[i]:.2f});')
         if not items[i].get("bars"):
             swap.append(f'tl.fromTo("#s4-g{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.1 }}, {T[i] + 0.2:.2f});')
     return head("s4", pal) + f"""
     #s4-glow {{ left: -200px; top: 100px; background: radial-gradient(circle, {rgba(b, 0.3)} 0%, {rgba(cc, 0.12)} 42%, rgba(0,0,0,0) 66%); }}
-    #s4-eyebrow {{ left: 140px; top: 150px; }}
-    .s4-stat {{ position: absolute; left: 140px; top: 250px; width: 740px; }}
+    #s4-eyebrow {{ left: 140px; top: {150 - up}px; }}
+    .s4-stat {{ position: absolute; left: 140px; top: {250 - up}px; width: 740px; }}
+    .dl {{ display: inline-block; margin-left: 18px; padding: 4px 18px; border-radius: 24px; font-size: 34px; font-weight: 800; letter-spacing: -0.01em; vertical-align: middle;
+      color: #14141c; background: linear-gradient(90deg, {a}, {b}); white-space: nowrap; }}
+    .dl.same {{ color: #e8e8f0; background: rgba(255,255,255,0.14); }}
+    .s4-tiles {{ position: absolute; left: 140px; width: 1640px; top: 752px; display: flex; gap: 24px; }}
+    .s4-tile {{ flex: 1; min-width: 0; height: 150px; border-radius: 22px; padding: 22px 30px; background: rgba(255,255,255,0.045); border: 1px solid {rgba(b, 0.75)}; }}
+    .s4-tile .tl {{ font-size: 28px; font-weight: 600; color: #b4b4c8; white-space: nowrap; overflow: hidden; }}
+    .s4-tile .tv {{ margin-top: 8px; white-space: nowrap; display: flex; align-items: center; }}
+    .s4-tile .tv b {{ font-size: 56px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }}
+    .s4-tile .tv small {{ font-size: 30px; font-weight: 700; margin-left: 4px; color: #c8c8d6; }}
+    .s4-tile .dl {{ font-size: 28px; margin-left: auto; }}
     .s4-stat .big {{ font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; white-space: nowrap; }}
     .s4-stat .big small {{ font-size: 60px; letter-spacing: -0.01em; margin-left: 6px; }}
     .s4-stat .l {{ margin-top: 26px; font-size: 50px; font-weight: 700; letter-spacing: -0.03em; }}
@@ -526,6 +550,7 @@ def s4_stats(c, pal):
       <div id="s4-eyebrow" class="eyebrow">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
       {"".join(stats)}
       {"".join(groups)}
+      {f'<div class="s4-tiles">{"".join(tiles)}</div>' if recap else ""}
       <div id="s4-src">{E(c.get("source", ""))}</div>
     </div>
   </div>

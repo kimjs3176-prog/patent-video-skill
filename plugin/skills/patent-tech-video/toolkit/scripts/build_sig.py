@@ -128,45 +128,50 @@ def j_route(c, pal, d):
             x += ws[i] + gap
         return out
     before = xs(range(len(conv)))
-    after = xs([i for i in range(len(conv)) if i != rm])
-    y = 520
+    keep = [i for i in range(len(conv)) if i != rm]
+    after = xs(keep)
+    y, y2 = 372, 652  # the old chain stays on screen above the new one, so the two can be compared
     pills = "".join(f'<div class="rp{" rm" if i == rm else ""}" id="jr-p{i}" style="left: {before[i]:.0f}px; top: {y}px; width: {ws[i]:.0f}px">{E(t)}</div>'
                     for i, t in enumerate(conv))
-    arrows = "".join(f'<div class="ra" id="jr-a{i}" style="left: {before[i] + ws[i] + 14:.0f}px; top: {y + 18}px">→</div>' for i in range(len(conv) - 1))
+    arrows = "".join(f'<div class="ra ra1" id="jr-a{i}" style="left: {before[i] + ws[i] + 14:.0f}px; top: {y + 18}px">→</div>' for i in range(len(conv) - 1))
+    pills2 = "".join(f'<div class="rp rq" id="jr-q{i}" style="left: {after[i]:.0f}px; top: {y2}px; width: {ws[i]:.0f}px">{E(conv[i])}</div>' for i in keep)
+    arrows2 = "".join(f'<div class="ra ra2" style="left: {after[i] + ws[i] + 14:.0f}px; top: {y2 + 18}px">→</div>' for i in keep[:-1])
+    note = sg.get("route_note", "")
     body = heading("jr", "WHAT CHANGED", f'기존 공정에서 |{sg["removed"]} 단계가 빠집니다',
                    f"left: 400px; top: -200px; background: radial-gradient(circle, {rgba(b, 0.30)} 0%, rgba(0,0,0,0) 65%)") + f"""
-      <div id="jr-lab" class="rl" style="top: {y - 90}px">{E(sg.get("route_label", "기존 공정"))} · {len(conv)}단계</div>
-      <div id="jr-lab2" class="rl grad" style="top: {y - 90}px; opacity: 0">이 기술 · {len(conv) - 1}단계 <span style="font-weight: 600">({E(sg.get("route_note", ""))})</span></div>
-      {pills}{arrows}
+      <div id="jr-lab" class="rl" style="top: {y - 80}px">{E(sg.get("route_label", "기존 공정"))} · {len(conv)}단계</div>
+      <div id="jr-lab2" class="rl grad" style="top: {y2 - 80}px">이 기술 · {len(conv) - 1}단계{f' <span style="font-weight: 600">({E(note)})</span>' if note else ""}</div>
+      {pills}{arrows}{pills2}{arrows2}
       <svg id="jr-strike" width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore>
-        <line x1="{before[rm] - 10:.0f}" y1="{y + 36}" x2="{before[rm] + ws[rm] + 10:.0f}" y2="{y + 36}" stroke="#ff5a5a" stroke-width="6" stroke-linecap="butt" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" /></svg>
-      <div id="jr-note" style="position: absolute; left: {before[rm] + ws[rm] / 2 - 250:.0f}px; width: 500px; top: {y + 100}px; text-align: center; font-size: 30px; font-weight: 700; color: #ff8a8a; white-space: nowrap">{E(sg.get("removed_note", ""))} 생략</div>"""
+        <line x1="{before[rm] - 10:.0f}" y1="{y + 38}" x2="{before[rm] + ws[rm] + 10:.0f}" y2="{y + 38}" stroke="#ff5a5a" stroke-width="6" stroke-linecap="butt" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" /></svg>
+      <div id="jr-note" style="position: absolute; left: {before[rm] + ws[rm] / 2 - 250:.0f}px; width: 500px; top: {y + 96}px; text-align: center; font-size: 30px; font-weight: 700; color: #ff8a8a; white-space: nowrap">{E(sg.get("removed_note", ""))} 생략</div>
+      <div id="jr-count"><span class="n0">{len(conv)}</span><span class="un">단계</span><span class="ar">→</span><span class="n1 grad">{len(conv) - 1}</span><span class="un">단계</span></div>"""
     css = f"""    .rp {{ position: absolute; height: 76px; border-radius: 38px; display: flex; align-items: center; justify-content: center; font-size: {fs}px; font-weight: 700;
       background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); color: #e8e8f0; white-space: nowrap; }}
     .rp.rm {{ border-color: rgba(255, 90, 90, 0.7); color: #ffb4b4; }}
+    .rp.rq {{ border-color: {rgba(b, 0.8)}; background: {rgba(b, 0.14)}; }}
     .ra {{ position: absolute; font-size: 34px; color: #6e6e82; }}
-    .rl {{ position: absolute; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 700; color: #a8a8bc; }}"""
-    js = ['    tl.fromTo(".rp", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out", stagger: 0.14 }, 0.6);',
-          '    tl.fromTo(".ra", { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.14 }, 0.8);',
+    .rl {{ position: absolute; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 700; color: #a8a8bc; }}
+    #jr-count {{ position: absolute; left: 0; right: 0; top: {y2 + 130}px; display: flex; justify-content: center; align-items: baseline; gap: 14px; font-weight: 800; white-space: nowrap; }}
+    #jr-count .n0 {{ font-size: 84px; color: #8a8a9c; }}
+    #jr-count .n1 {{ font-size: 120px; }}
+    #jr-count .un {{ font-size: 40px; color: #c8c8d6; }}
+    #jr-count .ar {{ font-size: 60px; color: #6e6e82; margin: 0 22px; }}"""
+    js = ['    tl.fromTo(".rp:not(.rq)", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out", stagger: 0.14 }, 0.6);',
+          '    tl.fromTo(".ra1", { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.14 }, 0.8);',
           '    tl.fromTo("#jr-lab", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.5);',
           f'    tl.to("#jr-p{rm}", {{ scale: 1.12, boxShadow: "0 0 40px rgba(255,90,90,0.55)", duration: 0.4, ease: "back.out(1.7)" }}, 2.4);',
           '    tl.to("#jr-strike line", { strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut" }, 2.9);',
           '    tl.fromTo("#jr-note", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.5 }, 3.0);',
-          f'    tl.to(["#jr-p{rm}", "#jr-strike", "#jr-note"], {{ y: -14, duration: 0.18, ease: "power2.out" }}, 3.92);',
-          f'    tl.to(["#jr-p{rm}", "#jr-strike", "#jr-note"], {{ y: 180, rotation: 6, duration: 0.6, ease: "power3.in" }}, 4.1);',
-          f'    tl.to(["#jr-p{rm}", "#jr-strike", "#jr-note"], {{ opacity: 0, duration: 0.35, ease: "none" }}, 4.35);',
-          f'    tl.to("#jr-a{rm}", {{ opacity: 0, duration: 0.3 }}, 4.1);']
-    for i in range(len(conv)):
-        if i == rm:
-            continue
-        dx = after[i] - before[i]
-        tc = 4.45 + 0.05 * (abs(i - rm) - 1)  # neighbours close in first, the rest follow
-        js.append(f'    tl.to("#jr-p{i}", {{ x: {dx:.0f}, duration: 0.8, ease: "expo.out" }}, {tc:.2f});')
-        if i < len(conv) - 1:
-            js.append(f'    tl.to("#jr-a{i}", {{ x: {dx:.0f}, duration: 0.8, ease: "expo.out" }}, {tc:.2f});')
-    js += ['    tl.to("#jr-lab", { y: -24, opacity: 0, duration: 0.3, ease: "power3.in" }, 4.6);',
-           '    tl.fromTo("#jr-lab2", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "expo.out" }, 4.9);',
-           f'    tl.to(".rp:not(.rm)", {{ borderColor: "{rgba(b, 0.8)}", background: "{rgba(b, 0.14)}", duration: 0.5, stagger: {{ each: 0.06, from: "center" }} }}, 5.2);']
+          f'    tl.to("#jr-p{rm}", {{ scale: 1, boxShadow: "0 0 0px rgba(255,90,90,0)", duration: 0.4 }}, 3.7);',
+          '    tl.to(".rp:not(.rq):not(.rm), .ra1, #jr-lab", { opacity: 0.42, duration: 0.5, ease: "power2.out" }, 4.0);']
+    for k, i in enumerate(keep):  # each kept step drops from its place in the old chain into the new one
+        tc = 3.9 + 0.07 * k
+        js.append(f'    tl.fromTo("#jr-q{i}", {{ x: {before[i] - after[i]:.0f}, y: {y - y2}, opacity: 0 }}, {{ x: 0, y: 0, opacity: 1, duration: 0.8, ease: "expo.out" }}, {tc:.2f});')
+    js += ['    tl.fromTo(".ra2", { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.06 }, 4.7);',
+           '    tl.fromTo("#jr-lab2", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "expo.out" }, 4.5);',
+           '    tl.fromTo("#jr-count", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }, 5.2);',
+           '    tl.fromTo("#jr-count .n1", { scale: 0.6 }, { scale: 1, duration: 0.7, ease: "back.out(2)" }, 5.3);']
     return sc("jr", pal, css, body, js, d)
 
 
@@ -329,6 +334,18 @@ def j_journey(c, pal, d):
     rail = (f'<rect x="{x0 - 40}" y="{yb - 2}" width="{x1 - x0 + 80}" height="4" rx="2" fill="rgba(255,255,255,0.2)" />'
             f'<rect id="jj-rail" x="{x0 - 40}" y="{yb - 2}" width="{x1 - x0 + 80}" height="4" rx="2" fill="url(#jj-pg)" />'
             + "".join(f'<circle class="jn" id="jj-n{i}" cx="{cx[i]:.0f}" cy="{yb}" r="8" fill="#0b0b10" stroke="rgba(255,255,255,0.35)" stroke-width="3" />' for i in range(n)))
+    # a stage that states no temperature (a pressure, a time) still marks the strip: its own value on a flag over its node,
+    # so the graph is not empty while that stage is on
+    ym = (yb + yt) / 2 + 6
+    flags = ""
+    for i, s in enumerate(st):
+        if len(pts) >= 2 and not s.get("t") and s.get("label"):
+            fw = A.em_width(s["label"]) * 28 + 40
+            flags += (f'<g id="jj-x{i}" opacity="0"><line x1="{cx[i]:.0f}" y1="{yb - 12}" x2="{cx[i]:.0f}" y2="{ym + 24:.0f}" stroke="{rgba(b, 0.7)}" stroke-width="2" stroke-dasharray="4 6" />'
+                      f'<rect x="{cx[i] - fw / 2:.0f}" y="{ym - 24:.0f}" width="{fw:.0f}" height="48" rx="24" fill="{rgba(b, 0.2)}" stroke="{rgba(b, 0.75)}" stroke-width="2" />'
+                      f'<text x="{cx[i]:.0f}" y="{ym + 10:.0f}" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">{E(s["label"])}</text></g>')
+    wrap = (f'<div id="jj-wrap" style="position: absolute; left: {cx[0] - lw / 2:.0f}px; top: {yb + 4}px; width: {lw:.0f}px; height: 84px; border-radius: 16px; '
+            f'border: 2px solid {rgba(b, 0.85)}; background: {rgba(b, 0.13)}; opacity: 0" data-layout-ignore></div>')
     vals = [trange(s["t"]) if s.get("t") else s.get("label", "") for s in st]
     cards = "".join(f'<div class="jc" id="jj-c{i}"><div class="k">STAGE {i + 1:02d} / {n:02d}</div><div class="n" style="font-size: {fit(s["n"], 60, 720)}px">{E(s["n"])}</div>'
                     f'<div class="v grad" style="font-size: {fit(vals[i], 120, 680)}px">{E(vals[i])}</div><div class="s">{E(s["cond"])}</div></div>'
@@ -347,7 +364,9 @@ def j_journey(c, pal, d):
         {bands}
         {segs}
         {rail}
+        {flags}
       </svg>
+      {wrap}
       <div id="jj-halo" style="position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; border: 3px solid {a}; opacity: 0" data-layout-ignore></div>
       <div id="jj-dot" style="position: absolute; left: -14px; top: -14px; opacity: 0; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 0 24px {a}" data-layout-ignore></div>
       {labels}
@@ -370,6 +389,14 @@ def j_journey(c, pal, d):
           f'    tl.fromTo("#jj-ring", {{ rotation: 0 }}, {{ rotation: {round(36 * d)}, duration: {d:.1f}, ease: "none" }}, 0);',
           f'    tl.set("#jj-rail", {{ scaleX: 0, svgOrigin: "{x0 - 40} {yb}" }}, 0);']
     for i in range(n):  # the rail runs on to each stage as it comes up, and that stage's node lights
+        if i == 0:  # the frame around the stage on now: it slides along the rail from stage to stage
+            js.append(f'    tl.fromTo("#jj-wrap", {{ opacity: 0, scale: 0.9 }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.7)" }}, {T[0] + 0.1:.2f});')
+        else:
+            js.append(f'    tl.to("#jj-wrap", {{ x: {cx[i] - cx[0]:.0f}, duration: 0.7, ease: "power2.inOut" }}, {T[i]:.2f});')
+        if f'id="jj-x{i}"' in flags:
+            js += [f'    tl.fromTo("#jj-x{i}", {{ opacity: 0, y: 16 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "back.out(1.7)" }}, {T[i] + 0.5:.2f});']
+            if i < n - 1:
+                js.append(f'    tl.to("#jj-x{i}", {{ opacity: 0.55, duration: 0.4 }}, {T[i + 1]:.2f});')
         js += [f'    tl.to("#jj-rail", {{ scaleX: {(cx[i] - x0 + 40) / (x1 - x0 + 80):.4f}, duration: 0.7, ease: "power2.inOut" }}, {T[i]:.2f});',
                f'    tl.to("#jj-n{i}", {{ attr: {{ fill: "{b}", stroke: "#ffffff" }}, duration: 0.3 }}, {T[i] + 0.55:.2f});',
                f'    tl.fromTo("#jj-n{i}", {{ scale: 1.8, svgOrigin: "{cx[i]:.0f} {yb}" }}, {{ scale: 1, svgOrigin: "{cx[i]:.0f} {yb}", duration: 0.5, ease: "back.out(2)", immediateRender: false }}, {T[i] + 0.55:.2f});']
@@ -408,7 +435,7 @@ def j_journey(c, pal, d):
         if i < n - 1:
             js += [f'    tl.to("#jj-m{i}", {{ opacity: 0, x: -80, duration: 0.4, ease: "power3.in" }}, {t + span - 0.45:.2f});',
                    f'    tl.to("#jj-c{i}", {{ opacity: 0, x: -30, duration: 0.3, ease: "power3.in" }}, {t + span - 0.35:.2f});',
-                   f'    tl.to("#jj-l{i}", {{ opacity: 0.45, duration: 0.3 }}, {t + span - 0.1:.2f});']
+                   f'    tl.to("#jj-l{i}", {{ opacity: 0.8, duration: 0.3 }}, {t + span - 0.1:.2f});']  # done stays brighter than not yet
         k = s.get("key", "")
         if k == "puff":
             js += [f'    tl.to("#jj-m{i} .gr0", {{ opacity: 0, scale: 0.4, transformOrigin: "50% 50%", duration: 0.4, stagger: 0.03 }}, {t + 1.0:.2f});',
@@ -1167,7 +1194,7 @@ def build(path):
 
 
 def _write_scenes(c, pal, out, slots, total):
-    frame = {"s1-teaser": lambda: A.s1(c, pal), "s4-proof": lambda: A.s4_anatomy(c, pal) if c["proof"].get("kind") == "anatomy" else A.s4_stats(c, pal),
+    frame = {"s1-teaser": lambda: A.s1(c, pal), "s4-proof": lambda: A.s4_anatomy(c, pal) if c["proof"].get("kind") == "anatomy" else A.s4_stats(c, pal, recap=True),
              "s5-features": lambda: A.s5(c, pal), "s6-apps": lambda: A.s6(c, pal), "s7-outro": lambda: A.s7(c, pal)}
     for sid, f, st, du in slots:
         html = frame[f]() if f in frame else SIG[f](c, pal, du)

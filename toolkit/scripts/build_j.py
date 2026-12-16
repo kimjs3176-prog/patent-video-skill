@@ -24,7 +24,7 @@ import illust  # noqa: E402
 from build import contact, contact_label, disclaimer, even_wrap, holder_line, E, fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, step_icon, clean_steps  # noqa: E402
+from visuals import delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, step_icon, clean_steps  # noqa: E402
 
 INK = "#2b2320"
 MUTED = "#6e6157"
@@ -190,8 +190,9 @@ def j3(c, pal, d):
     lab = ""
     if carrier:
         lw = 30 * len(carrier) * 0.95 + 44
-        lab = (f'<rect x="{-lw / 2:.0f}" y="{ry - 150}" width="{lw:.0f}" height="48" rx="24" fill="{INK}"/>'
-               f'<text x="0" y="{ry - 116}" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">{E(carrier)}</text>')
+        # under the token, clear of the step cards above it (the token hops when it moves on)
+        lab = (f'<rect x="{-lw / 2:.0f}" y="{ry + 44}" width="{lw:.0f}" height="48" rx="24" fill="{INK}"/>'
+               f'<text x="0" y="{ry + 78}" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">{E(carrier)}</text>')
     tok = (f'<g id="{p}-tk"><g id="{p}-tkb">{lab}<circle cx="0" cy="{ry - 48}" r="46" fill="{pal[1]}" stroke="#fff" stroke-width="7"/>'
            f'<g transform="translate(-28 {ry - 76})">{icon(c.get("hero", "spark"), 56, "#ffffff", 6)}</g></g></g>')
     cards = ""
@@ -242,6 +243,9 @@ def j4(c, pal, d):
     .bd .eyb {{ font-family: Outfit, Pretendard; font-size: 28px; font-weight: 800; color: {a}; letter-spacing: 0.08em; }}
     .blk {{ position: absolute; inset: 0; padding: 50px 56px; opacity: 0; display: flex; flex-direction: column; justify-content: center; }}
     .blk .lb {{ margin-top: 10px; font-size: 52px; font-weight: 800; letter-spacing: -0.035em; color: {INK}; white-space: nowrap; }}
+    .blk .dl {{ display: inline-block; margin-left: 20px; padding: 2px 20px; border-radius: 26px; font-family: Outfit, Pretendard; font-size: 36px; font-weight: 800; letter-spacing: 0;
+      vertical-align: middle; color: #fff; background: {a}; }}
+    .blk .dl.same {{ color: {INK}; background: #efe5d6; }}
     .blk .rw {{ display: flex; align-items: center; gap: 40px; margin-top: 10px; height: 190px; }}
     .blk .bn {{ font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.05em; color: {a}; white-space: nowrap; line-height: 1; }}
     .blk .bn small {{ font-size: 0.4em; margin-left: 6px; }}
@@ -293,13 +297,19 @@ def j4(c, pal, d):
             if bars:
                 mx = it.get("max") or max(x["v"] for x in bars) * 1.15
                 big_rows = len(bars[:4]) <= 2
+                dl = delta_text(bars)
                 rows = "".join(f'<div class="crow{" hi" if br.get("hi") else ""}{" tall" if big_rows else ""}"><div class="nm">{E(br["l"])}</div><div class="bar"><i id="{p}-f{i}-{j}"></i></div><div class="v">{E(br.get("t", ""))}</div></div>'
                                for j, br in enumerate(bars[:4]))
                 js += [f'    tl.fromTo("#{p}-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1.3, ease: "expo.out" }}, {bar_at(T[i] + 0.9, j, bars):.2f});'
                        for j, br in enumerate(bars[:4])]
+            if not bars:
+                dl = ""
+            dl_html = f'<span class="dl{" same" if dl == "동일" else ""}" id="{p}-d{i}">{E(dl)}</span>' if dl else ""
+            if dl:
+                js.append(f'    tl.fromTo("#{p}-d{i}", {{ opacity: 0, scale: 0.4 }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.4)" }}, {T[i] + 1.9:.2f});')
             blocks += f"""
         <div class="blk" id="{p}-k{i}"><span class="eyb">{E(pr.get("eyebrow", "PERFORMANCE"))}</span>
-          <div class="lb">{E(it["l"])}</div>
+          <div class="lb">{E(it["l"])}{dl_html}</div>
           <div class="rw"><div class="bn" style="font-size: {fit(big + it.get("u", ""), 150, 440)}px"><span id="{p}-n{i}">{E(big)}</span><small>{E(it.get("u", ""))}</small></div>
             <div class="s">{it.get("s", "")}</div></div>
           <div style="margin-top: 20px">{rows}</div></div>"""
