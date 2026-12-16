@@ -80,8 +80,8 @@ def _tree(x, y, k=1.0, a="#7fae5a", b="#6a9a49", c="#93c06a"):
 
 
 def _outdoor(p, kind):
-    sky = (f'<linearGradient id="{p}-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcde4"/>'
-           f'<stop offset="0.7" stop-color="#d9eef0"/><stop offset="1" stop-color="#f6f1df"/></linearGradient>'
+    sky = (f'<linearGradient id="{p}-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9dcd6"/>'
+           f'<stop offset="0.7" stop-color="#dff1ea"/><stop offset="1" stop-color="#f1f6ee"/></linearGradient>'
            f'<radialGradient id="{p}-glow"><stop offset="0" stop-color="#fff6cf" stop-opacity="0.95"/>'
            f'<stop offset="0.5" stop-color="#ffe39a" stop-opacity="0.35"/><stop offset="1" stop-color="#ffe39a" stop-opacity="0"/></radialGradient>'
            f'<linearGradient id="{p}-gnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ccb72"/><stop offset="1" stop-color="#7fb35c"/></linearGradient>')
@@ -116,16 +116,16 @@ def _window(p, x=1320, y=170, w=400, h=340):
             f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#{p}-win)"/>'
             f'<g clip-path="url(#{p}-wclip)">' + _clouds(p, [(x + 120, y + 120, 0.55), (x + 300, y + 220, 0.4)]) + '</g>'
             f'<path d="M{x + w / 2} {y} V{y + h} M{x} {y + h / 2} H{x + w}" stroke="#fffaf2" stroke-width="14"/>'
-            f'<rect x="{x - 40}" y="{y - 30}" width="60" height="{h + 70}" rx="20" fill="#e9b98f"/><rect x="{x + w - 20}" y="{y - 30}" width="60" height="{h + 70}" rx="20" fill="#e9b98f"/>')
+            f'<rect x="{x - 40}" y="{y - 30}" width="60" height="{h + 70}" rx="20" fill="#7fb3a6"/><rect x="{x + w - 20}" y="{y - 30}" width="60" height="{h + 70}" rx="20" fill="#7fb3a6"/>')
 
 
 def _indoor(p, kind):
-    wall, floor, base = {"home": ("#f7e9d6", "#d8b089", "#c49a72"), "brewery": ("#f1e2cd", "#b8a28a", "#a08a72"),
-                         "kitchen": ("#f6ecdd", "#cfa77f", "#b88f68"), "lab": ("#e5eff3", "#c2d3db", "#a9bcc6")}[kind]
+    wall, floor, base = {"home": ("#eef1ea", "#c9d3c2", "#aab7a3"), "brewery": ("#e8edf1", "#b9c4cd", "#98a6b2"),
+                         "kitchen": ("#f1f0ea", "#d0cbbd", "#b2ab9b"), "lab": ("#e5eef2", "#c2d3db", "#a9bcc6")}[kind]
     defs = (f'<linearGradient id="{p}-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcde4"/><stop offset="1" stop-color="#e6f4f1"/></linearGradient>'
             f'<clipPath id="{p}-wclip"><rect x="1320" y="170" width="400" height="340"/></clipPath>')
     art = f'<rect width="1920" height="1080" fill="{wall}"/>' + _window(p)
-    art += f'<polygon points="1320,510 1720,510 1880,{GROUND} 1160,{GROUND}" fill="#fff6dc" opacity="0.35"/>'
+    art += f'<polygon points="1320,510 1720,510 1880,{GROUND} 1160,{GROUND}" fill="#ffffff" opacity="0.3"/>'
     if kind == "home":
         art += ('<rect x="160" y="330" width="420" height="18" rx="6" fill="#b98557"/>'
                 '<g><rect x="190" y="250" width="34" height="80" rx="4" fill="#e0785a"/><rect x="228" y="262" width="30" height="68" rx="4" fill="#5b8fb0"/>'

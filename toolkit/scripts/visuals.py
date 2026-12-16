@@ -499,7 +499,7 @@ def transitions(style, slots, total, w=1920, h=1080, pal=None):
     elif style == "J":  # paper slide: a cream panel with an accent leading edge crosses the cut, right to left
         lead, paper = pal or ("#ff9f43", "#fff7e8")
         body = (f'<div id="tx-j" data-layout-allow-overflow style="position: absolute; top: 0; bottom: 0; left: 0; width: 104%; background: {paper}; '
-                f'border-left: 28px solid {lead}; border-radius: 80px 0 0 80px"></div>')
+                f'border-left: 18px solid {lead}"></div>')
         js = ['    gsap.set("#tx-j", { xPercent: 101 });']
         for t in cuts:
             js += [f'    tl.set("#tx-j", {{ xPercent: 101 }}, {t - 0.34:.2f});',
