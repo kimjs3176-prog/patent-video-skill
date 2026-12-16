@@ -662,10 +662,13 @@ def h5(c, pal, d):
     pts, paths = radial(cx, cy, 560, 290, angles, 110, 0.14)
     links = "".join(f'<path class="lk" d="{p}" pathLength="1" />' for p in paths)
     nodes = ""
+
+    def claim(y):  # under a node above the hub the mark ran into the hub's glow: there it sits over the icon instead
+        return '<em style="position: absolute; left: 0; right: 0; top: -50px; margin: 0">특허 청구항</em>' if y < cy - 200 else '<em>특허 청구항</em>'
     for i, ((x, y), ap) in enumerate(zip(pts, apps)):
         nodes += (f'<div class="an" id="h5-n{i}" style="left: {x - 180:.0f}px; top: {y - 52:.0f}px">'
                   f'<div class="ab" style="border-color: {node}">{icon(ap["icon"], 58, ct, 5)}</div>'
-                  f'<b>{E(ap["n"])}</b><span>{oneline(ap["s"])}</span>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>')
+                  f'<b>{E(ap["n"])}</b><span>{oneline(ap["s"])}</span>' + (claim(y) if ap.get("claim") else "") + '</div>')
     name = plain(c["name"])
     body = f"""
       <div style="position: absolute; left: 120px; top: 110px">

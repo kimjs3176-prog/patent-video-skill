@@ -173,7 +173,7 @@ _CHEM = {"H₂O₂": "과산화수소", "CO₂": "이산화탄소", "H₂O": "�
          "K₂O": "산화칼륨", "P₂O₅": "오산화인", "SiO₂": "이산화규소", "Fe₂O₃": "산화철", "CaO": "산화칼슘", "MgO": "산화마그네슘",
          "Cu²⁺": "구리 이온", "Zn²⁺": "아연 이온", "Mn²⁺": "망가니즈 이온", "Al³⁺": "알루미늄 이온"}  # the -N forms first: 질소 in that form, not the ion
 FORMULAS = [(re.sub(f"[{_SUB}]", lambda m: f"[{m.group()}{_plain(m.group())}]", re.escape(f)) if len(f) > 2 else re.escape(f), k) for f, k in _CHEM.items()]  # escaped: Ca(OH)₂
-UNITS = AREA + [("Mpa", "메가파스칼"), ("kpa", "킬로파스칼"), ("kN", "킬로뉴턴"), ("mmHg", "밀리미터 수은주"), ("IU", "국제단위"), ("psi", "피에스아이"), ("kgf", "킬로그램힘"), ("atm", "기압"), ("bar", "바"), ("mesh", "메시"), ("MPa", "메가파스칼"), ("kPa", "킬로파스칼"), ("rpm", "알피엠"), ("mL", "밀리리터"), ("ml", "밀리리터"), ("μL", "마이크로리터"),
+UNITS = AREA + [("kPa·s", "킬로파스칼초"), ("N/cm²", "뉴턴 퍼 제곱센티미터"), ("N/mm²", "뉴턴 퍼 제곱밀리미터"), ("N/m²", "뉴턴 퍼 제곱미터"), ("Mpa", "메가파스칼"), ("kpa", "킬로파스칼"), ("kN", "킬로뉴턴"), ("mmHg", "밀리미터 수은주"), ("IU", "국제단위"), ("psi", "피에스아이"), ("kgf", "킬로그램힘"), ("atm", "기압"), ("bar", "바"), ("mesh", "메시"), ("MPa", "메가파스칼"), ("kPa", "킬로파스칼"), ("rpm", "알피엠"), ("mL", "밀리리터"), ("ml", "밀리리터"), ("μL", "마이크로리터"),
          ("µL", "마이크로리터"), ("ng", "나노그램"), ("pg", "피코그램"), ("mg", "밀리그램"), ("kg", "킬로그램"), ("μg", "마이크로그램"), ("µg", "마이크로그램"), ("μm", "마이크로미터"),
          ("µm", "마이크로미터"), ("㎛", "마이크로미터"), ("nm", "나노미터"), ("mm", "밀리미터"), ("cm", "센티미터"), ("kbp", "킬로염기쌍"), ("kb", "킬로베이스"), ("bp", "염기쌍"),
          ("kDa", "킬로달톤"), ("Da", "달톤"), ("dS/m", "데시지멘스 퍼 미터"), ("kcal", "킬로칼로리"), ("μS", "마이크로지멘스"), ("µS", "마이크로지멘스"), ("mS", "밀리지멘스"), ("mPa·s", "밀리파스칼초"), ("Pa·s", "파스칼초"), ("W/m·K", "와트 퍼 미터 켈빈"), ("MJ", "메가줄"), ("kJ", "킬로줄"), ("N·m", "뉴턴미터"), ("GPa", "기가파스칼"), ("mPa", "밀리파스칼"),
@@ -336,6 +336,7 @@ def speak(text):
         t = re.sub(rf"(\d|제곱)\s*{re.escape(u)}(?![A-Za-z])", rf"\1 {k}", t)
     for u, k in AREA:  # an area or volume with no number before it: kg/m², 주/㎡
         t = re.sub(rf"(?<![A-Za-zμµ]){re.escape(u)}(?![A-Za-z])", k, t)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?) 뉴턴 퍼 (제곱(?:센티|밀리)?미터)", r"\2당 \1 뉴턴", t)  # 3 N/cm² → 제곱센티미터당 3 뉴턴 (as kgf/cm²)
     # particles written for the symbol now follow a spoken word: 3 mL을 → 3 밀리리터를
     spoken = "|".join(sorted({k for _, k in UNITS} | {"도", "퍼센트", "중량퍼센트", "부피퍼센트", "퍼센트포인트"}, key=len, reverse=True))
     t = re.sub(rf"((?:\d|제곱)\s*(?:{spoken})){_PART}", lambda m: josa(m.group(1), _PAIRS[m.group(2)]), t)
