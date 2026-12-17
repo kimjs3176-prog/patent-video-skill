@@ -304,6 +304,10 @@ def speak(text):
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?\s*(?:mm|cm|μm|µm|m))\s*[φΦ⌀Ø](?![A-Za-z])", r"지름 \1", t)  # 3 mm φ → 지름 3 밀리미터
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?\s*[A-Za-zμµ]+)\s*[×x]\s*(\d+)\s*회", r"\1씩 \2회", t)  # 10 mL × 3회 → 10 밀리리터씩 3회
     t = re.sub(r"(\d[\d,]*)\s*×(?!\s*[\dA-Za-z(])", r"\1배", t)  # 1,000× (a magnification) → 천 배
+    t = re.sub(r"(?<![\w.)²³])(?<![\w.)²³]\s)×\s*(\d[\d,]*)(?![\d.,⁰¹²³⁴⁵⁶⁷⁸⁹⁻]*\s*[×x(\d^⁰¹²³⁴⁵⁶⁷⁸⁹])", r"\1배", t)  # ×100 배율 (a magnification before the figure) → 100배 배율
+    # a price per unit: 1,200원/kg → 킬로그램당 1,200원 (the voice said 원 슬래시 kg)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?\s*(?:만|억)?\s*원)\s*/\s*(" + "|".join(sorted(PER, key=len, reverse=True)) + r")(?![A-Za-z²³])",
+               lambda m: f"{PER[m.group(2)]}당 {m.group(1)}", t)
     # an arrow before the same word says it twice: 3배↑ 증가 → 3배 증가 (not 3배 증가 증가)
     t = re.sub(r"(?<=[\d%배])\s*[↑↓](?=\s*(?:증가|감소|상승|하락|향상|저하|개선|감축|줄|늘|높|낮))", "", t)
     t = re.sub(r"(?<=[\d%배])\s*↑", " 증가", t)  # 2.5배↑ → 2.5배 증가 (an arrow after a figure)
