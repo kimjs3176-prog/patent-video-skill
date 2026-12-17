@@ -501,7 +501,7 @@ def one(path, render, want, prog):
         return
     ok = r.returncode == 0 and os.path.exists(mp4) and os.path.getmtime(mp4) >= t - 1
     log(f"{slug} {'RENDERED' if ok else 'RENDER FAIL'} {progress(prog)} {time.time() - t:.0f}s warnings={len(warns)}"
-        + ("" if ok else " " + ((r.stderr or "") + (r.stdout or ""))[-300:]))
+        + (f" {sorted(set(warns))[:4]}" if warns else "") + ("" if ok else " " + ((r.stderr or "") + (r.stdout or ""))[-300:]))
     if not ok:
         return
     try:  # the file itself (size, length, sound, decodes), its loudness set, each narration line heard: <mp4>.rendercheck.txt

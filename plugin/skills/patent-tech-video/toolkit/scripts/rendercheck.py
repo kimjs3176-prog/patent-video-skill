@@ -107,6 +107,9 @@ def normalize(mp4, lufs, peak):
             os.remove(tmp)
 
 
+RATE = 16000  # pronounce._pcm's sample rate
+
+
 def heard(out, mp4, voice):
     """[(scene id, start, line, what was heard, share heard)] for the narration lines not found where they should play."""
     lines = pronounce.lines_of(out)
@@ -115,14 +118,22 @@ def heard(out, mp4, voice):
     if pronounce._model is None:
         from faster_whisper import WhisperModel
         pronounce._model = WhisperModel(pronounce.MODEL, device="cpu", compute_type="int8")
-    segs, _ = pronounce._model.transcribe(pronounce._pcm(mp4), language="ko", beam_size=5, word_timestamps=True)
-    words = [(w.start, w.end, w.word.strip()) for s in segs for w in (s.words or [])]
+    pcm = pronounce._pcm(mp4)
+    try:  # one pass over the whole film, each word with its time
+        segs, _ = pronounce._model.transcribe(pcm, language="ko", beam_size=5, word_timestamps=True)
+        words = [(w.start, w.end, w.word.strip()) for s in segs for w in (s.words or [])]
+    except Exception:  # faster-whisper's word alignment fails on some films (IndexError in find_alignment):
+        words = None   # each line's own stretch of the sound is transcribed instead, without word times
     found = []
     for sid, meant in lines.items():
         if sid not in voice:
             continue
         st, du = voice[sid]
-        got = " ".join(w for a, b, w in words if st - 0.4 <= (a + b) / 2 <= st + du + 0.6)
+        if words is None:
+            part = pcm[max(0, int((st - 0.4) * RATE)):int((st + du + 0.6) * RATE)]
+            got = " ".join(s.text.strip() for s in pronounce._model.transcribe(part, language="ko", beam_size=5)[0])
+        else:
+            got = " ".join(w for a, b, w in words if st - 0.4 <= (a + b) / 2 <= st + du + 0.6)
         a, b = pronounce._letters(meant), pronounce._letters(got)
         if not a:
             continue

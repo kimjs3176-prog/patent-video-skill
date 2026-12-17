@@ -114,6 +114,31 @@ class RenderCheckTest(unittest.TestCase):
         self.assertEqual([g[0] for g in got], ["s1"])
         self.assertLess(got[0][4], rendercheck.MIN_HEARD)
 
+    def test_word_alignment_failure_falls_back_to_each_lines_stretch(self):
+        class Seg:
+            def __init__(self, text):
+                self.text, self.words = text, None
+
+        class Model:
+            said, lengths = "쌀로 만든 맥주입니다", []
+
+            def transcribe(self, pcm, **k):
+                if k.get("word_timestamps"):
+                    raise IndexError("boolean index did not match indexed array")  # faster-whisper find_alignment
+                self.lengths.append(len(pcm))
+                return [Seg(self.said)], None
+        with open(os.path.join(self.out, "narration.txt"), "w", encoding="utf-8") as f:
+            f.write("voice: test\ns1 [hook] 0.5s +2.0s/3.0s rate +0%: 쌀로 만든 맥주입니다.\n")
+        mp4 = self.video("h.mp4", volume=-14)
+        old = pronounce._model
+        self.addCleanup(setattr, pronounce, "_model", old)
+        pronounce._model = Model()
+        voice = rendercheck.expected(self.out)[4]
+        self.assertEqual(rendercheck.heard(self.out, mp4, voice), [])
+        self.assertLess(Model.lengths[0], 3 * rendercheck.RATE)  # the line's own stretch (0.1-3.1 s cut at the end), not the film
+        Model.said = "쌀로"
+        self.assertEqual([g[0] for g in rendercheck.heard(self.out, mp4, voice)], ["s1"])
+
 
 if __name__ == "__main__":
     unittest.main()

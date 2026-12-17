@@ -599,7 +599,8 @@ def short_script(c):
     inst = (c.get("institute") or "").split()
     out = {
         "hook": first([c.get("headline")]) and [f'{_clean(c["headline"])}.'] + ([f'{_clean(c["name"])}.'] if c.get("name") else []),
-        "overview": [f'{josa(inst[-1], "이가")} 개발한 기술입니다.'] if inst else [],
+        "overview": ([f'{inst[-1]}의 {_clean(c["sub"])}입니다.'] if inst and c.get("sub") else [])
+                    + ([f'{josa(inst[-1], "이가")} 개발한 기술입니다.'] if inst else []),
         "process": ([f'{steps[0]}부터 {steps[-1]}까지 {len(steps)}단계입니다.'] if len(steps) > 1 else [])
                    + ([f'{len(steps)}단계 공정입니다.'] if steps else []),
         "figures": ["명세서 도면입니다."],
@@ -1175,7 +1176,10 @@ def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
             report.append(f"{sid}: no fit ({avail:.1f}s)")
             continue
         if not got[0].startswith(spoken(texts[sec])):  # cut: a merged section's stand-in in place of its dropped sentence
-            got, source = fill(got, source, avail, voice, [a for m in merged.get(sec, []) for a in shorts.get(m, [])])
+            # then the section's own second sentence(s) (auto_extra): a stand-in half the scene long left the rest silent
+            more = written_sentences(extra[sec]) if extra.get(sec) and source != texts[sec] + " " + extra[sec] else []
+            got, source = fill(got, source, avail, voice, [a for m in merged.get(sec, []) for a in shorts.get(m, [])]
+                               + [" ".join(more[:k]) for k in range(len(more), 0, -1)])
         got = settle(got, avail, voice)
         t, mp3, dur, rate = got
         # what is still left over is split: a little more breath before the line (at most 0.3 s), the rest after it
