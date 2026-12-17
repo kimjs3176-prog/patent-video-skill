@@ -31,12 +31,12 @@ follow the same flow, and every video is different because the scene is derived 
 | B Card news | 9:16 · 50 s | bright cards that slide sideways, progress bar |
 | C Kinetic | 9:16 · 49.5 s | primary colours, huge numerals, beat cuts |
 | D Green editorial | 16:9 · 60 s | mint paper, forest interludes, glass cards |
-| E Mono contrast | 16:9 · 56.5 s | black, white and navy grid, keynote narration |
+| E Navy editorial | 16:9 · 60 s | D's scenes in a navy and neutral colour theme |
 | F Statement | 9:16 · 40.5 s | one message per screen, hard cuts |
 | G Swiss grid | 16:9 · 60 s | paper grid, oversized figures, red accent |
 | H Organic soft-tech | 16:9 · 57.5 s | beige, rounded cards, radial nodes |
 | I Newsroom editorial | 16:9 · 56 s | newspaper spread, serif type, axis charts |
-| **S Signature** | 16:9 · 40.5–56.5 s | the patent's own structure becomes the scene |
+| **S Signature** (= A) | 16:9 · 40.5–56.5 s | the patent's own structure becomes the scene; A adds these scenes when the content has a `signature` block |
 
 ## What is in this package
 

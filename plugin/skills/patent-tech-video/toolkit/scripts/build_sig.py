@@ -1163,12 +1163,15 @@ def slots_for(c):
     return out, round(t + 0.5, 2)
 
 
-def build(path):
+def build(path, sub="videos_s", tag="-s"):
+    """sub, tag: the project folder and package-name suffix. Template A (produce.py) builds a content that has a signature
+    block here with sub="videos", tag="": the same place as A's plain build, whose scene files it replaces."""
     c = json.load(open(path, encoding="utf-8"))
     kind = c["signature"]["type"]
     pal = PALETTES.get(c.get("palette", "blue"), PALETTES["blue"])
     slug = f'{int(c["order"]):03d}-{c["appno"]}'
-    out = os.path.join(ROOT, "videos_s", slug)
+    out = os.path.join(ROOT, sub, slug)
+    A.clear_scenes(out)
     os.makedirs(os.path.join(out, "compositions"), exist_ok=True)
     os.makedirs(os.path.join(out, "assets", "fig"), exist_ok=True)
     for sub in ("fonts", "sfx"):
@@ -1182,7 +1185,7 @@ def build(path):
         shutil.copy(os.path.join(ROOT, "data", "patents", c["appno"], fn), os.path.join(out, "assets", "fig", fn))
     copy_figures(c, out)
     for fn in ("package.json", "hyperframes.json"):
-        s = open(os.path.join(ROOT, "template", fn), encoding="utf-8").read().replace("__SLUG__", slug + "-s")
+        s = open(os.path.join(ROOT, "template", fn), encoding="utf-8").read().replace("__SLUG__", slug + tag)
         open(os.path.join(out, fn), "w", encoding="utf-8").write(s)
     slots, total = slots_for(c)
     keep_dur = dict(A.DUR)  # A's frame scenes read their length from A.DUR; restored below so A builds stay untouched
@@ -1195,7 +1198,7 @@ def build(path):
         A.DUR.clear()
         A.DUR.update(keep_dur)
     add_transitions(out, "A", slots, total, 1920, 1080)
-    print(slug, f"built (S · {kind} · {total}s)")
+    print(slug, f"built ({'S' if tag else 'A'} · {kind} · {total}s)")
     return out
 
 

@@ -144,7 +144,7 @@ flowchart LR
     <td width="50%"><b>D 그린 에디토리얼</b> · 16:9 · 60초<br><sub>민트 종이와 숲색 인터루드, 유리 카드. 기관 홍보형</sub><br><img src="docs/previews/template-d.jpg" alt="템플릿 D"></td>
   </tr>
   <tr>
-    <td><b>E 모노 콘트라스트</b> · 16:9 · 56.5초<br><sub>흑·백·남색 격자를 오가는 중앙 서사, 도면이 바뀌는 스테이지</sub><br><img src="docs/previews/template-e.jpg" alt="템플릿 E"></td>
+    <td><b>E 네이비 에디토리얼</b> · 16:9 · 60초<br><sub>D와 같은 장면 구성의 남색·중성 회색 테마. 키노트형</sub><br><img src="docs/previews/template-e.jpg" alt="템플릿 E"></td>
     <td><b>G 스위스 그리드</b> · 16:9 · 60초<br><sub>종이색 그리드, 큰 숫자, 빨강 한 색 강조, 파티클로 조립되는 코드네임</sub><br><img src="docs/previews/template-g.jpg" alt="템플릿 G"></td>
   </tr>
   <tr>
@@ -163,7 +163,9 @@ flowchart LR
   </tr>
 </table>
 
-## 시그니처 템플릿 S
+## 시그니처 템플릿 S (= A)
+
+`--template A`와 `--template S`는 같은 템플릿입니다. 콘텐츠에 `signature` 블록이 있으면 아래 장면이 들어가고, 없으면 A의 8장면으로 만듭니다.
 
 **특허의 구조가 장면이 됩니다.** 16:9 · 40.5~56.5초. 장면 수와 길이는 그 특허의 데이터(단계·부품·프라이머 수)에 맞춰 정해지고,
 데이터가 있을 때만 장면이 더해집니다(공정 비교, 두 번째 도면 경로, 프로브 비교).

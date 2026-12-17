@@ -1,7 +1,7 @@
 """Templates D, E, F — redesigned from the user's reference films (attached zip), driven by the same content JSON.
 
 D  Green-editorial   16:9, 60 s  mist ground + glass cards, sentence headlines, dark interludes (ref: patent-video skill)
-E  Mono-contrast     16:9, 56.5 s  black / white / navy-grid scenes, centred Apple narrative, gradient hero number (ref: seed-film)
+E  D in navy          16:9, 60 s  D's scenes and timing in a navy / neutral colour theme (NAVY, themed())
 F  Vertical punch    9:16, 40.5 s  black / navy / white statement screens with one UI card each (ref: AgriIPSummary short)
 
 Usage: python -I tools/build_def.py D|E|F data/content/<order>-<appno>.json [...]
@@ -425,290 +425,20 @@ def d7(c, pal, d):
 
 
 # ======================================================================= E
-E_SLOTS = [("e1", "e1-open", 0.0, 9.0), ("e3", "e3-flow", 8.5, 9.0), ("e4", "e4-proof", 17.0, 13.0),
-           ("ef", "ef-figures", 29.5, 7.0), ("e5", "e5-effects", 36.0, 7.0), ("e6", "e6-outlook", 42.5, 7.5),
-           ("e7", "e7-end", 49.5, 7.0)]
+# E is D in a second colour theme: the same eight scenes and timing, the mint greys swapped for navy and neutral ones.
+# (Until 2026-12 E was a separate seven-scene template; its scenes repeated D's card, grid and ending structure.)
+NAVY = {"#08190f": "#0b1326", "#0c2216": "#131d38", "#eef5f0": "#f3f5f9", "#eef6f1": "#f2f5fa", "#13261c": "#131a2b",
+        "#5d6862": "#5b6272", "#a9b8ad": "#a4acba", "#e3e8e1": "#e3e6ec", "#eef2ec": "#eef0f4", "#e9f0ea": "#e9edf4",
+        "#cfd8d1": "#cfd5df", "#c9d3c6": "#c8cdd8", "#b7c7ba": "#b5bdcb", "#9fb0a3": "#9ea7b7", "#8fa093": "#8d96a6",
+        "#6b7570": "#6a7180", "#4f5b55": "#4f5665", "rgba(20, 60, 30,": "rgba(20, 30, 60,",
+        "rgba(76, 168, 118, 0.30)": "rgba(76, 110, 200, 0.30)", "rgba(120, 196, 156, 0.30)": "rgba(130, 160, 220, 0.26)"}
+THEMES = {"E": NAVY}
+_NAVY_RE = re.compile("|".join(re.escape(k) for k in NAVY))
 
 
-def e_css(pal):
-    a, b, c = pal
-    acc = darken(b, 0.35)
-    return f"""    .dark {{ background: #000; color: #f5f5f7; }}
-    .light {{ background: #fff; color: #1d1d1f; }}
-    .mist {{ background: #f5f5f7; color: #1d1d1f; }}
-    .navy {{ background: #121a2e; color: #f5f5f7; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 64px 64px; }}
-    .h {{ font-weight: 700; letter-spacing: -0.035em; line-height: 1.14; text-align: center; }}
-    .sub {{ font-size: 40px; color: #6e6e73; text-align: center; line-height: 1.5; letter-spacing: -0.02em; }}
-    .dark .sub, .navy .sub {{ color: #a4acba; }}
-    .eye {{ display: flex; justify-content: center; align-items: center; gap: 16px; font-size: 32px; font-weight: 600; color: {acc}; }}
-    .dark .eye, .navy .eye {{ color: {a}; }}
-    .eye b {{ width: 52px; height: 52px; border-radius: 50%; background: {acc}; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; }}
-    .card {{ background: #fff; border-radius: 36px; box-shadow: 0 40px 100px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.04); }}
-    .gr {{ background: linear-gradient(100deg, {a}, {b} 50%, {c}); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0 0.1em 0.06em 0.02em; margin: 0 -0.1em -0.06em -0.02em; }}
-    .light .gr, .mist .gr {{ background: linear-gradient(100deg, {darken(a, 0.3)}, {darken(b, 0.3)} 50%, {darken(c, 0.25)}); -webkit-background-clip: text; background-clip: text; }}
-    .tile {{ display: flex; align-items: center; justify-content: center; border-radius: 34px; background: {rgba(b, 0.14)}; }}
-    .foot {{ position: absolute; left: 0; right: 0; bottom: 44px; text-align: center; font-size: 28px; color: #6e6e73; }}
-    .dark .foot {{ color: #8a8f99; }}"""
-
-
-def e1(c, pal, d):
-    """One opening, two beats: the headline asks, then steps back to become the kicker of the title card."""
-    a, b, cc = pal
-    body = f"""{grad_defs("e1-lg", a, cc)}
-      <div id="e1-grid" class="navy" style="position: absolute; inset: 0; opacity: 0" data-layout-ignore></div>
-      <div id="e1-halo" style="position: absolute; left: 760px; top: 110px; width: 400px; height: 400px; border-radius: 50%; background: radial-gradient(circle, {rgba(b, 0.38)}, transparent 65%)" data-layout-ignore></div>
-      <div id="e1-art" style="position: absolute; left: 830px; top: 180px" data-layout-ignore>{icon(c["hero"], 260, "url(#e1-lg)", 4)}</div>
-      <div class="h" id="e1-t" style="position: absolute; left: 160px; right: 160px; top: 540px; font-size: 104px">{grad_text(c["headline"])}</div>
-      <div class="sub" id="e1-s" style="position: absolute; left: 160px; right: 160px; top: 830px">{E(c["process"].get("note", ""))}</div>
-      <div id="e1-mark" class="tile" style="position: absolute; left: 870px; top: 250px; width: 180px; height: 180px; opacity: 0; background: linear-gradient(135deg, {darken(b, 0.2)}, {darken(cc, 0.25)})">{icon(c["hero"], 110, "#ffffff", 5)}</div>
-      <div id="e1-p" style="position: absolute; left: 0; right: 0; top: 480px; text-align: center; font-size: 32px; font-weight: 600; color: {a}; opacity: 0">{E(c.get("patlabel", "등록특허"))} {E(c["regno"])} · {E(c["institute"])}</div>
-      <div class="h" id="e1-title" style="position: absolute; left: 140px; right: 140px; top: 545px; font-size: {fit(c["sub"], 124, 1640)}px; font-weight: 800; opacity: 0">{E(c["sub"])}</div>
-      <div id="e1-n" class="gr" style="position: absolute; left: 0; right: 0; top: 780px; text-align: center; font-family: Outfit; font-size: 60px; font-weight: 800; letter-spacing: 0.04em; opacity: 0">{plain(c["name"])}</div>"""
-    T = 3.8  # second beat
-    js = "\n".join([
-        blurin("#e1-art", 0.05, 1.6),
-        '    tl.fromTo("#e1-art .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.8, ease: "power2.inOut", stagger: 0.1 }, 0.1);',
-        '    tl.fromTo("#e1-halo", { opacity: 0.4, scale: 0.9 }, { opacity: 1, scale: 1.1, duration: 9, ease: "none" }, 0);',
-        '    tl.fromTo("#e1-t", { opacity: 0.3, y: 30 }, { opacity: 1, y: 0, duration: 1.1, ease: "expo.out" }, 0.2);',
-        up("#e1-s", 1.6),
-        # beat 2: the question steps back to the top, the icon becomes the mark, the stage turns to the navy grid
-        f'    tl.to("#e1-s", {{ opacity: 0, duration: 0.4, ease: "power2.in" }}, {T - 0.3});',
-        f'    tl.to("#e1-t", {{ y: -440, scale: 0.42, transformOrigin: "50% 0%", opacity: 0.85, duration: 1.0, ease: "expo.inOut" }}, {T});',
-        f'    tl.to("#e1-art", {{ opacity: 0, scale: 0.6, duration: 0.6, ease: "power3.in" }}, {T});',
-        f'    tl.to("#e1-grid", {{ opacity: 1, duration: 1.0, ease: "power2.inOut" }}, {T});',
-        f'    tl.fromTo("#e1-mark", {{ opacity: 0, scale: 0.6 }}, {{ opacity: 1, scale: 1, duration: 0.8, ease: "expo.out" }}, {T + 0.4});',
-        up("#e1-p", T + 0.8),
-        f'    tl.fromTo("#e1-title", {{ opacity: 0, filter: "blur(24px)", scale: 1.05 }}, {{ opacity: 1, filter: "blur(0px)", scale: 1, duration: 1.2, ease: "expo.out" }}, {T + 1.0});',
-        up("#e1-n", T + 1.8),
-        f'    tl.to("#e1-mark", {{ rotation: 6, duration: 4, ease: "none" }}, {T + 1.0});',
-    ])
-    return scene("e1", 1920, 1080, e_css(pal), body, js, "dark", enter=False)
-
-
-def e3_name(steps, w):
-    """(font size, style) of the flow cards' step names: one size for the row (peer cards, so no mix of sizes), fitted
-    to the widest name in its card (six cards are 233px wide) but not under the 28px type floor. A name that still does
-    not fit wraps onto two even lines (even_wrap: at its space, or mid-word for a space-free compound) instead of
-    spilling out of the card or leaving its last syllable alone."""
-    px = min(fit(st["n"], 36, w - 56) for st in steps)
-    return (px, f"font-size: {px}px") if px >= 28 else (28, "font-size: 28px; white-space: normal; line-height: 1.2")
-
-
-def e3(c, pal, d):
-    a, b, cc = pal
-    steps = c["process"]["steps"][:6]
-    n = len(steps)
-    w = min(330, int((1700 - (n - 1) * 60) / n))  # 233px at n=6
-    px, hs = e3_name(steps, w)
-    flow = ""
-    for i, st in enumerate(steps):
-        if i:
-            flow += f'<div class="arrow" id="e3-a{i}">›</div>'
-        flow += (f'<div class="fs card" id="e3-s{i}" style="width: {w}px"><div class="pg">{icon(process_icon(c, st), 64, darken(b, 0.3), 5)}</div><small>STEP {i + 1}</small><h4 style="{hs}">{even_wrap(st["n"], px, w - 56)}</h4>'
-                 f'<div class="v gr" style="font-size: {fit(st["big"] + st.get("u", ""), 46, w - 50)}px">{E(st["big"])}<em>{E(st.get("u", ""))}</em></div><p>{E(st["d"])}</p></div>')
-    body = f"""
-      <div style="position: absolute; left: 0; right: 0; top: 120px">
-        <div class="eye" id="e3-e">기술 핵심</div>
-        <div class="h" id="e3-t" style="margin-top: 22px; font-size: 76px">{grad_text(c["process"]["title"])}</div>
-        <div class="sub" id="e3-sb" style="margin-top: 22px; font-size: 36px">{E(c["process"].get("note", ""))}</div></div>
-      <div style="position: absolute; left: 0; right: 0; top: 520px; display: flex; justify-content: center; align-items: stretch">{flow}</div>"""
-    css = e_css(pal) + f"""
-    .fs {{ padding: 38px 26px; text-align: center; min-height: 360px; }}
-    .fs .pg {{ height: 64px; margin-bottom: 16px; }}
-    .fs small {{ display: block; font-size: 28px; font-weight: 700; color: {darken(b, 0.35)}; }}
-    .fs h4 {{ font-size: 36px; font-weight: 700; letter-spacing: -0.02em; margin-top: 14px; white-space: nowrap; }}
-    .fs .v {{ font-family: Outfit, Pretendard; font-weight: 800; margin-top: 22px; white-space: nowrap; }}
-    .fs .v em {{ font-style: normal; font-size: 28px; margin-left: 4px; }}
-    .fs p {{ font-size: 28px; color: #6e6e73; margin-top: 16px; line-height: 1.4; }}
-    .arrow {{ width: 60px; display: flex; align-items: center; justify-content: center; font-size: 56px; color: #76767c; }}"""
-    js = [up("#e3-e", 0.2), up("#e3-t", 0.35), up("#e3-sb", 0.8)]
-    for i in range(n):
-        t = 1.3 + i * 0.55
-        js.append(up(f"#e3-s{i}", t, 0, 0.8, 40))
-        js.append(f'    tl.fromTo("#e3-s{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.9, ease: "power2.out", stagger: 0.05 }}, {t + 0.2:.2f});')
-        if i:
-            js.append(f'    tl.fromTo("#e3-a{i}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4 }}, {t - 0.2:.2f});')
-    js.append('    tl.to("#e3-in", { scale: 1.02, duration: 8, ease: "none" }, 1);')
-    # once the row is in, a frame wraps the step being told and slides card to card; the card it holds warms and lifts
-    t0 = 1.3 + (n - 1) * 0.55 + 0.5
-    step = min(0.9, (d - 1.45 - t0 - 0.4) / max(1, n - 1))
-    starts = [t0] + [t0 + 0.4 + (i - 1) * step for i in range(1, n)]
-    js.append(step_ring([f"e3-s{i}" for i in range(n)], starts, c["process"].get("carrier", ""), b, f"linear-gradient(100deg, {darken(b, 0.3)}, {darken(cc, 0.3)})",
-                        5, 41, lift=-14, on=tint(b, 0.86), off=tint(b, 0.95)))
-    return scene("e3", 1920, 1080, css, body, "\n".join(js), "light")
-
-
-def e4(c, pal, d):
-    a, b, cc = pal
-    pr = c["proof"]
-    if pr.get("kind") == "anatomy":
-        fm_html, fm_js = fig_markers(c, pr, "e4", (40, 40, 740, 740), 1.3, 0.75)
-        parts = "".join(f'<div class="pl" id="e4-p{i}">' + (f'<b>{E(str(p["ref"]))}</b>' if p.get("ref") else '<b class="dot"></b>')
-                        + f'<span>{E(p["n"])}</span><small>{E(p["d"])}</small></div>' for i, p in enumerate(pr["parts"][:6]))
-        body = f"""
-      <div class="card" id="e4-ph" style="position: absolute; left: 130px; top: 130px; width: 820px; height: 820px; overflow: hidden">
-        <img id="e4-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 40px; top: 40px; width: 740px; height: 740px; object-fit: contain" />{fm_html}</div>
-      <div style="position: absolute; left: 1030px; top: 170px; width: 760px">
-        <div class="eye" id="e4-e" style="justify-content: flex-start">{E(pr.get("eyebrow", "ANATOMY"))}</div>
-        <div class="h" id="e4-t" style="text-align: left; margin-top: 16px; font-size: 68px">{grad_text(pr.get("title", "핵심 |구성"))}</div>
-        <div style="margin-top: 30px">{parts}</div></div>
-      <div class="foot" style="left: 1030px; right: auto; text-align: left">{E(c.get("source", ""))}</div>"""
-        css = e_css(pal) + f"""
-    .pl {{ display: grid; grid-template-columns: 90px 1fr; grid-template-rows: auto auto; column-gap: 20px; padding: 14px 0; border-bottom: 1px solid #e5e5ea; }}
-    .pl b {{ grid-row: span 2; align-self: center; height: 56px; border-radius: 28px; background: {darken(b, 0.35)}; color: #fff; font-size: 28px; text-align: center; line-height: 56px; }}
-    .pl b.dot {{ width: 20px; height: 20px; margin-left: 30px; background: linear-gradient(135deg, {a}, {cc}); }}
-    .pl span {{ font-size: 36px; font-weight: 700; white-space: nowrap; }}
-    .pl small {{ font-size: 28px; color: #6e6e73; white-space: nowrap; }}"""
-        js = [pop("#e4-ph", 0.3), '    tl.fromTo(["#e4-img", "#e4-fm"], { scale: 1 }, { scale: 1.07, duration: 12, ease: "none" }, 0.4);', up("#e4-e", 0.5), up("#e4-t", 0.65), up(".pl", 1.3, 0.75, 0.7, 24)]
-        js = js + fm_js
-        return scene("e4", 1920, 1080, css, body, "\n".join(js), "mist")
-    items = pr["items"][:3]
-    k = len(items)
-    span = (d - 0.6) / k
-    T = [round(0.4 + i * span, 2) for i in range(k)]
-    blocks, js = "", []
-    for i, it in enumerate(items):
-        big = it["big"]
-        bars = fit_bars(it.get("bars"), 4)
-        dark = i % 2 == 0
-        fg = "#f5f5f7" if dark else "#1d1d1f"
-        bg = "#000" if dark else "#f5f5f7"
-        rows = ""
-        if bars:
-            mx = it.get("max") or max(x["v"] for x in bars) * 1.15
-            for j, br in enumerate(bars[:4]):
-                track = "rgba(255,255,255,0.12)" if dark else "#e8e8ed"
-                fill = f"linear-gradient(90deg, {a}, {cc})" if br.get("hi") else ("#55565c" if dark else "#c7c7cc")
-                rows += (f'<div class="br"><span>{E(br["l"])}</span><em>{E(br.get("t", ""))}</em><div class="tr" style="background: {track}">'
-                         f'<i id="e4-f{i}-{j}" style="background: {fill}"></i></div></div>')
-                js.append(f'    tl.fromTo("#e4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1.3, ease: "expo.out" }}, {bar_at(T[i] + 1.0, j, bars):.2f});')
-        blocks += f"""
-      <div class="blk" id="e4-k{i}" style="background: {bg}; color: {fg}{"; opacity: 0" if i else ""}">
-        <div class="eye" style="position: absolute; left: 0; right: 0; top: 110px; color: {a if dark else darken(b, 0.35)}">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
-        <div class="huge gr" style="position: absolute; left: 0; right: 0; top: 170px; text-align: center; font-size: {fit(big + it.get("u", ""), 260, 1250)}px"><span id="e4-n{i}">{E(big)}</span><span style="font-size: 0.36em">{E(it.get("u", ""))}</span></div>
-        <div class="h" style="position: absolute; left: 160px; right: 160px; top: {500 if bars else 560}px; font-size: 70px">{E(it["l"])}</div>
-        <div class="sub" style="position: absolute; left: 160px; right: 160px; top: {600 if bars else 670}px; font-size: 34px">{nobr(it.get("s", ""), " · ")}</div>
-        <div style="position: absolute; left: 460px; right: 460px; top: 700px">{rows}</div></div>"""
-        if i > 0:
-            js.append(f'    tl.fromTo("#e4-k{i}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.6, ease: "power2.out" }}, {T[i]:.2f});')
-            js.append(f'    tl.set("#e4-k{i - 1}", {{ opacity: 0 }}, {T[i] + 0.6:.2f});')
-        js.append(blurin(f"#e4-k{i} .huge", T[i] + 0.15, 1.0))
-        js.append(count(f"e4-n{i}", big, T[i] + 0.2))
-        js.append(up(f"#e4-k{i} .h, #e4-k{i} .sub", T[i] + 0.7, 0.2, 0.8, 30))
-    body = blocks + f'<div class="foot" id="e4-src" style="color: #8a8f99; z-index: 3">{E(c.get("source", ""))}</div>'
-    css = e_css(pal) + """
-    .blk { position: absolute; inset: 0; }
-    .huge { font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.06em; line-height: 1; white-space: nowrap; }
-    .br { position: relative; height: 78px; margin-bottom: 6px; }
-    .br span { position: absolute; left: 0; top: 0; font-size: 28px; font-weight: 700; white-space: nowrap; }
-    .br em { position: absolute; right: 0; top: 0; font-style: normal; font-size: 28px; font-weight: 800; }
-    .br .tr { position: absolute; left: 0; right: 0; top: 42px; height: 24px; border-radius: 12px; overflow: hidden; }
-    .br .tr i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 12px; transform-origin: 0% 50%; transform: scaleX(0); }"""
-    return scene("e4", 1920, 1080, css, body, "\n".join(x for x in js if x), "dark")
-
-
-def ef(c, pal, d):
-    """Apple-style figure stage: one large figure at a time cross-fades in the centre, a thumbnail strip marks the current one."""
-    a, b, cc = pal
-    figs = pick_figures(c, 4)
-    items = figs or [{"icon": process_icon(c, st), "n": st["n"]} for st in c["process"]["steps"][:4]]
-    k = len(items)
-    big, thumbs = "", ""
-    for i, it in enumerate(items):
-        inner = (f'<img src="assets/fig/{E(it["file"])}" alt="명세서 도면 {i + 1}" />' if figs else
-                 f'<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">{icon(it["icon"], 320, "url(#ef-lg)", 3)}</div>')
-        cap = f"도면 {i + 1} · 명세서 {it['page']}쪽" if figs else f"STEP {i + 1} · {E(it['n'])}"
-        big += f'<div class="eb" id="ef-b{i}">{inner}<div class="ec">{cap}</div></div>'
-        tin = (f'<img src="assets/fig/{E(it["file"])}" alt="" />' if figs else f'<div style="display: flex; height: 100%; align-items: center; justify-content: center">{icon(it["icon"], 60, darken(b, 0.3), 5)}</div>')
-        thumbs += f'<div class="et" id="ef-t{i}">{tin}</div>'
-    body = f"""{grad_defs("ef-lg", a, cc)}
-      <div style="position: absolute; left: 0; right: 0; top: 70px; text-align: center">
-        <div class="eye" id="ef-e">{"FROM THE SPECIFICATION" if figs else "AT A GLANCE"}</div>
-        <div class="h" id="ef-t" style="margin-top: 12px; font-size: 64px">{'명세서 <span class="gr">도면</span>으로 보는 기술' if figs else '공정 <span class="gr">한눈에</span> 보기'}</div></div>
-      <div class="card" id="ef-stage" style="position: absolute; left: 400px; top: 250px; width: 1120px; height: 600px; overflow: hidden">{big}</div>
-      <div style="position: absolute; left: 0; right: 0; top: 890px; display: flex; justify-content: center; gap: 22px">{thumbs}</div>"""
-    css = e_css(pal) + """
-    .eb { position: absolute; inset: 0; opacity: 0; }
-    .eb img { position: absolute; left: 40px; right: 40px; top: 30px; bottom: 80px; width: calc(100% - 80px); height: calc(100% - 110px); object-fit: contain; }
-    .ec { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; font-size: 30px; font-weight: 600; color: #6e6e73; }
-    .et { width: 170px; height: 110px; border-radius: 16px; background: #fff; overflow: hidden; border: 3px solid transparent; opacity: 0.5; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); }
-    .et img { width: 100%; height: 100%; object-fit: contain; }"""
-    step = (d - 1.0) / k
-    js = [up("#ef-e", 0.2), up("#ef-t", 0.35), pop("#ef-stage", 0.4), up(".et", 0.7, 0.1, 0.6, 20)]
-    for i in range(k):
-        t = 0.6 + i * step
-        js.append(f'    tl.fromTo("#ef-b{i}", {{ opacity: 0, scale: 1.04 }}, {{ opacity: 1, scale: 1, duration: 0.8, ease: "power2.out" }}, {t:.2f});')
-        js.append(f'    tl.to("#ef-t{i}", {{ opacity: 1, borderColor: "{darken(b, 0.2)}", duration: 0.4 }}, {t:.2f});')
-        js.append(f'    tl.fromTo("#ef-b{i} img", {{ scale: 1 }}, {{ scale: 1.05, duration: {step + 0.6:.2f}, ease: "none" }}, {t:.2f});')
-        if not figs:
-            js.append(f'    tl.fromTo("#ef-b{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.1, ease: "power2.out", stagger: 0.04 }}, {t + 0.1:.2f});')
-        if i < k - 1:
-            js.append(f'    tl.to("#ef-b{i}", {{ opacity: 0, duration: 0.6, ease: "power2.in" }}, {t + step - 0.1:.2f});')
-            js.append(f'    tl.to("#ef-t{i}", {{ opacity: 0.5, borderColor: "rgba(0,0,0,0)", duration: 0.4 }}, {t + step:.2f});')
-    return scene("ef", 1920, 1080, css, body, "\n".join(js), "mist")
-
-
-def e5(c, pal, d):
-    a, b, cc = pal
-    f = c["features"]
-    effs = "".join(f'<div class="ef card" id="e5-c{i}"><h4 class="gr" style="font-size: {fit(t["v"], 56, 420)}px">{E(t["v"])}</h4><b>{E(t["l"])}</b><p>{E(t["s"])}</p></div>'
-                   for i, t in enumerate(f["tiles"][:6]))
-    body = f"""
-      <div style="position: absolute; left: 0; right: 0; top: 110px">
-        <div class="eye" id="e5-e">특장점</div>
-        <div class="h" id="e5-t" style="margin-top: 20px; font-size: 76px">{grad_text(f.get("title", "핵심 |특장점"))}</div></div>
-      <div style="position: absolute; left: 130px; top: 360px; width: 1660px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px">{effs}</div>"""
-    css = e_css(pal) + """
-    .ef { padding: 38px 44px; }
-    .ef h4 { font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
-    .ef b { display: block; font-size: 38px; font-weight: 700; margin-top: 10px; white-space: nowrap; }
-    .ef p { font-size: 28px; color: #6e6e73; margin-top: 8px; white-space: nowrap; }"""
-    js = "\n".join([up("#e5-e", 0.2), up("#e5-t", 0.35), up(".ef", 0.9, 0.22, 0.8, 40), '    tl.to("#e5-in", { scale: 1.02, duration: 6, ease: "none" }, 1);'])
-    return scene("e5", 1920, 1080, css, body, js, "light")
-
-
-def e6(c, pal, d):
-    a, b, cc = pal
-    apps = c["apps"][:5]
-    cx, cy = 960, 600
-    pos = [(960, 300), (1500, 470), (1380, 840), (540, 840), (420, 470)][:len(apps)]
-    lines = "".join(f'<line class="nl" pathLength="1" x1="{cx}" y1="{cy}" x2="{x}" y2="{y}" />' for x, y in pos)
-    nodes = "".join(f'<div class="node" id="e6-n{i}" style="left: {x}px; top: {y}px">{E(ap["n"])}<small>{E(nobr(ap["s"]))}</small></div>'
-                    for i, ((x, y), ap) in enumerate(zip(pos, apps)))
-    body = f"""
-      <div class="eye" id="e6-e" style="position: absolute; left: 0; right: 0; top: 110px">기술이전 시 활용분야</div>
-      <svg style="position: absolute; left: 0; top: 0" width="1920" height="1080" viewBox="0 0 1920 1080" data-layout-ignore>{lines}</svg>
-      <div class="node core" id="e6-core" style="left: {cx}px; top: {cy}px">{plain(c["name"])}</div>{nodes}"""
-    css = e_css(pal) + f"""
-    .nl {{ stroke: {b}; stroke-width: 3; opacity: 0.7; }}
-    .node {{ position: absolute; transform: translate(-50%, -50%); padding: 24px 36px; border-radius: 30px; font-size: 36px; font-weight: 700; background: #1a2236; border: 1px solid #2e3a55; color: #f5f5f7; text-align: center; white-space: nowrap; }}
-    .node small {{ display: block; font-size: 28px; font-weight: 500; color: #a4acba; margin-top: 6px; }}
-    .node.core {{ background: linear-gradient(135deg, {darken(b, 0.15)}, {darken(cc, 0.2)}); border: 0; font-family: Outfit, Pretendard; font-size: 46px; font-weight: 800; padding: 30px 44px; }}"""
-    js = [up("#e6-e", 0.2), pop("#e6-core", 0.4)]
-    for i in range(len(apps)):
-        t = 1.0 + i * 0.5
-        js.append(f'    tl.fromTo(".nl:nth-of-type({i + 1})", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.6, ease: "power2.out" }}, {t:.2f});')
-        js.append(f'    tl.fromTo("#e6-n{i}", {{ opacity: 0, scale: 0.8 }}, {{ opacity: 1, scale: 1, duration: 0.6, ease: "expo.out" }}, {t + 0.35:.2f});')
-    js.append('    tl.to("#e6-in", { scale: 1.025, duration: 6.5, ease: "none" }, 1);')
-    return scene("e6", 1920, 1080, css, body, "\n".join(js), "navy")
-
-
-def e7(c, pal, d):
-    a, b, cc = pal
-    body = f"""
-      <div id="e7-mark" class="tile" style="position: absolute; left: 900px; top: 150px; width: 120px; height: 120px; border-radius: 32px; background: linear-gradient(135deg, {darken(b, 0.15)}, {darken(cc, 0.2)})">{icon(c["hero"], 76, "#ffffff", 5)}</div>
-      <div class="h" id="e7-t" style="position: absolute; left: 0; right: 0; top: 310px; font-family: Outfit, Pretendard; font-size: 112px; font-weight: 800"><span class="gr">{plain(c["name"])}</span></div>
-      <div class="sub" id="e7-s" style="position: absolute; left: 0; right: 0; top: 460px">{E(c["sub"])}</div>
-      <div id="e7-row" style="position: absolute; left: 0; right: 0; top: 590px; display: flex; justify-content: center; gap: 24px">
-        <div class="pc"><span>{E(contact_label(c))}</span><b class="gr">{E(contact(c))}</b></div></div>
-      <div id="e7-m" style="position: absolute; left: 0; right: 0; top: 820px; text-align: center; font-size: 28px; color: #a4acba">{E(c.get("patlabel", "등록특허"))} {E(c["regno"])}{" · " + E(holder_line(c)) if holder_line(c) else ""}</div>
-      <div id="e7-d" style="position: absolute; left: 0; right: 0; top: 880px; text-align: center; font-size: 28px; color: #8a8f99">{E(disclaimer(c))}</div>"""
-    css = e_css(pal) + """
-    .pc { padding: 30px 44px; border-radius: 30px; background: #111317; border: 1px solid #2a2d33; min-width: 460px; }
-    .pc span { display: block; font-size: 28px; color: #a4acba; }
-    .pc b { display: block; font-size: 46px; font-weight: 800; margin-top: 6px; white-space: nowrap; }"""
-    js = "\n".join([pop("#e7-mark", 0.2), blurin("#e7-t", 0.5), up("#e7-s", 1.1), up("#e7-row .pc", 1.5, 0.2, 0.8, 30), up("#e7-m", 2.1), up("#e7-d", 2.4)])
-    return scene("e7", 1920, 1080, css, body, js, "dark")
+def themed(html, tpl):
+    """The D page in tpl's colour theme (D itself: unchanged). One pass, so a replaced colour is never replaced again."""
+    return _NAVY_RE.sub(lambda m: THEMES[tpl][m.group(0)], html) if tpl in THEMES else html
 
 
 # ======================================================================= F
@@ -902,9 +632,11 @@ def f7(c, pal, d):
 
 TEMPLATES = {
     "D": (1920, 1080, 60.0, D_SLOTS, {"d1-hero": d1, "d2-split": d2, "d3-timeline": d3, "d4-results": d4, "df-figures": df, "d5-tiles": d5, "d6-uses": d6, "d7-end": d7}, "#08190f"),
-    "E": (1920, 1080, 56.5, E_SLOTS, {"e1-open": e1, "e3-flow": e3, "e4-proof": e4, "ef-figures": ef, "e5-effects": e5, "e6-outlook": e6, "e7-end": e7}, "#000000"),
     "F": (1080, 1920, 40.5, F_SLOTS, {"f1-hook": f1, "f2-name": f2, "f3-steps": f3, "f4-proof": f4, "ff-figures": ff, "f5-points": f5, "f6-apps": f6, "f7-end": f7}, "#000000"),
 }
+
+
+TEMPLATES["E"] = TEMPLATES["D"][:5] + (NAVY["#08190f"],)
 
 
 def index(c, tpl):
@@ -964,7 +696,7 @@ def build(tpl, path):
         s = open(os.path.join(ROOT, "template", fn), encoding="utf-8").read().replace("__SLUG__", f"{slug}-{tpl.lower()}")
         open(os.path.join(out, fn), "w", encoding="utf-8").write(s)
     for sid, f, st, du in slots:
-        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(scenes[f](c, pal, du))
+        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(themed(scenes[f](c, pal, du), tpl))
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c, tpl))
     gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)
     copy_figures(c, out)

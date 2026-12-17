@@ -4,7 +4,8 @@ Usage: python -I -u tools/produce.py [--template A..I|S] [--narrate [--voice F1 
        [--no-captions] [--no-render] [--keep-renders] [order | N-M | N~M ...]
 Orders pick contents by their file-name prefix (7 137 146); N-M or N~M is an inclusive range (1-100, 101~205), so two renderers
 can split a batch. An unknown argument stops the run instead of being ignored. Needs Node.js 22+ (hyperframes@0.9.107).
-Template A writes renders/<order>-<appno>.mp4; template X writes renders_x/... By default a video has no voice-over: it carries
+Template A writes renders/<order>-<appno>.mp4; template X writes renders_x/... A adds the signature scenes when the content
+has a signature block (S is an alias of A); E is D in a navy colour theme. By default a video has no voice-over: it carries
 burned-in captions of its script, timed over each scene (narration.subtitle, no speech synthesis). --narrate (or
 "narration": true in brief.json) adds a synthesized voice-over (suffix _nar); its narration.txt (voice + lines) is kept beside
 the mp4, and a different --voice re-renders. --no-captions leaves the captions out; the .srt goes beside the mp4 and to
@@ -87,7 +88,7 @@ def options(argv):
             die(f"unknown argument {a!r} (see the usage at the top of tools/produce.py)")
         i += 1
     o["template"] = o["template"].upper()
-    if o["template"] not in tuple("ABCDEFGHIJS"):  # the keys of BUILDERS
+    if o["template"] not in tuple("ABCDEFGHIJS"):  # the keys of BUILDERS, and S (ALIAS: made as A)
         die(f"--template {o['template']}: one of A-J or S")
     return o
 
@@ -165,6 +166,7 @@ import build_def  # noqa: E402
 import build_ghi  # noqa: E402
 import build_j  # noqa: E402
 import build_sig  # noqa: E402
+import sigcheck  # noqa: E402
 from validate import check as validate  # noqa: E402
 import storycheck  # noqa: E402
 from export import captions_of, export  # noqa: E402
@@ -190,11 +192,25 @@ KEEP = False  # --keep-renders: renders made by an older version of the skill co
 STORY = True  # storycheck.py before each build: a claim the specification does not make stops that video; --no-story only logs it
 STT = True  # pronunciation check of every narration clip (pronounce.py, faster-whisper); --no-stt or no package skips it
 VOICE = narration.VOICE
-BUILDERS = {"A": build_a, "B": build_b.build, "C": build_c.build,
+def build_a_or_signature(path):
+    """Template A: a content with a usable signature block gets the signature scenes between A's opening and its proof,
+    features, uses and ending (build_sig; 40.5-56.5 s by type); any other content gets A's eight scenes (60 s)."""
+    return build_sig.build(path, "videos", "") if has_signature(path) else build_a(path)
+
+
+def has_signature(path):
+    try:
+        c = json.load(open(path, encoding="utf-8"))
+        return isinstance(c.get("signature"), dict) and not sigcheck.problems(c)
+    except Exception:  # unreadable or misshapen content: validate reports it
+        return False
+
+
+BUILDERS = {"A": build_a_or_signature, "B": build_b.build, "C": build_c.build,
             "D": lambda p: build_def.build("D", p), "E": lambda p: build_def.build("E", p), "F": lambda p: build_def.build("F", p),
             "G": lambda p: build_ghi.build("G", p), "H": lambda p: build_ghi.build("H", p), "I": lambda p: build_ghi.build("I", p),
-            "J": build_j.build,
-            "S": build_sig.build}
+            "J": build_j.build}
+ALIAS = {"S": "A"}  # S (signature) is A since A adds the signature scenes itself; E stays a template: D in navy
 
 
 def render_dir():
@@ -270,8 +286,9 @@ def sections(out, nofit):
     signature.narration.<scene>, which overrides every other source). narration.txt has no text for such a scene."""
     try:
         sc = {sid: f for sid, f, _, _ in narration.scenes(open(os.path.join(out, "index.html"), encoding="utf-8").read())}
-        key = narration.scene_key if TEMPLATE == "S" else narration.section_of  # narration.narrate's keyof
-        field = {sid: ("signature.narration." if TEMPLATE == "S" else "narration.") + key(f) for sid, f in sc.items() if key(f)}
+        sig = any(narration.scene_key(f) in narration.SIG_SCENES for f in sc.values())  # built with signature scenes
+        key = narration.scene_key if sig else narration.section_of  # narration.narrate's keyof
+        field = {sid: ("signature.narration." if sig else "narration.") + key(f) for sid, f in sc.items() if key(f)}
     except Exception:  # only a hint: the warning itself must get out
         return nofit
     # an entry that already names its section ('f2 [overview]: no fit') has no bare scene id before the ':' and stays as it is
@@ -357,7 +374,7 @@ def main():
     global TEMPLATE, NARRATE, VOICE, CAPTIONS, STT, KEEP, STAMP, STORY
     o = options(sys.argv[1:])
     KEEP, STAMP = "--keep-renders" in o["flags"], stamp()
-    TEMPLATE, VOICE = o["template"], o["voice"] or VOICE
+    TEMPLATE, VOICE = ALIAS.get(o["template"], o["template"]), o["voice"] or VOICE
     NARRATE = "--narrate" in o["flags"]  # off by default: captions only; --narrate adds the voice-over
     CAPTIONS = "--no-captions" not in o["flags"]
     STORY = "--no-story" not in o["flags"]
@@ -403,9 +420,6 @@ def one(path, render, want, prog):
             log(f"{slug} exported {os.path.relpath(dst, ROOT)} {os.path.relpath(jpg, ROOT)}")
         return
     prog["i"] += 1
-    if TEMPLATE == "S" and "signature" not in json.load(open(path, encoding="utf-8")):
-        log(f"{slug} SKIP template S needs a signature block (CONTENT_SPEC: 시그니처 장면)")
-        return
     notes = []  # validate's non-blocking findings (long unbroken words; for A-J the S-only signature block)
     v = validate(path, TEMPLATE, notes)
     if notes:
@@ -431,6 +445,8 @@ def one(path, render, want, prog):
             log(f"{slug} holder: no gazette data (data/patents/<appno>) - the ending uses branding.json's holder")
     except Exception:
         pass
+    if TEMPLATE == "A" and not has_signature(path) and isinstance(json.load(open(path, encoding="utf-8")).get("signature"), dict):
+        log(f"{slug} signature scenes left out (the signature block has problems: python -I tools/validate.py); A's eight scenes built")
     out = BUILDERS[TEMPLATE](path)
     postprocess.run(out)  # pen draw-ons, font subsets
     if TEMPLATE in "BCF":  # 9:16: each scene's content enlarged and centred instead of leaving the lower half empty
