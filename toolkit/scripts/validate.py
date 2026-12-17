@@ -61,11 +61,29 @@ def check(path, template=None, warns=None):
 def _check(path, template, warn):
     errs = []
     try:
-        c = json.load(open(path, encoding="utf-8"))
+        with open(path, encoding="utf-8") as fh:
+            c = json.load(fh)
     except Exception as e:
         return [f"JSON 오류: {e}"]
 
+    # a null or a number where the builders expect text passes the length checks below (they read None as "") but
+    # crashes every build: only narration lines may be null (a scene left without a caption, CONTENT_SPEC)
+    def nulls(x, at):
+        if x is None:
+            if not re.search(r"(^|\.)narration\.", at):
+                errs.append(f"{at}: null 대신 빈 문자열 \"\" 또는 필드 삭제")
+        elif isinstance(x, dict):
+            for k, v in x.items():
+                nulls(v, f"{at}.{k}" if at else str(k))
+        elif isinstance(x, list):
+            for i, v in enumerate(x):
+                nulls(v, f"{at}[{i}]")
+    nulls(c, "")
+
     def lim(label, text, max_em):
+        if text is not None and not isinstance(text, str):
+            errs.append(f"{label}: 문자열이어야 함({_show(text)})")
+            return
         t = (text or "").replace("|", "").replace("<br />", "")
         if em_width(t) > max_em:
             errs.append(f"{label} 너무 김({em_width(t):.1f}em > {max_em}): {t}")
@@ -152,10 +170,14 @@ def _check(path, template, warn):
         for it in items:
             lim("item.big", it["big"] + it.get("u", ""), 7)
             lim("item.l", it["l"], 12)
+            lim("item.delta", str(it.get("delta") or ""), 8)
             for line in it.get("s", "").split("<br />"):
                 lim("item.s 줄", line, 22)
+            if it.get("max") is not None and not (_num(it["max"]) and it["max"] > 0):
+                errs.append(f"item.max: 양수여야 함({_show(it['max'])})")
             for b in it.get("bars") or []:
                 lim("bar.l", b["l"], 18)
+                lim("bar.t", b.get("t", ""), 8)
                 if not isinstance(b.get("v"), (int, float)):
                     errs.append(f"bar.v 숫자 아님: {b}")
     lim("source", c["source"], 48)
@@ -209,7 +231,20 @@ def _check(path, template, warn):
         errs += sig
     else:
         warn += sig
-    for i, need, have in sigcheck.slow_stages(c):  # the stage card leaves before its text can be read (S journey)
+    # illust (J only): an object of known names; a typo would silently draw the hero's default, a string crash J
+    il = c.get("illust")
+    if il is not None:
+        import illust
+        allowed = {"world": illust.WORLDS, "subject": illust.SUBJECTS, "person": illust.PEOPLE}
+        if not isinstance(il, dict):
+            errs.append(f"illust: {{\"world\", \"subject\", \"person\"}} 객체여야 함({_show(il)})")
+        else:
+            for k, v in il.items():
+                if k not in allowed:
+                    errs.append(f"illust 알 수 없는 항목: {k}")
+                elif v not in allowed[k]:
+                    errs.append(f"illust.{k}: {_show(v)} - {'|'.join(allowed[k])} 중 하나")
+    for i, need, have in (sigcheck.slow_stages(c) if not sig else []):  # a block with problems is not built: no timing to check  # the stage card leaves before its text can be read (S journey)
         warn.append(f"signature.stages[{i}]: 단계 카드의 cond({sigcheck.stage_letters(c['signature']['stages'][i])}자)를 읽을 시간 부족"
                     f"({have:.1f}초 < {need:.1f}초) - cond를 줄이세요")
     nar = c.get("narration") or {}
@@ -218,9 +253,14 @@ def _check(path, template, warn):
         if k not in budget:
             errs.append(f"narration 알 수 없는 항목: {k}")
             continue
-        n = sum(1 for ch in v if 0xAC00 <= ord(ch) <= 0xD7A3 or ch.isalnum())
+        if v is not None and not isinstance(v, str):
+            errs.append(f"narration.{k}: 문자열이어야 함({_show(v)})")
+            continue
+        n = sum(1 for ch in (v or "") if not ch.isspace())  # CONTENT_SPEC: letters without spaces
         if n > budget[k] * 1.25:
-            errs.append(f"narration.{k} 너무 김({n}음절 > {budget[k]})")
+            errs.append(f"narration.{k} 너무 김({n}자 > {budget[k]})")
+        elif n > budget[k]:
+            warn.append(f"narration.{k} 한도 초과({n}자 > {budget[k]}): 템플릿에 따라 뒤 문장부터 잘림")
     return errs
 
 

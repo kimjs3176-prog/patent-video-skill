@@ -27,18 +27,18 @@
 
 ## 문체
 - 한국어 개조식. 문장형 종결("~합니다") 금지. 짧게.
-- 글자 수 한도(넘으면 화면에서 잘림):
-  - name: 영문 대문자 코드네임 2단어, 공백 포함 14자 이내, 뒤 단어 앞에 `|`(그라디언트 구분). 예 `"DEW |POT"`, `"POP RICE |BREW"`
+- 글자 수 한도(한글 기준. 넘으면 화면에서 잘림 — `validate.py`가 화면 폭(한글 1자 ≈ 1em, 영문 대문자 ≈ 0.65em, 공백 ≈ 0.3em)으로 검사하므로 그 수치가 기준):
+  - name: 영문 대문자 코드네임 2단어, 공백 포함 13자 이내, 뒤 단어 앞에 `|`(그라디언트 구분). 예 `"DEW |POT"`, `"POP RICE |BREW"`
   - sub: 한글 20자 이내 (기술 한 줄 설명)
   - headline, process.title, features.title, proof.title: 22자 이내, 강조할 끝부분 앞에 `|`
-  - chips[].k 12자, chips[].v+u 10자(한글은 8자) 이내
-  - process.steps[].n 9자, d 18자, big+u 8자(한글이면 4자) — big은 그 단계의 핵심 수치(조건) 또는 영문 동사 1단어(SENSE, COOL…)
+  - chips[].k 11자, chips[].v+u 10자(한글은 8자) 이내
+  - process.steps[].n 9자, d 16자, big+u 8자(한글이면 4자) — big은 그 단계의 핵심 수치(조건) 또는 영문 동사 1단어(SENSE, COOL…)
   - process.note 40자 이내
   - process.carrier(선택) 8자 이내 — 공정을 따라 이동하는 재료·대상 이름(팽화미, 줄기세포). D·E 공정 장면에서 단계를 감싸며 이동하는 테두리 위에 붙는다. 없으면 테두리만 움직인다
   - proof.items[].big+u 8자, l 12자, s 2줄(`<br />`로 구분, 줄당 18자)
   - bars[].l 14자, bars[].t 8자
-  - anatomy parts[].n 10자, d 22자 (최대 6개). `d`는 이름표의 값 줄이므로, 명세서에 그 부품의 수치·조건이 있으면 그것을 쓴다(예: n "가열부", d "80~100℃로 가열". A·D·E·G·H·I에 보이고, B·C·F·J는 이름만 보임)
-  - features.big.l 12자, big.s 14자; tiles[] 6개: v 7자(한글 5자), l 9자, s 13자
+  - anatomy parts[].n 10자, d 21자 (최대 6개). `d`는 이름표의 값 줄이므로, 명세서에 그 부품의 수치·조건이 있으면 그것을 쓴다(예: n "가열부", d "80~100℃로 가열". A·D·E·G·H·I에 보이고, B·C·F·J는 이름만 보임)
+  - features.big.l 12자, big.s 13자; tiles[] 6개: v 7자(한글 5자), l 8자, s 11자
   - apps[] 5개: n 8자, s 2줄(`<br />`, 줄당 9자)
   - source 50자 이내: "자료: 등록특허 제10-XXXXXXX호 명세서 (표/도/실시예)"
 - 등록특허면 `"patlabel": "등록특허"`, regno = 등록번호(10-XXXXXXX, 뒤 -0000 제거). 공개특허(미등록)면 `"patlabel": "공개특허"`, regno = 공개번호.
@@ -48,7 +48,7 @@
 - palette: amber(식품·발효·곡물), green(작물·재배·친환경·토양), violet(바이오·기능성·화장품), aqua(장치·물·스마트팜·센서), rose(축산·반려동물·건강), blue(미생물·의약·분석·소프트웨어) 중 택1
 - hero, apps[].icon, proof.items[].icon: 아래 이름 중에서만
   beer rice flask leaf sprout cell dna pot drop snow chip fan shield bowl globe capsule bottle factory cup chart thermo gear spark home hand coins pin fork animal tractor sun seed fish box water sensor mushroom bee
-- illust(선택, 템플릿 J만): `{"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|rice|plant|mushroom|fish|beer|box|bowl|flask", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
+- illust(선택, 템플릿 J만): `{"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|rice|plant|mushroom|fish|beer|box|bowl|tteok|flask", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
 
 ## 스키마
 ```json
@@ -75,6 +75,7 @@
   (`{institute}`는 `institute`로 바뀜, 빈 문자열 `""`은 그 줄을 비움). 문의처·면책이 모두 같다면 `branding.json`만 고친다.
 - bars: 하이라이트(이 기술) 항목에 `"hi": true`, max는 막대 최대값보다 약간 크게. bars가 없으면 item에 icon 지정.
 - stats item은 각 4초 이상 보이므로 1~3개.
+- `proof.items[].delta`(선택, 8자): 명세서가 **직접 적은** 변화량(예 `"50% 감소"`). J와 A의 요약 타일에서 수치 옆 배지로 보인다. 없으면 배지가 없고(두 막대 값이 같게 적혀 있으면 `동일`), 막대 값으로 증감률·배수를 계산해 붙이지 않는다.
 - `process.steps[].big`은 **명세서의 측정값**(온도·시간·비율 등 숫자)만. 수치가 없는 단계는 `""`로 둔다(MIX·DRY 같은 영단어 금지 —
   빌드 때 숫자가 없는 값은 자동으로 숨겨진다). 온도 단계는 `u`를 `°C`로, 범위는 `160–200`처럼 쓰면
   A·D 템플릿이 그 특허의 온도 프로파일(단계별 범위 띠와 이어지는 선)을 공정 장면에 그린다(온도 단계 2개 이상일 때).

@@ -164,7 +164,10 @@ def check(out, mp4, stt=False, fix=True):
     if got["audio"] and not faults:
         lv = loudness(mp4)
         if lv is None:
-            notes.append("audio is silent throughout" if voice else "audio too quiet to measure (transition sounds only)")
+            if voice:  # a narrated video whose voice-over did not reach the soundtrack is not a deliverable
+                faults.append("audio is silent throughout although the project has a voice-over")
+            else:
+                notes.append("audio too quiet to measure (transition sounds only)")
         else:
             lufs, peak = lv
             line = f"loudness {lufs:.1f} LUFS, peak {peak:.1f} dBFS"

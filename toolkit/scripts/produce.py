@@ -1,6 +1,6 @@
 """Build, check and render every content JSON in production order. Resumable.
 
-Usage: python -I -u tools/produce.py [--template A..I|S] [--narrate [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]]
+Usage: python -I -X utf8 -u tools/produce.py [--template A..I|S] [--narrate [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]]
        [--no-captions] [--no-render] [--keep-renders] [order | N-M | N~M ...]
 Orders pick contents by their file-name prefix (7 137 146); N-M or N~M is an inclusive range (1-100, 101~205), so two renderers
 can split a batch. An unknown argument stops the run instead of being ignored. Needs Node.js 22+ (hyperframes@0.9.107).
@@ -15,6 +15,7 @@ Each successful render is also delivered as patents/{출원번호}.mp4 with a th
 One log line per video in renders*/produce.log; RENDERED lines carry [i/N] and the estimated time left.
 Videos carry no background music: captions, the transition sound effects and, with --narrate, the voice-over.
 """
+import contextlib
 import glob
 import importlib.util
 import json
@@ -29,7 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # python -I ignores PYTHONIOENCODING: keep progress output (Korean, CLI bars) printable on a cp949 console
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-from hfpin import HF, NPX  # noqa: E402
+from hfpin import HF, NPX, run_tree  # noqa: E402
 
 FLAGS = {"--narrate", "--no-narrate", "--captions", "--no-captions", "--music", "--no-music", "--stt", "--no-stt", "--no-story", "--no-render",
          "--no-3d", "--keep-renders"}  # --no-3d, --music, --no-music: no effect (3D cover, background music removed); --keep-renders: see stamp()
@@ -195,13 +196,20 @@ VOICE = narration.VOICE
 def build_a_or_signature(path):
     """Template A: a content with a usable signature block gets the signature scenes between A's opening and its proof,
     features, uses and ending (build_sig; 40.5-56.5 s by type); any other content gets A's eight scenes (60 s)."""
-    return build_sig.build(path, "videos", "") if has_signature(path) else build_a(path)
+    if not has_signature(path):
+        return build_a(path)
+    try:
+        return build_sig.build(path, "videos", "")
+    except Exception as e:  # a block sigcheck passed but the scenes cannot draw: still make the patent's video
+        print(os.path.basename(path)[:-5], f"signature scenes failed ({type(e).__name__}: {e}); A's eight scenes instead", flush=True)
+        return build_a(path)
 
 
 def has_signature(path):
     try:
         c = json.load(open(path, encoding="utf-8"))
-        return isinstance(c.get("signature"), dict) and not sigcheck.problems(c)
+        sg = c.get("signature")
+        return isinstance(sg, dict) and bool(sg) and not sigcheck.problems(c)  # {}: sigcheck has nothing to report
     except Exception:  # unreadable or misshapen content: validate reports it
         return False
 
@@ -222,28 +230,6 @@ def log(msg):
     with open(os.path.join(render_dir(), "produce.log"), "a", encoding="utf-8") as f:
         f.write(time.strftime("%H:%M:%S ") + msg + "\n")
     print(msg, flush=True)
-
-
-def run_tree(cmd, timeout, **kw):
-    """subprocess.run for npx: on timeout the whole process tree goes (npx → node → Chrome), not only npx. Killing just the
-    child left node rendering on (POSIX: an mp4 written later, unchecked) and, on Windows, kept run() waiting on the pipes."""
-    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-    with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                          encoding="utf-8", errors="replace", **group, **kw) as p:
-        try:
-            out, err = p.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            if os.name == "nt":
-                subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
-            else:
-                import signal
-                try:
-                    os.killpg(p.pid, signal.SIGKILL)
-                except OSError:
-                    pass
-            p.communicate()
-            raise
-    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
 def check_project(out):
@@ -309,8 +295,10 @@ def newest_input(path):
     """mtime of the newest file this video is made from: its content, branding.json (contact, holder and disclaimer of every
     ending) and the patent's gazette data (holder, figures). Editing any of them makes the render out of date."""
     appno = os.path.basename(path)[:-5].split("-", 1)[-1]
-    srcs = [path, os.path.join(ROOT, "branding.json"), os.path.join(ROOT, "data", "patents", appno, "biblio.json"),
-            os.path.join(ROOT, "brief.json")]
+    # every file of the patent (biblio.json, fulltext.txt for the holder, the figures: a figure added or extracted again
+    # can also turn the signature scenes on, sigcheck requiring their drawing)
+    srcs = [path, os.path.join(ROOT, "branding.json"), os.path.join(ROOT, "brief.json")]
+    srcs += glob.glob(os.path.join(ROOT, "data", "patents", appno, "*"))
     return max(os.path.getmtime(p) for p in srcs if os.path.exists(p))
 
 
@@ -494,6 +482,8 @@ def one(path, render, want, prog):
     # -o: npx.cmd goes through cmd.exe, which cuts an unquoted absolute path at '&' (D:\R&D\...), so on Windows it is relative
     # to the project. Elsewhere it stays absolute: node resolves a relative one from the real directory, past a symlinked videos/
     o = os.path.relpath(mp4, out) if os.name == "nt" else mp4
+    with contextlib.suppress(FileNotFoundError):  # the old stamp goes first: a render cut off mid-write must not count as current
+        os.remove(mp4[:-4] + ".skill")
     try:
         r = run_tree(HYPERFRAMES + ["render", "-q", "delivery", "-o", o], 1800, cwd=out, env=ENV)
     except subprocess.TimeoutExpired:

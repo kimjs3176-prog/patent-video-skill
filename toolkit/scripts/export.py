@@ -2,7 +2,7 @@
 captions (the .srt beside the mp4, when it has captions) to patents/{출원번호}.srt.
 
 produce.py calls this after every successful render; the latest render of a patent (any template) is its deliverable.
-Usage (for videos rendered earlier): python -I tools/export.py renders_s/116-1020200177685_s_nar.mp4 [...]
+Usage (for videos rendered earlier): python -I tools/export.py renders/116-1020200177685_nar.mp4 [...]
 """
 import contextlib
 import os

@@ -11,10 +11,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit  # noqa: E402
+from build import clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
-from visuals import nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon  # noqa: E402
+from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon  # noqa: E402
 
 W, H = 1080, 1920
 DARK, PAPER = "#0d0d12", "#f3efe6"
@@ -184,7 +184,7 @@ def c4(c, pal, d):
         bars = fit_bars(it.get("bars"), 3)
         rows = ""
         if bars:
-            mx = it.get("max") or max(x["v"] for x in bars) * 1.15
+            mx = bar_max(it, bars)
             for j, br in enumerate(bars[:3]):
                 hi = br.get("hi")
                 band_bg = (pal[0] if bg == DARK else DARK) if hi else ("rgba(255,255,255,0.18)" if bg == DARK else "rgba(13,13,18,0.14)")
@@ -343,6 +343,7 @@ def build(path, out_root="videos_c"):
     pal = PALETTES.get(c.get("palette", "blue"), PALETTES["blue"])
     slug = f'{int(c["order"]):03d}-{c["appno"]}'
     out = os.path.join(ROOT, out_root, slug)
+    clear_scenes(out)  # an earlier build (or E before it became D in navy) must not leave scene files behind
     os.makedirs(os.path.join(out, "compositions"), exist_ok=True)
     os.makedirs(os.path.join(out, "assets", "fig"), exist_ok=True)
     for sub in ("fonts", "sfx"):

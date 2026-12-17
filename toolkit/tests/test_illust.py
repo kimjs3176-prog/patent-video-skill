@@ -53,13 +53,15 @@ class CastTest(unittest.TestCase):
 
 class DeltaTest(unittest.TestCase):
     def test_delta_text(self):
+        """Never computed from the bars (no '−38%', '2.7배' the specification does not state): the content's own delta,
+        or '동일' when both bars print the same value."""
         from visuals import delta_text
-        self.assertEqual(delta_text([{"v": 23.6}, {"v": 14.6, "hi": True}]), "\u221238%")
-        self.assertEqual(delta_text([{"v": 5.4, "t": "5.4%"}, {"v": 5.4, "t": "5.4%", "hi": True}]), "동일")
-        self.assertEqual(delta_text([{"v": 45, "t": "45%"}, {"v": 73.74, "t": "73.74%", "hi": True}]), "+28.7%p")
-        self.assertEqual(delta_text([{"v": 1}, {"v": 50, "hi": True}]), "50배")
-        self.assertEqual(delta_text([{"v": 0}, {"v": 5, "hi": True}]), "")
-        self.assertEqual(delta_text([{"v": 5, "hi": True}]), "")
+        self.assertEqual(delta_text({"bars": [{"v": 23.6, "t": "23.6"}, {"v": 14.6, "t": "14.6", "hi": True}]}), "")
+        self.assertEqual(delta_text({"bars": [{"v": 1}, {"v": 50, "hi": True}]}), "")
+        self.assertEqual(delta_text({"bars": [{"v": 5.4, "t": "5.4%"}, {"v": 5.4, "t": "5.4%", "hi": True}]}), "동일")
+        self.assertEqual(delta_text({"delta": "50% 감소", "bars": [{"v": 2}, {"v": 1, "hi": True}]}), "50% 감소")
+        self.assertEqual(delta_text({"bars": [{"v": 5, "hi": True}]}), "")
+        self.assertEqual(delta_text({}), "")
 
 
 if __name__ == "__main__":

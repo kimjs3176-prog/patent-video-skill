@@ -24,7 +24,7 @@ import illust  # noqa: E402
 from build import contact, contact_label, disclaimer, even_wrap, holder_line, E, fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, step_icon, clean_steps  # noqa: E402
+from visuals import bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, step_icon, clean_steps  # noqa: E402
 
 INK = "#2b2320"
 MUTED = "#6e6157"
@@ -33,7 +33,7 @@ J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "
            ("j6", "j6-uses", 47.5, 6.5), ("j7", "j7-end", 53.5, 6.5)]
 # the subject's height on the stage in j1 (px); other scenes scale from it
 SPK = ((-160, 20), (170, -10), (60, -70))  # sparkles around the subject's top in j1
-HERO_H = {"cow": 400, "rice": 430, "plant": 450, "beer": 450, "bowl": 300, "flask": 380, "mushroom": 340, "fish": 400, "box": 380}
+HERO_H = {"cow": 400, "rice": 430, "plant": 450, "beer": 450, "bowl": 300, "tteok": 300, "flask": 380, "mushroom": 340, "fish": 400, "box": 380}
 
 
 def acc(pal):
@@ -262,8 +262,7 @@ def j4(c, pal, d):
     .pl {{ display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid #ece2d4; }}
     .pl b {{ min-width: 58px; height: 52px; padding: 0 12px; border-radius: 26px; background: {a}; color: #fff; font-size: 28px; text-align: center; line-height: 52px; }}
     .pl b.dot {{ min-width: 18px; width: 18px; height: 18px; padding: 0; margin: 0 20px; }}
-    .pl .n {{ font-size: 32px; font-weight: 700; color: {INK}; white-space: nowrap; }}
-    .pl .s2 {{ font-size: 28px; color: {MUTED}; white-space: nowrap; }}"""
+    .pl .n {{ font-size: 32px; font-weight: 700; color: {INK}; white-space: nowrap; }}"""
     over = ""
     js = [cam(p, d, 1.0, 1.03)] + amb(0, d)
     js += [illust.pop(f"#{p}-per", act.origin, 0.2, 0.7, "back.out(1.6)", 0.4)] + act.idle(0.9, d - 0.9) + act.point(0.8)
@@ -271,7 +270,7 @@ def j4(c, pal, d):
     if pr.get("kind") == "anatomy":
         fm_html, fm_js = fig_markers(c, pr, p, (30, 130, 520, 560), 1.6, 0.7)
         parts = "".join(f'<div class="pl" id="{p}-p{i}">' + (f'<b>{E(str(q["ref"]))}</b>' if q.get("ref") else '<b class="dot"></b>')
-                        + f'<div><div class="n">{E(q["n"])}</div><div class="s2">{E(q["d"])}</div></div></div>' for i, q in enumerate(pr["parts"][:6]))
+                        + f'<div><div class="n">{E(q["n"])}</div></div></div>' for i, q in enumerate(pr["parts"][:6]))  # names only (CONTENT_SPEC: B·C·F·J)
         board = f"""
       <div class="bd cd">
         <div style="position: absolute; left: 30px; top: 30px"><span class="eyb">{E(pr.get("eyebrow", "ANATOMY"))}</span>
@@ -296,9 +295,9 @@ def j4(c, pal, d):
             bars = fit_bars(it.get("bars"), 4)
             rows = ""
             if bars:
-                mx = it.get("max") or max(x["v"] for x in bars) * 1.15
+                mx = bar_max(it, bars)
                 big_rows = len(bars[:4]) <= 2
-                dl = delta_text(bars)
+                dl = delta_text(it)
                 rows = "".join(f'<div class="crow{" hi" if br.get("hi") else ""}{" tall" if big_rows else ""}"><div class="nm">{E(br["l"])}</div><div class="bar"><i id="{p}-f{i}-{j}"></i></div><div class="v">{E(br.get("t", ""))}</div></div>'
                                for j, br in enumerate(bars[:4]))
                 js += [f'    tl.fromTo("#{p}-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1.3, ease: "expo.out" }}, {bar_at(T[i] + 0.9, j, bars):.2f});'
@@ -461,7 +460,7 @@ def j7(c, pal, d):
     W, S, P = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     psvg, act = illust.person(P, p, pal, 240, 980, 500)
-    sh = {"cow": 260, "bowl": 200}.get(S, 320)
+    sh = {"cow": 260, "bowl": 200, "tteok": 200}.get(S, 320)
     ssvg, srig, so = illust.subject(S, p, pal, 1690 if S != "cow" else 1660, 980, sh)
     chips = [(contact_label(c), contact(c)), (c.get("patlabel", "등록특허"), c["regno"])]
     ch = "".join(f'<div class="pc" id="{p}-c{i}"><span>{E(k)}</span><b>{E(v)}</b></div>' for i, (k, v) in enumerate(chips))

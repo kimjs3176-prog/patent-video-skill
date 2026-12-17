@@ -10,9 +10,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, rgba  # noqa: E402
+from build import clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, rgba  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
+from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
 
 W, H = 1080, 1920
 SLOTS = [("b1", "b1-cover", 0.0, 5.0), ("b2", "b2-summary", 4.5, 6.5), ("b3", "b3-process", 10.5, 10.0),
@@ -207,7 +207,7 @@ def b4(c, pal, d):
         bars = fit_bars(it.get("bars"), 4)
         rows = ""
         if bars:
-            mx = it.get("max") or max(x["v"] for x in bars) * 1.15
+            mx = bar_max(it, bars)
             for j, br in enumerate(bars[:4]):
                 rows += (f'<div class="b4-row{" hi" if br.get("hi") else ""}" style="top: {560 + j * 92}px"><div class="lab">{E(br["l"])}</div>'
                          f'<div class="val">{E(br.get("t", ""))}</div><div class="trk"><div class="fill" id="b4-f{i}-{j}"></div></div></div>')
@@ -368,6 +368,7 @@ def build(path, out_root="videos_b"):
     pal = PALETTES.get(c.get("palette", "blue"), PALETTES["blue"])
     slug = f'{int(c["order"]):03d}-{c["appno"]}'
     out = os.path.join(ROOT, out_root, slug)
+    clear_scenes(out)  # an earlier build (or E before it became D in navy) must not leave scene files behind
     os.makedirs(os.path.join(out, "compositions"), exist_ok=True)
     os.makedirs(os.path.join(out, "assets", "fig"), exist_ok=True)
     for sub in ("fonts", "sfx"):

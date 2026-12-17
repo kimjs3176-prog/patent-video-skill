@@ -142,15 +142,15 @@ def doctor(dst):
     missing += [f"python package {m}" for m in ("openpyxl", "pypdf", "fontTools", "brotli", "numpy") if importlib.util.find_spec(m) is None]
     if sys.version_info < (3, 10):
         missing.append("Python 3.10+")
-    if not shutil.which("uvx") and not has_key(dst, "GOOGLE_TTS_API_KEY"):  # narration is on by default, with Supertonic through uvx
-        missing.append("uv (uvx) for the default narration voice (Supertonic) - or GOOGLE_TTS_API_KEY in .env for the Google voice, "
-                       "or produce.py --no-narrate")
+    if not shutil.which("uvx") and not has_key(dst, "GOOGLE_TTS_API_KEY"):  # only the optional voice-over (--narrate) needs it
+        print("note: uv (uvx) not found - needed only for the optional voice-over (produce.py --narrate, Supertonic voice); "
+              "captions-only videos (the default) do not need it")
     if importlib.util.find_spec("faster_whisper") is None:  # optional: produce.py then skips the pronunciation check
         print("note: faster-whisper not installed - the pronunciation check is skipped (it comes with requirements.txt)")
     if missing:
         print("missing:", ", ".join(missing))
         print("  python -m pip install -r", os.path.join(SKILL, "requirements.txt"),
-              f" / Node.js {NODE_MIN}+ (https://nodejs.org) / ffmpeg / uv (https://docs.astral.sh/uv/)")
+              f" / Node.js {NODE_MIN}+ (https://nodejs.org) / ffmpeg")
     print(f"note: the first check downloads {HF} (~120 MB) and its Chrome (~330 MB) once, with no output for minutes; "
           f"to fetch them now: npx --yes {HF} browser ensure")
 

@@ -30,7 +30,8 @@ SENT = re.compile(r"(?<=[.?!])\s+")
 def _norm(text):
     """One comparable form: NFKC (full-width digits, ㎎ → mg), no thousands commas, no spaces."""
     t = unicodedata.normalize("NFKC", text or "")
-    t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
+    t = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", t)  # also before a unit or Hangul: 1,200원, 1,500kg
+    t = re.sub(r"(?<=\d)\s+(?=\d)", "|", t)  # table cells "81.91 650.50" stay two figures, not 81.91650.50
     return re.sub(r"\s+", "", t)
 
 
@@ -53,7 +54,8 @@ def _trivial(n):
 
 def _in(n, hay):
     """Is the figure in the text? As a whole number token: 14.6 is not found inside 114.65."""
-    return re.search(r"(?<![\d.])" + re.escape(n) + r"(?!\d|\.\d)", hay) is not None
+    zeros = "0*" if "." in n else ""  # 650.5 written 650.50 in the specification is the same figure
+    return re.search(r"(?<![\d.])" + re.escape(n) + zeros + r"(?!\d|\.\d)", hay) is not None
 
 
 def _rounds(n, pool):
@@ -87,24 +89,32 @@ def source_text(c, root=None):
     return _norm(" ".join(parts))
 
 
-def strings(x, at=""):
+def _numtext(v):
+    """A JSON number as the figure it shows: 23 → '23', 650.5 → '650.5' (no exponent, no trailing zeros)."""
+    return str(v) if isinstance(v, int) else (f"{v:.10f}".rstrip("0").rstrip(".") or "0")
+
+
+def strings(x, at="", nums=False):
+    """(where, text) of every text leaf; with nums, also the numbers (bar values, temperatures) drawn on screen."""
     if isinstance(x, str):
         yield at, x
+    elif nums and isinstance(x, (int, float)) and not isinstance(x, bool):
+        yield at, _numtext(x)
     elif isinstance(x, dict):
         for k, v in x.items():
-            yield from strings(v, f"{at}.{k}" if at else k)
+            yield from strings(v, f"{at}.{k}" if at else k, nums)
     elif isinstance(x, list):
         for i, v in enumerate(x):
-            yield from strings(v, f"{at}[{i}]")
+            yield from strings(v, f"{at}[{i}]", nums)
 
 
 SKIP_KEYS = ("appno", "regno", "order", "source", "notes", "institute", "palette", "hero", "icon", "figure", "key", "patlabel",
-             "branding", "say", "illust", "seq", "ref")
+             "branding", "say", "illust", "seq", "ref", "max")
 
 
 def shown(c):
     """(where, text) of what the video shows or says about the invention (not the numbers of the patent itself, file names, icons)."""
-    for at, v in strings(c):
+    for at, v in strings(c, nums=True):
         leaf = re.sub(r"\[\d+\]", "", at).split(".")
         if any(k in SKIP_KEYS for k in leaf) or leaf[-1] in ("x", "y"):
             continue
@@ -169,7 +179,7 @@ def _check(c, root):
         t = unicodedata.normalize("NFKC", v)
         for m in CALC.finditer(t):
             claim = _norm(m.group(0))
-            if src and claim in src:
+            if src and re.search(r"(?<![\d.])" + re.escape(claim), src):  # whole figure: '5%감소' is not in '25%감소'
                 continue
             n = m.group(1).replace(",", "")
             if src:

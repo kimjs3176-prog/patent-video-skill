@@ -700,7 +700,7 @@ def duration(path):
     # a busy machine can fail to start ffprobe at all (no output, no message); wait and try again before giving up
     for wait in (0, 2, 5, 15):
         time.sleep(wait)
-        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True)
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
         try:
             return float(r.stdout.strip())
         except ValueError:  # a 0 s clip would "fit" every scene and overlap the next line
@@ -829,7 +829,7 @@ def tidy(raw):
     trim = f"{EDGE_SIL.format(0.04)},areverse,{EDGE_SIL.format(0.15)},areverse"
     try:
         r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", raw, "-af", trim + ",ebur128=peak=true", "-f", "null", "-"],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
         lufs = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)[-1])
         peak = float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r.stderr)[-1])
         gain = max(-12.0, min(VOICE_LUFS - lufs, 12.0))  # never more than 12 dB up
@@ -856,6 +856,8 @@ _SINO = "영일이삼사오육칠팔구"
 _NATIVE1 = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"]
 _NATIVE10 = ["", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔"]
 _COUNTER = r"(?:개|가지|시간|명|마리|번|군데|곳|살|달|차례|줄|그루|포기|송이|켤레|벌|장|권|대|척|채|잔|병|봉지|상자|사람)"
+# the counter as a whole word (with a particle at most): 6개월, 3개국, 15 대비 are sino numbers (육 개월, 삼 개국, 십오 대비)
+_COUNTER_WORD = _COUNTER + r"(?:에게|에서|으로|부터|까지|마다|이나|씩|째|쯤|[이가을를은는도만에의와과로])?(?![가-힣])"
 _LETTER = {"A": "에이", "B": "비", "C": "씨", "D": "디", "E": "이", "F": "에프", "G": "지", "H": "에이치", "I": "아이",
            "J": "제이", "K": "케이", "L": "엘", "M": "엠", "N": "엔", "O": "오", "P": "피", "Q": "큐", "R": "알", "S": "에스",
            "T": "티", "U": "유", "V": "브이", "W": "더블유", "X": "엑스", "Y": "와이", "Z": "제트"}
@@ -900,7 +902,7 @@ def st_text(text):
         # 번 before a name is a number, not a count: 3번 균주 → 삼 번 균주 (세 번 is "three times")
         if not frac and re.match(r"\s*번\s*(?:균주|계통|품종|시료|처리구|서열|도면|청구항|실시예|개체|라인|구획|포장|시험구|단계|공정|항목|구간)", m.string[m.end():]):
             return _sino(n) + " "
-        if not frac and 0 < n < 100 and re.match(_COUNTER, after):
+        if not frac and 0 < n < 100 and re.match(_COUNTER_WORD, after):
             return _native(n) + " "
         return _sino(n) + (" 점 " + "".join(_SINO[int(d)] for d in frac) if frac else "")
     t = re.sub(r"(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?=\s*(\S*))", num, text)

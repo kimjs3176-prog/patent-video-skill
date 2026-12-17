@@ -14,9 +14,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import contact, contact_label, disclaimer, em_width, even_wrap, holder_line, E, PALETTES, ROOT, fit, rgba  # noqa: E402
+from build import clear_scenes, contact, contact_label, disclaimer, em_width, even_wrap, holder_line, E, PALETTES, ROOT, fit, rgba  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
+from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
 FONT = """    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
@@ -45,7 +45,7 @@ def step_ring(ids, starts, carrier, border, tag_bg, pad, radius, lift=0, panel="
     before the web fonts load put it off a card by the width the text later took, and one taken while the scene is hidden
     (a seek past its end) reads every card as 0 x 0 and, cached, kept the frame there."""
     sel = json.dumps(ids)
-    tag = (f'const tg = document.createElement("div"); tg.textContent = {json.dumps(carrier)}; '
+    tag = (f'const tg = document.createElement("div"); tg.textContent = {json.dumps(carrier, ensure_ascii=False).replace("<", chr(92) + "u003c")}; '
            'tg.style.cssText = "position:absolute;left:50%;top:0;transform:translate(-50%,-55%);padding:6px 20px;border-radius:999px;'
            f'background:{tag_solid or border} {tag_bg if "gradient" in tag_bg else ""};color:{tag_fg};font-size:28px;font-weight:700;white-space:nowrap;letter-spacing:-0.01em"; rg.appendChild(tg);') if carrier else ""
     js = [f"""    {{
@@ -303,7 +303,7 @@ def d4(c, pal, d):
         big = it["big"]
         bars = fit_bars(it.get("bars"), 4)
         if bars:
-            mx = it.get("max") or max(x["v"] for x in bars) * 1.15
+            mx = bar_max(it, bars)
             rows = "".join(f'<div class="crow{" hi" if br.get("hi") else ""}"><div class="nm">{E(br["l"])}</div><div class="bar"><i id="d4-f{i}-{j}"></i></div><div class="v">{E(br.get("t", ""))}</div></div>'
                            for j, br in enumerate(bars[:4]))
             right = f'<div class="card" style="position: absolute; left: 980px; top: 310px; width: 800px; padding: 44px 50px">{rows}</div>'
@@ -533,7 +533,7 @@ def f4(c, pal, d):
     rows = ""
     js = []
     if bars:
-        mx = it.get("max") or max(x["v"] for x in bars) * 1.15
+        mx = bar_max(it, bars)
         cols = [darken(b, 0.2), darken(cc, 0.15), darken(a, 0.25), "#9aa0a6"]
         # the label column follows the longest label (300~400px); a label still wider than that shrinks instead of clipping
         lw = int(min(400, max(300, max(em_width(x["l"]) for x in bars[:4]) * 30 + 8)))
@@ -684,6 +684,7 @@ def build(tpl, path):
     pal = PALETTES.get(c.get("palette", "blue"), PALETTES["blue"])
     slug = f'{int(c["order"]):03d}-{c["appno"]}'
     out = os.path.join(ROOT, "videos_" + tpl.lower(), slug)
+    clear_scenes(out)  # an earlier build (or E before it became D in navy) must not leave scene files behind
     os.makedirs(os.path.join(out, "compositions"), exist_ok=True)
     os.makedirs(os.path.join(out, "assets", "fig"), exist_ok=True)
     for sub in ("fonts", "sfx"):

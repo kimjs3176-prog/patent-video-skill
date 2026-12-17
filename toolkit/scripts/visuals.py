@@ -195,26 +195,33 @@ def nobr(text, sep=" "):
     return re.sub(r"<br\s*/?>", sep, str(text or ""))
 
 
-def delta_text(bars):
-    """How this technology's bar (hi) differs from the first comparison bar: '−38%', '+12%', '+28.7%p', '2.3배', '동일'; '' when it can't be said.
-    The number only - whether lower is better is the content's to say (items[].s), not ours."""
-    hi = next((x for x in bars or [] if x.get("hi")), None)
-    base = next((x for x in bars or [] if not x.get("hi")), None)
+def delta_text(it):
+    """The badge beside a proof figure: only what the content says (items[].delta, a change the specification itself
+    states, e.g. "50% 감소"), or '동일' when the two bars print the same value. Never computed from the bars: a rate or
+    multiple the specification does not state is a new claim (CONTENT_SPEC 절대 규칙 1)."""
+    it = it if isinstance(it, dict) else {}
+    given = str(it.get("delta") or "").strip()
+    if given:
+        return given
+    bars = it.get("bars") or []
+    hi = next((x for x in bars if isinstance(x, dict) and x.get("hi")), None)
+    base = next((x for x in bars if isinstance(x, dict) and not x.get("hi")), None)
+    if not hi or not base:
+        return ""
+    th, tb = str(hi.get("t", "")).strip(), str(base.get("t", "")).strip()
+    return "동일" if th and th == tb else ""
+
+
+def bar_max(it, bars):
+    """The value a full bar stands for: the item's own max, else 1.15 x the largest bar; never 0 (all-zero bars, a missing
+    or zero max), so a bar's share v / max is always defined."""
     try:
-        h, b0 = float(hi["v"]), float(base["v"])
-    except (TypeError, KeyError, ValueError):
-        return ""
-    if b0 <= 0 or h < 0:
-        return ""
-    pct = (h - b0) / b0 * 100
-    if abs(pct) < 0.5:
-        return "동일"
-    sign = "+" if pct > 0 else chr(0x2212)
-    if str(hi.get("t", "")).strip().endswith("%") and str(base.get("t", "")).strip().endswith("%"):
-        return f"{sign}{abs(h - b0):.1f}".rstrip("0").rstrip(".") + "%p"  # two percentages differ in points, not in percent
-    if pct >= 100:
-        return f"{h / b0:.1f}".rstrip("0").rstrip(".") + "배"
-    return f"{sign}{abs(pct):.0f}%"
+        mx = float(it.get("max") or 0)
+    except (TypeError, ValueError):
+        mx = 0.0
+    if mx <= 0:
+        mx = max([float(x["v"]) for x in bars] + [0.0]) * 1.15
+    return mx if mx > 0 else 1.0
 
 
 def fit_bars(bars, n):

@@ -843,7 +843,8 @@ def q_primers(c, pal, d):
     rh = min(86, 500 / len(pr))
     rw = (x1 - x0) / len(lay)
     rx = {r: x0 + i * rw for i, r in enumerate(lay)}
-    regs = "".join(f'<div class="rg" id="qs-g{r}" style="left: {rx[r] + 8:.0f}px; width: {rw - 16:.0f}px; top: {ys - 34}px"><span>{r}</span></div>' for r in lay)
+    gid = {r: i for i, r in enumerate(lay)}  # ids by position: a region name ("5.8S", "16S rRNA") is no CSS selector
+    regs = "".join(f'<div class="rg" id="qs-g{gid[r]}" style="left: {rx[r] + 8:.0f}px; width: {rw - 16:.0f}px; top: {ys - 34}px"><span>{E(r)}</span></div>' for r in lay)
     helix = dna_helix(x0, x1, ys + 44, 16, 128)
     def pcol(p):
         return PCOL.get(p["id"]) or RCOL[lay.index(p["regions"][0]) % len(RCOL)]
@@ -899,9 +900,9 @@ def q_primers(c, pal, d):
                    f'    tl.fromTo("#qs-f{i}-{fj}", {{ y: 0 }}, {{ y: {dy:.0f}, duration: 0.5, ease: "power3.in" }}, {tr - 0.5:.2f});',
                    f'    tl.to("#qs-f{i}-{fj}", {{ opacity: 0, scale: 1.6, duration: 0.2 }}, {tr:.2f});',
                    f'    tl.fromTo("#qs-cnt .grad", {{ scale: 1.12 }}, {{ scale: 1, duration: 0.4, ease: "power3.out", immediateRender: false }}, {tr:.2f});']
-            js += [f'    tl.to("#qs-g{r}", {{ borderStyle: "solid", borderColor: "{col}", background: "{col}", duration: 0.3 }}, {tr:.2f});',
-                   f'    tl.to("#qs-g{r} span", {{ color: "#04121f", duration: 0.3 }}, {tr:.2f});',
-                   f'    tl.fromTo("#qs-g{r}", {{ scale: 1.25 }}, {{ scale: 1, duration: 0.5, ease: "back.out(1.7)", immediateRender: false }}, {tr:.2f});',
+            js += [f'    tl.to("#qs-g{gid[r]}", {{ borderStyle: "solid", borderColor: "{col}", background: "{col}", duration: 0.3 }}, {tr:.2f});',
+                   f'    tl.to("#qs-g{gid[r]} span", {{ color: "#04121f", duration: 0.3 }}, {tr:.2f});',
+                   f'    tl.fromTo("#qs-g{gid[r]}", {{ scale: 1.25 }}, {{ scale: 1, duration: 0.5, ease: "back.out(1.7)", immediateRender: false }}, {tr:.2f});',
                    f'    tl.to(lit, {{ v: {lit}, duration: 0.05, onUpdate: show }}, {tr:.2f});']
         js.append(f'    tl.to("#qs-r{i}", {{ opacity: 0.55, duration: 0.4 }}, {t + step - 0.1:.2f});')
     js.append(f'    tl.to(".pr", {{ opacity: 1, duration: 0.5 }}, {d - 1.6:.2f});')
@@ -1163,9 +1164,9 @@ def slots_for(c):
     return out, round(t + 0.5, 2)
 
 
-def build(path, sub="videos_s", tag="-s"):
+def build(path, sub="videos", tag=""):
     """sub, tag: the project folder and package-name suffix. Template A (produce.py) builds a content that has a signature
-    block here with sub="videos", tag="": the same place as A's plain build, whose scene files it replaces."""
+    block here, in the same place as A's plain build (videos/), whose scene files it replaces."""
     c = json.load(open(path, encoding="utf-8"))
     kind = c["signature"]["type"]
     pal = PALETTES.get(c.get("palette", "blue"), PALETTES["blue"])
