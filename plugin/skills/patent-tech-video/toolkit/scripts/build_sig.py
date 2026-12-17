@@ -23,6 +23,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
+import sigcheck  # noqa: E402
 import build as A  # noqa: E402
 from build import E, PALETTES, ROOT, fit, gtext, rgba  # noqa: E402
 from icons import icon  # noqa: E402
@@ -281,8 +282,8 @@ def j_journey(c, pal, d):
     sg = c["signature"]
     st = sg["stages"]
     n = len(st)
-    T = [round(0.9 + i * ((d - 2.6) / n), 2) for i in range(n)]
-    span = (d - 2.6) / n
+    S = sigcheck.stage_spans(st, d)  # equal, unless a card has more to read than an equal share allows
+    T = [round(0.9 + sum(S[:i]), 2) for i in range(n)]
     art = "".join(f'<svg class="jm" id="jj-m{i}" width="560" height="440" viewBox="0 0 560 440" style="position: absolute; left: 190px; top: 262px; width: 560px; height: 440px; opacity: 0">{material(s.get("key", ""), a, b, cc, s["n"])}</svg>'
                   for i, s in enumerate(st))
     # thermograph: bands for each stated range, a line through their middles
@@ -408,11 +409,10 @@ def j_journey(c, pal, d):
                f'    tl.fromTo("#jj-n{i}", {{ scale: 1.8, svgOrigin: "{cx[i]:.0f} {yb}" }}, {{ scale: 1, svgOrigin: "{cx[i]:.0f} {yb}", duration: 0.5, ease: "back.out(2)", immediateRender: false }}, {T[i] + 0.55:.2f});']
     # the pen moves only when a stage with a temperature comes up: the segment and the dot travel together on one ease,
     # then the stated range opens around the point and earlier ranges step back
-    glide = min(0.9, span * 0.3)
-    hold = min(1.4, span * 0.45)
     x_a = pts[0][1] - hw if pts else 0  # the area clip grows from the first plateau with the pen
     for k, (i, x, y) in enumerate(pts):
         t = T[i]
+        glide, hold = min(0.9, S[i] * 0.3), min(1.4, S[i] * 0.45)
         if k == 0:
             js += [f'    tl.set("#jj-dot", {{ x: {x - hw:.0f}, y: {y:.0f} }}, 0);',
                    f'    tl.fromTo("#jj-dot", {{ opacity: 0, scale: 0.2 }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.7)" }}, {t + 0.1:.2f});']
@@ -439,9 +439,9 @@ def j_journey(c, pal, d):
                f'    tl.fromTo("#jj-c{i} > *", {{ opacity: 0, y: 24 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out", stagger: 0.07 }}, {t + 0.12:.2f});',
                f'    tl.to("#jj-l{i}", {{ opacity: 1, duration: 0.3 }}, {t:.2f});']
         if i < n - 1:
-            js += [f'    tl.to("#jj-m{i}", {{ opacity: 0, x: -80, duration: 0.4, ease: "power3.in" }}, {t + span - 0.45:.2f});',
-                   f'    tl.to("#jj-c{i}", {{ opacity: 0, x: -30, duration: 0.3, ease: "power3.in" }}, {t + span - 0.35:.2f});',
-                   f'    tl.to("#jj-l{i}", {{ opacity: 0.8, duration: 0.3 }}, {t + span - 0.1:.2f});']  # done stays brighter than not yet
+            js += [f'    tl.to("#jj-m{i}", {{ opacity: 0, x: -80, duration: 0.4, ease: "power3.in" }}, {t + S[i] - 0.45:.2f});',
+                   f'    tl.to("#jj-c{i}", {{ opacity: 0, x: -30, duration: 0.3, ease: "power3.in" }}, {t + S[i] - sigcheck.CARD_OUT:.2f});',
+                   f'    tl.to("#jj-l{i}", {{ opacity: 0.8, duration: 0.3 }}, {t + S[i] - 0.1:.2f});']  # done stays brighter than not yet
         k = s.get("key", "")
         if k == "puff":
             js += [f'    tl.to("#jj-m{i} .gr0", {{ opacity: 0, scale: 0.4, transformOrigin: "50% 50%", duration: 0.4, stagger: 0.03 }}, {t + 1.0:.2f});',
@@ -1135,7 +1135,7 @@ def narrative(c):
     head, tail = [("s1", "s1-teaser", 6.0)], [("s6", "s6-apps", 6.5), ("s7", "s7-outro", 6.5)]
     if kind == "journey":
         mid = [("jr", "jr-route", 7.5)] if sg.get("removed") else []
-        mid.append(("jj", "jj-journey", round(max(14.0, 2.6 + 2.7 * len(sg["stages"])), 1)))
+        mid.append(("jj", "jj-journey", sigcheck.journey_len(len(sg["stages"]))))
         mid.append(("s4", "s4-proof", 12.0))
         if not sg.get("removed"):
             mid.append(("s5", "s5-features", 7.0))
