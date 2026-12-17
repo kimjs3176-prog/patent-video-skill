@@ -37,7 +37,7 @@
   - process.carrier(선택) 8자 이내 — 공정을 따라 이동하는 재료·대상 이름(팽화미, 줄기세포). D·E 공정 장면에서 단계를 감싸며 이동하는 테두리 위에 붙는다. 없으면 테두리만 움직인다
   - proof.items[].big+u 8자, l 12자, s 2줄(`<br />`로 구분, 줄당 18자)
   - bars[].l 14자, bars[].t 8자
-  - anatomy parts[].n 10자, d 22자 (최대 6개)
+  - anatomy parts[].n 10자, d 22자 (최대 6개). `d`는 이름표의 값 줄이므로, 명세서에 그 부품의 수치·조건이 있으면 그것을 쓴다(예: n "가열부", d "80~100℃로 가열". A·D·E·G·H·I에 보이고, B·C·F·J는 이름만 보임)
   - features.big.l 12자, big.s 14자; tiles[] 6개: v 7자(한글 5자), l 9자, s 13자
   - apps[] 5개: n 8자, s 2줄(`<br />`, 줄당 9자)
   - source 50자 이내: "자료: 등록특허 제10-XXXXXXX호 명세서 (표/도/실시예)"
@@ -181,7 +181,7 @@
   **key는 단계마다 필수**(빠지거나 목록에 없으면 validate/sigcheck 오류) — 목록에 꼭 맞는 그림이 없으면 재료가 겪는 가장 가까운 변화를 고른다.
   선택: 명세서가 기존 공정의 한 단계를 없앤다고 **명시**할 때만 `conventional` · `removed` · `removed_note` · `route_note` · `route_label`
   (공정 비교 장면이 추가되고, 없으면 강점 장면이 들어간다).
-- `loop` (장치): `figure` · `figcap` · `parts_title`(선택) · `callouts[{ref, n, d, x, y}]` 3~5개 ·
+- `loop` (장치): `figure` · `figcap` · `parts_title`(선택) · `callouts[{ref, n, d, x, y}]` 3~5개(`d`는 값 줄: 명세서에 수치·조건이 있으면 그것) ·
   `run{figure?, eyebrow, title, flows[{label, color, pts}], glows[{x, y | ref | at_flow, color}], logic+rules 또는 steps[{n, d}], drip?}` ·
   `path{figure, figcap, eyebrow, title, color, points[{ref, n, d, x, y}]}`(선택, 두 번째 도면 위 이동 경로).
   color: air · water · heat · cold · gas · uv · light · solid · power. `logic`(4단계 제어 루프)은 청구항에 센서→제어→구동이 있을 때만, 아니면 `steps`.
@@ -218,7 +218,7 @@
 - **개수·글자 한도**(넘으면 validate/sigcheck 오류 또는 화면 잘림):
   | 항목 | 개수 | 글자(한글 기준) |
   |---|---|---|
-  | journey `stages` | 4~6 | `n` 10 · `cond` 24 · `label` 12 |
+  | journey `stages` | 4~6 | `n` 10 · `cond` 24(약 17자를 넘으면 그 단계가 길어지고 다른 단계가 짧아짐, 모자라면 `validate.py` 경고) · `label` 12 |
   | loop `callouts` | 3~5 | `n` 10 · `d` 22 |
   | loop `run.flows` / `pts` | 1~3 / 3~6점 | `label` 8 |
   | loop `run.steps` | 3~5 | `n` 9 · `d` 18 |

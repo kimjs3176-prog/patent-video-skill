@@ -24,6 +24,68 @@ SCENES = {"journey": {"route", "journey"}, "loop": {"parts", "run", "path"},
 BASES = re.compile(r"[ACGTURYKMSWBDHVNI]+")
 HEX = re.compile(r"#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})")  # colours a builder writes into fill/style/GSAP as they are
 
+# journey stage cards (build_sig.j_journey): the card of a stage carries its condition (cond) and leaves before the next
+# stage comes up; its name and value stay on the rail under the graph for the whole scene. READ_CPS letters a second
+# can be read once the card has settled (CARD_IN after the stage starts) until it starts to leave (CARD_OUT before the
+# next one); a stage never gets less than STAGE_MIN, which its material animation needs.
+READ_CPS, CARD_IN, CARD_OUT, STAGE_MIN = 9.0, 0.5, 0.35, 2.4
+
+
+def journey_len(n):
+    """Length of the journey scene for n stages (build_sig.slots_for)."""
+    return round(max(14.0, 2.6 + 2.7 * n), 1)
+
+
+def stage_letters(s):
+    """Letters of a stage's condition, spaces aside: the part of its card that is not also on the rail."""
+    return len(re.sub(r"\s", "", str(s.get("cond", ""))))
+
+
+def stage_need(s):
+    return stage_letters(s) / READ_CPS + CARD_IN + CARD_OUT
+
+
+def stage_spans(stages, d):
+    """Seconds each stage holds in a journey scene of d seconds. Equal while every card can be read in an equal share;
+    otherwise a stage with more to read gets the time it needs, taken from the others down to STAGE_MIN, and when even
+    that is not enough the long stages share what is left in proportion to their text. Sums to d - 2.6."""
+    n = len(stages)
+    total = d - 2.6
+    if not n:
+        return []
+    need = [stage_need(s) for s in stages]
+    eq = total / n
+    if max(need) <= eq:
+        return [eq] * n
+    long_ = set()
+    while True:  # a stage whose text does not fit the share of the others joins the long ones
+        rest = total - sum(need[i] for i in long_)
+        short = [i for i in range(n) if i not in long_]
+        share = rest / len(short) if short else 0
+        grow = {i for i in short if need[i] > share}
+        if not grow or share < STAGE_MIN:
+            break
+        long_ |= grow
+    short = [i for i in range(n) if i not in long_]
+    rest = total - sum(need[i] for i in long_)
+    if short and rest / len(short) >= STAGE_MIN:
+        spans = [need[i] if i in long_ else rest / len(short) for i in range(n)]
+    else:  # not enough: the short ones keep STAGE_MIN, the long ones share the remainder by their text
+        left = total - STAGE_MIN * len(short)
+        w = sum(need[i] for i in long_)
+        spans = [need[i] * left / w if i in long_ else STAGE_MIN for i in range(n)]
+    return spans
+
+
+def slow_stages(c):
+    """(stage index, seconds needed, seconds it gets) for each journey stage card that leaves before it can be read."""
+    sg = c.get("signature") or {}
+    st = sg.get("stages") or []
+    if sg.get("type") != "journey" or not st:
+        return []
+    spans = stage_spans(st, journey_len(len(st)))
+    return [(i, stage_need(s), spans[i]) for i, s in enumerate(st) if i < len(st) - 1 and spans[i] + 1e-6 < stage_need(s)]
+
 
 def _frac(v):
     return isinstance(v, (int, float)) and 0 <= v <= 1
