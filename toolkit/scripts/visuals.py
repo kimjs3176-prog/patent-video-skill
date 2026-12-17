@@ -115,6 +115,9 @@ def cover_figure(c, size, radius="50%", pad=0.78):
 IMG_SEL = {"s4": "#s4-img", "b4": "#b4-fig img", "c4": "#c4-fig img"}  # anatomy <img> per scene id (default "#<sid>-img")
 
 
+PEN_PX = 1.8  # width of the pen-drawn figure lines on screen (px), the same in every template and figure
+
+
 def fig_drawing(c, pr, sid, ox, oy, iw, ih, t0):
     """The drawing inked stroke by stroke from its own linework (figtrace), then the original fades in under it.
     Line art only; photos and renders return nothing and simply appear as before."""
@@ -126,7 +129,7 @@ def fig_drawing(c, pr, sid, ox, oy, iw, ih, t0):
     if not tr or not tr.get("paths"):
         return "", []
     W, H = tr["w"], tr["h"]
-    sw = max(1.6, W / 420)
+    sw = PEN_PX * W / iw  # in the trace's own units: PEN_PX on screen, whatever the drawing's size and shape
     paths = []
     for pl in tr["paths"]:
         pts = [(x * W, y * H) for x, y in pl]
@@ -136,7 +139,7 @@ def fig_drawing(c, pr, sid, ox, oy, iw, ih, t0):
     t_draw = 0.3
     span = 1.6  # long enough to watch the drawing form; the rows and markers arrive over the last strokes
     html = (f'<svg id="{sid}-tr" viewBox="0 0 {W} {H}" preserveAspectRatio="none" style="position: absolute; left: {ox:.0f}px; top: {oy:.0f}px; '
-            f'width: {iw:.0f}px; height: {ih:.0f}px; overflow: visible" fill="none" stroke="#2b2f3a" stroke-width="{sw:.1f}" stroke-linecap="round" '
+            f'width: {iw:.0f}px; height: {ih:.0f}px; overflow: visible" fill="none" stroke="#2b2f3a" stroke-width="{sw:.2f}" stroke-linecap="round" '
             f'stroke-linejoin="round" data-layout-ignore>{"".join(paths)}</svg>')
     img = IMG_SEL.get(sid, f"#{sid}-img")
     js = [f'    tl.set("{img}", {{ opacity: 0 }}, 0);',
