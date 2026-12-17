@@ -17,7 +17,7 @@ import build_def  # noqa: E402
 from build import contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
+from visuals import bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
 
 def oneline(s):
@@ -225,7 +225,7 @@ def g4(c, pal, d):
         bars = fit_bars(it.get("bars"), 4)
         ghost = "".join(ch for ch in big if ch.isdigit())[:2] or big[:2]
         if bars:
-            mx = it.get("max") or max(x["v"] for x in bars) * 1.15
+            mx = bar_max(it, bars)
             slot = 760 / len(bars)
             bw = min(150, slot * 0.55)
             vis = ""
@@ -459,8 +459,8 @@ def h1(c, pal, d):
           draw(".lk", 0.9, 1.0, 0.07),
           '    tl.fromTo("#h1-ring", { opacity: 0, scale: 0.8, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 1.4, ease: "expo.out" }, 0.8);',
           '    tl.fromTo(".nd", { scale: 0 }, { scale: 1, duration: 0.6, ease: "back.out(1.7)", stagger: 0.07 }, 1.5);',
-          '    tl.to(".nd", { y: -10, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: 3, stagger: 0.15 }, 2.3);',
-          '    tl.to("#h1-core", { scale: 1.06, duration: 2, ease: "sine.inOut", yoyo: true, repeat: 2 }, 2.5);',
+          '    tl.to(".nd", { y: -10, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.15 }, 2.3);',
+          '    tl.to("#h1-core", { scale: 1.06, duration: 2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 2.5);',
           up(".cp", 2.6, 0.15, 0.7, 24)]
     return hscene("h1", c, d, css, body, "\n".join(js), enter=False)
 
@@ -561,7 +561,7 @@ def h3(c, pal, d):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
         if bars:
-            mx = it.get("max") or max(x["v"] for x in bars) * 1.15
+            mx = bar_max(it, bars)
             rows = "".join(f'<div class="hb{" hi" if br.get("hi") else ""}"><div class="nm"><span>{E(br["l"])}</span><b>{E(br.get("t", ""))}</b></div>'
                            f'<div class="tr"><i id="h3-f{i}-{j}"></i></div></div>' for j, br in enumerate(bars))
             right = f'<div class="card" style="position: absolute; left: 1000px; top: 220px; width: 800px; padding: 60px 60px 16px">{rows}</div>'
@@ -649,7 +649,7 @@ def h4(c, pal, d):
     .fc span {{ display: block; font-size: 28px; color: #6c675d; margin-top: 8px; white-space: nowrap; }}"""
     js = "\n".join([up("#h4-e", 0.25), up("#h4-t", 0.4), up(".fc", 0.9, 0.18, 0.9, 40),
                     '    tl.fromTo(".fc i", { scale: 0 }, { scale: 1, duration: 0.5, ease: "back.out(1.7)", stagger: 0.18 }, 1.3);',
-                    '    tl.to(".fc", { y: -8, duration: 1.8, ease: "sine.inOut", yoyo: true, repeat: 2, stagger: 0.2 }, 2.4);'])
+                    '    tl.to(".fc", { y: -8, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.2 }, 2.4);'])
     return hscene("h4", c, d, css, body, js)
 
 
@@ -689,7 +689,7 @@ def h5(c, pal, d):
           draw(".lk", 0.9, 0.9, 0.15),
           '    tl.fromTo(".an", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.8, ease: "back.out(1.7)", stagger: 0.18 }, 1.4);',
           draw(".ab .ic", 1.6, 1.0, 0.03),
-          '    tl.to(".an", { y: -10, duration: 1.8, ease: "sine.inOut", yoyo: true, repeat: 2, stagger: 0.2 }, 3.0);']
+          '    tl.to(".an", { y: -10, duration: 1.4, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.2 }, 3.0);']
     return hscene("h5", c, d, css, body, "\n".join(js))
 
 
@@ -870,7 +870,7 @@ def i3(c, pal, d):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
         if bars:
-            mx = it.get("max") or max(x["v"] for x in bars) * 1.15
+            mx = bar_max(it, bars)
             W = 470
             grid = "".join(f'<div class="gl" style="left: {W * f:.0f}px"></div><div class="tk mono" style="left: {W * f:.0f}px">{t}</div>'
                            for f, t in zip((0, 0.5, 1), _ticks(mx)))

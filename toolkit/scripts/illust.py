@@ -51,7 +51,7 @@ def cast(c):
     hero = c.get("hero", "")
     typ = (c.get("signature") or {}).get("type", "") if isinstance(c.get("signature"), dict) else ""
     w, s, p = next((v for keys, v in _CAST if hero in keys), _BY_TYPE.get(typ, ("lab", "flask", "researcher")))
-    o = c.get("illust") or {}
+    o = c.get("illust") if isinstance(c.get("illust"), dict) else {}
     w = o.get("world", w) if o.get("world") in WORLDS else w
     s = o.get("subject", s) if o.get("subject") in SUBJECTS else s
     p = o.get("person", p) if o.get("person") in PEOPLE else p
@@ -339,14 +339,14 @@ def _cow(p, pal):
            '<path d="M150 90 C 230 70, 360 70, 450 86" fill="none" stroke="#c97a40" stroke-width="16" stroke-linecap="round" opacity=".7"/></g>'
            '<rect x="168" y="262" width="42" height="132" rx="14" fill="#a85b28"/><rect x="470" y="262" width="42" height="132" rx="14" fill="#a85b28"/>'
            '<rect x="168" y="374" width="42" height="24" rx="6" fill="#3d2214"/><rect x="470" y="374" width="42" height="24" rx="6" fill="#3d2214"/>'
-           f'<g id="{p}-head"><path d="M520 96 C 540 70, 600 64, 640 82 C 668 96, 676 130, 680 168 L 690 222 C 694 250, 676 268, 648 268 L 612 268 C 584 268, 566 252, 560 228 L 540 160 Z" fill="#b5652e"/>'
+           f'<g id="{p}-chead"><path d="M520 96 C 540 70, 600 64, 640 82 C 668 96, 676 130, 680 168 L 690 222 C 694 250, 676 268, 648 268 L 612 268 C 584 268, 566 252, 560 228 L 540 160 Z" fill="#b5652e"/>'
            '<path d="M528 92 C 520 74, 512 66, 498 64 C 512 58, 534 64, 544 84 Z" fill="#efe0c0"/><path d="M640 80 C 652 60, 664 54, 680 54 C 668 62, 660 72, 656 88 Z" fill="#efe0c0"/>'
            '<path d="M528 110 C 496 96, 470 110, 470 124 C 488 136, 516 134, 540 124 Z" fill="#9a5326"/><path d="M520 114 C 500 108, 484 114, 482 122 C 496 128, 512 126, 526 122 Z" fill="#e7a68a"/>'
            '<ellipse cx="640" cy="232" rx="50" ry="40" fill="#e3b394"/><ellipse cx="626" cy="236" rx="7" ry="10" fill="#6e3a24"/><ellipse cx="660" cy="236" rx="7" ry="10" fill="#6e3a24"/>'
            f'<g id="{p}-eye"><ellipse cx="616" cy="148" rx="10" ry="12" fill="#2b170c"/><circle cx="619" cy="144" r="3.5" fill="#fff"/></g></g>')
 
     def rig(t0, d):
-        return [loop(f"#{p}-tail", "rotation: 14", "74 100", 0.55, t0, d), loop(f"#{p}-head", "rotation: 5", "545 130", 0.9, t0 + 0.3, d - 0.3),
+        return [loop(f"#{p}-tail", "rotation: 14", "74 100", 0.55, t0, d), loop(f"#{p}-chead", "rotation: 5", "545 130", 0.9, t0 + 0.3, d - 0.3),
                 loop(f"#{p}-body", "scaleY: 0.985", "300 304", 0.7, t0, d)] + blinks(f"#{p}-eye", "616 148", t0, d)
     return svg, (340, 398), 400, rig
 
@@ -431,7 +431,7 @@ def _bowl(p, pal):
            '<g stroke="#9a6a3e" stroke-width="9" stroke-linecap="round"><path d="M236 36 L340 140"/><path d="M262 28 L350 128"/></g>')
 
     def rig(t0, d):
-        n = max(1, int((d - 0.6) / 2.0) - 1)
+        n = max(0, int((d - 3.0) / 2.0))  # plume i ends at t0 + 0.5 i + 2 n + 2 <= t0 + d (the last plume starts 1 s late)
         return [f'    tl.fromTo("#{p}-st{i}", {{ y: 10, opacity: 0 }}, {{ y: -40, opacity: 0.9, duration: 1.0, ease: "sine.out", yoyo: true, repeat: {2 * n + 1}, repeatDelay: 0 }}, {t0 + 0.5 * i:.2f});' for i in range(3)]
     return svg, (180, 268), 270, rig
 
@@ -451,7 +451,7 @@ def _tteok(p, pal):
            + '<path d="M300 150 C 312 126, 338 120, 354 130 C 342 148, 322 156, 300 150 Z" fill="#7fae5a"/>')
 
     def rig(t0, d):
-        n = max(1, int((d - 0.6) / 2.0) - 1)
+        n = max(0, int((d - 3.0) / 2.0))  # plume i ends at t0 + 0.5 i + 2 n + 2 <= t0 + d (the last plume starts 1 s late)
         js = [f'    tl.fromTo("#{p}-st{i}", {{ y: 10, opacity: 0 }}, {{ y: -40, opacity: 0.9, duration: 1.0, ease: "sine.out", yoyo: true, repeat: {2 * n + 1}, repeatDelay: 0 }}, {t0 + 0.5 * i:.2f});' for i in range(3)]
         js.append(loop(f"#{p}-tk2", "scaleY: 0.92, scaleX: 1.03", "201 160", 0.9, t0 + 0.3, d - 0.3))
         return js

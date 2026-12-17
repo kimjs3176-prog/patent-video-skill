@@ -37,7 +37,7 @@ def scenes(index_html):
 
 def _size(mp4):
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
-                        "-of", "csv=p=0", mp4], capture_output=True, text=True, check=True)
+                        "-of", "csv=p=0", mp4], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
     w, h = (int(x) for x in r.stdout.strip().split(",")[:2])
     return w, h
 

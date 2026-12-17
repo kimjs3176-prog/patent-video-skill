@@ -60,7 +60,7 @@ def grid(appno, fn):
     if os.path.exists(dst):  # never show an old grid for a figure that can no longer be read
         os.remove(dst)
     r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-vf", vf, "-frames:v", "1", dst],
-                       capture_output=True, text=True, errors="replace")
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode or not os.path.exists(dst):
         why = (r.stderr.strip().splitlines() or [f"ffmpeg exit {r.returncode}"])[0]  # the first line names the cause
         return None, re.sub(r"^\[[^\]]*\]\s*", "", why)[:200]

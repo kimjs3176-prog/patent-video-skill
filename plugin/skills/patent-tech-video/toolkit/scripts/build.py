@@ -135,7 +135,10 @@ SLOTS = [("s1", "s1-teaser", 0.0, 6.0), ("s2", "s2-reveal", 5.5, 8.0), ("s3", "s
 TOTAL = 60.0
 DUR = {sid: du for sid, _, _, du in SLOTS}
 
-E = html.escape
+def E(s, quote=True):
+    """Escaped text for HTML. A number (a year, a drawing numeral, a bar's printed value written as a JSON number) prints
+    as written instead of crashing the build; None prints nothing."""
+    return html.escape("" if s is None else str(s), quote)
 
 
 def rgba(hexc, a):
@@ -194,7 +197,7 @@ def count_js(sel, text, t, dur=1.4, ease="power2.out"):
 def em_width(text):
     """Approximate rendered width in em for Outfit/Noto KR bold."""
     w = 0.0
-    for ch in text:
+    for ch in "" if text is None else str(text):
         o = ord(ch)
         if 0xAC00 <= o <= 0xD7A3 or 0x3130 <= o <= 0x318F or 0x4E00 <= o <= 0x9FFF:
             w += 0.98
@@ -239,6 +242,7 @@ def even_wrap(text, px, width):
 
 def gtext(s):
     """'plain|grad' -> html with the part after | in the gradient."""
+    s = "" if s is None else str(s)
     if "|" in s:
         p, g = s.split("|", 1)
         return f'{E(p)}<span class="grad">{E(g)}</span>'
@@ -457,9 +461,9 @@ def s3(c, pal):
 
 
 def s4_stats(c, pal, recap=False):
-    """recap (template S): each figure carries its change against the comparison ('−38%', '동일'), and a tile per figure stays
+    """recap (template S): each figure carries the change the content states (items[].delta) or '동일', and a tile per figure stays
     along the bottom once shown, so the last frame holds all of them instead of only the last one."""
-    from visuals import topic_icon, delta_text
+    from visuals import topic_icon, delta_text, bar_max
     a, b, cc = pal
     pr = c["proof"]
     items = pr["items"][:3]
@@ -472,7 +476,7 @@ def s4_stats(c, pal, recap=False):
     tiles = []
     for i, it in enumerate(items):
         big = it["big"]
-        dl = delta_text(it.get("bars")) if recap else ""
+        dl = delta_text(it) if recap else ""
         dl_html = f'<span class="dl{" same" if dl == "동일" else ""}">{E(dl)}</span>' if dl else ""
         if recap:
             tiles.append(f'<div class="s4-tile" id="s4-t{i}"><div class="tl">{E(it["l"])}</div><div class="tv"><b>{E(big)}</b><small>{E(it.get("u", ""))}</small>{dl_html}</div></div>')
@@ -481,7 +485,7 @@ def s4_stats(c, pal, recap=False):
                      f'<div class="l">{E(it["l"])}{dl_html}</div><div class="s">{it.get("s", "")}</div></div>')
         bars = it.get("bars") or []
         if bars:
-            mx = it.get("max") or max(x["v"] for x in bars) * 1.15
+            mx = bar_max(it, bars)
             n = len(bars)
             rh = 112 if n <= 3 else 86
             bh = 40 if n <= 3 else 28  # bar thickness

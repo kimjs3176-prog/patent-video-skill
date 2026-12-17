@@ -241,8 +241,9 @@ def fit(out, snapshot, captions=True, centre_line=False):
 def snapshot_with(cmd, env=None, timeout=600):
     """A snapshot(dir, times, outdir) that runs `hyperframes snapshot` (cmd: the npx command list) and returns {time: png}."""
     def run(d, times, outdir):
-        r = subprocess.run(cmd + ["snapshot", "--at", ",".join(f"{t:g}" for t in times), "--no-end", "--keep", "--output",
-                                  outdir, "--json"], cwd=d, capture_output=True, text=True, timeout=timeout, env=env)
+        from hfpin import run_tree  # on a timeout the whole npx → node → Chrome tree goes, not only npx
+        r = run_tree(cmd + ["snapshot", "--at", ",".join(f"{t:g}" for t in times), "--no-end", "--keep", "--output",
+                            outdir, "--json"], timeout, cwd=d, env=env)
         try:
             got = json.loads(r.stdout[r.stdout.index("{"):])
         except ValueError:

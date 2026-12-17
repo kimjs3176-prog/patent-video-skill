@@ -387,7 +387,8 @@ def describe(c):
     if sg["type"] == "formula":
         return f'성분 {len(sg["components"])}(' + ", ".join(p["n"] for p in sg["components"][:3]) + f') → 효능 {len(sg["effects"])}'
     if sg["type"] == "lineage":
-        top = "교배 " + " × ".join([sg["cross"]["mother"], sg["cross"]["father"]]) if sg.get("cross") else "분리 " + sg.get("source", "")
+        cr = sg.get("cross") if isinstance(sg.get("cross"), dict) else {}
+        top = "교배 " + " × ".join([str(cr["mother"]), str(cr["father"])]) if cr.get("mother") and cr.get("father") else "분리 " + str(sg.get("source", ""))
         return f'{top} → 단계 {len(sg["steps"])} → {sg.get("variety", "")} · 형질 {len(sg["traits"])}'
     rs = sg["result"]
     return f'프라이머 {len(sg["primers"])} → 부위 {len(sg["layout"])}' + (" · 프로브 비교" if sg.get("probe") else "") + f' · 판독 {rs["kind"]}'
@@ -404,12 +405,13 @@ def main(paths):
             print(f"{slug} ✗ JSON 오류: {e}")
             bad += 1
             continue
-        if "signature" not in c:
+        if not c.get("signature"):  # absent, null or {}
             missing.append(slug)
             continue
         errs = problems(c)
         bad += bool(errs)
-        print(f'{slug} [{c["signature"].get("type")}] ' + ("(구조 오류)" if errs else describe(c)))
+        kind = c["signature"].get("type") if isinstance(c["signature"], dict) else "?"
+        print(f'{slug} [{kind}] ' + ("(구조 오류)" if errs else describe(c)))
         for e in errs:
             print("   ✗", e)
         if not errs:
@@ -419,7 +421,7 @@ def main(paths):
         hint = "도면 표식·특징부 구성·인용 관계·실시예 수치" if k[0] == "claim" else "단계 그림·매질·판독"
         print("⚠ 같은 구성으로 보일 수 있음:", ", ".join(v), f"→ {hint} 중 하나 이상을 그 특허만의 것으로")
     if missing:
-        print(f"시그니처 없음 {len(missing)}건(템플릿 S에서 SKIP):", ", ".join(missing[:12]) + (" …" if len(missing) > 12 else ""))
+        print(f"시그니처 없음 {len(missing)}건(S·A는 A 8장면으로 대체):", ", ".join(missing[:12]) + (" …" if len(missing) > 12 else ""))
     print(f"검사 {len(paths) - len(missing)}건 · 구조 오류 {bad}건 · 구성 중복 {sum(len(v) for _, v in dup)}건")
     return 1 if bad else 0
 

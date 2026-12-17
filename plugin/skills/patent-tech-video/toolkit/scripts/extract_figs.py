@@ -20,7 +20,7 @@ MAX_RAW = 64 * 2**20  # a 1-bit A4 page at 600 dpi is ~4 MB; a larger Flate stre
 
 def tiff_ccitt(data, w, h, k, black_is_1):
     comp = 4 if k < 0 else 3
-    photometric = 0 if black_is_1 else 1  # TIFF 0 = WhiteIsZero
+    photometric = 1 if black_is_1 else 0  # matches poppler: PDF BlackIs1 false (the default) -> TIFF 0 (WhiteIsZero)
     entries = [(256, 4, 1, w), (257, 4, 1, h), (258, 3, 1, 1), (259, 3, 1, comp), (262, 3, 1, photometric),
                (273, 4, 1, 0), (277, 3, 1, 1), (278, 4, 1, h), (279, 4, 1, len(data))]
     if comp == 3:
@@ -83,7 +83,7 @@ def extract(appno):
         for name, ref in xo.get_object().items():
             v = ref.get_object()
             w, h = int(v.get("/Width", 0)), int(v.get("/Height", 0))
-            bpc = 1 if v.get("/ImageMask") else int(v.get("/BitsPerComponent", 8))  # image masks are 1-bit, BPC optional
+            bpc = 1 if v.get("/ImageMask") == True else int(v.get("/BitsPerComponent", 8))  # image masks are 1-bit, BPC optional
             if w < 300 or bpc != 1:
                 continue
             filt = v.get("/Filter")
@@ -97,7 +97,7 @@ def extract(appno):
                     p = v.get("/DecodeParms") or {}
                     p = p[0] if isinstance(p, list) else p
                     k = int(p.get("/K", 0))
-                    black1 = bool(p.get("/BlackIs1", False)) != inverted
+                    black1 = (p.get("/BlackIs1", False) == True) != inverted  # a pypdf BooleanObject(False) is truthy
                     open(tmp, "wb").write(tiff_ccitt(v._data, int(p.get("/Columns", w)), int(p.get("/Rows", h)), k, black1))
                 elif filt == "/FlateDecode":
                     z = zlib.decompressobj()
