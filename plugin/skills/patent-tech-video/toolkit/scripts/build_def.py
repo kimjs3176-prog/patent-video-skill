@@ -37,7 +37,7 @@ def tint(hexc, f):
     return "#%02x%02x%02x" % tuple(round(v + (255 - v) * f) for v in (r, g, b))
 
 
-def step_ring(ids, starts, carrier, border, tag_bg, pad, radius, lift=0, panel="", on=None, off=None, behind=False, move=0.55, tag_fg="#fff"):
+def step_ring(ids, starts, carrier, border, tag_bg, pad, radius, lift=0, panel="", on=None, off=None, behind=False, move=0.55, tag_fg="#fff", tag_solid=""):
     """JS for the process scenes (D, E): a frame that wraps the step being told and slides step to step, the material
     (process.carrier, when the content names one) riding on its top edge. starts[0] is when it appears on the first step,
     starts[i] when it leaves step i-1 for step i. pad is how far the frame stands off the step (its border width, so the
@@ -47,7 +47,7 @@ def step_ring(ids, starts, carrier, border, tag_bg, pad, radius, lift=0, panel="
     sel = json.dumps(ids)
     tag = (f'const tg = document.createElement("div"); tg.textContent = {json.dumps(carrier)}; '
            'tg.style.cssText = "position:absolute;left:50%;top:0;transform:translate(-50%,-55%);padding:6px 20px;border-radius:999px;'
-           f'background:{tag_bg};color:{tag_fg};font-size:28px;font-weight:700;white-space:nowrap;letter-spacing:-0.01em"; rg.appendChild(tg);') if carrier else ""
+           f'background:{tag_solid or border} {tag_bg if "gradient" in tag_bg else ""};color:{tag_fg};font-size:28px;font-weight:700;white-space:nowrap;letter-spacing:-0.01em"; rg.appendChild(tg);') if carrier else ""
     js = [f"""    {{
       const st = {sel}.map((id) => document.getElementById(id));
       const bx = (el) => ({{ x: el.offsetLeft - {pad}, y: el.offsetTop - {pad} + {lift}, width: el.offsetWidth + {2 * pad}, height: el.offsetHeight + {2 * pad} }});
@@ -180,7 +180,7 @@ def d1(c, pal, d):
     cover = cover_figure(c, 540, "40px")
     body = f"""{grad_defs("d1-lg", a1, a3)}
       <div id="d1-art" style="position: absolute; left: {1250 if cover else 1180}px; top: {250 if cover else 190}px" data-layout-ignore>{cover or icon(c["hero"], 640, "url(#d1-lg)", 2.2)}</div>
-      <div style="position: absolute; left: 160px; top: 230px; width: 1060px">
+      <div style="position: absolute; left: 160px; top: 0; height: 1060px; width: 1060px; display: flex; flex-direction: column; justify-content: center">
         <div class="eye" id="d1-e">{E(c["institute"])}</div>
         <div class="h" id="d1-t" style="margin-top: 26px; font-size: 112px; color: #fff">{E(c["sub"])}</div>
         <div class="sub" id="d1-b" style="margin-top: 34px">{plain(c["headline"])}</div>
@@ -230,12 +230,15 @@ def d3(c, pal, d):
                     f'<div class="tt">{even_wrap(st["n"], tt, span - 24)}</div><div class="dd">{E(st["d"])}</div></div>'
                     for i, st in enumerate(steps))
     a1, a2, _ = pal
+    T = [1.0 + i * (6.6 / n) for i in range(n)]
+    prof_html, prof_js = temp_profile("d3", steps, [140 + span * (i + 0.5) for i in range(n)], 820, 140, T, a1, "rgba(255,255,255,0.18)", caption="#a9b8ad")
+    dy = 0 if prof_html else 110  # no profile below the steps: title and steps sit around the frame's middle
     body = f"""
-      <div style="position: absolute; left: 0; right: 0; top: 150px; text-align: center">
+      <div style="position: absolute; left: 0; right: 0; top: {150 + dy}px; text-align: center">
         <div class="eye" id="d3-e">기술 핵심</div>
         <div class="h" id="d3-t" style="margin-top: 20px; font-size: 76px; color: #fff">{grad_text(c["process"]["title"])}</div>
       </div>
-      <div style="position: absolute; left: 140px; top: 470px; width: 1640px; height: 420px">
+      <div style="position: absolute; left: 140px; top: {470 + dy}px; width: 1640px; height: 420px">
         <div class="ln"><i id="d3-fill"></i></div>{nodes}</div>"""
     css = d_css(pal) + f"""
     .ln {{ position: absolute; left: 0; right: 0; top: 128px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }}
@@ -247,8 +250,6 @@ def d3(c, pal, d):
     .tn.k .dt {{ background: {a1}; color: #08190f; box-shadow: 0 0 30px {a1}; }}
     .tn .tt {{ font-size: {tt}px; font-weight: 700; margin-top: 22px; letter-spacing: -0.03em; color: #fff; }}
     .tn .dd {{ font-size: 28px; color: #a9b8ad; margin-top: 12px; line-height: 1.45; }}"""
-    T = [1.0 + i * (6.6 / n) for i in range(n)]
-    prof_html, prof_js = temp_profile("d3", steps, [140 + span * (i + 0.5) for i in range(n)], 820, 140, T, a1, "rgba(255,255,255,0.18)", caption="#a9b8ad")
     body += prof_html
     js = prof_js + [up("#d3-e", 0.3), up("#d3-t", 0.45), f'    tl.fromTo("#d3-fill", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {T[-1] - 0.6:.2f}, ease: "none" }}, 0.9);']
     js += [up(f"#d3-n{i}", t, 0, 0.8, 30) for i, t in enumerate(T)]
@@ -305,16 +306,16 @@ def d4(c, pal, d):
             mx = it.get("max") or max(x["v"] for x in bars) * 1.15
             rows = "".join(f'<div class="crow{" hi" if br.get("hi") else ""}"><div class="nm">{E(br["l"])}</div><div class="bar"><i id="d4-f{i}-{j}"></i></div><div class="v">{E(br.get("t", ""))}</div></div>'
                            for j, br in enumerate(bars[:4]))
-            right = f'<div class="card" style="position: absolute; left: 980px; top: 230px; width: 800px; padding: 44px 50px">{rows}</div>'
+            right = f'<div class="card" style="position: absolute; left: 980px; top: 310px; width: 800px; padding: 44px 50px">{rows}</div>'
             js += [f'    tl.fromTo("#d4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1.4, ease: "expo.out" }}, {bar_at(T[i] + 0.8, j, bars):.2f});'
                    for j, br in enumerate(bars[:4])]
         else:
             right = f'<div class="card" style="position: absolute; left: 1080px; top: 250px; width: 600px; height: 560px; display: flex; align-items: center; justify-content: center">{icon(it.get("icon") or step_icon(it["l"], "chart"), 320, "url(#d4-lg)", 3)}</div>'
         blocks += f"""
       <div class="blk" id="d4-k{i}">
-        <div style="position: absolute; left: 160px; top: 230px; width: 760px">
+        <div style="position: absolute; left: 160px; top: 310px; width: 760px">
           <div class="eye">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
-          <div class="bigstat gr" style="margin-top: 18px; font-size: {fit(big + it.get("u", ""), 150, 760)}px"><span id="d4-n{i}">{E(big)}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
+          <div class="bigstat gr" style="margin-top: 18px; font-size: {fit(big + it.get("u", ""), 150, 700)}px"><span id="d4-n{i}">{E(big)}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
           <div class="h" style="margin-top: 26px; font-size: 64px">{E(it["l"])}</div>
           <div class="sub" style="margin-top: 22px">{it.get("s", "")}</div>
         </div>{right}</div>"""
