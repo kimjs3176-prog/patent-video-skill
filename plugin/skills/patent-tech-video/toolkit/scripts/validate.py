@@ -200,7 +200,8 @@ def _check(path, template, warn):
     for i, part in enumerate(c["proof"].get("parts", [])):  # markers on the drawing: fractions of the figure image
         if ("x" in part) != ("y" in part) or any(not (isinstance(part.get(k), (int, float)) and 0 <= part[k] <= 1) for k in ("x", "y") if k in part):
             errs.append(f"proof.parts[{i}]: x·y는 함께, 도면 비율 0~1")
-    # template S: is the technology's own structure there? Only S reads the signature block, so for A-J its problems
+    # the signature block: is the technology's own structure there? A builds its signature scenes only from a block
+    # without problems (produce.has_signature) and its eight plain scenes otherwise, so for A-J its problems
     # (a missing second drawing, a typo in the S-only data) are notes to fix before an S run, not a reason to skip.
     # The file-name and markup checks above stay errors for every template: they guard what goes into any page.
     sig = [f"signature: {e}" for e in sigcheck.problems(c)]

@@ -4,6 +4,7 @@ Usage: python -I tools/build.py data/content/001-1020190145266.json [...]
 Output: videos/<order>-<appno>/ (index.html, compositions/, assets -> shared fonts, sfx)
 """
 import html
+import glob
 import json
 import os
 import shutil
@@ -875,12 +876,20 @@ def index(c):
 """
 
 
+def clear_scenes(out):
+    """Remove the scene files of an earlier build of this project: A writes eight scenes, or the signature set when the
+    content has a signature block, and a file of the other set must not stay behind for the checks to read."""
+    for f in glob.glob(os.path.join(out, "compositions", "*.html")):
+        os.remove(f)
+
+
 def build(path):
     from visuals import clean_steps  # visuals imports build, so not at module level
     c = clean_steps(json.load(open(path, encoding="utf-8")))
     pal = PALETTES.get(c.get("palette", "blue"), PALETTES["blue"])
     slug = f'{int(c["order"]):03d}-{c["appno"]}'
     out = os.path.join(ROOT, "videos", slug)
+    clear_scenes(out)
     os.makedirs(os.path.join(out, "compositions"), exist_ok=True)
     os.makedirs(os.path.join(out, "assets", "fig"), exist_ok=True)
     for sub in ("fonts", "sfx"):
