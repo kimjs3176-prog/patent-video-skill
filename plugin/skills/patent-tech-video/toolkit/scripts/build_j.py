@@ -33,7 +33,7 @@ J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "
            ("j6", "j6-uses", 47.5, 6.5), ("j7", "j7-end", 53.5, 6.5)]
 # the subject's height on the stage in j1 (px); other scenes scale from it
 SPK = ((-160, 20), (170, -10), (60, -70))  # sparkles around the subject's top in j1
-HERO_H = {"cow": 400, "rice": 430, "plant": 450, "beer": 450, "bowl": 300, "flask": 380, "mushroom": 340, "fish": 400, "box": 380}
+HERO_H = {"cow": 400, "rice": 430, "plant": 450, "beer": 450, "bowl": 300, "tteok": 300, "flask": 380, "mushroom": 340, "fish": 400, "box": 380}
 
 
 def acc(pal):
@@ -461,7 +461,7 @@ def j7(c, pal, d):
     W, S, P = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     psvg, act = illust.person(P, p, pal, 240, 980, 500)
-    sh = {"cow": 260, "bowl": 200}.get(S, 320)
+    sh = {"cow": 260, "bowl": 200, "tteok": 200}.get(S, 320)
     ssvg, srig, so = illust.subject(S, p, pal, 1690 if S != "cow" else 1660, 980, sh)
     chips = [(contact_label(c), contact(c)), (c.get("patlabel", "등록특허"), c["regno"])]
     ch = "".join(f'<div class="pc" id="{p}-c{i}"><span>{E(k)}</span><b>{E(v)}</b></div>' for i, (k, v) in enumerate(chips))

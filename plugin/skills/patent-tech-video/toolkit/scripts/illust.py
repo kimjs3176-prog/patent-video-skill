@@ -15,7 +15,7 @@ at rest and every frame is the same on every render.
 import random
 
 WORLDS = ("farm", "field", "greenhouse", "forest", "sea", "home", "smartfarm", "brewery", "factory", "kitchen", "lab")
-SUBJECTS = ("cow", "rice", "plant", "mushroom", "fish", "beer", "box", "bowl", "flask")
+SUBJECTS = ("cow", "rice", "plant", "mushroom", "fish", "beer", "box", "bowl", "tteok", "flask")
 PEOPLE = ("farmer", "researcher")
 INDOOR = ("home", "smartfarm", "brewery", "factory", "kitchen", "lab")
 GROUND = 780  # stage y where the floor / ground starts
@@ -436,6 +436,28 @@ def _bowl(p, pal):
     return svg, (180, 268), 270, rig
 
 
+def _tteok(p, pal):
+    """Rice-cake sticks piled on a wooden board (the product itself, in front; nothing hides it)."""
+    def stick(i, x, y, w=210, h=64):
+        return (f'<g id="{p}-tk{i}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="#fffaf2"/>'
+                f'<ellipse cx="{x + w - h / 2}" cy="{y + h / 2}" rx="{h * 0.3}" ry="{h / 2}" fill="#f1e6d3"/>'
+                f'<rect x="{x + 30}" y="{y + 12}" width="{w - 110}" height="9" rx="4.5" fill="#fff" opacity="0.9"/>'
+                f'<path d="M{x + 24} {y + h - 12} H{x + w - 70}" stroke="#eadcc6" stroke-width="7" stroke-linecap="round"/></g>')
+    svg = ('<ellipse cx="200" cy="262" rx="200" ry="13" fill="#000" opacity="0.12"/>'
+           + "".join(f'<path id="{p}-st{i}" d="M{140 + 60 * i} 60 q 16 -22 0 -44 q -16 -22 0 -44" stroke="#c9bdb0" stroke-width="9" fill="none" stroke-linecap="round" opacity="0"/>' for i in range(3))
+           + '<rect x="10" y="222" width="380" height="30" rx="12" fill="#b88454"/><rect x="10" y="222" width="380" height="12" rx="6" fill="#cf9b68"/>'
+           '<rect x="60" y="250" width="34" height="12" rx="4" fill="#9a6a3e"/><rect x="306" y="250" width="34" height="12" rx="4" fill="#9a6a3e"/>'
+           + stick(0, 36, 158) + stick(1, 158, 158) + stick(2, 96, 96)
+           + '<path d="M300 150 C 312 126, 338 120, 354 130 C 342 148, 322 156, 300 150 Z" fill="#7fae5a"/>')
+
+    def rig(t0, d):
+        n = max(1, int((d - 0.6) / 2.0) - 1)
+        js = [f'    tl.fromTo("#{p}-st{i}", {{ y: 10, opacity: 0 }}, {{ y: -40, opacity: 0.9, duration: 1.0, ease: "sine.out", yoyo: true, repeat: {2 * n + 1}, repeatDelay: 0 }}, {t0 + 0.5 * i:.2f});' for i in range(3)]
+        js.append(loop(f"#{p}-tk2", "scaleY: 0.92, scaleX: 1.03", "201 160", 0.9, t0 + 0.3, d - 0.3))
+        return js
+    return svg, (200, 262), 270, rig
+
+
 def _flask(p, pal):
     a1, a2, _ = pal
     svg = ('<ellipse cx="210" cy="374" rx="200" ry="12" fill="#000" opacity="0.12"/>'
@@ -524,7 +546,7 @@ def _box(p, pal):
 
 
 # the point a callout should touch, in each subject's local units (the glass, not the bottle; the cow's head)
-FOCUS = {"cow": (600, 150), "rice": (160, 190), "plant": (150, 130), "beer": (115, 250), "bowl": (180, 130), "flask": (175, 300),
+FOCUS = {"cow": (600, 150), "rice": (160, 190), "plant": (150, 130), "beer": (115, 250), "bowl": (180, 130), "tteok": (200, 128), "flask": (175, 300),
          "mushroom": (200, 200), "fish": (150, 200), "box": (210, 170)}
 
 
@@ -537,7 +559,7 @@ def focus(kind, x, y, height):
 
 
 SUBJECT_FN = {"cow": _cow, "rice": _rice, "plant": _plant, "mushroom": _mushroom, "fish": _fish, "beer": _beer, "box": _box,
-              "bowl": _bowl, "flask": _flask}
+              "bowl": _bowl, "tteok": _tteok, "flask": _flask}
 
 
 def subject(kind, p, pal, x, y, height):
