@@ -152,7 +152,7 @@ _LENGTH = {"km": "킬로미터", "cm": "센티미터", "mm": "밀리미터", "dm
            "㎚": "나노미터", "㎛": "마이크로미터", "m": "미터"}  # "m" last: "nm²" must not be read n + 제곱미터
 _POWER = {"2": "제곱", "3": "세제곱"}
 DOSE = {"mg": "밀리그램", "g": "그램", "μg": "마이크로그램", "µg": "마이크로그램"}  # 30 mg/kg/day
-PER = {"s": "초", "min": "분", "h": "시간", "hr": "시간", "10a": "10아르", "a": "아르", "ha": "헥타르", "mL": "밀리리터", "ml": "밀리리터", "cm": "센티미터", "L": "리터", "kg": "킬로그램", "g": "그램", "head": "마리", "well": "웰", "mol": "몰"}  # 'per' denominators
+PER = {"s": "초", "min": "분", "h": "시간", "hr": "시간", "10a": "10아르", "a": "아르", "ha": "헥타르", "mL": "밀리리터", "ml": "밀리리터", "cm": "센티미터", "L": "리터", "kg": "킬로그램", "g": "그램", "head": "마리", "well": "웰", "mol": "몰", "t": "톤"}  # 'per' denominators
 AREA = [(u + p, _POWER[_plain(p)] + k) for u, k in _LENGTH.items() for p in "²³"] + [
     (ch, _POWER[nf[-1]] + _LENGTH[nf[:-1]]) for ch in "㎟㎠㎡㎢㎣㎤㎥㎦" for nf in [unicodedata.normalize("NFKC", ch)]]
 AREAS = "|".join(sorted({k for _, k in AREA}, key=len, reverse=True))  # 제곱미터 … after a slash: kg/m² is per square metre
@@ -173,11 +173,11 @@ _CHEM = {"H₂O₂": "과산화수소", "CO₂": "이산화탄소", "H₂O": "�
          "K₂O": "산화칼륨", "P₂O₅": "오산화인", "SiO₂": "이산화규소", "Fe₂O₃": "산화철", "CaO": "산화칼슘", "MgO": "산화마그네슘",
          "Cu²⁺": "구리 이온", "Zn²⁺": "아연 이온", "Mn²⁺": "망가니즈 이온", "Al³⁺": "알루미늄 이온"}  # the -N forms first: 질소 in that form, not the ion
 FORMULAS = [(re.sub(f"[{_SUB}]", lambda m: f"[{m.group()}{_plain(m.group())}]", re.escape(f)) if len(f) > 2 else re.escape(f), k) for f, k in _CHEM.items()]  # escaped: Ca(OH)₂
-UNITS = AREA + [("kPa·s", "킬로파스칼초"), ("N/cm²", "뉴턴 퍼 제곱센티미터"), ("N/mm²", "뉴턴 퍼 제곱밀리미터"), ("N/m²", "뉴턴 퍼 제곱미터"), ("Mpa", "메가파스칼"), ("kpa", "킬로파스칼"), ("kN", "킬로뉴턴"), ("mmHg", "밀리미터 수은주"), ("IU", "국제단위"), ("psi", "피에스아이"), ("kgf", "킬로그램힘"), ("atm", "기압"), ("bar", "바"), ("mesh", "메시"), ("MPa", "메가파스칼"), ("kPa", "킬로파스칼"), ("rpm", "알피엠"), ("mL", "밀리리터"), ("ml", "밀리리터"), ("μL", "마이크로리터"),
+UNITS = AREA + [("MPa·s", "메가파스칼초"), ("kPa·s", "킬로파스칼초"), ("mA/cm²", "밀리암페어 퍼 제곱센티미터"), ("mA/m²", "밀리암페어 퍼 제곱미터"), ("A/m²", "암페어 퍼 제곱미터"), ("N/cm²", "뉴턴 퍼 제곱센티미터"), ("N/mm²", "뉴턴 퍼 제곱밀리미터"), ("N/m²", "뉴턴 퍼 제곱미터"), ("Mpa", "메가파스칼"), ("kpa", "킬로파스칼"), ("kN", "킬로뉴턴"), ("mmHg", "밀리미터 수은주"), ("IU", "국제단위"), ("psi", "피에스아이"), ("kgf", "킬로그램힘"), ("atm", "기압"), ("bar", "바"), ("mesh", "메시"), ("MPa", "메가파스칼"), ("kPa", "킬로파스칼"), ("rpm", "알피엠"), ("mL", "밀리리터"), ("ml", "밀리리터"), ("μL", "마이크로리터"),
          ("µL", "마이크로리터"), ("ng", "나노그램"), ("pg", "피코그램"), ("mg", "밀리그램"), ("kg", "킬로그램"), ("μg", "마이크로그램"), ("µg", "마이크로그램"), ("μm", "마이크로미터"),
          ("µm", "마이크로미터"), ("㎛", "마이크로미터"), ("nm", "나노미터"), ("mm", "밀리미터"), ("cm", "센티미터"), ("kbp", "킬로염기쌍"), ("kb", "킬로베이스"), ("bp", "염기쌍"),
          ("kDa", "킬로달톤"), ("Da", "달톤"), ("dS/m", "데시지멘스 퍼 미터"), ("kcal", "킬로칼로리"), ("μS", "마이크로지멘스"), ("µS", "마이크로지멘스"), ("mS", "밀리지멘스"), ("mPa·s", "밀리파스칼초"), ("Pa·s", "파스칼초"), ("W/m·K", "와트 퍼 미터 켈빈"), ("MJ", "메가줄"), ("kJ", "킬로줄"), ("N·m", "뉴턴미터"), ("GPa", "기가파스칼"), ("mPa", "밀리파스칼"),
-         ("Pa", "파스칼"), ("mmol", "밀리몰"), ("μmol", "마이크로몰"), ("µmol", "마이크로몰"), ("mol", "몰"), ("cc", "시시"), ("ha", "헥타르"), ("kHz", "킬로헤르츠"), ("Hz", "헤르츠"), ("kWh", "킬로와트시"), ("Wh", "와트시"), ("kW", "킬로와트"), ("W", "와트"), ("V", "볼트"), ("min", "분"),
+         ("Pa", "파스칼"), ("mmol", "밀리몰"), ("μmol", "마이크로몰"), ("µmol", "마이크로몰"), ("mol", "몰"), ("cc", "시시"), ("ha", "헥타르"), ("kHz", "킬로헤르츠"), ("Hz", "헤르츠"), ("mA", "밀리암페어"), ("kWh", "킬로와트시"), ("Wh", "와트시"), ("kW", "킬로와트"), ("W", "와트"), ("V", "볼트"), ("min", "분"),
          ("hr", "시간"), ("h", "시간"), ("kGy", "킬로그레이"), ("Gy", "그레이"), ("lux", "럭스"), ("lx", "럭스"), ("kV", "킬로볼트"), ("GHz", "기가헤르츠"), ("MHz", "메가헤르츠"), ("dB(A)", "데시벨 에이"), ("dB", "데시벨"), ("ppm", "피피엠"), ("ppb", "피피비"), ("t", "톤"), ("g", "그램"), ("L", "리터"), ("mM", "밀리몰"), ("nM", "나노몰"), ("μM", "마이크로몰"), ("µM", "마이크로몰"), ("M", "몰"),
          ("s", "초"), ("m", "미터")]  # s and m last: every longer unit starting with them (min, mL, mg …) is read before
 
@@ -336,7 +336,7 @@ def speak(text):
         t = re.sub(rf"(\d|제곱)\s*{re.escape(u)}(?![A-Za-z])", rf"\1 {k}", t)
     for u, k in AREA:  # an area or volume with no number before it: kg/m², 주/㎡
         t = re.sub(rf"(?<![A-Za-zμµ]){re.escape(u)}(?![A-Za-z])", k, t)
-    t = re.sub(r"(\d[\d,]*(?:\.\d+)?) 뉴턴 퍼 (제곱(?:센티|밀리)?미터)", r"\2당 \1 뉴턴", t)  # 3 N/cm² → 제곱센티미터당 3 뉴턴 (as kgf/cm²)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?) (뉴턴|밀리암페어|암페어) 퍼 (제곱(?:센티|밀리)?미터)", r"\3당 \1 \2", t)  # 3 N/cm² → 제곱센티미터당 3 뉴턴 (as kgf/cm²)
     # particles written for the symbol now follow a spoken word: 3 mL을 → 3 밀리리터를
     spoken = "|".join(sorted({k for _, k in UNITS} | {"도", "퍼센트", "중량퍼센트", "부피퍼센트", "퍼센트포인트"}, key=len, reverse=True))
     t = re.sub(rf"((?:\d|제곱)\s*(?:{spoken})){_PART}", lambda m: josa(m.group(1), _PAIRS[m.group(2)]), t)
@@ -366,7 +366,7 @@ def speak(text):
     t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?))\s*S\s*/\s*(cm|m)(?![A-Za-z])",
                lambda m: f"{PER.get(m.group(2), '미터')}당 {m.group(1)} 지멘스", t)
     # a rate after a spoken unit: 3,250 킬로그램/10a → 10아르당 3,250 킬로그램, 2 밀리그램/L → 리터당 2 밀리그램
-    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|a|mL|L|kg|g|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z가-힣])",
+    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|a|mL|L|kg|g|t|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z가-힣])",
                lambda m: _say(("하루 " if m.group(2) in ("일", "day") else f"{PER.get(m.group(2), m.group(2))}당 ") + m.group(1), m.group(3)), t)
     # 2.5 g/L을 → 리터당 2.5 그램을, 2 L/분 → 분당 2 리터, 3 kg/일 → 하루 3 킬로그램
     t = re.sub(r"([가-힣]+당 \d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*[가-힣]+)\s*/\s*(day|d|일|year|yr|년|h|hr|min|kg|g|L|mL)(?![A-Za-z가-힣])",
