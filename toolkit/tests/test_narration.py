@@ -185,6 +185,8 @@ SPEAK = [
     ("5 m/s", "초당 5 미터."),
     ("2 h/day", "하루 2 시간."),
     ("12시간/일 조명", "하루 12시간 조명."),
+    ("1~2회/일", "하루 1에서 2회."),
+    ("2-3회/일 살포", "하루 2에서 3회 살포."),
     ("2.0 L/분 유량", "분당 2.0 리터 유량."),
     ("3 kg/일 급여", "하루 3 킬로그램 급여."),
     ("5 g/시간으로", "시간당 5 그램으로."),
@@ -513,6 +515,31 @@ class Fit916(unittest.TestCase):
         out = _wrap(c, "c3-in", 1.1, 0, 200)
         self.assertIn('<div class="beat" style="background: red"><div class="ghost" data-layout-ignore>POP</div><div class="fit916"', out)
         self.assertIn('<div class="k">A</div><svg><path d="M0 0" /></svg></div></div></div>', out)  # panel and decoration stay
+
+    def test_fit916_keeps_a_wider_earlier_panel_in_frame(self):
+        # C's performance scene shows panels one after another: the last (무독성) is narrow, an earlier one has bars with
+        # their values at the right edge (x 72..1008). Measured at the end only, the scene was enlarged 1.18x and the
+        # values went past the frame; the middle of the scene is measured too and sets the width.
+        import tempfile
+        import fit916
+        boxes = {9.25: (72, 260, 700, 900), 5.0: (72, 260, 1008, 1210), 1.0: (72, 260, 700, 900)}  # end, middle, early
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "compositions"))
+            open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(
+                '<div data-composition-id="main" data-width="1080" data-height="1920">'
+                '<div id="c4" data-composition-id="c4" data-composition-src="compositions/c4.html" data-start="0" data-duration="10"></div>')
+            open(os.path.join(d, "compositions", "c4.html"), "w", encoding="utf-8").write(
+                '<template><div data-composition-id="c4"><div id="c4-in"><div class="k">A</div></div></div></template>')
+            snap = lambda _d, times, _o: {t: t for t in times}  # noqa: E731  a frame is named by its time
+            old = fit916._grey, fit916.content_box
+            fit916._grey = lambda t, w, h: t
+            fit916.content_box = lambda a, b, w, h: tuple(v / 4 for v in boxes[a]) if b == a and a in boxes else None
+            try:
+                done = fit916.fit(d, snap)
+            finally:
+                fit916._grey, fit916.content_box = old
+        s, tx, _ = done.get("c4", (1.0, 0.0, 0.0))
+        self.assertLessEqual(tx + s * 1008, 1080)  # the bar values stay inside the frame
 
 
 class Narration(unittest.TestCase):

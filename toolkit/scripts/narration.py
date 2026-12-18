@@ -295,7 +295,8 @@ def speak(text):
     # a light/dark cycle: 16/8 h 광주기 → 16 대 8 시간 (the two add up to a day; 1/2 h stays a fraction)
     t = re.sub(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{1,2})\s*(?:h|hr|시간)(?![A-Za-z가-힣/])",
                lambda m: f"{m.group(1)} 대 {m.group(2)} 시간" if int(m.group(1)) + int(m.group(2)) == 24 else m.group(), t)
-    t = re.sub(r"(\d+)\s*회\s*/\s*(일|주|월|년)", lambda m: f'{dict(일="하루", 주="주", 월="월", 년="연")[m.group(2)]} {m.group(1)}회', t)  # 1회/일 → 하루 1회
+    t = re.sub(r"(\d+(?:\s*(?:회)?\s*[~∼〜-]\s*\d+)?)\s*회\s*/\s*(일|주|월|년)", lambda m: f'{dict(일="하루", 주="주", 월="월", 년="연")[m.group(2)]} '
+               + re.sub(r"\s*(?:회)?\s*[~∼〜-]\s*", "에서 ", m.group(1)) + "회", t)  # 1회/일 → 하루 1회, 1~2회/일 → 하루 1에서 2회
     t = re.sub(r"(?<![\d/.])(\d)\s*/\s*(\d{1,2})(?=\s*(?:로|으로|수준|이하|이상|가량|정도|만큼))", r"\2분의 \1", t)  # 1/3로 → 3분의 1로
     t = re.sub(r"(?<![\d.])(\d+)\s*\^\s*(-?)(\d+)", lambda m: f"{m.group(1)}의 {'마이너스 ' if m.group(2) else ''}{m.group(3)}제곱", t)  # 10^6 → 10의 6제곱
     t = re.sub(r"(?<![A-Za-z])[Pp]\s*<\s*(0\.\d+)", r"P값 \1 미만", t)  # P<0.05 → P값 0.05 미만
