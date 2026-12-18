@@ -192,6 +192,9 @@ def fit(out, snapshot, captions=True, centre_line=False):
     # content shown early and faded before the end (C's hook: TECH REVEAL and the title before the cover) is not in the
     # end frame; it is measured too, so the move does not push it above the frame
     early = [round(start + min(1.0, dur / 3), 2) for _, start, dur in sc]
+    # a scene that shows panels one after another (C's performance beats) ends on its last panel; one measured at the
+    # middle as well keeps a wider earlier panel (bars with their values at the right edge) inside the frame
+    mid = [round(start + dur / 2, 2) for _, start, dur in sc]
     if not sc:
         return {}
     done = {}
@@ -204,7 +207,7 @@ def fit(out, snapshot, captions=True, centre_line=False):
                 p = os.path.join(d, files[sid])
                 html = open(p, encoding="utf-8").read()
                 open(p, "w", encoding="utf-8").write(html.replace("<template>", f"<template><style>{css}</style>", 1))
-        both = sorted(set(times + early))
+        both = sorted(set(times + early + mid))
         a = snapshot(out, both, os.path.join(tmp, "a"))
         b = snapshot(copies["all"], both, os.path.join(tmp, "b"))
         c = snapshot(copies["text"], both, os.path.join(tmp, "c"))
@@ -220,10 +223,13 @@ def fit(out, snapshot, captions=True, centre_line=False):
                 box = content_box(ga, _grey(c[t], sw, sh), sw, sh)
             return tuple(v * k for v in box) if box else None
 
-        for (sid, _, _), t, e in zip(sc, times, early):
+        for (sid, _, _), t, e, mt in zip(sc, times, early, mid):
             box = measure(t)
             if not box:
                 continue
+            wide = measure(mt)
+            if wide:  # sideways only: the end frame still sets the height and the centring
+                box = (min(box[0], wide[0]), box[1], max(box[2], wide[2]), box[3])
             tr = transform(box, w, h, top, centre_line)
             if not tr:
                 continue
