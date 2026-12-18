@@ -152,6 +152,7 @@ _LENGTH = {"km": "킬로미터", "cm": "센티미터", "mm": "밀리미터", "dm
            "㎚": "나노미터", "㎛": "마이크로미터", "m": "미터"}  # "m" last: "nm²" must not be read n + 제곱미터
 _POWER = {"2": "제곱", "3": "세제곱"}
 DOSE = {"mg": "밀리그램", "g": "그램", "μg": "마이크로그램", "µg": "마이크로그램"}  # 30 mg/kg/day
+_ELEMENT = {"Ca": "칼슘", "Mg": "마그네슘", "Fe": "철", "Zn": "아연", "Na": "나트륨", "Cu": "구리", "Mn": "망간", "Se": "셀레늄"}  # two-letter symbols only: K and P are read as letters
 PER = {"s": "초", "min": "분", "h": "시간", "hr": "시간", "10a": "10아르", "a": "아르", "ha": "헥타르", "mL": "밀리리터", "ml": "밀리리터", "cm": "센티미터", "L": "리터", "kg": "킬로그램", "g": "그램", "head": "마리", "well": "웰", "mol": "몰", "t": "톤"}  # 'per' denominators
 AREA = [(u + p, _POWER[_plain(p)] + k) for u, k in _LENGTH.items() for p in "²³"] + [
     (ch, _POWER[nf[-1]] + _LENGTH[nf[:-1]]) for ch in "㎟㎠㎡㎢㎣㎤㎥㎦" for nf in [unicodedata.normalize("NFKC", ch)]]
@@ -276,6 +277,11 @@ def speak(text):
     t = re.sub(r"°\s*(?:Brix|Bx)|(?<![A-Za-z])Brix(?![A-Za-z])", "브릭스", t)
     t = re.sub(r"(?<=\d)\s*Bx(?![A-Za-z])", " 브릭스", t)  # 15 Bx
     t = re.sub(r"(\d)\s*°(?![A-Za-z])", r"\1도", t)  # 12° (an angle, or a degree Brix written after the number)
+    # an element or humidity written before its figure: Ca 120 mg → 칼슘 120 밀리그램, RH 85% → 상대습도 85%; after its
+    # Korean name the symbol is only a gloss: 칼슘(Ca) 120 mg → 칼슘 120 밀리그램 (the voice said 칼슘, 씨에이)
+    t = re.sub(r"(" + "|".join(_ELEMENT.values()) + r"|상대습도)\s*\((?:" + "|".join(_ELEMENT) + r"|RH)\)", r"\1", t)
+    t = re.sub(r"(?<![A-Za-z가-힣₀-₉⁰-⁹(])(" + "|".join(_ELEMENT) + r")(?=\s+(?:\d|함량|농도|이온|성분|흡수))", lambda m: _ELEMENT[m.group(1)], t)
+    t = re.sub(r"(?<![A-Za-z])RH(?=\s*\d)", "상대습도", t)
     t = re.sub(r"(\d[\d.,]*(?:\s*%?\s*[~∼〜–]\s*\d[\d.,]*)?)\s*%\s*RH\b", r"상대습도 \1%", t)  # 60 %RH → 상대습도 60퍼센트, 60~70% RH → 상대습도 60~70%
     t = re.sub(r"(℃|°C|(?<=\d)도)\s*/\s*(?=상대습도)", r"\1, ", t)  # 25 °C/60 %RH → 25도, 상대습도 60퍼센트
     t = re.sub(r"\(?\s*\b([wv])/\1(?:/\1)+\b\s*\)?", lambda m: " 중량비" if m.group(1) == "w" else " 부피비", t)  # 1:3:6 (w/w/w)
