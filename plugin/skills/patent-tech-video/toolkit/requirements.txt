@@ -4,3 +4,4 @@ fonttools>=4.40
 brotli>=1.1
 numpy>=1.24
 faster-whisper==1.2.1  # pronunciation check (pronounce.py): MIT; the Whisper small model (~480 MB) downloads on first use
+pyyaml>=6.0  # deck.py: writes the presentation script (deck YAML) for the html-deck skill

@@ -217,6 +217,19 @@ S는 고정값이 없고 유형·데이터마다 40.5~56.5초이므로, 빌드 �
 (= `videos/<slug>/index.html` 루트의 `data-duration`)과 ffprobe 길이가 ±0.2초 안인지 본다. 모두 60초를 넘기지 않는다), 영상 스트림(효과음이 있으면 소리 스트림도), mp4가 JSON보다 새 파일.
 전달 메시지(간결하게): 편수·길이·템플릿, 확인이 필요한 점(명세서 모순 처리, 공개특허 건, 도면 부호 미확인 건, 소리는 측정만 함).
 
+### 발표자료(HTML)도 필요하면 — 기술이전 설명회용
+사용자가 설명회·상담용 **발표자료**를 원하면(영상과 함께든 따로든) 같은 콘텐츠 JSON으로 만든다. 콘텐츠를 다시 쓰지 않는다.
+```bash
+python -I -X utf8 tools/deck.py data/content/<순번>-<출원번호>.json            # → decks/<출원번호>.html (+ 고칠 수 있는 .yaml)
+python -I -X utf8 tools/deck.py data/content/*.json --theme editorial           # stage(기본)·basic·space·tree·editorial·sky·flight
+```
+- 장 구성: 표지(headline) → 핵심 사양(chips) → 공정 단계(process) → 성과 숫자 + 비교 막대(proof.stats) 또는 구성 도면+부품(proof.anatomy) →
+  명세서 도면(pick_figures) → 특장점 카드(features.tiles) → 활용 분야 관계도(apps) → 기술이전 문의(branding.json, 특허권자는 공보).
+  자막 대본(`narration`)은 장마다 발표자 메모가 된다(발표 중 N 키). 수치·단위는 콘텐츠 그대로 옮긴다.
+- 그리는 일은 **html-deck 스킬**(`/plugin install html-deck --marketplace kimjs3176-prog/html-deck-skill`)이 맡는다. 찾지 못하면 `decks/*.yaml`만
+  만들고 설치를 안내한다(`HTML_DECK_DIR`로 그 스킬 폴더를 지정할 수도 있다). 결과 HTML은 인터넷 없이 열리는 파일 하나다.
+- 만든 뒤 html-deck의 `scripts/check.js decks/<출원번호>.html`로 오류·넘침·외톨이 줄을 확인하고, 고칠 것은 `decks/<출원번호>.yaml`을 고쳐 다시 빌드한다.
+
 ## 수정 요청 대응
 - 문구·수치: 해당 JSON 수정 → `produce.py`가 바뀐 것만 다시 렌더링.
 - 툴킷 업데이트(도구·템플릿 변경) 뒤에는 이미 만든 영상도 새 버전으로 다시 렌더링한다(영상마다 `<영상>.skill`에 만든 버전을 기록). 대량 배치를 그대로 두려면 `--keep-renders`.

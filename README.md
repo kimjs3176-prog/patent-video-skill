@@ -70,6 +70,7 @@ patents/1020190145266.srt   ← 자막
 - **세로 영상 화면 맞춤** — 9:16(B·C·F)은 장면마다 내용을 실제로 재어 화면 가운데로 옮기고 여유가 있으면 최대 1.3배 키워, 아래 절반이 비지 않게 합니다(배경과 장식은 그대로).
 - **엔딩 문구** — 기술이전 문의처·면책 문구는 `branding.json`, 특허권자는 공보의 (73) 특허권자(공개공보는 (71) 출원인)를 씁니다.
 - **키 없이도 끝까지** — KIPRIS 키가 없으면 공보 PDF를 받아 `kipris.py --pdf`로 씁니다.
+- **같은 JSON으로 발표자료도** — 기술이전 설명회용 HTML 발표자료를 `tools/deck.py`로 만듭니다(표지·사양·공정·성과 차트·도면·특장점·활용 관계도·문의처, 자막 대본은 발표자 메모로). 그리는 일은 [html-deck 스킬](https://github.com/kimjs3176-prog/html-deck-skill)이 맡고, 결과는 인터넷 없이 열리는 HTML 한 파일입니다.
 
 ## 빠른 시작
 
@@ -101,6 +102,7 @@ python -I -X utf8 tools/storycheck.py data/content/*.json   # 이야기·대본 
 python -I -X utf8 tools/sigcheck.py data/content/*.json
 python -I -X utf8 -u tools/produce.py --template S                 # → patents/{출원번호}.mp4 · .jpg · .srt
 python -I -X utf8 -u tools/produce.py --template S 1-100           # 순번 구간만(양 끝 포함). 다른 창에서 101-200 → 렌더러 2개
+python -I -X utf8 tools/deck.py data/content/*.json                # (선택) 같은 JSON으로 설명회 발표자료 → decks/{출원번호}.html
 ```
 
 `produce.py`는 모르는 인자(오타 등)를 무시하지 않고 오류로 멈춥니다. 영상 한 편에 약 3.2분(렌더 167~187초 + 빌드·검사 약 27초, 4코어·16GB PC 실측)이 걸리고,
