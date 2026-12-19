@@ -368,11 +368,11 @@ def speak(text):
     t = re.sub(r"이온\s+이온", "이온", t)  # Fe²⁺ 이온 → 철 이온, not 철 이온 이온
     t = re.sub(rf"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱\s*(?:{spoken}))\s*/\s*(L|mL|ml|g|kg)(?![A-Za-z])",
                lambda m: f"{PER[m.group(2)]}당 {m.group(1)}", t)
-    # a count per gram or millilitre: 10⁸ CFU/g → 그램당 10의 8제곱 CFU
-    t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?)\s*"
+    # a count per gram or millilitre: 10⁸ CFU/g → 그램당 10의 8제곱 CFU (a range too: 10⁴~10⁶ CFU/g → 그램당 10의 4제곱에서 10의 6제곱 CFU)
+    t = re.sub(r"((?:(?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?)\s*(?:에서|[~∼〜])\s*)?(?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?)\s*"
                r"(?:CFU|cfu|PFU|pfu|cells?|개))\s*/\s*(g|mL|ml|L|well|plate)(?![A-Za-z])",
                lambda m: f"{PER.get(m.group(2), dict(well='웰', plate='플레이트').get(m.group(2)))}당 {m.group(1)}", t)
-    t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?)\s*"
+    t = re.sub(r"((?:(?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?)\s*(?:에서|[~∼〜])\s*)?(?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?)\s*"
                r"(?:CFU|cfu|cells?|개))\s*/\s*(제곱센티미터|제곱미터|제곱밀리미터)", r"\2당 \1", t)  # 2 × 10⁵ cells/cm²
     t = re.sub(r"(?<=[\d제곱 ])cells?(?![A-Za-z])", "세포", t)  # 2.5×10⁸ cells/mL → 밀리리터당 … 8제곱 세포
     # a conductivity: 1×10⁻⁴ S/cm → 센티미터당 1 곱하기 10의 마이너스 4제곱 지멘스

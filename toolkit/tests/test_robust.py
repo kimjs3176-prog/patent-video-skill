@@ -37,6 +37,12 @@ class Builders(unittest.TestCase):
         self.assertEqual(build.gtext(23.6), "23.6")
         self.assertGreater(build.em_width(1922.31), 0)
 
+    def test_hyphenated_names_stay_on_one_line(self):  # H's step card wrapped '2,4-' / 'D'
+        self.assertEqual(build.E("2,4-D 0.05 mg/L"), "2,4-\u2060D 0.05 mg/L")
+        self.assertEqual(build.E("GC-MS"), "GC-\u2060MS")
+        self.assertEqual(build.E("국내-해외 a - b"), "국내-해외 a - b")  # Korean words and spaced dashes may still break
+        self.assertEqual(build.E("fig-p9-IM1.jpg"), "fig-p9-IM1.jpg")  # a figure file in src="assets/fig/…" keeps its name
+
     def test_bar_scale_is_never_zero(self):
         self.assertEqual(bar_max({}, [{"v": 0}, {"v": 0}]), 1.0)
         self.assertEqual(bar_max({"max": 0}, [{"v": 10}]), 10 * 1.15)
