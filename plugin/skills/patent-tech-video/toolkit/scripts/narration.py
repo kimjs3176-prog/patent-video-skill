@@ -152,7 +152,7 @@ _LENGTH = {"km": "킬로미터", "cm": "센티미터", "mm": "밀리미터", "dm
            "㎚": "나노미터", "㎛": "마이크로미터", "m": "미터"}  # "m" last: "nm²" must not be read n + 제곱미터
 _POWER = {"2": "제곱", "3": "세제곱"}
 DOSE = {"mg": "밀리그램", "g": "그램", "μg": "마이크로그램", "µg": "마이크로그램"}  # 30 mg/kg/day
-_ELEMENT = {"Ca": "칼슘", "Mg": "마그네슘", "Fe": "철", "Zn": "아연", "Na": "나트륨", "Cu": "구리", "Mn": "망간", "Se": "셀레늄"}  # two-letter symbols only: K and P are read as letters
+_ELEMENT = {"Ca": "칼슘", "Mg": "마그네슘", "Fe": "철", "Zn": "아연", "Na": "나트륨", "Cu": "구리", "Mn": "망가니즈", "Se": "셀레늄"}  # two-letter symbols only: K and P are read as letters
 PER = {"s": "초", "min": "분", "h": "시간", "hr": "시간", "10a": "10아르", "a": "아르", "ha": "헥타르", "mL": "밀리리터", "ml": "밀리리터", "cm": "센티미터", "L": "리터", "kg": "킬로그램", "g": "그램", "head": "마리", "well": "웰", "mol": "몰", "t": "톤"}  # 'per' denominators
 AREA = [(u + p, _POWER[_plain(p)] + k) for u, k in _LENGTH.items() for p in "²³"] + [
     (ch, _POWER[nf[-1]] + _LENGTH[nf[:-1]]) for ch in "㎟㎠㎡㎢㎣㎤㎥㎦" for nf in [unicodedata.normalize("NFKC", ch)]]
@@ -247,6 +247,8 @@ def speak(text):
         t = re.sub(rf"(?<![가-힣]){k}\s*\(\s*{f}\s*\)|(?<![A-Za-z0-9{_SUB}]){f}\s*\(\s*{k}\s*\)", k, t)
         t = re.sub(rf"(?<![A-Za-z0-9{_SUB}]){f}(?![A-Za-z0-9{_SUB}{_SUP}⁺⁻])(?:{_PART})?", lambda m, k=k: _say(k, m.group(1)), t)
     t = re.sub(r"(?<=\d)\s*d(?=\s*(?:후|간|째|동안|이내|이상|이하)(?![A-Za-z]))", "일", t)  # 7 d 후 → 7일 후
+    t = re.sub(r"(?<![A-Za-z])[tT](?:₁/₂|1/2|₀\.₅|0\.5)(?![\w/])", "반감기", t)  # t₁/₂ 3.2 h → 반감기 3.2 시간
+    t = re.sub(r"반감기\s*\(\s*반감기\s*\)", "반감기", t)  # 반감기(t₁/₂): the symbol is only a gloss
     t = re.sub(r"(?<![A-Za-z])(OD|IC|EC|LD|ED|LC|TCID|CCID|A)([₀-₉]+)", lambda m: f"{m.group(1)} {_plain(m.group(2))}", t)  # OD₆₀₀, IC₅₀
     t = re.sub(r"(?<=\d)\s*(k?)W\s*[·∙⋅]\s*h(?![A-Za-z])", r" \1Wh", t)  # 30 W·h → 30 Wh (와트시), not 와트, h
     t = re.sub(r"(?<![\d/.])([1-9])\s*/\s*([2-9])(?=\s*(?:MS|B5|N6|WPM|LS)(?![A-Za-z]))", r"\2분의 \1", t)  # 1/2 MS 배지
