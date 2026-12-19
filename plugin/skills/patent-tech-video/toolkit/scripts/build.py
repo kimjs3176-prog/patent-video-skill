@@ -7,6 +7,7 @@ import html
 import glob
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -137,8 +138,15 @@ DUR = {sid: du for sid, _, _, du in SLOTS}
 
 def E(s, quote=True):
     """Escaped text for HTML. A number (a year, a drawing numeral, a bar's printed value written as a JSON number) prints
-    as written instead of crashing the build; None prints nothing."""
-    return html.escape("" if s is None else str(s), quote)
+    as written instead of crashing the build; None prints nothing. A hyphen between letters or digits keeps its two
+    sides on one line (2,4-D, GC-MS, Wi-Fi): a word joiner after it stops the browser breaking there ('2,4-' / 'D').
+    A file name (fig-p9-IM1.jpg, written into src="assets/fig/…") is left as it is: the joiner would break the path."""
+    t = html.escape("" if s is None else str(s), quote)
+    return t if _FILE.fullmatch(t) else _HYPHEN.sub("-\u2060", t)
+
+
+_HYPHEN = re.compile(r"(?<=[0-9A-Za-z,.])-(?=[0-9A-Za-z])")
+_FILE = re.compile(r"\S+\.[A-Za-z0-9]{2,5}")
 
 
 def rgba(hexc, a):
