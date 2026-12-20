@@ -793,21 +793,24 @@ def i2(c, pal, d):
     steps = c["process"]["steps"][:6]
     n = len(steps)
     rh = min(110, 560 / n)
+    has_cv = any(str(st.get("big") or "").strip() for st in steps)  # no step has a condition: drop the column of dashes
+    cols = "120px 100px 400px 360px 1fr" if has_cv else "120px 100px 460px 1fr"
     rows = "".join(f'<div class="tr" id="i2-r{i}" style="height: {rh:.0f}px"><span class="no serif">{i + 1}</span><span class="pg">{icon(process_icon(c, st), min(64, rh - 30), "#121212", 5)}</span><b>{E(st["n"])}</b>'
-                   f'<span class="cv serif" style="font-size: {fit(st["big"] + st.get("u", ""), 44, 300)}px">{E(st["big"]) or "—"}<small> {E(st.get("u", ""))}</small></span><span class="ds">{E(st["d"])}</span></div>'
+                   + (f'<span class="cv serif" style="font-size: {fit(str(st.get("big") or "") + st.get("u", ""), 44, 300)}px">{E(st.get("big")) or "—"}<small> {E(st.get("u", ""))}</small></span>' if has_cv else "")
+                   + f'<span class="ds">{E(st["d"])}</span></div>'
                    for i, st in enumerate(steps))
     body = f"""{fr}
       <div style="position: absolute; left: 120px; top: 150px; width: 1680px">
         <div class="kick" id="i2-k">HOW IT WORKS</div>
         <div class="hd" id="i2-t" style="margin-top: 16px; font-size: {fit(plain(c["process"]["title"]), 64, 1680)}px">{accent(c["process"]["title"], "acc")}</div></div>
       <div style="position: absolute; left: 120px; top: 340px; width: 1680px">
-        <div class="th mono" id="i2-h"><span>단계</span><span></span><span>공정</span><span>조건</span><span>내용</span></div>
+        <div class="th mono" id="i2-h"><span>단계</span><span></span><span>공정</span>{"<span>조건</span>" if has_cv else ""}<span>내용</span></div>
         <div id="i2-hl" style="position: absolute; left: 0; right: 0; top: 64px; height: {rh:.0f}px; background: rgba(164, 22, 26, 0.07); opacity: 0" data-layout-ignore></div>
         {rows}</div>
       {i_foot("i2", c, c["process"].get("note", ""))}"""
     css = i_css() + f"""
-    .th {{ display: grid; grid-template-columns: 120px 100px 400px 360px 1fr; height: 64px; align-items: center; font-size: 30px; color: #555; border-bottom: 2px solid #121212; }}
-    .tr {{ position: relative; display: grid; grid-template-columns: 120px 100px 400px 360px 1fr; align-items: center; border-bottom: 1px solid #cfc9bb; }}
+    .th {{ display: grid; grid-template-columns: {cols}; height: 64px; align-items: center; font-size: 30px; color: #555; border-bottom: 2px solid #121212; }}
+    .tr {{ position: relative; display: grid; grid-template-columns: {cols}; align-items: center; border-bottom: 1px solid #cfc9bb; }}
     .tr .no {{ font-size: 44px; font-weight: 700; color: {NEWS_RED}; padding-left: 14px; }}
     .tr b {{ font-size: 36px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }}
     .tr .cv {{ font-weight: 700; white-space: nowrap; }}
@@ -829,8 +832,8 @@ def _ticks(mx):
 
 
 def i3(c, pal, d):
-    fr, fjs = i_frame("i3", c, "성과")
     pr = c["proof"]
+    fr, fjs = i_frame("i3", c, "구성" if pr.get("kind") == "anatomy" else "성과")
     css = i_css() + f"""
     .blk {{ position: absolute; inset: 0; opacity: 0; }}
     .big {{ font-family: "SrcSerif", "NotoSerifKR", serif; font-weight: 700; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }}

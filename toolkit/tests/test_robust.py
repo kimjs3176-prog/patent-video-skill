@@ -8,6 +8,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import build  # noqa: E402
+import build_ghi  # noqa: E402
 import illust  # noqa: E402
 import kipris  # noqa: E402
 import narration  # noqa: E402
@@ -42,6 +43,16 @@ class Builders(unittest.TestCase):
         self.assertEqual(build.E("GC-MS"), "GC-\u2060MS")
         self.assertEqual(build.E("국내-해외 a - b"), "국내-해외 a - b")  # Korean words and spaced dashes may still break
         self.assertEqual(build.E("fig-p9-IM1.jpg"), "fig-p9-IM1.jpg")  # a figure file in src="assets/fig/…" keeps its name
+
+    def test_i_table_drops_an_empty_condition_column(self):  # I's process table showed a column of dashes
+        c = json.load(open(EXAMPLE, encoding="utf-8"))
+        for st in c["process"]["steps"]:
+            st["big"], st["u"] = "", ""
+        html = build_ghi.i2(c, None, 7)
+        self.assertNotIn("조건", html)
+        self.assertNotIn('class="cv', html)
+        c["process"]["steps"][0]["big"] = "25"
+        self.assertIn("<span>조건</span>", build_ghi.i2(c, None, 7))
 
     def test_bar_scale_is_never_zero(self):
         self.assertEqual(bar_max({}, [{"v": 0}, {"v": 0}]), 1.0)
