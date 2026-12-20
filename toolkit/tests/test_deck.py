@@ -22,7 +22,7 @@ class Slides(unittest.TestCase):
         lays = [s["layout"] for s in S]
         self.assertEqual(lays[0], "cover")
         self.assertEqual(lays[-1], "ending")
-        for want in ("stats", "steps", "chart", "cards", "network"):
+        for want in ("stats", "steps", "infographic", "cards", "network"):
             self.assertIn(want, lays)
         # numbers are copied as written, never re-formatted
         spec = S[1]["items"]
@@ -35,8 +35,17 @@ class Slides(unittest.TestCase):
         self.assertEqual(deck.text("a<br />b <i>c</i>"), "a\nb c")
         self.assertEqual(deck.accent_last_line("가 |나"), "가\n==나==")
 
-    def test_comparison_bars_keep_highlight(self):
+    def test_same_pair_comparisons_become_one_versus(self):
         S = deck.slides_for(load("137-1020190145266.json"))
+        vs = [s for s in S if s.get("type") == "versus"]
+        self.assertEqual(len(vs), 1)
+        self.assertEqual(vs[0]["left"]["name"], "맥아 100% 맥주")
+        self.assertEqual(vs[0]["right"]["name"], "팽화미 30% 쌀맥주")
+        self.assertEqual([r["right"] for r in vs[0]["rows"]], [14.6, 0.024, 5.4])  # copied as written
+        self.assertNotIn("chart", [s["layout"] for s in S])
+
+    def test_comparison_bars_keep_highlight(self):
+        S = deck.slides_for(load("146-1020210079188.json"))
         ch = [s for s in S if s["layout"] == "chart"][0]["chart"]
         self.assertEqual(ch["type"], "hbar")
         self.assertEqual(len(ch["labels"]), len(ch["series"][0]["data"]))

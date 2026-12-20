@@ -2,11 +2,11 @@
 
 The same content JSON that makes the video also makes a click-through deck: cover (headline), key specs (chips), process
 steps, proof (numbers and the comparison bars, or the anatomy figure with its parts), spec figures, feature cards,
-applications as a network around the technology, and the contact ending from branding.json. The caption script
+applications as a network around the technology (two-bar comparisons become one 'versus' infographic), and the contact ending from branding.json. The caption script
 (`narration`) becomes the speaker notes (press N in the deck). Numbers and units are copied as written in the content.
 
 The deck itself is drawn by the html-deck skill (github.com/kimjs3176-prog/html-deck-skill): a single offline HTML file
-with seven themes (stage · basic · space · tree · editorial · sky · flight). This script writes the deck's YAML script
+with eight themes (stage · keynote · launch · classic · editorial · tree · basic · sky). This script writes the deck's YAML script
 and, when it can find that skill, builds the HTML too.
 
 Usage (from PROJ):
@@ -27,7 +27,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)  # PROJ when run as PROJ/tools/deck.py
-THEMES = ("stage", "basic", "space", "tree", "editorial", "sky", "flight")
+THEMES = ("classic", "launch", "keynote", "stage", "editorial", "tree", "basic", "sky")
 DEFAULT_BRANDING = {"contact_label": "기술이전 문의", "contact": "한국농업기술진흥원", "holder_label": "특허권자",
                     "holder": "", "disclaimer": "※ 본 자료는 특허 명세서를 기반으로 작성되었으며, 실제 연구 및 사업화 내용과는 상이할 수 있습니다."}
 
@@ -126,7 +126,22 @@ def slides_for(c):
         S.append({"layout": "stats", "kicker": "성과", "title": accent_last_line(proof.get("title") or "명세서 실시예 결과"),
                   "items": [{"value": str(x.get("big", "")), "unit": x.get("u", ""), "label": one_line(x.get("l")), "desc": one_line(x.get("s"))}
                             for x in items], "note": src, "notes": say.get("proof", "")})
-        for x in items[:2]:
+        # every item compares the same two things (prior art vs. this patent) → one versus infographic
+        pairs = [x for x in items if len(x.get("bars") or []) == 2 and sum(1 for b in x["bars"] if b.get("hi")) == 1
+                 and None not in [num(b.get("v")) for b in x["bars"]]]
+        sides = {tuple(one_line(b.get("l")) for b in sorted(x["bars"], key=lambda b: bool(b.get("hi")))) for x in pairs}
+        if len(pairs) >= 2 and len(sides) == 1:
+            lo, hi_name = next(iter(sides))
+            rows = []
+            for x in pairs:
+                a, b = sorted(x["bars"], key=lambda b: bool(b.get("hi")))
+                rows.append({"label": one_line(x.get("l")), "left": a.get("v"), "right": b.get("v"), "unit": x.get("u", "")})
+            S.append({"layout": "infographic", "type": "versus", "kicker": "성과 · 비교", "title": f"같은 조건, =={hi_name}==",
+                      "left": {"name": lo}, "right": {"name": hi_name}, "rows": rows, "note": src})
+            items_for_chart = []
+        else:
+            items_for_chart = items[:2]
+        for x in items_for_chart:
             bars = x.get("bars") or []
             vals = [num(b.get("v")) for b in bars]
             if len(bars) >= 2 and None not in vals:
@@ -190,7 +205,7 @@ def find_html_deck():
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("content", nargs="+", help="data/content/*.json")
-    ap.add_argument("--theme", default="stage", choices=THEMES)
+    ap.add_argument("--theme", default="classic", choices=THEMES)
     ap.add_argument("--out", default=os.path.join(ROOT, "decks"), help="output folder (default PROJ/decks)")
     ap.add_argument("--yaml-only", action="store_true", help="write the deck scripts only")
     a = ap.parse_args(argv)

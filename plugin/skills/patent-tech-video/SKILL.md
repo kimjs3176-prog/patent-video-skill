@@ -221,7 +221,7 @@ S는 고정값이 없고 유형·데이터마다 40.5~56.5초이므로, 빌드 �
 사용자가 설명회·상담용 **발표자료**를 원하면(영상과 함께든 따로든) 같은 콘텐츠 JSON으로 만든다. 콘텐츠를 다시 쓰지 않는다.
 ```bash
 python -I -X utf8 tools/deck.py data/content/<순번>-<출원번호>.json            # → decks/<출원번호>.html (+ 고칠 수 있는 .yaml)
-python -I -X utf8 tools/deck.py data/content/*.json --theme editorial           # stage(기본)·basic·space·tree·editorial·sky·flight
+python -I -X utf8 tools/deck.py data/content/*.json --theme editorial           # classic(기본)·launch·keynote·stage·editorial·tree·basic·sky
 ```
 - 장 구성: 표지(headline) → 핵심 사양(chips) → 공정 단계(process) → 성과 숫자 + 비교 막대(proof.stats) 또는 구성 도면+부품(proof.anatomy) →
   명세서 도면(pick_figures) → 특장점 카드(features.tiles) → 활용 분야 관계도(apps) → 기술이전 문의(branding.json, 특허권자는 공보).
