@@ -6,7 +6,7 @@ applications as a network around the technology (two-bar comparisons become one 
 (`narration`) becomes the speaker notes (press N in the deck). Numbers and units are copied as written in the content.
 
 The deck itself is drawn by the html-deck skill (github.com/kimjs3176-prog/html-deck-skill): a single offline HTML file
-with eight themes (stage · keynote · launch · classic · editorial · tree · basic · sky). This script writes the deck's YAML script
+with nine themes (classic · keynote · launch · glass · zoom · editorial · stage · tree · basic). This script writes the deck's YAML script
 and, when it can find that skill, builds the HTML too.
 
 Usage (from PROJ):
@@ -27,7 +27,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)  # PROJ when run as PROJ/tools/deck.py
-THEMES = ("classic", "launch", "keynote", "stage", "editorial", "tree", "basic", "sky")
+THEMES = ("classic", "launch", "keynote", "glass", "zoom", "stage", "editorial", "tree", "basic")
 DEFAULT_BRANDING = {"contact_label": "기술이전 문의", "contact": "한국농업기술진흥원", "holder_label": "특허권자",
                     "holder": "", "disclaimer": "※ 본 자료는 특허 명세서를 기반으로 작성되었으며, 실제 연구 및 사업화 내용과는 상이할 수 있습니다."}
 
