@@ -54,6 +54,14 @@ class Builders(unittest.TestCase):
         c["process"]["steps"][0]["big"] = "25"
         self.assertIn("<span>조건</span>", build_ghi.i2(c, None, 7))
 
+    def test_one_item_proof_scene_gets_no_line_about_the_rest(self):  # F said 73.74% and 무독성 over the 50배 card alone
+        c = json.load(open(EXAMPLE, encoding="utf-8"))
+        c.pop("narration", None)
+        c["proof"] = {"items": [{"l": "수율", "big": "50", "u": "배"}, {"l": "회복률", "big": "73.74", "u": "%"}]}
+        slot = lambda sid: [(sid, f"compositions/{sid}-proof.html", 10.0, 7.5)]
+        self.assertIn("proof", narration.plan(c, slot("d4"))[3])
+        self.assertNotIn("proof", narration.plan(c, slot("f4"))[3])
+
     def test_bar_scale_is_never_zero(self):
         self.assertEqual(bar_max({}, [{"v": 0}, {"v": 0}]), 1.0)
         self.assertEqual(bar_max({"max": 0}, [{"v": 10}]), 10 * 1.15)
