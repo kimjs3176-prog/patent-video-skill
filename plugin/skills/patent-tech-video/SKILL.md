@@ -197,7 +197,8 @@ python -I -X utf8 -u tools/produce.py --template G --no-captions 137  # 자막 �
   무시하지 않고 오류로 바로 멈춘다(예전처럼 '전체'로 처리되지 않음).
 - **산출물 파일 규칙**: 렌더링이 끝날 때마다 `patents/{출원번호}.mp4`(예: `patents/1020240012345.mp4`)와 썸네일 `patents/{출원번호}.jpg`(3초 지점 표지 프레임), 자막 `patents/{출원번호}.srt`로 내보낸다(`tools/export.py`).
   템플릿별 작업 사본은 A `renders/<순번>-<출원번호>.mp4`, 나머지 `renders_<t>/<순번>-<출원번호>_<t>.mp4`로 남고, 같은 특허를 다른 템플릿으로 다시 렌더링하면 `patents/`의 파일은 최신 것으로 바뀐다.
-  예전에 렌더링한 파일만 내보낼 때: `python -I tools/export.py renders/<파일>.mp4`. 로그는 각 폴더 `produce.log`.
+  검증된 기존 렌더만 다시 내보낼 때: `python -I tools/export.py renders/<파일>.mp4`. 검증 기록이 없는 옛 렌더는 다시 제작한다.
+  로그는 각 폴더 `produce.log`. 배치 중 제작·필수 검사·내보내기에 실패한 항목이 있으면 나머지는 계속 처리하되 종료 코드 1을 반환한다.
 - 자막: 장면 파일명으로 대본 항목을 매칭하고(엔딩 제외), 장면에 다 읽히지 않으면 뒤 문장부터 생략 → 첫 문장도 안 되면 짧은 대체 문장으로 바꾼다.
   대체 문장까지 안 들어가는 장면만 자막 없이 렌더되고, `produce.log`에 `<slug> NO-FIT f2 [narration.overview]: no fit (3.8s) - no caption, … shorten that line in data/content/<파일>.json` 경고가 남는다
   (`[ ]` 안이 그 장면의 콘텐츠 필드, S는 `signature.narration.<장면>`) → 그 줄을 줄여 다시 돌린다.
@@ -219,7 +220,7 @@ S는 고정값이 없고 유형·데이터마다 40.5~56.5초이므로, 빌드 �
 
 ## 수정 요청 대응
 - 문구·수치: 해당 JSON 수정 → `produce.py`가 바뀐 것만 다시 렌더링.
-- 툴킷 업데이트(도구·템플릿 변경) 뒤에는 이미 만든 영상도 새 버전으로 다시 렌더링한다(영상마다 `<영상>.skill`에 만든 버전을 기록). 대량 배치를 그대로 두려면 `--keep-renders`.
+- 툴킷 업데이트(도구·템플릿 변경) 뒤에는 이미 만든 영상도 새 버전으로 다시 렌더링한다(영상마다 `<영상>.skill`에 만든 버전을 기록). 대량 배치를 그대로 두려면 `--keep-renders`. 이 옵션도 산출물 검사 기록이 없거나 파일이 바뀐 영상은 재사용하지 않는다.
 - 엔딩 문구 일괄 변경: `branding.json` 수정 → JSON들의 수정 시각을 갱신(touch)하거나 mp4를 지운 뒤 `produce.py`.
 - 새 템플릿 디자인: `tools/build_*.py`에 장면 함수를 추가하고 `produce.py`의 `BUILDERS`에 등록. HyperFrames 규칙은 `/hyperframes` 스킬, 기성 효과는 `/hyperframes-registry`.
   툴킷을 업데이트하며 setup을 다시 돌리면 이 파일들은 툴킷 버전으로 바뀌고 고친 판은 `tools/<이름>.py.<시각>.bak`으로 남으므로, 고친 내용을 그 .bak에서 다시 옮긴다.
