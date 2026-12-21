@@ -24,6 +24,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -170,7 +171,7 @@ import build_sig  # noqa: E402
 import sigcheck  # noqa: E402
 from validate import check as validate  # noqa: E402
 import storycheck  # noqa: E402
-from export import captions_of, export  # noqa: E402
+from export import delivery_current, export, record_verified, verification, verification_path  # noqa: E402
 import narration  # noqa: E402
 import captions  # noqa: E402
 import fit916  # noqa: E402
@@ -253,7 +254,12 @@ def check_project(out):
         if not reports:
             return 1, [f"check:no-report rc={r.returncode} {(r.stderr or r.stdout or '').strip()[-200:]}"]
         d = json.load(open(max(reports, key=os.path.getmtime), encoding="utf-8"))
-    errs = sum(v.get("errorCount", 0) for v in d.values() if isinstance(v, dict) and "ok" in v)
+    if not isinstance(d, dict):
+        return 1, ["check:malformed-report"]
+    sections = [v for v in d.values() if isinstance(v, dict) and "ok" in v]
+    errs = sum(max(int(v.get("errorCount", 0) or 0), int(v.get("ok") is not True)) for v in sections)
+    if r.returncode != 0 or d.get("ok") is not True or not sections:
+        errs = max(1, errs)
     warns = [f'{k}:{x.get("code")}' for k, v in d.items() if isinstance(v, dict) for x in v.get("findings", []) if x.get("severity") == "warning"]
     return errs, warns
 
@@ -318,21 +324,14 @@ def stamp(root=None):
     return h.hexdigest()[:16]
 
 
-def stamped(mp4):
-    p = mp4[:-4] + ".skill"
-    return open(p, encoding="utf-8").read().strip() if os.path.exists(p) else None
-
-
 def current(path, mp4):
-    """mp4 is an up-to-date render of path: newer than its content (edited content gets re-rendered), with the requested voice
-    and captions (the .srt beside a narrated render is there exactly when it was made with captions). An .srt older than
-    the mp4 (left by older code beside a captionless re-render) counts for neither way: the video is rendered again."""
+    """Require a recent render with the requested voice and exact verified MP4/SRT files."""
     if not (os.path.exists(mp4) and os.path.getmtime(mp4) > newest_input(path)):
         return False
-    if not KEEP and stamped(mp4) != STAMP:  # made by an older version of the skill
-        return False
-    caps = bool(captions_of(mp4)) if CAPTIONS else not os.path.exists(mp4[:-4] + ".srt")
-    return caps and (not NARRATE or rendered_voice(mp4) == VOICE)
+    receipt = verification(mp4)
+    if not receipt or (not KEEP and receipt["stamp"] != STAMP):
+        return False  # --keep-renders never treats an unchecked or modified file as verified
+    return (receipt["srt"] is not None) == CAPTIONS and (not NARRATE or rendered_voice(mp4) == VOICE)
 
 
 def wanted(order, want):
@@ -373,7 +372,9 @@ def main():
     render, want = "--no-render" not in o["flags"], o["want"]
     if NARRATE:  # again here (cheap): main() is also called on its own, without the __main__ block's voice_first()
         VOICE = voice_ready(narration, VOICE)
-    done, prog = set(), {"i": 0, "n": 0, "t0": time.time()}
+    done, failed = set(), set()
+    matched = 0
+    prog = {"i": 0, "n": 0, "t0": time.time()}
     while True:  # re-scan after each pass so contents written meanwhile are picked up
         files = [p for p in sorted(glob.glob(os.path.join(ROOT, "data", "content", "*.json")))
                  if (p, os.path.getmtime(p)) not in done]
@@ -382,10 +383,25 @@ def main():
         prog["n"] += sum(due(p, render, want) for p in files)
         for path in files:
             done.add((path, os.path.getmtime(path)))
+            order = order_of(path)
+            if order is not None and not wanted(order, want):
+                continue
+            matched += int(order is not None)
             try:
-                one(path, render, want, prog)
-            except Exception as e:  # one bad content file must not stop the batch
+                if one(path, render, want, prog):
+                    failed.discard(path)
+                else:
+                    failed.add(path)
+            except Exception as e:  # continue the batch, but report failures to its caller
+                failed.add(path)
                 log(f"{os.path.basename(path)[:-5]} FAIL {type(e).__name__}: {str(e)[:300]}")
+    if not matched:
+        log("FAILED: no content matched the requested orders" if want else "FAILED: no valid content to build")
+        return 1
+    if failed:
+        log("FAILED: " + ", ".join(os.path.basename(p) for p in sorted(failed)))
+        return 1
+    return 0
 
 
 def one(path, render, want, prog):
@@ -393,20 +409,18 @@ def one(path, render, want, prog):
     order = order_of(path)
     if order is None:
         log(f"{os.path.basename(path)} SKIP file name is not <order>-<appno>.json")
-        return
+        return False
     if not wanted(order, want):
-        return
+        return True
     slug = os.path.basename(path)[:-5]
     appno = slug.split("-", 1)[1]
     mp4 = target(slug)
     if render and current(path, mp4):
-        # re-deliver when an earlier export failed: patents/ files missing, or the older of them predates this render
-        # (os.replace refused by a player holding the file on Windows, or the thumbnail failed after the mp4 was replaced)
-        have = [os.path.join(ROOT, "patents", appno + x) for x in (".mp4", ".jpg")]
-        if not all(map(os.path.exists, have)) or min(map(os.path.getmtime, have)) < os.path.getmtime(mp4):
+        # Re-deliver only exact verified inputs; a missing/mismatched sidecar also triggers repair.
+        if not delivery_current(mp4, appno):
             dst, jpg = export(mp4, appno)
             log(f"{slug} exported {os.path.relpath(dst, ROOT)} {os.path.relpath(jpg, ROOT)}")
-        return
+        return True
     prog["i"] += 1
     notes = []  # validate's non-blocking findings (long unbroken words; for A-J the S-only signature block)
     v = validate(path, TEMPLATE, notes)
@@ -414,7 +428,7 @@ def one(path, render, want, prog):
         log(f"{slug} note (not blocking {TEMPLATE}): {' / '.join(notes)[:400]}")
     if v:
         log(f"{slug} SKIP content: {' / '.join(v)[:300]}")
-        return
+        return False
     # the story: figures and strong words against the specification, the caption script against its scenes
     found = storycheck.check(json.load(open(path, encoding="utf-8")), ROOT)
     bad = [f"[{at}] {msg}" for lv, at, msg in found if lv == "오류"]
@@ -426,7 +440,7 @@ def one(path, render, want, prog):
     if bad:
         log(f"{slug} {'SKIP story' if STORY else 'story error (not blocking: --no-story)'}: {' / '.join(bad)[:400]}")
         if STORY:
-            return
+            return False
     try:  # the ending's holder line comes from the gazette; say so when it cannot (no biblio / full text fetched yet)
         from build import gazette_holder
         if not gazette_holder(json.load(open(path, encoding="utf-8")))[0]:
@@ -447,7 +461,7 @@ def one(path, render, want, prog):
             rep = narration.narrate(out, json.load(open(path, encoding="utf-8")), VOICE, captions=CAPTIONS)
         except Exception as e:  # network or TTS failure: skip this video (no silent render), say why
             log(f"{slug} SKIP narration failed: {e}")
-            return
+            return False
         nofit = [r for r in rep if re.match(r"[^:]*: no fit", r)]  # 's5: no fit (3.1s)'
         log(f"{slug} narration " + " | ".join(r.split(":")[0] for r in rep if r not in nofit))
         if nofit:  # the video still renders, but these scenes are silent: their line is too long even at the fastest rate
@@ -466,7 +480,7 @@ def one(path, render, want, prog):
             rep = narration.subtitle(out, json.load(open(path, encoding="utf-8")))
         except Exception as e:  # a video without its captions is not what was asked for: skip it, say why
             log(f"{slug} SKIP captions failed: {type(e).__name__}: {str(e)[:200]}")
-            return
+            return False
         nofit = [r for r in rep if re.match(r"[^:]*: no fit", r)]
         if nofit:
             log(f"{slug} NO-FIT {' | '.join(sections(out, nofit))} - no caption, the line is too long to read in its scene: "
@@ -474,43 +488,53 @@ def one(path, render, want, prog):
     errs, warns = check_project(out)
     if errs:
         log(f"{slug} SKIP check errors={errs} {warns[:5]}")
-        return
+        return False
     if not render:
         log(f"{slug} built ok warnings={len(warns)} {sorted(set(warns))[:4]}")
-        return
+        return True
     t = time.time()
-    # -o: npx.cmd goes through cmd.exe, which cuts an unquoted absolute path at '&' (D:\R&D\...), so on Windows it is relative
-    # to the project. Elsewhere it stays absolute: node resolves a relative one from the real directory, past a symlinked videos/
-    o = os.path.relpath(mp4, out) if os.name == "nt" else mp4
-    with contextlib.suppress(FileNotFoundError):  # the old stamp goes first: a render cut off mid-write must not count as current
-        os.remove(mp4[:-4] + ".skill")
-    try:
-        r = run_tree(HYPERFRAMES + ["render", "-q", "delivery", "-o", o], 1800, cwd=out, env=ENV)
-    except subprocess.TimeoutExpired:
-        log(f"{slug} RENDER FAIL {progress(prog)} timeout after {time.time() - t:.0f}s")
-        return
-    ok = r.returncode == 0 and os.path.exists(mp4) and os.path.getmtime(mp4) >= t - 1
-    log(f"{slug} {'RENDERED' if ok else 'RENDER FAIL'} {progress(prog)} {time.time() - t:.0f}s warnings={len(warns)}"
-        + (f" {sorted(set(warns))[:4]}" if warns else "") + ("" if ok else " " + ((r.stderr or "") + (r.stdout or ""))[-300:]))
-    if not ok:
-        return
-    try:  # the file itself (size, length, sound, decodes), its loudness set, each narration line heard: <mp4>.rendercheck.txt
-        faults, notes = rendercheck.check(out, mp4, stt=STT)
-    except Exception as e:  # a check that cannot run does not hold the video back
-        log(f"{slug} render check failed: {type(e).__name__}: {str(e)[:200]}")
-        faults, notes = [], []
-    for n in notes:
-        log(f"{slug} {'SOUND ' if n.startswith('loudness') or n.startswith('audio') else ''}{n}")
-    if faults:  # not the video that was built: kept aside for a look, not delivered, rendered again on the next run
-        os.replace(mp4, mp4 + ".bad")
-        log(f"{slug} RENDER CHECK FAIL {'; '.join(faults)} - not exported (kept as {os.path.basename(mp4)}.bad); run again to render it again")
-        return
-    try:  # blank, flat or frozen scenes: reported for a person to look at (never blocks), details in <mp4>.framecheck.txt
-        for sid, start, why in framecheck.check(out, mp4):
-            log(f"{slug} FRAME {sid} at {start:.1f}s: {'; '.join(why)} (look at this scene)")
-    except Exception as e:
-        log(f"{slug} frame check failed: {type(e).__name__}: {str(e)[:200]}")
-    open(mp4[:-4] + ".skill", "w", encoding="utf-8").write(STAMP + "\n")  # which skill version made it (see stamp)
+    # A fresh path proves this invocation actually produced a file, even with coarse Windows timestamps.
+    for old in (verification_path(mp4), mp4[:-4] + ".skill"):
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(old)
+    with tempfile.TemporaryDirectory(prefix=".candidate-", dir=render_dir()) as staging:
+        candidate = os.path.join(staging, os.path.basename(mp4))
+        # npx.cmd uses cmd.exe: keep paths relative on Windows (a project path may contain '&').
+        target_arg = os.path.relpath(candidate, out) if os.name == "nt" else candidate
+        try:
+            r = run_tree(HYPERFRAMES + ["render", "-q", "delivery", "-o", target_arg], 1800, cwd=out, env=ENV)
+        except subprocess.TimeoutExpired:
+            log(f"{slug} RENDER FAIL {progress(prog)} timeout after {time.time() - t:.0f}s")
+            return False
+        if r.returncode != 0 or not os.path.isfile(candidate):
+            log(f"{slug} RENDER FAIL {progress(prog)} rc={r.returncode}: {((r.stderr or '') + (r.stdout or ''))[-300:]}")
+            return False
+        try:
+            faults, notes = rendercheck.check(out, candidate, stt=STT)
+        except Exception as e:
+            faults, notes = [f"verification unavailable: {type(e).__name__}: {str(e)[:200]}"], []
+        for n in notes:
+            log(f"{slug} {'SOUND ' if n.startswith('loudness') or n.startswith('audio') else ''}{n}")
+        if faults:
+            os.replace(candidate, mp4 + ".bad")
+            report = candidate[:-4] + ".rendercheck.txt"
+            if os.path.isfile(report):
+                os.replace(report, mp4 + ".bad.rendercheck.txt")
+            log(f"{slug} RENDER CHECK FAIL {'; '.join(faults)} - not exported (kept as {os.path.basename(mp4)}.bad)")
+            return False
+        try:  # advisory visual checks still report findings for a person
+            for sid, start, why in framecheck.check(out, candidate):
+                log(f"{slug} FRAME {sid} at {start:.1f}s: {'; '.join(why)} (look at this scene)")
+        except Exception as e:
+            log(f"{slug} FRAME UNVERIFIED: {type(e).__name__}: {str(e)[:200]}")
+        os.replace(candidate, mp4)
+        for ext in (".rendercheck.txt", ".framecheck.txt"):
+            report = candidate[:-4] + ext
+            if os.path.isfile(report):
+                os.replace(report, mp4[:-4] + ext)
+            else:
+                with contextlib.suppress(FileNotFoundError):
+                    os.remove(mp4[:-4] + ext)
     if NARRATE:  # remembers the voice of this render (see rendered_voice)
         shutil.copyfile(os.path.join(out, "narration.txt"), mp4[:-4] + ".narration.txt")
     srt, side = os.path.join(out, "narration.srt"), mp4[:-4] + ".srt"  # and whether it has captions (see current)
@@ -521,10 +545,16 @@ def one(path, render, want, prog):
     if os.path.getmtime(path) != src_mtime:  # edited while being built or rendered: this video shows the older content
         os.utime(mp4, (src_mtime, src_mtime))  # not newer than the edit, so this run's re-scan (or the next run) renders it again
         log(f"{slug} content changed during build/render - rendering again")
-        return
-    dst, jpg = export(mp4, appno)  # deliverable: patents/{출원번호}.mp4 + .jpg (+ .srt)
+        return True  # main re-scans the edited content; this run has not delivered it
+    record_verified(mp4, captions=CAPTIONS, stamp=STAMP)
+    with open(mp4[:-4] + ".skill", "w", encoding="utf-8") as f:
+        f.write(STAMP + "\n")
+    log(f"{slug} RENDERED + VERIFIED {progress(prog)} {time.time() - t:.0f}s warnings={len(warns)}"
+        + (f" {sorted(set(warns))[:4]}" if warns else ""))
+    dst, jpg = export(mp4, appno)
     log(f"{slug} exported {os.path.relpath(dst, ROOT)} {os.path.relpath(jpg, ROOT)}")
+    return True
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

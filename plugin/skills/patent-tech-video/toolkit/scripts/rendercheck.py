@@ -181,8 +181,12 @@ def check(out, mp4, stt=False, fix=True):
                     line += f" ({TARGET_LUFS - lufs:+.1f} LU to reach {TARGET_LUFS:.0f})"
             notes.append(line)
         if stt and voice:
-            for sid, st, meant, said, share in heard(out, mp4, voice):
-                notes.append(f"NARRATION {sid} at {st:.1f}s: {share:.0%} of the line heard in the video - meant '{meant}' heard '{said}' (listen to this scene)")
+            try:
+                for sid, st, meant, said, share in heard(out, mp4, voice):
+                    notes.append(f"NARRATION {sid} at {st:.1f}s: {share:.0%} of the line heard in the video - meant '{meant}' heard '{said}' (listen to this scene)")
+            except Exception as e:
+                # Speech review is advisory and separate from the mandatory stream and decoding checks.
+                notes.append(f"NARRATION UNVERIFIED: {type(e).__name__}: {str(e)[:200]}")
     with open(mp4[:-4] + ".rendercheck.txt", "w", encoding="utf-8") as f:
         f.write("\n".join([f"FAULT {x}" for x in faults] + notes) + "\n")
     return faults, notes
