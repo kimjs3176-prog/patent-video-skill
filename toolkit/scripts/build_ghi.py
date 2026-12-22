@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
-from build import contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
+from build import beat_mark, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, up  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
@@ -219,7 +219,7 @@ def g4(c, pal, d):
         js = js + fm_js
         return scene("g4", 1920, 1080, css, body, "\n".join(js), "paper")
     items, T = items_of(pr, d)
-    blocks, js = "", list(gjs)
+    blocks, js = beat_mark(T), list(gjs)
     for i, it in enumerate(items):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
@@ -556,7 +556,7 @@ def h3(c, pal, d):
         js = js + fm_js
         return hscene("h3", c, d, css, body, "\n".join(js))
     items, T = items_of(pr, d)
-    blocks, js = "", []
+    blocks, js = beat_mark(T), []
     for i, it in enumerate(items):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
@@ -869,7 +869,7 @@ def i3(c, pal, d):
         js = js + fm_js
         return iscene("i3", css, body, "\n".join(js))
     items, T = items_of(pr, d)
-    blocks, js = "", list(fjs)
+    blocks, js = beat_mark(T), list(fjs)
     for i, it in enumerate(items):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)

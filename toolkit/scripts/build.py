@@ -492,6 +492,12 @@ def s3(c, pal):
 """
 
 
+def beat_mark(times):
+    """The scene times at which the proof scene shows each result, left in its HTML: the captions change with them
+    (narration.on_beats)."""
+    return f'<!-- proof-beats: {" ".join(f"{t:.2f}" for t in times)} -->'
+
+
 def s4_stats(c, pal, recap=False):
     """recap (template S): each figure carries the change the content states (items[].delta) or '동일', and a tile per figure stays
     along the bottom once shown, so the last frame holds all of them instead of only the last one."""
@@ -502,7 +508,7 @@ def s4_stats(c, pal, recap=False):
     k = len(items)
     span = (DUR["s4"] - 0.9) / k
     T = [round(0.7 + i * span, 2) for i in range(k)]
-    stats, groups, bar_js = [], [], []
+    stats, groups, bar_js = [beat_mark(T)], [], []
     recap = recap and k >= 2
     up = 56 if recap else 0  # the main block moves up to make room for the tiles
     tiles = []

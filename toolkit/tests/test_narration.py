@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 
-from narration import josa, sentences, speak, spoken  # noqa: E402
+from narration import josa, on_beats, sentences, speak, spoken  # noqa: E402
 
 SPEAK = [
     # units and figures
@@ -577,6 +577,49 @@ class Narration(unittest.TestCase):
 
     def test_full_line_is_not_marked_shortened(self):  # a stray '…' between sentences is not a cut
         self.assertEqual(spoken("좋다! … 정말 좋다."), "좋다! 정말 좋다.")
+
+
+class ProofBeats(unittest.TestCase):
+    """Captions without a voice change with the result on screen."""
+    C = {"proof": {"items": [{"big": "약 50", "u": "배", "l": "로즈마린산 함량"}, {"big": "73.74", "u": "%", "l": "세포 생존율 회복"},
+                             {"big": "무독성", "l": "세포 안전성"}]}}
+
+    def pace(self, text, beats="0.40 4.20 8.00", c=None):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "s.html"), "w", encoding="utf-8") as f:
+                f.write(f"<div><!-- proof-beats: {beats} --></div>" if beats else "<div></div>")
+            return on_beats(d, "s.html", 17.5, 18.1, 29.0, text, c or self.C)
+
+    def test_each_sentence_sits_on_its_result(self):
+        got = self.pace("그 결과 로즈마린산 함량은 약 50배입니다. 또한 세포 생존율 회복은 73.74%입니다. 세포 안전성은 무독성입니다.")
+        self.assertEqual([(a, b) for a, b, _ in got], [(18.1, 21.6), (21.8, 25.4), (25.6, 29.0)])
+        self.assertIn("73.74", got[1][2])
+
+    def test_a_sentence_without_a_figure_stays_with_the_result_before(self):
+        got = self.pace("함량은 약 50배입니다. 백진 대비입니다. 안전성은 무독성입니다.")
+        self.assertEqual([t for _, _, t in got], ["함량은 약 50배입니다. 백진 대비입니다.", "안전성은 무독성입니다."])
+        self.assertEqual(got[1][0], 25.6)
+
+    def test_clauses_of_one_sentence(self):
+        c = {"proof": {"items": [{"big": "14.6", "l": "쓴맛 지수"}, {"big": "0.024", "l": "탁도 (맥즙)"}, {"big": "5.4", "u": "%", "l": "알코올 함량 유지"}]}}
+        got = self.pace("쓴맛 지수는 14.6으로 맥아 맥주보다 낮고, 탁도는 개선되며, 알코올 5.4%는 그대로입니다.", c=c)
+        self.assertEqual([t for _, _, t in got], ["쓴맛 지수는 14.6으로 맥아 맥주보다 낮고,", "탁도는 개선되며,", "알코올 5.4%는 그대로입니다."])
+
+    def test_otherwise_the_line_is_spread_as_before(self):
+        self.assertIsNone(self.pace("안전성은 무독성입니다. 함량은 약 50배입니다."))  # not in the order shown
+        self.assertIsNone(self.pace("함량은 약 50배이고 생존율은 73.74%입니다."))  # one clause for two
+        self.assertIsNone(self.pace("함량은 약 50배입니다. 안전성은 무독성입니다.", beats=""))
+        self.assertIsNone(self.pace("함량은 약 50배로 " + "아주 긴 설명이 이어지는 문장이며 " * 4 + "끝입니다. 안전성은 무독성입니다."))
+
+
+class Flow(unittest.TestCase):
+    def test_steps_are_told_in_screen_order(self):
+        from narration import _flow
+        self.assertEqual(_flow(["획득", "고체배양", "액체배양", "추출"]), "공정은 획득에서 시작해, 고체배양과 액체배양을 거쳐, 추출까지 이어집니다.")
+        self.assertIn("세척, 건조, 분쇄 등을 거쳐", _flow(["수확", "세척", "건조", "분쇄", "추출", "농축"]))
+        self.assertEqual(_flow(["혼합", "성형"]), "공정은 혼합에서 시작해, 성형까지 차례로 이어집니다.")
+        self.assertEqual(_flow(["발효"]), "핵심 공정은 발효입니다.")
 
 
 if __name__ == "__main__":
