@@ -428,7 +428,7 @@ def d5(c, pal, d):
 def d6(c, pal, d):
     a1, a2, a3 = pal
     apps = c["apps"][:5]
-    cards = "".join(f'<div class="uc card" id="d6-c{i}"><div class="ic" style="width: 96px; height: 96px; border-radius: 28px">{icon(ap["icon"], 58, "url(#d6-lg)", 5)}</div>'
+    cards = "".join(f'<div class="uc card" id="d6-c{i}"><div class="ic" style="width: 144px; height: 144px; border-radius: 40px">{icon(ap["icon"], 92, "url(#d6-lg)", 5)}</div>'
                     f'<h4>{E(ap["n"])}</h4><p>{ap["s"]}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>' for i, ap in enumerate(apps))
     body = f"""{grad_defs("d6-lg", darken(a1, 0.3), darken(a3, 0.2))}
       <div style="position: absolute; left: 0; right: 0; top: 140px; text-align: center">
@@ -436,10 +436,10 @@ def d6(c, pal, d):
         <div class="h" id="d6-t" style="margin-top: 18px; font-size: 76px">기술이전 시 <span class="gr">활용분야</span></div></div>
       <div style="position: absolute; left: 150px; top: 380px; width: 1620px; display: grid; grid-template-columns: repeat({len(apps)}, 1fr); gap: 24px">{cards}</div>"""
     css = d_css(pal) + f"""
-    .uc {{ padding: 40px 34px; min-height: 440px; position: relative; outline: 5px solid rgba(255, 255, 255, 0); }}
-    .uc h4 {{ font-size: 38px; font-weight: 700; letter-spacing: -0.03em; margin-top: 30px; white-space: nowrap; }}
+    .uc {{ padding: 38px 30px 38px 32px; min-height: 460px; position: relative; outline: 5px solid rgba(255, 255, 255, 0); }}
+    .uc h4 {{ font-size: {min(fit(ap["n"], 40, (1620 - 24 * (len(apps) - 1)) / len(apps) - 60) for ap in apps)}px; font-weight: 700; letter-spacing: -0.03em; margin-top: 30px; white-space: nowrap; }}
     .uc p {{ font-size: 28px; color: #5d6862; line-height: 1.5; margin-top: 14px; }}
-    .uc em {{ position: absolute; left: 34px; bottom: 32px; font-style: normal; font-size: 28px; font-weight: 700; color: {darken(a2, 0.38)}; }}"""
+    .uc em {{ position: absolute; left: 32px; bottom: 30px; font-style: normal; font-size: 28px; font-weight: 700; color: {darken(a2, 0.38)}; }}"""
     js = "\n".join([up("#d6-e", 0.3), up("#d6-t", 0.45), up(".uc", 0.9, 0.25, 0.8, 30),
                     '    tl.fromTo(".uc .ic path, .uc .ic circle, .uc .ic ellipse, .uc .ic rect, .uc .ic line", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1, ease: "power2.out", stagger: 0.04 }, 1.1);']
                    + spotlight("#d6-c{i}", apps, 0.9 + 0.25 * len(apps) + 0.7, d - 0.7, f'y: -10, outlineColor: "{darken(a2, 0.1)}"', 'y: 0, outlineColor: "rgba(255, 255, 255, 0)"')

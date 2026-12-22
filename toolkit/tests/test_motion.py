@@ -295,6 +295,20 @@ class IconPaths(unittest.TestCase):
         self.assertEqual([n for n, (_, ds) in icons.SOURCE.items() if any(re.sub(r"\s", "", d).lower() == "m00h24v24h0z" for d in ds)], [])
 
 
+class KeptAndNone(unittest.TestCase):
+    def test_kept_times_and_none(self):
+        self.assertEqual(narration._value_line(dict(l="경도 유지", big="1.6", u="배")), "경도 유지 효과는 1.6배입니다.")
+        self.assertEqual(narration._value_line(dict(l="경도 유지", big="92", u="%")), "경도는 92%로 유지됐습니다.")
+        self.assertEqual(narration._value_line(dict(l="독성 반응", big="0", u="건")), "독성 반응은 없었습니다.")
+
+
+class StepPictures(unittest.TestCase):
+    def test_the_first_of_two_names_and_vents(self):
+        import visuals
+        c = dict(hero="bee", process=dict(steps=[dict(n="세척·탈수", d="물기 빼기"), dict(n="환기구 개폐", d="결로 방지"), dict(n="물 세정", d="먼지·암모니아 용해")]))
+        self.assertEqual(visuals.process_icons(c), ["water", "fan", "water"])
+
+
 class RoundTicks(unittest.TestCase):
     def test_axis_labels_are_round_and_sit_where_they_say(self):
         import build_ghi

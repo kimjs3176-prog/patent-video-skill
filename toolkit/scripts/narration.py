@@ -733,8 +733,12 @@ def _value_line(it):
             return f'{josa(m.group(1), "이가")} 없고 정상입니다.'
     if raw in _WORD_END:
         return f"{head} {_WORD_END[raw]}."
+    if re.fullmatch(r"0\s*(?:건|명|마리|회|개|주|두)", raw):  # 독성 반응 · 0건 → 없었습니다, not 영 건입니다
+        return f"{head} 없었습니다."
     if (m := _CHANGED.fullmatch(_clean(it["l"]))) and re.fullmatch(r"약?\s*[0-9][0-9.,]*(?:\s*[~∼〜–-]\s*[0-9][0-9.,]*)?\s*(?:%|배|분|시간|일|개월|회|[A-Za-z/℃°]+)", raw):
         what, how = josa(m.group(1), "은는"), m.group(2)  # 농약 사용량 절감 · 38% → 농약 사용량은 38% 절감됐습니다
+        if how == "유지" and raw.endswith("배"):  # 경도 유지 · 1.6배 compares two figures kept, it is not kept at 1.6 times
+            return f"{what[:-1]} 유지 효과는 {raw}입니다."
         if how in ("유지", "회복"):
             return f'{what} {raw}{josa(val, "으로로")[len(val):]} {how}됐습니다.'
         return f'{what} {raw} {how}{"했" if how in ("감소", "증가", "상승", "하락") else "됐"}습니다.'

@@ -38,7 +38,7 @@ STEP_ICONS = [
     (("발효", "접종", "종균", "배양", "효모", "초산", "유산균", "젖산", "균주", "균사", "제국", "입국", "종초", "계대"), "cell"),
     (("추출", "여과", "농축", "분획", "흡착", "정제", "원심", "효소", "분해", "증폭", "검출", "분석", "검증", "평가"), "flask"),
     (("배양", "배지"), "flask"),  # an alternative for culture steps (cell comes first): neighbouring culture steps can alternate
-    (("열풍", "송풍", "대류", "공기", "외기", "가스", "흡입", "배기"), "fan"),
+    (("환기", "환풍", "개폐", "열풍", "송풍", "대류", "공기", "외기", "가스", "흡입", "배기"), "fan"),
     (("건조", "증발", "탈수"), "sun"),
     (("LED", "보광", "집광", "분광", "광 ", "광원", "태양", "그림자", "음영"), "sun"),
     (("데침", "데치", "삶", "끓", "유탕", "튀김", "튀기"), "cookpot"),
@@ -46,7 +46,7 @@ STEP_ICONS = [
     (("가압", "감압", "압력", "진공"), "gauge"),
     (("혼합", "배합", "블렌딩", "반죽", "교반", "첨가", "조정", "가수", "균질", "용해"), "bowl"),
     (("분쇄", "분말", "파쇄", "도정", "압출", "성형", "사출", "제면", "압착", "절단", "코팅", "방사", "가공", "정형", "무두", "껍질", "도포", "배럴", "펀칭", "치대"), "gear"),
-    (("수침", "침지", "세척", "수세", "급수", "관수", "착즙", "당침", "응축", "낙하", "물기", "수분", "관개", "수위", "물꼬", "염지", "분무", "물 주기"), "water"),
+    (("수침", "침지", "세척", "세정", "헹굼", "수세", "급수", "관수", "착즙", "당침", "응축", "낙하", "물기", "수분", "관개", "수위", "물꼬", "염지", "분무", "물 주기"), "water"),
     (("숙성", "저장", "보관", "포장", "적재", "완성", "제품화", "소재화", "마감"), "box"),
     (("측정", "센서", "감지", "라이다", "레이더", "탐지", "인식", "스캔", "모니터", "촬영", "판독", "진단", "감시", "계측", "추정"), "sensor"),
     (("입력", "출력", "비교", "판정", "모드", "코드", "토픽", "데이터", "정보", "표시", "알람", "결정", "학습", "연동", "전송", "서버", "무선", "보정", "계산", "안내", "설정", "제어", "전류"), "chip"),
@@ -420,7 +420,8 @@ def topic_icon(text, fallback):
 def _icon_choices(c, st):
     """Every pictogram that fits a step, best first: its name's keywords, its description's, the hero, a spark."""
     out = ["gauge"] if re.fullmatch(UNIT_ICONS[1][0], str(st.get("u") or "").strip()) else []  # a pressure is a gauge, not the heat of its name
-    for text in (st.get("n", ""), st.get("d", "")):
+    name = str(st.get("n") or "")
+    for text in (*(re.split(r"\s*[·,/+]\s*", name) if re.search(r"[·,/+]", name) else ()), name, str(st.get("d") or "")):  # 세척·탈수: the washing first
         out += [name for keys, name in STEP_ICONS if any(k in text for k in keys)]
     out = _shot(c, str(st.get("n") or ""), out)
     out += [c.get("hero") or "spark", "spark"]
@@ -449,6 +450,7 @@ def chip_icons(chips):
 
 # what a result is about, by its label: process words (수확 → the tractor that harvests) picture the act, not the outcome
 RESULT_ICONS = [
+    (("자외선", "UV"), "sun"),
     (("에너지", "전력", "전기", "난방", "연료", "소비전력", "발전량"), "bolt"),
     (("비용", "원가", "매출", "소득", "가격", "경제성", "수익"), "coins"),
     (("인력", "노동", "작업자", "일손", "노력"), "people"),
@@ -461,8 +463,11 @@ RESULT_ICONS = [
     (("병해충", "해충", "병해"), "leaf"),
     (("정확도", "일치율", "정밀도", "정확", "정밀", "오차", "부착률", "적중"), "target"),
     (("인식률", "검출"), "sensor"),
-    (("건강", "혈압", "혈당", "콜레스테롤", "심박", "혈류"), "heart"),
-    (("수상", "대상 수상", "신기술 인증", "인증"), "medal"),
+    (("건강", "간 손상", "간 보호", "간 기능", "혈압", "혈당", "콜레스테롤", "심박", "혈류"), "heart"),
+    (("수상", "대상 수상", "신기술 인증", "인증", "품질"), "medal"),
+    (("원격", "무선", "실시간 확인"), "wifi"),
+    (("물 절약", "절수"), "drop"),
+    (("먹이", "식단", "급식"), "bowl"),
     (("속도", "압력", "효율"), "gauge"),
     (("면적", "길이", "두께", "크기", "지름", "높이", "간격"), "ruler"),
     (("알코올", "맥주", "거품", "주류"), "beer"),
@@ -509,7 +514,7 @@ def tile_icons(c, tiles):
         by_unit = [n for pat, n in UNIT_ICONS if unit and n != "scale" and re.fullmatch(pat, unit)] + (["chart"] if unit == "배" else [])
         fits += [n for n in by_unit if n == "thermo"]  # a temperature is one whatever it is for
         fits += [n for keys, n in RESULT_ICONS if any(w in name for w in keys)] + by_unit
-        fits += [n for keys, n in STEP_ICONS if any(w in name for w in keys)]
+        fits += [n for text in (str(t.get("l") or ""), name) for keys, n in STEP_ICONS if any(w in text for w in keys)]
         fits = _shot(c, name, fits)
         out.append(next((n for n in fits if n not in out), None))
     return out
