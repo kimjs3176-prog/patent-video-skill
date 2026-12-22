@@ -104,7 +104,7 @@ def g1(c, pal, d):
     css = g_css() + f"""
     .gc {{ display: flex; align-items: baseline; gap: 16px; white-space: nowrap; }}
     .gc b {{ color: {RED}; font-weight: 800; letter-spacing: -0.02em; }}
-    .gc b small {{ font-size: 28px; margin-left: 4px; }}
+    .gc b small {{ letter-spacing: 0; font-size: 28px; margin-left: 4px; }}
     .gc span {{ font-size: 28px; font-weight: 600; color: rgba(255, 255, 255, 0.74); }}"""
     js = gjs + ['    tl.fromTo("#g1-ghost", { opacity: 0, yPercent: 8 }, { opacity: 0.06, yPercent: 0, duration: 1.4, ease: "expo.out" }, 0.2);',
                 '    tl.to("#g1-ghost", { x: -90, duration: 8, ease: "none" }, 0);',
@@ -136,7 +136,7 @@ def g2(c, pal, d):
     .sr { display: flex; justify-content: space-between; align-items: baseline; height: 150px; padding-top: 44px; border-bottom: 1px solid rgba(0, 0, 0, 0.18); white-space: nowrap; }
     .sr span { font-size: 32px; font-weight: 700; color: #5c5c5c; }
     .sr b { font-weight: 800; letter-spacing: -0.03em; }
-    .sr b small { font-size: 30px; margin-left: 6px; color: #5c5c5c; }"""
+    .sr b small { letter-spacing: 0; font-size: 30px; margin-left: 6px; color: #5c5c5c; }"""
     js = gjs + [up("#g2-l", 0.3), up("#g2-t", 0.45), up("#g2-b", 1.2),
                 '    tl.fromTo("#g2-top", { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: "expo.out" }, 0.6);',
                 up(".sr", 0.9, 0.35, 0.7, 24), up("#g2-ft", 1.0),
@@ -171,7 +171,7 @@ def g3(c, pal, d):
     .col .ix { font-size: 30px; font-weight: 700; color: #d62f3a; letter-spacing: 0.08em; }
     .col .pg { margin-top: 22px; height: 84px; }
     .col .bg { margin-top: 22px; font-weight: 800; letter-spacing: -0.035em; white-space: nowrap; line-height: 1; }
-    .col .bg small { font-size: 30px; margin-left: 4px; color: #5c5c5c; }
+    .col .bg small { letter-spacing: 0; font-size: 30px; margin-left: 4px; color: #5c5c5c; }
     .col .nm { margin-top: 34px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
     .col .ds { margin-top: 14px; font-size: 28px; font-weight: 500; color: #5c5c5c; line-height: 1.45; }"""
     zoom = walk_zoom(n, 409, 870 + 67 * any(fit(st["n"], 38, cw - 56) < 28 for st in steps))  # a name on two lines pushes its text down
@@ -382,7 +382,7 @@ def g6(c, pal, d):
     .ur .ix {{ font-size: 30px; font-weight: 700; color: {RED}; letter-spacing: 0.08em; }}
     .ur b {{ font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }}
     .ur span {{ font-size: 30px; color: #5c5c5c; line-height: 1.35; }}
-    .ur em {{ font-style: normal; justify-self: end; margin-right: 30px; font-size: 28px; font-weight: 700; color: {RED}; border: 2px solid {RED}; padding: 6px 14px; white-space: nowrap; }}"""
+    .ur em {{ letter-spacing: 0; font-style: normal; justify-self: end; margin-right: 30px; font-size: 28px; font-weight: 700; color: {RED}; border: 2px solid {RED}; padding: 6px 14px; white-space: nowrap; }}"""
     js = gjs + [up("#g6-l", 0.3), up("#g6-t", 0.45), up(".ur", 0.9, 0.3, 0.7, 24), draw(".ur .ic", 1.1, 1.0, 0.05), up("#g6-ft", 1.0),
                 *spotlight("#g6-r{i}", apps, 0.9 + 0.3 * len(apps) + 0.6, d - 0.6, f'backgroundColor: "{rgba(RED, 0.1)}"', f'backgroundColor: "{rgba(RED, 0)}"'),
                 *spotlight("#g6-r{i} b", apps, 0.9 + 0.3 * len(apps) + 0.6, d - 0.6, "x: 18", "x: 0")]
@@ -489,7 +489,7 @@ def h1(c, pal, d):
     .nd {{ position: absolute; width: 40px; height: 40px; border-radius: 50%; background: {node}; box-shadow: 0 8px 20px {rgba(node, 0.35)}; }}
     .cp {{ outline: 4px solid rgba(255, 255, 255, 0); height: 84px; display: flex; align-items: center; gap: 16px; padding: 0 30px; white-space: nowrap; }}
     .cp b {{ font-size: 36px; font-weight: 800; color: {ct}; }}
-    .cp b small {{ font-size: 28px; margin-left: 4px; }}
+    .cp b small {{ letter-spacing: 0; font-size: 28px; margin-left: 4px; }}
     .cp span {{ font-size: 28px; font-weight: 600; color: #6c675d; }}"""
     if tight:
         css += "\n    .cp { height: 94px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 0 34px; line-height: 1.22; }"
@@ -543,7 +543,7 @@ def h2(c, pal, d):
     css = h_css(c) + f"""
     .wn {{ position: absolute; width: 96px; height: 96px; border-radius: 50%; background: #f7f3ec; border: 5px solid; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 28px rgba(80, 64, 40, 0.18); }}
     .wv {{ position: absolute; text-align: center; font-weight: 800; color: {ct}; white-space: nowrap; letter-spacing: -0.02em; }}
-    .wv small {{ font-size: 28px; margin-left: 3px; }}
+    .wv small {{ letter-spacing: 0; font-size: 28px; margin-left: 3px; }}
     .wc {{ position: absolute; padding: 30px 24px 32px; border-radius: 30px; text-align: center; }}
     .wc .ix {{ font-size: 28px; font-weight: 700; color: #6c675d; letter-spacing: 0.14em; }}
     .wc b {{ display: block; margin-top: 12px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }}
@@ -571,7 +571,7 @@ def h3(c, pal, d):
     css = h_css(c) + f"""
     .blk {{ position: absolute; inset: 0; opacity: 0; }}
     .big {{ font-weight: 800; letter-spacing: -0.045em; line-height: 1; white-space: nowrap; color: {ct}; }}
-    .big small {{ font-size: 0.38em; margin-left: 6px; }}
+    .big small {{ letter-spacing: 0; font-size: 0.38em; margin-left: 6px; }}
     .hb {{ margin: 0 0 44px; }}
     .hb:last-child {{ margin: 0; }}
     .h3c {{ position: absolute; top: 180px; width: 800px; height: 640px; display: flex; flex-direction: column; justify-content: center; }}
@@ -758,7 +758,7 @@ def h5(c, pal, d):
     .an b {{ display: block; margin-top: 16px; font-size: 34px; font-weight: 800; white-space: nowrap; }}
     .an.sd .aw {{ position: absolute; left: 256px; top: -14px; width: max-content; text-align: left; }}
     .an span {{ display: block; margin-top: 4px; font-size: 28px; color: #6c675d; white-space: nowrap; }}
-    .an em {{ display: inline-block; margin-top: 8px; font-style: normal; font-size: 28px; font-weight: 700; color: {ct}; }}"""
+    .an em {{ letter-spacing: 0; display: inline-block; margin-top: 8px; font-style: normal; font-size: 28px; font-weight: 700; color: {ct}; }}"""
     js = [up("#h5-e", 0.25), up("#h5-t", 0.4),
           '    tl.fromTo("#h5-core", { scale: 0 }, { scale: 1, duration: 1.0, ease: "expo.out" }, 0.4);', up("#h5-name", 0.9),
           draw(".lk", 0.9, 0.9, 0.15),
@@ -916,7 +916,7 @@ def i3(c, pal, d):
     css = i_css() + f"""
     .blk {{ position: absolute; inset: 0; opacity: 0; }}
     .big {{ font-family: "SrcSerif", "NotoSerifKR", serif; font-weight: 700; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }}
-    .big small {{ font-size: 0.38em; margin-left: 6px; color: {NEWS_RED}; }}
+    .big small {{ letter-spacing: 0; font-size: 0.38em; margin-left: 6px; color: {NEWS_RED}; }}
     .gl {{ position: absolute; top: 0; bottom: 0; width: 1px; background: #cfc9bb; }}
     .tk {{ position: absolute; top: -48px; width: 160px; margin-left: -80px; text-align: center; font-size: 30px; color: #555; }}
     .br {{ position: absolute; left: 0; height: 120px; }}

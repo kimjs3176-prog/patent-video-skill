@@ -113,7 +113,7 @@ Team·Enterprise 요금제는 조직 관리자의 설정에 따라 플러그인 
 ```bash
 python -I ~/patent-video-skill/toolkit/scripts/setup_project.py ~/patent-video-demo   # 프로젝트 만들기(툴킷 업데이트 뒤 다시 돌리면 tools/ 갱신)
 cd ~/patent-video-demo
-python -I tools/master_list.py "추천특허.xlsx"                     # 또는 출원번호들
+python -I tools/master_list.py "추천특허.xlsx"                     # 또는 출원번호·등록번호들
 python -I -X utf8 -u tools/kipris.py --all                         # .env의 KIPRIS_API_KEY 사용
 #  … data/content/<순번>-<출원번호>.json 작성 (Claude가 CONTENT_SPEC에 따라) …
 python -I -X utf8 tools/validate.py data/content/*.json

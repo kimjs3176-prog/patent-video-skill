@@ -342,7 +342,7 @@ def c6(c, pal, d):
           '    tl.fromTo("#c6-in .ghost", { x: 140 }, { x: -100, duration: 4.8, ease: "none" }, 0);']
     extra = f"""    .ap {{ position: absolute; left: 0; right: 0; height: 190px; }}
     .ap .nm {{ display: inline-block; line-height: 1.25; font-weight: 900; letter-spacing: -0.04em; white-space: nowrap; }}
-    .ap em {{ font-style: normal; margin-left: 18px; padding: 6px 14px; color: {DARK}; font-size: 34px; font-weight: 900; vertical-align: 22px; }}
+    .ap em {{ letter-spacing: 0; font-style: normal; margin-left: 18px; padding: 6px 14px; color: {DARK}; font-size: 34px; font-weight: 900; vertical-align: 22px; }}
     .ap .sb {{ font-weight: 600; color: rgba(243, 239, 230, 0.75); white-space: nowrap; }}"""
     return page("c6", body, "\n".join(js), DARK, extra)
 

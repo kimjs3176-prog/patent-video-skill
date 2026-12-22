@@ -69,6 +69,63 @@ def pbm(raw, w, h, invert):
     return f"P4\n{w} {h}\n".encode() + body
 
 
+def unwrap(v):
+    """(filter, parms, data) of an image after undoing an outer Flate: gazettes of the 2000s deflate their fax images once more."""
+    filt, parms, data = v.get("/Filter"), v.get("/DecodeParms") or {}, v._data
+    filt = list(filt) if isinstance(filt, list) else [filt]
+    parms = [p.get_object() if hasattr(p, "get_object") else p for p in parms] if isinstance(parms, list) else [parms]
+    parms += [{}] * (len(filt) - len(parms))
+    while len(filt) > 1 and filt[0] == "/FlateDecode":
+        data = zlib.decompressobj().decompress(data, MAX_RAW + 1)
+        if len(data) > MAX_RAW:
+            raise ValueError(f"Flate image larger than {MAX_RAW // 2**20} MB")
+        filt, parms = filt[1:], parms[1:]
+    return filt[0] if len(filt) == 1 else None, parms[0] or {}, data
+
+
+_OPS = re.compile(rb"(?<![\w.])(q|Q)(?![\w.])|((?:[-+]?[\d.]+\s+){6})cm(?!\w)|/([^\s/<>\[\]()]+)\s+Do(?!\w)")
+
+
+def painted(reader):
+    """For each page the image names it paints, or None to take them all. Gazettes around 2000 list every image of the file on every
+    page: 11 drawings on 14 pages came out as 154. An image no page paints by name (drawn some other way) is kept everywhere."""
+    use = []
+    for page in reader.pages:
+        try:
+            content = page.get_contents()
+            use.append({"/" + m[3].decode("latin-1") for m in _OPS.finditer(content.get_data() if content is not None else b"") if m[3]})
+        except Exception:  # an unreadable content stream: no telling, so everything
+            return [None] * len(reader.pages)
+    known = set().union(*use) if use else set()
+    return [lambda n, u=u: n in u or n not in known for u in use]
+
+
+def strips(page, names):
+    """Runs of images that stand right under one another at the same width: one drawing the gazette stored in slices."""
+    def times(a, b):
+        return (a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3],
+                a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5])
+    at, saved, placed = (1, 0, 0, 1, 0, 0), [], []
+    content = page.get_contents()
+    for m in _OPS.finditer(content.get_data() if content is not None else b""):
+        if m[1] == b"q":
+            saved.append(at)
+        elif m[1] == b"Q":
+            at = saved.pop() if saved else at
+        elif m[2]:
+            at = times([float(x) for x in m[2].split()], at)
+        elif (n := "/" + m[3].decode("latin-1")) in names and not at[1] and not at[2] and at[3] > 0:
+            placed.append((n, at[4], at[5], at[0], at[3]))
+    runs = []
+    for p in placed:
+        last = runs[-1][-1] if runs else None
+        if last and abs(p[1] - last[1]) < 0.5 and abs(p[3] - last[3]) < 0.5 and abs(p[2] + p[4] - last[2]) < 0.5:
+            runs[-1].append(p)
+        else:
+            runs.append([p])
+    return [[p[0] for p in r] for r in runs if len(r) > 1]
+
+
 def white_first(cs):
     """True for a palette that starts with the paper: index 0 white, 1 black. Newer gazettes store every drawing that way,
     and read as plain gray it came out white on black."""
@@ -141,36 +198,39 @@ def extract(appno, pdf=None, outdir=None):
     os.makedirs(outdir, exist_ok=True)  # the PDF may have been placed by hand, without kipris.py --pdf
     made = []
     reader = pypdf.PdfReader(pdf)
+    on_page = painted(reader)
     for i, page in enumerate(reader.pages):
         xo = (page.get("/Resources") or {}).get("/XObject")
         if not xo:
             continue
+        here = {}  # image name -> its file, on this page
         for name, ref in xo.get_object().items():
+            if on_page[i] and not on_page[i](name):
+                continue
             v = ref.get_object()
             w, h = int(v.get("/Width", 0)), int(v.get("/Height", 0))
             bpc = 1 if v.get("/ImageMask") == True else int(v.get("/BitsPerComponent", 8))  # image masks are 1-bit, BPC optional
             if w < 300 or bpc != 1:
                 continue
-            filt = v.get("/Filter")
-            filt = filt[0] if isinstance(filt, list) else filt
+            try:
+                filt, p, data = unwrap(v)
+            except (zlib.error, ValueError) as e:
+                print(appno, name, "failed:", e)
+                continue
             decode = [float(x) for x in v.get("/Decode", [0, 1])]
             inverted = (decode[0] == 1) != white_first(v.get("/ColorSpace"))
             png = os.path.join(outdir, f"fig-p{i + 1}-{re.sub(r'[^A-Za-z0-9_-]', '_', name[1:])}.png")
             tmp = png[:-4] + (".tif" if filt == "/CCITTFaxDecode" else ".pbm")
             try:
                 if filt == "/CCITTFaxDecode":
-                    p = v.get("/DecodeParms") or {}
-                    p = p[0] if isinstance(p, list) else p
                     k = int(p.get("/K", 0))
                     black1 = (p.get("/BlackIs1", False) == True) != inverted  # a pypdf BooleanObject(False) is truthy
-                    open(tmp, "wb").write(tiff_ccitt(v._data, int(p.get("/Columns", w)), int(p.get("/Rows", h)), k, black1))
+                    open(tmp, "wb").write(tiff_ccitt(data, int(p.get("/Columns", w)), int(p.get("/Rows", h)), k, black1))
                 elif filt == "/FlateDecode":
                     z = zlib.decompressobj()
-                    raw = z.decompress(v._data, MAX_RAW + 1)
+                    raw = z.decompress(data, MAX_RAW + 1)
                     if len(raw) > MAX_RAW:
                         raise ValueError(f"Flate image larger than {MAX_RAW // 2**20} MB")
-                    p = v.get("/DecodeParms") or {}
-                    p = p[0] if isinstance(p, list) else p
                     if int(p.get("/Predictor", 1)) >= 10:
                         colors, pbpc = int(p.get("/Colors", 1)), int(p.get("/BitsPerComponent", 8))
                         raw = png_unpredict(raw, (int(p.get("/Columns", 1)) * colors * pbpc + 7) // 8, max(1, colors * pbpc // 8))
@@ -180,11 +240,25 @@ def extract(appno, pdf=None, outdir=None):
                     continue
                 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-vf", "format=gray", png], check=True)
                 made.append(os.path.basename(png))
+                here[name] = png
             except Exception as e:
                 print(appno, name, "failed:", e)
             finally:
                 if os.path.exists(tmp):
                     os.remove(tmp)
+        for run in strips(page, here):
+            whole, parts = here[run[0]], [here[n] for n in run]
+            out = whole[:-4] + ".whole.png"
+            r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *sum((["-i", f] for f in parts), []), "-filter_complex", f"vstack=inputs={len(parts)}", "-frames:v", "1", out],
+                               capture_output=True, text=True)
+            if r.returncode:
+                print(appno, os.path.basename(whole), "strips not joined:", r.stderr.strip()[:120])
+                continue
+            for f in parts:
+                os.remove(f)
+                made.remove(os.path.basename(f))
+            os.replace(out, whole)
+            made.append(os.path.basename(whole))
     try:
         if turned := upright(outdir):
             print(appno, turned, "was printed on its side: turned upright")

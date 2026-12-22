@@ -2,6 +2,7 @@
 
 Usage: python -I tools/kipris.py <application-number> [...] | --all
        python -I tools/kipris.py --pdf <application-number> [...]   (no key: uses data/raw/<appno>.pdf downloaded by hand)
+A 등록번호 (10-0893207) or "공개 10-2009-0111364" may stand for the application number: it is looked up first (find).
 Writes data/raw/<appno>.xml and data/patents/<appno>/biblio.json, fulltext.txt, fig-*.jpg and fig-*.png (extract_figs.py).
 biblio.json "holders" is the gazette's (73) 특허권자 (or (71) 출원인 for a published gazette, "holder_kind"); the ending credits use it.
 "fulltext_kind" says which gazette fulltext.txt is: "ann" (공고전문, the registered gazette), "pub" (공개전문), or null.
@@ -94,6 +95,33 @@ def parse(root):
     return info
 
 
+def other_number(s):
+    """("registerNumber", digits) for a 등록번호, ("openNumber", digits) for a number called 공개…, None for an application number."""
+    n = re.sub(r"\D", "", s)
+    if "공개" in s and len(n) == 13:
+        return "openNumber", n
+    if len(n) == 9 and n.startswith("10") or len(n) == 13 and n.endswith("0000") and not 1948 <= int(n[2:6]) <= 2100:
+        return "registerNumber", n[:9]
+    return None
+
+
+def find(s):
+    """(application number, title) of the patent with this 등록번호 or 공개번호, or None. Spends one call of the daily quota."""
+    kind = other_number(s)
+    if not kind:
+        return None
+    key, n = kind
+    url = BASE.rsplit("/", 1)[0] + "/getAdvancedSearch?" + urllib.parse.urlencode({key: n + ("0000" if len(n) == 9 else ""), "ServiceKey": service_key()})
+    with urllib.request.urlopen(url, timeout=30) as r:
+        root = ET.fromstring(r.read())
+    api_check(root)
+    for item in root.iter("item"):
+        app = re.sub(r"\D", "", text(item, "applicationNumber"))
+        if app and re.sub(r"\D", "", text(item, key)).startswith(n):  # the very number, not one like it
+            return app, text(item, "inventionTitle")
+    return None
+
+
 # ---------------------------------------------------------------- patent holder (특허권자) from the gazette
 _ADDR = re.compile(r"(특별시|광역시|특별자치|[가-힣]+도\s|[가-힣]+시\s|[가-힣]+군\s|[가-힣]+구\s|[가-힣\d]+(로|길)\s*\d|번지|\d+-\d+|[가-힣]+(읍|면|동)\s|\b\d{5}\b)")
 _CORP = re.compile(r"[(（]\s*(?:주|재|사|유|학|합)\s*[)）]|㈜")  # (주)한국바이오 is a name, not an address tail
@@ -119,7 +147,7 @@ def holders_from_text(txt):
         names = []
         for line in re.split(r"\n+", block):
             line = re.sub(r"\s+", " ", line).strip(" ,;")
-            if not line or (line[0] in "(（" and not _CORP.match(line)) or re.match(r"[Bb지하 ]*\d[\d\-]*(?:번지|층|호|동)?(\s|$)", line):
+            if not line or (line[0] in "(（" and not _CORP.match(line)) or re.match(r"[Bb지하 ]*\d[\d\-]*(?:번지|층|호|동)?(\s|$)", line) or re.search(r"\d+\s*(?:동|층)\s*\d+\s*호?$|\s\d+호$", line):
                 continue  # a wrapped address tail, a postcode (a name may start with a digit: 3M …)
             if _COUNTRY.match(line):  # a foreign holder's address
                 continue
@@ -132,6 +160,9 @@ def holders_from_text(txt):
             line = (line[:cut.start()] if cut else line).strip(" ,;")
             if cut and _PROVINCE.fullmatch(line):  # 경기 수원시 …: the short name of the province is still the address
                 continue
+            if line.startswith("대한민국 ") and "(" not in line and not _ORG.search(line):  # two holders on one line: 대한민국 홍길동
+                names += [n for n in ("대한민국",) if n not in names]
+                line = line[5:].strip()
             if line and len(line) <= 60 and line not in names:
                 names.append(line)
         if names:
@@ -207,27 +238,42 @@ def fulltext(num, outdir, registered=False):
     return dict(parse_pdf(pdf, outdir), kind=kind)
 
 
+def korean_cmaps():
+    """Teach pypdf the Korean code pages it does not know: the whole text of the gazettes of the 2000s came out as Latin letters."""
+    try:
+        from pypdf._cmap import _predefined_cmap as known
+    except ImportError:
+        return
+    for name, codec in (("KSCms-UHC", "cp949"), ("KSCms-UHC-HW", "cp949"), ("KSC-EUC", "cp949"), ("KSCpc-EUC", "cp949"), ("UniKS-UTF16", "utf-16-be"), ("UniKS-UCS2", "utf-16-be")):
+        for way in "HV":
+            known.setdefault(f"/{name}-{way}", codec)
+
+
 def parse_pdf(pdf, outdir):
     """Extract the text and the JPEG figures of a gazette PDF into outdir."""
     import pypdf
+    korean_cmaps()
     reader = pypdf.PdfReader(pdf)
     with open(os.path.join(outdir, "fulltext.txt"), "w", encoding="utf-8") as f:
         f.write("\n=====PAGE=====\n".join(p.extract_text() or "" for p in reader.pages))
     figs = []
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I leaves the script's folder out
+    import extract_figs
+    on_page = extract_figs.painted(reader)
     for i, page in enumerate(reader.pages):
         xo = (page.get("/Resources") or {}).get("/XObject")
         if not xo:
             continue
         for k, v in xo.get_object().items():
             v = v.get_object()
+            if on_page[i] and not on_page[i](k):
+                continue
             if v.get("/Filter") == "/DCTDecode" and int(v.get("/Width", 0)) > 200:
                 fn = f"fig-p{i + 1}-{re.sub(r'[^A-Za-z0-9_-]', '_', k[1:])}.jpg"
                 with open(os.path.join(outdir, fn), "wb") as f:
                     f.write(v._data)
                 figs.append(fn)
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I leaves the script's folder out
     try:  # line drawings are not JPEG: they need decoding, and a machine patent has nothing else
-        import extract_figs
         figs += extract_figs.extract(os.path.basename(outdir), pdf, outdir)
     except Exception as e:
         print(os.path.basename(outdir), "line drawings not extracted:", e, "- run tools/extract_figs.py", flush=True)
@@ -274,7 +320,17 @@ if __name__ == "__main__":
     for i, a in enumerate(args):
         time.sleep(0.3)
         try:
+            if other_number(a):
+                hit = find(a)
+                if not hit:
+                    print(a, "ERROR no patent with this number", flush=True)
+                    continue
+                print(f"{a} -> {hit[0]} {hit[1]}", flush=True)
+                a = hit[0]
             num, root = fetch(a)
+        except KiprisKeyError as e:
+            print(f"{a} KIPRIS key/quota error: {e}\nstopped at {i + 1} of {len(args)} ({done} fetched)", flush=True)
+            sys.exit(2)
         except Exception as e:  # network hiccup: report and move on, rerun resumes
             print(a, "FETCH ERROR", e, flush=True)
             continue
@@ -303,9 +359,9 @@ if __name__ == "__main__":
             json.dump(info, f, ensure_ascii=False, indent=2)
         done += 1
         if not ft:
-            print(num, "ok", len(info["claims"]), "claims, no full text", flush=True)
+            print(num, "ok", info.get("inventionTitle", ""), "-", len(info["claims"]), "claims, no full text", flush=True)
             continue
         note = ("  (registered, but only the 공개전문 was available)"
                 if info.get("registerNumber") and info["fulltext_kind"] == "pub" else "")
-        print(num, "ok", len(info["claims"]), "claims,", ft.get("pages"), f"pages ({info['fulltext_kind']}),",
+        print(num, "ok", info.get("inventionTitle", ""), "-", len(info["claims"]), "claims,", ft.get("pages"), f"pages ({info['fulltext_kind']}),",
               len(ft.get("figures", [])), "figures" + note, flush=True)

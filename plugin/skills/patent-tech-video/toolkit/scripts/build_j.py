@@ -155,7 +155,7 @@ def j2(c, pal, d):
     .cb .ic {{ flex: none; width: 80px; height: 80px; border-radius: 24px; background: {tint(pal[1], 0.82)}; display: flex; align-items: center; justify-content: center; }}
     .cb small {{ display: block; font-size: 28px; font-weight: 600; color: {MUTED}; white-space: nowrap; }}
     .cb b {{ display: block; font-weight: 800; letter-spacing: -0.03em; color: {INK}; white-space: nowrap; line-height: 1.15; }}
-    .cb b em {{ font-style: normal; font-size: 28px; font-weight: 700; margin-left: 6px; color: {MUTED}; }}"""
+    .cb b em {{ letter-spacing: 0; font-style: normal; font-size: 28px; font-weight: 700; margin-left: 6px; color: {MUTED}; }}"""
     js = [cam(p, d, 1.0, 1.08, so)] + amb(0, d) + [illust.pop(f"#{p}-sub", so, 0.2, 0.7, "back.out(1.5)", 0.7)] + srig(0.8, d - 0.8)
     js += [up(f"#{p}-tc", 0.25, 0, 0.9, 30)]
     for i in range(len(chips)):
@@ -220,7 +220,7 @@ def j3(c, pal, d):
     .sc .ic {{ width: 96px; height: 96px; margin: 14px auto 0; border-radius: 50%; background: {tint(pal[1], 0.82)}; display: flex; align-items: center; justify-content: center; }}
     .sc .nm {{ margin-top: 14px; font-weight: 800; letter-spacing: -0.03em; color: {INK}; line-height: 1.2; }}
     .sc .bg {{ margin-top: 8px; font-family: Outfit, Pretendard; font-weight: 800; color: {a}; white-space: nowrap; }}
-    .sc .bg small {{ font-size: 28px; margin-left: 4px; }}
+    .sc .bg small {{ letter-spacing: 0; font-size: 28px; margin-left: 4px; }}
     .sc .ds {{ margin-top: 8px; font-size: 28px; color: {MUTED}; line-height: 1.4; }}"""
     T = [1.0 + i * (d - 2.2) / max(1, n - 1 + 0.4) for i in range(n)]
     js = [cam(p, d, 1.0, 1.02)] + amb(0, d) + [up(f"#{p}-tc", 0.2, 0, 0.9, 30)]
@@ -260,7 +260,7 @@ def j4(c, pal, d):
     .blk .dl.same {{ color: {INK}; background: #efe5d6; }}
     .blk .rw {{ display: flex; align-items: center; gap: 40px; margin-top: 14px; height: 160px; }}
     .blk .bn {{ font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.05em; color: {a}; white-space: nowrap; line-height: 1; }}
-    .blk .bn small {{ font-size: 0.4em; margin-left: 6px; }}
+    .blk .bn small {{ letter-spacing: 0; font-size: 0.4em; margin-left: 6px; }}
     .blk .s {{ font-size: 32px; color: {MUTED}; line-height: 1.45; }}
     .wd {{ display: flex; align-items: center; gap: 56px; margin-top: 44px; height: 420px; }}
     .big-ic {{ flex: none; width: 360px; height: 360px; border-radius: 50%; background: {tint(pal[1], 0.86)}; display: flex; align-items: center; justify-content: center; }}

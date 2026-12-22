@@ -94,5 +94,44 @@ class Extract(unittest.TestCase):
         self.assertEqual([gray(os.path.join(self.out, f"fig-p{n}-IM6.png"))[:2] for n in (1, 2, 3)], [(480, 320), (960, 640), (320, 480)])
 
 
+    def gazette(self, images, pages):
+        """Every page lists all images (as the gazettes around 2000 do) and paints those of its content stream."""
+        w = pypdf.PdfWriter()
+        xo = pypdf.generic.DictionaryObject()
+        for name, (bits, iw, ih) in images.items():
+            im = StreamObject()
+            im.set_data(bytes(255 - b for b in bits))
+            im = im.flate_encode()
+            im.update({NameObject("/Subtype"): NameObject("/Image"), NameObject("/Width"): NumberObject(iw), NameObject("/Height"): NumberObject(ih),
+                       NameObject("/BitsPerComponent"): NumberObject(1), NameObject("/ColorSpace"): NameObject("/DeviceGray")})
+            xo[NameObject("/" + name)] = w._add_object(im)
+        for content in pages:
+            page = w.add_blank_page(600, 800)
+            c = StreamObject()
+            c.set_data(content)
+            page[NameObject("/Contents")] = w._add_object(c)
+            page[NameObject("/Resources")] = pypdf.generic.DictionaryObject({NameObject("/XObject"): xo})
+        path = os.path.join(self.tmp.name, "g.pdf")
+        with open(path, "wb") as f:
+            w.write(f)
+        return path
+
+    def test_only_what_the_page_paints(self):
+        ink = drawing(480, 320)
+        at = b"q 1 0 0 1 100 %d cm 240 0 0 160 0 0 cm /%s Do Q\n"
+        pdf = self.gazette({"img1": (ink, 480, 320), "img2": (ink, 480, 320)}, [b"BT (text) Tj ET", at % (500, b"img1"), at % (100, b"img2")])
+        self.assertEqual(sorted(extract_figs.extract("1", pdf, self.out)), ["fig-p2-img1.png", "fig-p3-img2.png"])
+
+    def test_slices_are_joined(self):
+        ink, row = drawing(480, 320), 60
+        cut = lambda y: ink[y * row:(y + 80) * row]  # noqa: E731
+        images = {f"IMcox{i}": (cut(80 * i), 480, 80) for i in range(4)} | {"IMcox4": (ink, 480, 320)}
+        content = b"".join(b"q\n1 0 0 1 100 %d cm\n240 0 0 40 0 0 cm\n/IMcox%d Do\nQ\n" % (700 - 40 * i, i) for i in range(4)) + b"q 240 0 0 160 100 100 cm /IMcox4 Do Q"
+        self.assertEqual(sorted(extract_figs.extract("1", self.gazette(images, [content]), self.out)), ["fig-p1-IMcox0.png", "fig-p1-IMcox4.png"])
+        joined, whole = (extract_figs._gray(os.path.join(self.out, f"fig-p1-IMcox{i}.png"), "") for i in (0, 4))
+        self.assertEqual(gray(os.path.join(self.out, "fig-p1-IMcox0.png"))[:2], (480, 320))
+        self.assertGreater(extract_figs._alike(joined, whole), 0.99)
+
+
 if __name__ == "__main__":
     unittest.main()

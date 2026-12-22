@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -170,6 +171,40 @@ class Readings(unittest.TestCase):
                          (["충청남도 농업기술원"], "73"))
         self.assertEqual(kipris.holders_from_text("(71) 출원인\n대한민국(관리부서:농촌진흥청)\n경기 수원시 권선구 서둔동 250번지\n주식회사 지원하이텍\n"
                                                   "서울특별시 구로구 구로동 170-5 우림이비지센터\n3층 310\n(72)"), (["대한민국(관리부서:농촌진흥청)", "주식회사 지원하이텍"], "71"))
+        self.assertEqual(kipris.holders_from_text("(73) 특허권자\n대한민국(관리부서:농촌진흥청)\n경기 수원시 권선구 서둔동 250번지\n홍길동\n경기 수원시 권선구 구운동 엘지아파\n트 111동 803호\n(72)")[0],
+                         ["대한민국(관리부서:농촌진흥청)", "홍길동"])  # a wrapped flat number is no holder
+
+    def test_numbers_that_need_a_lookup(self):
+        for s, want in (("10-0893207", ("registerNumber", "100893207")), ("1008932070000", ("registerNumber", "100893207")), ("10-2387406", ("registerNumber", "102387406")),
+                        ("공개 10-2009-0111364", ("openNumber", "1020090111364")), ("10-2019-0145266", None), ("1020190145266", None), ("1020190010000", None)):
+            self.assertEqual(kipris.other_number(s), want, s)
+
+    def test_find_takes_only_the_very_number(self):
+        import io
+        from unittest import mock
+        body = "<response><header><successYN>Y</successYN></header><body><items><item><applicationNumber>1020070124842</applicationNumber><registerNumber>{}</registerNumber>" \
+               "<inventionTitle>비닐하우스 눈 제거장치</inventionTitle></item></items></body></response>"
+        for reg, want in (("1008932070000", ("1020070124842", "비닐하우스 눈 제거장치")), ("1008932080000", None)):
+            with mock.patch.object(kipris, "service_key", lambda: "k"), mock.patch.object(kipris.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(body.format(reg).encode())):
+                self.assertEqual(kipris.find("10-0893207"), want)
+
+    def test_list_rows_with_only_a_registration_number(self):
+        """They keep their place in the order; without a key they are reported, not dropped."""
+        import subprocess
+        scripts = os.path.dirname(os.path.abspath(kipris.__file__))
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "tools"))
+            shutil.copy(os.path.join(scripts, "master_list.py"), os.path.join(root, "tools"))
+            with open(os.path.join(root, "tools", "kipris.py"), "w", encoding="utf-8") as f:
+                f.write("def find(s):\n    if '0893207' in s:\n        return '1020070124842', '눈 제거장치'\n    raise SystemExit('KIPRIS_API_KEY not set')\n")
+            lst = os.path.join(root, "l.txt")
+            with open(lst, "w", encoding="utf-8") as f:
+                f.write("10-2019-0145266\n등록 10-0893207\n10-2019-0166418, 10-2387406\n제외 10-0464658\n공개특허 제10-2009-0111364호\n")
+            r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(root, "tools", "master_list.py"), lst], capture_output=True, text=True, encoding="utf-8")
+            with open(os.path.join(root, "data", "master.json"), encoding="utf-8") as f:
+                self.assertEqual([m["appno"] for m in json.load(f)], ["1020190145266", "1020070124842", "1020190166418"], r.stdout)
+            self.assertIn("could not be looked up", r.stdout)
+            self.assertIn("only a 공개번호", r.stdout)
 
 
 class Story(unittest.TestCase):

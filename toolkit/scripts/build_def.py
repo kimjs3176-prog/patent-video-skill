@@ -17,7 +17,7 @@ import gsapjs  # noqa: E402
 from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import draw, tile_art, proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, in_order, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
+from visuals import _dims, draw, tile_art, proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, in_order, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
 
 FONT = """    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
@@ -220,7 +220,7 @@ def d2(c, pal, d):
     .row { display: flex; align-items: center; gap: 24px; padding: 22px 0; border-bottom: 1px solid #e3e8e1; }
     .row:last-child { border: 0; }
     .row b { display: block; font-size: 46px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
-    .row b em { font-style: normal; font-size: 28px; font-weight: 600; margin-left: 6px; color: #5d6862; }
+    .row b em { letter-spacing: 0; font-style: normal; font-size: 28px; font-weight: 600; margin-left: 6px; color: #5d6862; }
     .row small { display: block; font-size: 28px; color: #5d6862; font-weight: 600; margin-top: 2px; }"""
     js = "\n".join([up("#d2-e", 0.3), up("#d2-t", 0.45), up("#d2-b", 1.1), pop("#d2-card", 0.6), up(".row", 1.1, 0.3, 0.7, 24), '    tl.to("#d2-in", { scale: 1.025, duration: 6.5, ease: "none" }, 1);',
                     *spotlight("#d2-r{i} .ic", c["chips"][:4], 2.9, d - 0.6, f'scale: 1.14, backgroundColor: "{rgba(a2, 0.5)}"', f'scale: 1, backgroundColor: "{rgba(a2, 0.16)}"'),
@@ -260,7 +260,7 @@ def d3(c, pal, d):
     .ln i {{ position: absolute; inset: 0; background: linear-gradient(90deg, {a1}, {a2}); transform-origin: 0% 50%; transform: scaleX(0); }}
     .tn {{ position: absolute; top: 0; text-align: center; }}
     .tn .y {{ height: 80px; font-family: Outfit, Pretendard; font-size: {fit(max((s["big"] for s in steps), key=len), 46, max(160, span - 40))}px; font-weight: 800; color: {a1}; white-space: nowrap; }}
-    .tn .y small {{ font-size: 28px; margin-left: 4px; }}
+    .tn .y small {{ letter-spacing: 0; font-size: 28px; margin-left: 4px; }}
     .tn.nv {{ top: 64px; }}  /* no figure over the icon: the panel starts at the icon instead of wrapping an empty line */
     .tn.nv .y {{ height: 16px; }}
     .tn .dt {{ width: 76px; height: 76px; border-radius: 50%; margin: 8px auto 0; background: #0c2216; border: 4px solid {a1}; color: {a1}; display: flex; align-items: center; justify-content: center; }}
@@ -308,18 +308,22 @@ def d4(c, pal, d):
     .pl .n {{ font-size: 36px; font-weight: 700; white-space: nowrap; }}
     .pl .s {{ font-size: 28px; color: #5d6862; white-space: nowrap; }}"""
     if pr.get("kind") == "anatomy":
-        fm_html, fm_js = fig_markers(c, pr, "d4", (30, 60, 700, 700), 1.4, 0.7)
+        wh = _dims(os.path.join(ROOT, "data", "patents", c["appno"], pr["figure"]))
+        side = 700 if not wh or wh[0] / wh[1] < 1.15 else 860  # a wide drawing gets a wider plate: it is the width that holds it back
+        fh = 700 if side == 700 else max(560, min(700, round(side * wh[1] / wh[0])))
+        fx, lx = (140, 990) if side == 700 else (100, 1080)
+        fm_html, fm_js = fig_markers(c, pr, "d4", (30, 70, side, fh), 1.4, 0.7)
         parts = "".join(f'<div class="pl" id="d4-p{i}">' + (f'<b>{E(str(p["ref"]))}</b>' if p.get("ref") else '<b class="dot"></b>')
                         + f'<div><div class="n">{E(p["n"])}</div><div class="s">{E(p["d"])}</div></div></div>' for i, p in enumerate(pr["parts"][:6]))
         body = f"""
-      <div class="card" id="d4-ph" style="position: absolute; left: 140px; top: 140px; width: 760px; height: 800px; overflow: hidden; background: #fff">
-        <img id="d4-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 30px; top: 60px; width: 700px; height: 700px; object-fit: contain" />{fm_html}
+      <div class="card" id="d4-ph" style="position: absolute; left: {fx}px; top: {140 + (700 - fh) // 2}px; width: {side + 60}px; height: {fh + 100}px; overflow: hidden; background: #fff">
+        <img id="d4-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 30px; top: 70px; width: {side}px; height: {fh}px; object-fit: contain" />{fm_html}
         <div style="position: absolute; left: 30px; top: 26px; font-size: 28px; font-weight: 700; color: #5d6862">{E(pr.get("figcap", "대표 도면"))}</div></div>
-      <div style="position: absolute; left: 990px; top: 150px; width: 800px">
+      <div style="position: absolute; left: {lx}px; top: 150px; width: {1820 - lx}px">
         <div class="eye" id="d4-e">{E(pr.get("eyebrow", "ANATOMY"))}</div>
         <div class="h" id="d4-t" style="margin-top: 18px; font-size: 66px">{grad_text(pr.get("title", "핵심 |구성"))}</div>
         <div style="margin-top: 26px">{parts}</div></div>
-      <div class="foot2" style="left: 990px">{E(c.get("source", ""))}</div>"""
+      <div class="foot2" style="left: {lx}px">{E(c.get("source", ""))}</div>"""
         js = [pop("#d4-ph", 0.3), '    tl.fromTo(["#d4-img", "#d4-fm"], { scale: 1 }, { scale: 1.07, duration: 13, ease: "none" }, 0.4);',
               up("#d4-e", 0.5), up("#d4-t", 0.65), up(".pl", 1.4, 0.7, 0.7, 24)]
         js = js + fm_js
@@ -353,7 +357,7 @@ def d4(c, pal, d):
       <div class="blk" id="d4-k{i}">
         <div class="lt" id="d4-l{i}" style="position: absolute; left: 160px; top: 310px; width: 760px">
           <div class="eye">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
-          <div class="bigstat gr" style="margin-top: 18px; font-size: {fit(big + it.get("u", ""), 150, 700)}px"><span id="d4-n{i}">{E(big)}</span><span style="font-size: 0.4em; margin-left: {0.2 if it.get("u") else 0}em">{E(it.get("u", ""))}</span></div>
+          <div class="bigstat gr" style="margin-top: 18px; font-size: {fit(big + it.get("u", ""), 150, 700)}px"><span id="d4-n{i}">{E(big)}</span><span style="font-size: 0.4em; letter-spacing: 0; margin-left: {0.2 if it.get("u") else 0}em">{E(it.get("u", ""))}</span></div>
           <div class="h" style="margin-top: 26px; font-size: 64px">{E(it["l"])}</div>
           <div class="sub" style="margin-top: 22px">{it.get("s", "")}</div>
         </div><div class="rt" id="d4-r{i}">{right}</div></div>"""
@@ -631,7 +635,7 @@ def f4(c, pal, d):
     css = f_css(pal) + ITEM_CSS + f"""
     .fi, .fi .rt {{ position: absolute; inset: 0; }}
     .fi .bg {{ position: absolute; left: 60px; right: 60px; top: 60px; height: 340px; display: flex; align-items: center; justify-content: center; color: #fff; font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.04em; white-space: nowrap; }}
-    .fi .bg small {{ font-size: 0.42em; margin: 0.5em 0 0 10px; }}
+    .fi .bg small {{ letter-spacing: 0; font-size: 0.42em; margin: 0.5em 0 0 10px; }}
     .fi .sb {{ position: absolute; left: 60px; right: 60px; top: 436px; font-weight: 600; color: #55555a; line-height: 1.45; text-align: center; }}
     .sg {{ position: absolute; top: 28px; height: 8px; border-radius: 4px; background: #e6e6ea; overflow: hidden; }}
     .sg i {{ position: absolute; inset: 0; border-radius: 4px; background: {acc}; transform-origin: 0% 50%; }}
