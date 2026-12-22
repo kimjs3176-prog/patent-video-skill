@@ -27,7 +27,7 @@ _KINDS = ("분리사시도", "개략사시도", "분해사시도", "분해 사�
 _CHART = re.compile(r"농도별|억제\s*(?:활성|율|능|효과)|저해\s*(?:활성|율|능)|생존율|시간에\s*따른|처리에\s*(?:의한|따른)|그래프|분포도|크로마토|스펙트럼|결과|분석|측정|비교|확인한|전기영동|블[롯럿]|노던|웨스턴|PCR")
 _THING = re.compile(r"사시도|단면도|평면도|측면도|정면도|배면도|저면도|블[록럭]도|구성도|상태도|확대도|흐름도|공정도|순서도|모식도|개략도|계통도|회로도|배치도|개념도|구분도|차트|"
                     r"사진|모습")
-_GEL = re.compile(r"발현|전기영동|PCR|노던|웨스턴|밴드|현미경")
+_GEL = re.compile(r"발현|전기영동|PCR|노던|웨스턴|밴드|현미경|DNA\s*증폭|증폭\s*(?:효과|산물|후)|형광\s*염색")
 
 
 def em(s):
@@ -93,14 +93,15 @@ def _of(desc, no):
     return re.split(r"(?:으?로서|이며|이고)?\s*,?\s*[(]?a\s*[)]", desc.get(no[:-1], ""))[0].strip(" ,")
 
 
-_LEAD = re.compile(r"^(?:본\s*발명(?:의|에\s*(?:의한|따른|있어서,?))?\s*)?(?:바람직한\s*)?(?:(?:일|한)(?:\s+|(?=실시)))?(?:실시\s*예(?:의|인|에\s*(?:의한|따른))?\s*)?(?:따른\s*)?(?:에\s*(?:따라|의해|의하여)\s*(?:실시하는|실시되는|제조된|제조되는|제작된)\s*)?(?:개략적인\s*)?(?:방법(?:에\s*의해|으로)\s*(?:제조|제작)된\s*)?")
-_SHOWN = re.compile(r"\s*(?:을|를)\s*(?:개략적으로\s*|구체적으로\s*|각각\s*|발췌(?:하여)?\s*)?(?:확대\s*)?(?:보여\s*주는|보인|나타낸|나타내는|도시한|설명하기\s*위한|촬영한|찍은)\s*(?:개략적인\s*)?(개략\s*(?:분해\s*)?\S{0,3}도|사진|그래프|이미지|모식도|분해\s*사시도|분리\s*사시도|(?:제어\s*)?블[록럭]도|흐름도|단면도|사시도|측면도|평면도|확대도|개략도|블록도|도면|도|것|결과)$")
+_LEAD = re.compile(r"^(?:본\s*발명(?:의\s*(?:일|한)\s*구성인|의|에\s*(?:의한|따른|있어서,?))?\s*)?(?:바람직한\s*|예시적인\s*)?(?:(?:일|한|하나의)(?:\s+|(?=실시)))?(?:실시\s*예(?:의|인|로서?\s*,|에\s*(?:의한|따른))?\s*)?(?:따른\s*)?(?:에\s*(?:따라|의해|의하여)\s*(?:실시하는|실시되는|제조된|제조되는|제작된)\s*)?(?:개략적인\s*)?(?:방법(?:에\s*의해|으로)\s*(?:제조|제작)된\s*)?")
+_SHOWN = re.compile(r"\s*(?:을|를)\s*(?:개략적으로\s*|구체적으로\s*|각각\s*|발췌(?:하여)?\s*)?(?:확대\s*)?(?:보여\s*주는|보인|나타낸|나타내는|도시한|설명하기\s*위한|촬영한|찍은)\s*(?:개략적인\s*)?(개략\s*(?:분해\s*)?\S{0,3}도|사진|그래프|이미지|모식도|분해\s*사시도|분리\s*사시도|(?:제어\s*)?블[록럭]도|흐름도|순서도|공정도|구성도|상태도|상\s*평면도|평단면도|측단면도|단면도|\S{0,4}\s?사시도|측면도|정면도|평면도|상면도|확대도|개략도|개념도|배치도|회로도|블록도|도면|도|것|결과)$")
 _MEASURED = re.compile(r"\s*(?:을|를|에\s*대하여)\s*(?:[^을를]*\s)?(?:측정|분석|비교|조사|확인|정량화|평가|실시|관찰)\s*(?:한|하여[^을를]*한)\s*(?:결과|것)?$")
 
 
 def title(desc, room=22):
     """What the drawing shows, short enough for a caption: "광검출기의 확대사시도". "" when no honest short form is left."""
-    s = desc
+    s = re.sub(r"^\s*,\s*|^\s*도\s*\d+\w?\s*(?:은|는)\s*,?\s*", "", desc)
+    s = re.sub(r"^본\s*발명(?:의|에\s*(?:따른|의한))\s*(?:하나의|일|한|바람직한)\s*실시\s*예로서?\s*,\s*", "", s)  # 도 1은, 본 발명에 …; a number printed twice
     while (t := re.sub(r"\([^()]*\)", "", s)) != s:
         s = t
     s = re.split(r"(?<=[가-힣])(?:이다|다)?\s*\.(?:\s|$)|(?<=[가-힣])(?:으로|로|으로서|로서)\s*,|(?:이고|이며)\s*,", s)[0]
@@ -124,20 +125,25 @@ def title(desc, room=22):
     else:
         s = _MEASURED.sub("", s).strip()
     s = re.sub(r"의\s+개략적인\s+", " ", s)
+    s = re.sub(r"\s*(?:을|를)\s*도식화한\s*것$|\s*(?:에\s*)?있는\s*것(?=\s\S+$)", "", s)
+    s = re.sub(r"의\s+(?:일\s*)?실시\s*예(?=\s\S+$)", "", s)
     s = re.sub(r"(?:의)?\s+(?:(?:또\s*)?다른\s*)?(?:일\s*)?(?:실시\s*)?예$|(?:의)?\s+(?:전체적인\s+)?구조(?=\s\S+도$)", "", s)
     s = re.sub(r"^상기\s*|^도\s*\d+\w?\s*(?:에서의?|에\s*도시된|의)\s*", "", re.sub(r"\s+", " ", s)).strip(" ,")
     whole = s
     old = re.search(r"(?:기존|종래)(?=의?\s)", desc)
     if old and em(s) > room:
         room -= 2.3
+    if s and em(s) > room and (m := re.search(r"(\S*(?:량|비율|온도|시간|농도|기간|일수|품종|조건))에\s*따른\s.*?(\S+(?:\s(?:사진|그래프))?)$", s)):
+        short = " ".join([*s[:m.start()].split(" ")[-2:-1], f"{m[1]}별", m[2]])  # 유지 첨가량에 따른 콩 소시지의 외관: one of three that differ only in 유지
+        s = short if em(short) <= room else s
     if s and em(s) > room:  # keep what is shown, drop the clause that tells how it came about
         cut = [x.end() for x in re.finditer(r"(?<=[가-힣])[된한는]\s|에 따른\s", s)]
         short = [_LEAD.sub("", s[c:].strip(), count=1) for c in cut]
-        s = next((x for x in short if em(x) <= room and len(x) >= 4 and not x.startswith("상태")), "")
+        s = next((x for x in short if em(x) <= room and len(x) >= 4 and not re.match("상태|모습|형태", x)), "")
         if not s and kind:  # the last words before the kind of drawing: 당도 선별장치의 사시도
             words = whole.split(" ")
             s = next((" ".join(words[k:]) for k in range(1, len(words) - 1) if em(" ".join(words[k:])) <= room
-                      and not re.match(r"상태|생략|도시|발췌|확대|이용|위한|대한|따른|(?:및|중)$|각각", words[k])), "")
+                      and not re.match(r"상태|모습|형태|생략|도시|발췌|확대|이용|위한|대한|따른|(?:및|중)$|각각", words[k])), "")
     if not s or re.search(r"[;:#()]|[을를]\s+\S+$|대해서|[됨함]$", s) or re.search(r"(?:을|를|은|는|이|가|에|의|과|와|한|된|하는|인)$", s) and s != kind:
         s = kind
     if s and old and old[0] not in s:  # the older way must not pass for the invention
@@ -152,7 +158,7 @@ def diagram(desc):
 
 def rank(desc):
     """3 a drawing or a photo of the thing itself, 2 not said or the older way, 1 a chart or a gel of its tests."""
-    if not desc or re.search(r"종래|기존", desc):
+    if not desc or re.search(r"종래|기존|비교예|(?<![가-힣])대조군(?:으로|의|을|이다|\s*사진)(?!.*(?:실험군|처리군|처리구))", desc) and not re.search(r"대비하여\s*본\s*발명", desc):
         return 2
     if _THING.search(desc):  # a vector map printed above its gel says more than a gel alone
         return 2 if _GEL.search(desc) else 3
@@ -180,6 +186,11 @@ def names(appno, root=None):
             return hashlib.md5(fh.read()).hexdigest()
     first = {digest(f) for _, f in files.get(1, [])}
     out = {}
+    # the sheets count 1, 2, 3 … 10 where the text says 1, 2, 3a, 3b … 8: the same drawings, in the same order
+    printed = [x.replace(" ", "") for page in pages[1:] for x in _LABEL.findall(page)]
+    told = sorted(desc, key=lambda x: (int(re.match(r"\d+", x)[0]), x))
+    told = [x for x in told if x.isdigit() is False or x + "a" not in desc]
+    alias = dict(zip(printed, told)) if len(printed) == len(told) and printed == [str(k + 1) for k in range(len(told))] and printed != told else {}
     for n, page in enumerate(pages, 1):
         nos = [x.replace(" ", "") for x in _LABEL.findall(page)]
         fs = [f for _, f in sorted(files.get(n, []))]
@@ -192,11 +203,16 @@ def names(appno, root=None):
             fs.remove(rep[0])
             fs.insert(nos.index(front), rep[0])
         for no, f in zip(nos, fs):
+            no = alias.get(no, no)
             out[f] = {"no": no, "desc": _of(desc, no), "rank": rank(_of(desc, no))}
     for _, f in files.get(1, []):  # the front page's copy of a drawing
         same = next((v for g, v in out.items() if digest(g) == digest(f)), None)
         if same:
             out[f] = same
+        elif front and re.search(r"IM\d", f):  # newer gazettes print it in another format: the front page names its number
+            v = next((v for v in out.values() if v["no"] == front), None)
+            if v:
+                out[f] = v
     return out
 
 

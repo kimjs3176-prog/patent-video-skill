@@ -92,6 +92,8 @@ def gazette_holder(c):
         except (OSError, ValueError):
             pass
         names, kind = bib.get("holders") or [], bib.get("holder_kind")
+        if any(n.count("(") != n.count(")") or re.match(r"(?:호|동|층) ?[(\d]", n) for n in names):  # an address tail taken for a name by an older kipris.py
+            names = []
         if not names and os.path.exists(os.path.join(d, "fulltext.txt")):
             from kipris import holders_from_text
             names, kind = holders_from_text(open(os.path.join(d, "fulltext.txt"), encoding="utf-8").read())
@@ -144,6 +146,7 @@ def E(s, quote=True):
     A separating dot stays at the end of its line: '팽화미 + 맥아 · 50~90분' never breaks into a line that begins with it.
     A file name (fig-p9-IM1.jpg, written into src="assets/fig/…") is left as it is: the joiner would break the path."""
     t = html.escape("" if s is None else str(s), quote)
+    t = re.sub(r"([℃℉%‰㎜㎝㎞㎏㎎㎖㎡㎥㎛°])(?=[가-힣])", "\\1\u2060", t)  # 40~60℃에서: never '40~60℃' / '에서'
     return t if _FILE.fullmatch(t) else _DOT.sub("\u00a0·", _HYPHEN.sub("-\u2060", t))
 
 

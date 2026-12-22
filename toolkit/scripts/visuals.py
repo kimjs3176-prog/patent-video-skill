@@ -700,6 +700,16 @@ def pick_figures(c, n=4):
         if box:
             wh = box[2:]
         out.append({"file": fn, "page": _page(fn), "w": wh[0], "h": wh[1], "crop": box, **named.get(fn, {})})
+    nos = {}
+    for f in out:  # the front page's picture and its own sheet are one drawing in two formats: the larger one, in the first one's place
+        if not (k := f.get("no") or f["file"]) in nos or f["w"] * f["h"] > nos[k]["w"] * nos[k]["h"]:
+            nos[k] = {**f, "page": min(f["page"], nos.get(k, f)["page"])}
+    if skip and (k := named.get(skip, {}).get("no")):
+        nos.pop(k, None)
+    out = list(nos.values())
+    told = [f for f in out if f.get("no")]
+    if len(told) >= min(n, 2):  # tables and formulas printed as pictures between the text are no drawings
+        out = told
     if len(out) <= n:
         return out
     cited = set(re.findall(r"도\s?(\d+[a-z]?)", str(c.get("source") or "")))  # the charts the results are taken from, before the others

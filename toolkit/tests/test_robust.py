@@ -88,6 +88,7 @@ class Builders(unittest.TestCase):
     def test_hyphenated_names_stay_on_one_line(self):  # H's step card wrapped '2,4-' / 'D'
         self.assertEqual(build.E("2,4-D 0.05 mg/L"), "2,4-\u2060D 0.05 mg/L")
         self.assertEqual(build.E("GC-MS"), "GC-\u2060MS")
+        self.assertEqual(build.E("40~60℃에서 5%"), "40~60℃\u2060에서 5%")
         self.assertEqual(build.E("국내-해외 a - b"), "국내-해외 a - b")  # Korean words and spaced dashes may still break
         self.assertEqual(build.E("fig-p9-IM1.jpg"), "fig-p9-IM1.jpg")  # a figure file in src="assets/fig/…" keeps its name
 
@@ -174,6 +175,12 @@ class Readings(unittest.TestCase):
         self.assertEqual(kipris.holders_from_text("(73) 특허권자\n대한민국(관리부서:농촌진흥청)\n경기 수원시 권선구 서둔동 250번지\n홍길동\n경기 수원시 권선구 구운동 엘지아파\n트 111동 803호\n(72)")[0],
                          ["대한민국(관리부서:농촌진흥청)", "홍길동"])  # a wrapped flat number is no holder
 
+        # an address wrapped inside its bracket or before "호": 성자이) was read as another holder
+        self.assertEqual(kipris.holders_from_text("(73) 특허권자\n홍길동\n대전시 유성구 계룡로 55 102동 1804호(봉명동,유\n성자이)\n대한민국(농촌진흥청장)\n전라북도 전주시 덕진구 농생명로 300 (중동)\n(72)")[0],
+                         ["홍길동", "대한민국(농촌진흥청장)"])
+        self.assertEqual(kipris.holders_from_text("(73) 특허권자\n가나다 주식회사\n경기도 안양시 동안구 엘에스로116번길 118, 401\n호 402호 403호 407호(호계동,\n안양2차센터)\n홍길동\n부산광역시 사하구 낙조2길 100, 101동 1406\n호 (다대동, 아파트)\n"
+                                                  "제주대학교 산학협력단\n제주특별자치도 제주시 제주대학로 102 (\n아라일동, 제주대학교)\n(72)")[0], ["가나다 주식회사", "홍길동", "제주대학교 산학협력단"])
+
     def test_the_check_says_what_is_wrong(self):
         """An unknown proof.kind came out as "KeyError 'big'", and an icon called "cow" without a word on what to use."""
         c = {"order": 1, "appno": "1020190145266", "regno": "", "title": "t", "name": "n", "sub": "s", "institute": "i", "palette": "green", "hero": "leaf", "headline": "h", "chips": [],
@@ -181,6 +188,7 @@ class Readings(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "x.json")
             for proof, word in (({"kind": "bars", "items": [{}]}, "stats"), ({"kind": "stats", "items": [{"l": "수율"}]}, "proof.items[0]에 big 없음"), ({"kind": "anatomy"}, "proof.parts 없음"),
+                                ({"kind": "stats", "items": [{"big": "1", "l": "수율", "bars": [{"n": "가", "v": 1}]}]}, "proof.items[0].bars[0]에 l 없음"),
                                 ({"kind": "stats", "items": [{"big": "1", "l": "수율"}]}, None)):
                 with open(path, "w", encoding="utf-8") as f:
                     json.dump(c | {"proof": proof}, f)

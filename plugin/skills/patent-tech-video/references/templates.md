@@ -54,7 +54,7 @@
 ## J 일러스트 스토리 (tools/build_j.py) 16:9 · 60초
 외부 그림 없이 코드로 그린 평면 벡터 일러스트(`tools/illust.py`). 부위마다 따로 움직인다(꼬리·머리·잎·벼 이삭이 제 박자로 흔들림, 눈 깜박임, 팔 흔들기·가리키기, 등장은 살짝 튀어 오르는 팝).
 대표 아이콘(`hero`)이 특허 분야에 맞는 배경·주인공을 고른다(11가지):
-animal/meat→농장·소, pig→농장·돼지, milk→농장·젖소, egg/feather→농장·닭, drone→밭·방제 드론, tractor→밭·트랙터, apple→밭·과일나무, rice/seed/sun/water/spray/map→논·벼(제목·부제·헤드라인에 드론·무인기가 있으면 드론, 과수·사과·배나무·감귤 등이 있으면 과일나무), sprout/leaf/bee/carrot/flower→온실·화분, mushroom→숲·버섯(통나무), tree→숲·나무, fish→바다(부두)·수조,
+animal/meat→농장·소(meat는 제목에 소시지·대체육이 있으면 부엌·소시지, 햄·육포·고기가 있으면 부엌·도마 위 고기), pig→농장·돼지, milk→농장·젖소, egg/feather→농장·닭, drone→밭·방제 드론, tractor→밭·트랙터, apple→밭·과일나무, rice/seed/sun/water/spray/map→논·벼(제목·부제·헤드라인에 드론·무인기가 있으면 드론, 과수·사과·배나무·감귤 등이 있으면 과일나무), sprout/leaf/bee/carrot/flower→온실·화분, mushroom→숲·버섯(통나무), tree→숲·나무, fish→바다(부두)·수조,
 pot/home→집·화분, sensor/chip/fan/snow/drop/phone/camera/wifi/solar/bulb→스마트팜(LED 재배 선반)·화분, beer/cup→양조장·맥주, factory/box/gear/bottle/coins/truck/recycle/filter→가공 공장·제품 상자,
 bowl/cookpot/fork/bread→주방·그릇, 그 밖→실험실·플라스크(제목에 측정기·분석기·검출키트 등이 있고 정해진 작물·축종이 없으면 휴대용 계측기, 현장용이면 밭) (바깥 배경은 농부, 실내는 연구원). hero가 안 맞으면 `signature.type`으로 고른다
 (lineage→온실, loop→스마트팜, journey→공장). hero가 `animal`·`bee`면 제목(없으면 부제·헤드라인)에 먼저 나온 축종이 주인공이 된다: 한우·소, 젖소·낙농, 돼지·양돈, 닭·육계·계란, 오리, 염소·산양, 경주마·말,
@@ -67,7 +67,7 @@ bowl/cookpot/fork/bread→주방·그릇, 그 밖→실험실·플라스크(제�
 같은 배경이라도 출원번호로 하늘색(낮·노을·맑음)·해·구름·나무 위치·벽 색·시계가 달라진다.
 배경마다 창(집·주방 커튼, 양조장 아치창, 실험실 블라인드, 공장 고창, 스마트팜은 제어 화면)과 앞쪽 소품이 다르고, 장면마다 같은 배경을 다른 거리·방향에서 잡는다(`illust.FRAMES`).
 인물은 출원번호 끝자리가 짝수면 짧은 머리, 홀수면 단발이며 한 영상에서는 같은 인물이 나온다.
-콘텐츠에 `"illust": {"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab|winter", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|larva|boar|rice|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage|citrus|pear|peach|persimmon|plum|grape|melon|watermelon|ginseng|potato|trap|meter|tunnel|snowtunnel|cream|pills|sack|machine|dna|petri|sprayer|truck|flower", "person": "farmer|researcher"}`를 넣으면 바꾼다.
+콘텐츠에 `"illust": {"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab|winter", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|larva|boar|rice|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage|citrus|pear|peach|persimmon|plum|grape|melon|watermelon|ginseng|potato|trap|meter|tunnel|snowtunnel|cream|pills|sack|machine|dna|petri|sprayer|truck|flower|meat|sausage", "person": "farmer|researcher"}`를 넣으면 바꾼다.
 세계+주인공+손 흔드는 인물과 제목 카드 → 주인공 클로즈업, 스펙 칩 말풍선이 점선으로 이어짐 → 길(실내는 컨베이어) 위 단계 표지판, 재료 토큰이 통통 튀며 이동 →
 인물이 보드를 가리키고 수치 카운트업·막대, 체크와 반짝임(anatomy: 도면+부품 목록) → **도면이 핀으로 꽂힘** → 주인공 양옆으로 특장점 → 활용분야 핀이 떨어지고 카드가 섬 → 엔딩 카드와 인사하는 인물.
 장면 전환: 강조색 가장자리의 크림 종이가 옆으로 지나감.

@@ -190,6 +190,107 @@ def upright(outdir):
     return best[1]
 
 
+_DIGITS = {"2": ("7cc60303030604081060c0ff", "3c66c30303060c183060c0ff"), "3": ("7c860606063c0603038386fc", "3c66c303021c1e0303c3673e"), "4": ("060e0e1636264686ff060606", "060e1e16362646c6ff060606"),
+           "5": ("fec08080807e0303038386fc", "7e40c0c0dcfe030303c3e67c"), "7": ("ff838206040c081810302060", "ff0302060c08181810303030")}
+
+
+def _marks(b):
+    """The separate small marks of a black-and-white picture: (top, left, bottom, right) boxes with the pixels of each."""
+    import numpy as np
+    h, w = b.shape
+    e = np.diff(np.pad(b.astype(np.int8), ((0, 0), (1, 1))), axis=1)
+    ys, xs = np.nonzero(e == 1)
+    xe = np.nonzero(e == -1)[1]  # run i is [xs, xe) on row ys
+    n = len(ys)
+    if not n or n > 600000:
+        return
+    up = list(range(n))
+
+    def root(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+    row = np.searchsorted(ys, np.arange(h + 1)).tolist()
+    s, t = xs.tolist(), xe.tolist()
+    for y in range(1, h):
+        i, j, i1, j1 = row[y - 1], row[y], row[y], row[y + 1]
+        while i < i1 and j < j1:
+            if s[i] <= t[j] and s[j] <= t[i]:
+                a, c = root(i), root(j)
+                if a != c:
+                    up[max(a, c)] = min(a, c)
+            if t[i] < t[j]:
+                i += 1
+            else:
+                j += 1
+    lab = np.array([root(i) for i in range(n)])
+    order = np.argsort(lab, kind="stable")
+    cut = np.nonzero(np.diff(lab[order]))[0] + 1
+    for g in np.split(order, cut):
+        y0, y1, x0, x1 = ys[g[0]], ys[g].max() + 1, xs[g].min(), xe[g].max()
+        if 9 <= max(y1 - y0, x1 - x0) <= 110 and min(y1 - y0, x1 - x0) >= 5:
+            m = np.zeros((y1 - y0, x1 - x0), bool)
+            for k in g:
+                m[ys[k] - y0, xs[k] - x0:xe[k] - x0] = True
+            yield m
+
+
+def votes(path):
+    """How many marks read as a digit when the picture is left as it is, turned clockwise, turned the other way."""
+    import numpy as np
+    w, h = map(int, subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", path], capture_output=True, text=True).stdout.strip().split("x")[:2])
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-frames:v", "1", "-vf", "format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+    g = np.frombuffer(raw, np.uint8).reshape(h, w)
+    ref = np.array([[int(c) for c in f"{int(x, 16):096b}"] for v in _DIGITS.values() for x in v], float)
+    ref = (ref - ref.mean(1, keepdims=True)) / ref.std(1, keepdims=True)
+    got = [0, 0, 0]
+    for m in _marks(g < 128):
+        for r, t in enumerate((m, np.rot90(m, -1), np.rot90(m))):
+            a, b = t.shape
+            if not 1.25 <= a / b <= 2.3:
+                continue
+            c = np.pad(t.astype(float).cumsum(0).cumsum(1), ((1, 0), (1, 0)))  # area means on 12 x 8 cells
+            yy, xx = np.linspace(0, a, 13), np.linspace(0, b, 9)
+            fy, fx = np.floor(yy).astype(int), np.floor(xx).astype(int)
+            ny, nx = np.minimum(fy + 1, a), np.minimum(fx + 1, b)
+            py, px = (yy - fy)[:, None], (xx - fx)[None]
+            i = c[fy][:, fx] * (1 - py) * (1 - px) + c[ny][:, fx] * py * (1 - px) + c[fy][:, nx] * (1 - py) * px + c[ny][:, nx] * py * px
+            cell = np.diff(np.diff(i, axis=0), axis=1).ravel()
+            if cell.std() < 1e-6:
+                continue
+            if (ref @ ((cell - cell.mean()) / cell.std())).max() / 96 > 0.72:
+                got[r] += 1
+    return got
+
+
+def stand_up(outdir):
+    """Turn every drawing whose reference numerals lie on their side. A wide drawing is printed that way on its own page, and
+    the front page helps only with the one it repeats; the numerals are in nearly all of them. A copy under another
+    name (the front page's) gives the same votes, so both are turned alike."""
+    seen, done = {}, []
+    for f in sorted(f for f in os.listdir(outdir) if re.match(r"fig-p\d+-.*\.(?:png|jpg)$", f)):
+        p = os.path.join(outdir, f)
+        if os.path.getsize(p) < 6000:
+            continue
+        try:
+            seen[f] = votes(p)
+        except (ValueError, ImportError):  # an unreadable picture, or no numpy: as printed
+            continue
+    sure = {i for v in seen.values() for i in (1, 2) if v[i] >= 3 and v[i] > 4 * (v[0] + v[3 - i])}
+    for f, v in seen.items():
+        turn = max((1, 2), key=lambda i: v[i])
+        # one or two numerals are enough on a sheet of a gazette that prints others the same way round
+        if turn not in sure or not v[turn] or v[turn] <= 4 * (v[0] + v[3 - turn]):
+            continue
+        p = os.path.join(outdir, f)
+        tmp = os.path.join(outdir, "turned." + f.rsplit(".", 1)[1])
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", p, "-vf", f"transpose={turn}", "-q:v", "2", tmp], check=True)
+        os.replace(tmp, p)
+        done.append(f)
+    return done
+
+
 def extract(appno, pdf=None, outdir=None):
     pdf = pdf or os.path.join(ROOT, "data", "raw", appno + ".pdf")
     outdir = outdir or os.path.join(ROOT, "data", "patents", appno)
@@ -262,6 +363,8 @@ def extract(appno, pdf=None, outdir=None):
     try:
         if turned := upright(outdir):
             print(appno, turned, "was printed on its side: turned upright")
+        if turned := stand_up(outdir):
+            print(appno, ", ".join(turned), "printed on the side: turned upright by the reference numerals")
     except Exception as e:
         print(appno, "drawings left as printed:", e)
     return made

@@ -144,9 +144,20 @@ def holders_from_text(txt):
         rest = first[m.end():]
         stop = _CODE.search(rest)  # the next INID code, e.g. (72) 발명자
         block = rest[:stop.start()] if stop else rest[:400]
-        names = []
-        for line in re.split(r"\n+", block):
-            line = re.sub(r"\s+", " ", line).strip(" ,;")
+        names, lines, deep = [], [], 0
+        for line in re.split(r"\n+", block):  # "…(봉명동,유" / "성자이)": a bracket left open goes on in the next line
+            line = re.sub(r"\s+", " ", line).strip(" ;" if deep else " ,;")
+            if not line:
+                continue
+            if deep > 0 or lines and re.match(r"(?:호|동|층|번지)(?=[\s(,]|$)", line) and re.search(r"\d$", lines[-1]):  # "…1406" / "호 (다대동)"
+                lines[-1] += line
+            else:
+                lines.append(line)
+            deep = lines[-1].count("(") - lines[-1].count(")")
+            if deep > 0 and len(lines[-1]) > 200:  # a bracket never closed
+                deep = 0
+        for line in lines:
+            line = line.strip(" ,;")
             if not line or (line[0] in "(（" and not _CORP.match(line)) or re.match(r"[Bb지하 ]*\d[\d\-]*(?:번지|층|호|동)?(\s|$)", line) or re.search(r"\d+\s*(?:동|층)\s*\d+\s*호?$|\s\d+호$", line):
                 continue  # a wrapped address tail, a postcode (a name may start with a digit: 3M …)
             if _COUNTRY.match(line):  # a foreign holder's address
@@ -163,7 +174,7 @@ def holders_from_text(txt):
             if line.startswith("대한민국 ") and "(" not in line and not _ORG.search(line):  # two holders on one line: 대한민국 홍길동
                 names += [n for n in ("대한민국",) if n not in names]
                 line = line[5:].strip()
-            if line and len(line) <= 60 and line not in names:
+            if line and len(line) <= 60 and line not in names and line.count("(") == line.count(")"):
                 names.append(line)
         if names:
             return names, kind
