@@ -24,7 +24,7 @@ import illust  # noqa: E402
 from build import beat_mark, step_mark, reading_starts, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import ITEM_CSS, call_ring, spotlight, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, chip_icons, clean_steps  # noqa: E402
+from visuals import draw, tile_art, ITEM_CSS, call_ring, spotlight, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, chip_icons, clean_steps  # noqa: E402
 
 INK = "#2b2320"
 MUTED = "#6e6157"
@@ -33,7 +33,7 @@ J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "
            ("j6", "j6-uses", 45.4, 6.3), ("j7", "j7-end", 51.2, 8.8)]  # the end card (about 35 words) needs 8.3 s to be read
 # the subject's height on the stage in j1 (px); other scenes scale from it
 SPK = ((-160, 20), (170, -10), (60, -70))  # sparkles around the subject's top in j1
-HERO_H = {"cow": 400, "dairy": 400, "pig": 370, "chicken": 430, "duck": 390, "goat": 460, "horse": 520, "dog": 440, "cat": 430, "bee": 470, "silkworm": 280, "rice": 430, "plant": 450, "beer": 450, "bowl": 300, "tteok": 360, "flask": 380, "mushroom": 340, "fish": 400, "box": 380}
+HERO_H = {"cow": 400, "dairy": 400, "pig": 370, "chicken": 430, "duck": 390, "goat": 460, "horse": 520, "dog": 440, "cat": 430, "bee": 470, "silkworm": 280, "rice": 430, "plant": 450, "tree": 500, "fruit": 500, "drone": 470, "tractor": 390, "beer": 450, "bowl": 300, "tteok": 360, "flask": 380, "mushroom": 340, "fish": 400, "box": 380}
 
 
 def acc(pal):
@@ -94,7 +94,7 @@ def j1(c, pal, d):
     wsvg, amb = illust.world(W, p, illust.seed(c))
     long = S in ("cow", "dairy", "horse")
     H = illust.fit_height(S, HERO_H[S], 690 if long else 600)
-    sx, px = (1450, 1000) if long else (1480, 1080)
+    sx, px = (1500, 1040) if long else (1480, 1080)
     ssvg, srig, so = illust.subject(S, p, pal, sx, 900, H)
     psvg, act = illust.person(P, p, pal, px, 916, 520, illust.seed(c) % 2)
     ts = max(56, wrap_fit(c["sub"], 92, 712, 2))
@@ -130,7 +130,7 @@ def j2(c, pal, d):
     W, S, _ = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     H = illust.fit_height(S, min(HERO_H[S] * 1.15, 490 if S in illust.ANIMALS else 999), 690)  # an ear or a horn stays under the title
-    sx = 600 if S not in ("cow", "dairy", "horse") else 580
+    sx = 600 if S not in ("cow", "dairy", "horse", "tractor") else 580
     ssvg, srig, so = illust.subject(S, p, pal, sx, 930, H)
     a = acc(pal)
     chips = c["chips"][:4]
@@ -433,17 +433,20 @@ def j5(c, pal, d):
     ssvg, srig, so = illust.subject(S, p, pal, 960, 900, H)
     f = c["features"]
     tiles = f["tiles"][:6]
+    art = tile_art(c, tiles) if all(fit(t[k] or "", 28, 350) == 28 for t in tiles for k in ("l", "s")) else []
     spk, cells = "", ""
     for i, t in enumerate(tiles):
         col, row = i % 2, i // 2
         x, y = (130 if col == 0 else 1270), 310 + row * 196
         cells += (f'<div class="ft cd" id="{p}-t{i}" style="left: {x}px; top: {y}px"><small>{E(t["l"])}</small>'
-                  f'<b style="font-size: {fit(t["v"], 54, 460)}px">{E(t["v"])}</b><span>{E(t["s"])}</span></div>')
+                  f'<b style="font-size: {fit(t["v"], 54, 350 if art else 460)}px">{E(t["v"])}</b><span>{E(t["s"])}</span>'
+                  f'{f"<i>{icon(art[i], 92, a, 5)}</i>" if art else ""}</div>')
         sx, sy = (760 if col == 0 else 1160), 470 + row * 120
         spk += illust.sparkle(f"{p}-sp{i}", sx, sy, 0.9)
     body = stage(p, wsvg + haze_svg(0.15) + glow(p, 960, 900 - H * 0.5, 400) + ssvg, spk) + title(p, "HIGHLIGHTS", grad_text(f.get("title", "핵심 |특장점"), "ac"), 60) + cells
     css = f"""
     .ft {{ outline: 5px solid rgba(255, 255, 255, 0); position: absolute; width: 520px; height: 172px; padding: 20px 30px; border-radius: 26px; }}
+    .ft i {{ position: absolute; right: 28px; top: 40px; }}
     .ft small {{ display: block; font-size: 28px; font-weight: 700; color: {MUTED}; white-space: nowrap; }}
     .ft b {{ display: block; margin-top: 2px; font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.035em; color: {a}; white-space: nowrap; line-height: 1.2; }}
     .ft span {{ display: block; font-size: 28px; color: {MUTED}; white-space: nowrap; margin-top: 2px; }}"""
@@ -453,6 +456,8 @@ def j5(c, pal, d):
         t = 0.9 + i * 0.38
         dx = 120 if i % 2 == 0 else -120
         js.append(f'    tl.fromTo("#{p}-t{i}", {{ opacity: 0, scale: 0.5, x: {dx} }}, {{ opacity: 1, scale: 1, x: 0, duration: 0.65, ease: "back.out(1.7)" }}, {t:.2f});')
+        if art:
+            js.append(draw(f"#{p}-t{i} .ic", t + 0.3))
         col, row = i % 2, i // 2
         js += illust.twinkle(f"{p}-sp{i}", (760 if col == 0 else 1160), 470 + row * 120, t)
     js += spotlight(f"#{p}-t{{i}}", tiles, 0.9 + 0.38 * len(tiles) + 0.5, d - 0.6, f'scale: 1.05, outlineColor: "{a}"', 'scale: 1, outlineColor: "rgba(255, 255, 255, 0)"')
@@ -512,7 +517,7 @@ def j7(c, pal, d):
     W, S, P = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     psvg, act = illust.person(P, p, pal, 236, 986, 600, illust.seed(c) % 2)
-    sh = illust.fit_height(S, 290, 390) if S in illust.ANIMALS else {"bowl": 240, "tteok": 250, "mushroom": 260, "box": 270, "fish": 280}.get(S, 360)
+    sh = illust.fit_height(S, 290, 390) if S in illust.ANIMALS else {"bowl": 240, "tteok": 250, "mushroom": 260, "box": 270, "fish": 280, "drone": 290, "tractor": 270}.get(S, 360)
     ssvg, srig, so = illust.subject(S, p, pal, 1636, 950 if S == "tteok" else 980, sh)
     chips = [(contact_label(c), contact(c)), (c.get("patlabel", "등록특허"), c["regno"])]
     ch = "".join(f'<div class="pc" id="{p}-c{i}"><span>{E(k)}</span><b>{E(v)}</b></div>' for i, (k, v) in enumerate(chips))

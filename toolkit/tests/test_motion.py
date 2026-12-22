@@ -279,6 +279,22 @@ class OneCharacterUnits(unittest.TestCase):
             self.assertEqual(narration.speak(a), b)
 
 
+class TileIcons(unittest.TestCase):
+    def test_a_tile_takes_a_pictogram_only_when_its_own_words_say_which(self):
+        tiles = [dict(v="5m", l="장애물 감지", s="즉시 정지"), dict(v="6개월", l="긴 면역", s="출하까지 유지"), dict(v="UV", l="살균 공급", s=""), dict(v="72종", l="넓은 대상", s="과수·채소"),
+                 dict(v="1.8초", l="빠른 진단", s="")]
+        import visuals
+        self.assertEqual(visuals.tile_icons({}, tiles), ["ruler", "clock", "sun", None, "sensor"])
+        got = [x for x in visuals.tile_icons({}, tiles) if x]
+        self.assertEqual(len(got), len(set(got)))
+
+
+class IconPaths(unittest.TestCase):
+    def test_no_icon_carries_the_set_s_invisible_bounding_box(self):
+        import icons
+        self.assertEqual([n for n, (_, ds) in icons.SOURCE.items() if any(re.sub(r"\s", "", d).lower() == "m00h24v24h0z" for d in ds)], [])
+
+
 class RoundTicks(unittest.TestCase):
     def test_axis_labels_are_round_and_sit_where_they_say(self):
         import build_ghi

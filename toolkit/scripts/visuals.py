@@ -13,6 +13,7 @@ from html import escape
 from build import AUDIO_MARK, ROOT, rgba
 
 STEP_ICONS = [
+    (("자외선", "UV"), "sun"),
     (("이력", "기록 저장", "살포 기록", "작업 기록", "보고서", "성적서", "안내문"), "doc"),
     (("촬영", "카메라", "영상 획득", "이미지 획득"), "camera"),
     (("농약", "약제 살포", "약액", "개별 분사", "노즐 분사", "정전 분무", "살포"), "spray"),
@@ -45,14 +46,15 @@ STEP_ICONS = [
     (("가압", "감압", "압력", "진공"), "gauge"),
     (("혼합", "배합", "블렌딩", "반죽", "교반", "첨가", "조정", "가수", "균질", "용해"), "bowl"),
     (("분쇄", "분말", "파쇄", "도정", "압출", "성형", "사출", "제면", "압착", "절단", "코팅", "방사", "가공", "정형", "무두", "껍질", "도포", "배럴", "펀칭", "치대"), "gear"),
-    (("수침", "침지", "세척", "수세", "급수", "관수", "착즙", "당침", "응축", "낙하", "물기", "수분", "관개", "수위", "물꼬", "염지", "분무"), "water"),
+    (("수침", "침지", "세척", "수세", "급수", "관수", "착즙", "당침", "응축", "낙하", "물기", "수분", "관개", "수위", "물꼬", "염지", "분무", "물 주기"), "water"),
     (("숙성", "저장", "보관", "포장", "적재", "완성", "제품화", "소재화", "마감"), "box"),
     (("측정", "센서", "감지", "라이다", "레이더", "탐지", "인식", "스캔", "모니터", "촬영", "판독", "진단", "감시", "계측", "추정"), "sensor"),
     (("입력", "출력", "비교", "판정", "모드", "코드", "토픽", "데이터", "정보", "표시", "알람", "결정", "학습", "연동", "전송", "서버", "무선", "보정", "계산", "안내", "설정", "제어", "전류"), "chip"),
     (("재배", "발아", "파종", "육묘", "체세포", "교배", "생육", "잎", "채취", "육종", "선발", "계통", "세대", "검정", "품종"), "sprout"),
     (("줄기세포", "세포주", "캘러스", "세포 배양", "세포배양", "세포"), "cell"),  # after 체세포 (breeding → sprout)
     (("투여", "섭취", "복용"), "capsule"),
-    (("획득", "수집", "채집", "확보", "선별", "분리", "선택", "조립", "장착", "설치", "부착"), "hand"),
+    (("획득", "수집", "채집", "확보", "선별", "분리", "선택"), "basket"),
+    (("조립", "장착", "설치", "부착", "체결"), "tool"),
     (("수확", "이송"), "tractor"),
     (("항체", "면역"), "shield"),
     (("사료",), "animal"),
@@ -420,6 +422,7 @@ def _icon_choices(c, st):
     out = ["gauge"] if re.fullmatch(UNIT_ICONS[1][0], str(st.get("u") or "").strip()) else []  # a pressure is a gauge, not the heat of its name
     for text in (st.get("n", ""), st.get("d", "")):
         out += [name for keys, name in STEP_ICONS if any(k in text for k in keys)]
+    out = _shot(c, str(st.get("n") or ""), out)
     out += [c.get("hero") or "spark", "spark"]
     return list(dict.fromkeys(out))
 
@@ -448,21 +451,30 @@ def chip_icons(chips):
 RESULT_ICONS = [
     (("에너지", "전력", "전기", "난방", "연료", "소비전력", "발전량"), "bolt"),
     (("비용", "원가", "매출", "소득", "가격", "경제성", "수익"), "coins"),
-    (("인력", "노동", "작업자", "일손", "노력"), "hand"),
-    (("시간", "기간", "주기", "유통기한"), "clock"),
+    (("인력", "노동", "작업자", "일손", "노력"), "people"),
+    (("시간", "기간", "교체 주기", "유통기한"), "clock"),
     (("체중", "증체", "무게", "중량"), "scale"),
     (("수확량", "수량", "생산량", "생장", "생육", "초장", "발아율", "생산성"), "sprout"),
     (("탄소", "온실가스", "생분해", "친환경"), "leaf"),
-    (("감염", "세균", "곰팡이", "균 ", "균수", "바이러스", "병원균", "대장균"), "virus"),
-    (("악취", "가스", "암모니아", "먼지"), "fan"),
+    (("감염", "세균", "곰팡이", "잡균", "유해균", "균수", "바이러스", "병원균", "대장균"), "virus"),
+    (("악취", "가스", "암모니아", "먼지", "기류", "환기", "통풍"), "fan"),
     (("병해충", "해충", "병해"), "leaf"),
-    (("정확도", "인식률", "일치율", "검출", "정밀도", "오차"), "sensor"),
+    (("정확도", "일치율", "정밀도", "정확", "정밀", "오차", "부착률", "적중"), "target"),
+    (("인식률", "검출"), "sensor"),
+    (("건강", "혈압", "혈당", "콜레스테롤", "심박", "혈류"), "heart"),
+    (("수상", "대상 수상", "신기술 인증", "인증"), "medal"),
     (("속도", "압력", "효율"), "gauge"),
     (("면적", "길이", "두께", "크기", "지름", "높이", "간격"), "ruler"),
+    (("알코올", "맥주", "거품", "주류"), "beer"),
+    (("쓴맛", "떫은맛", "차 맛", "커피"), "cup"),
     (("당도", "기호도", "맛", "향미"), "apple"),
-    (("수분", "보수력", "물 "), "drop"),
-    (("이상 없", "부작용", "강도", "내구", "생존", "방어", "안전", "저항"), "shield"),
-    (("활성", "함량", "농도", "성분", "폴리페놀", "항산화", "항염"), "flask"),
+    (("탁도", "투명도", "여과", "불순물"), "filter"),
+    (("결빙", "동해", "저온", "신선"), "snow"),
+    (("착탈", "탈부착", "슬라이딩", "조립", "간편 설치", "설치"), "tool"),
+    (("회복", "면역력", "피로"), "heart"),
+    (("수분", "보수력", "물 사용", "용수", "절수", "급수"), "drop"),
+    (("이상 없", "부작용", "무독성", "강도", "내구", "생존", "방어", "안전", "저항"), "shield"),
+    (("활성", "함량", "농도", "성분", "폴리페놀", "항산화", "항염", "린산", "플라보노이드", "안토시아닌", "추출물"), "flask"),
 ]
 
 
@@ -478,6 +490,41 @@ def proof_icon(items, i):
         if not it.get("bars"):
             seen.append(name)
     return name
+
+
+def _shot(c, name, icons):
+    """접종 is inoculating a culture, except in a vaccine patent, where it is an injection."""
+    if "접종" in name and re.search("백신|예방접종", " ".join(str(c.get(k) or "") for k in ("title", "sub", "headline"))):
+        return ["vaccine"] + [n for n in icons if n not in ("vaccine", "cell")]
+    return icons
+
+
+def tile_icons(c, tiles):
+    """One pictogram or None per feature tile: only where its name, value or unit says which (not its note,
+    whose words are about something next to it), and never twice in the scene."""
+    out = []
+    for t in tiles:
+        name, unit = f'{t.get("l") or ""} {t.get("v") or ""}', re.sub(r"^.*\d\s*", "", str(t.get("v") or "")).rstrip("+↑↓ ")
+        fits = [t["icon"]] if t.get("icon") else []
+        by_unit = [n for pat, n in UNIT_ICONS if unit and n != "scale" and re.fullmatch(pat, unit)] + (["chart"] if unit == "배" else [])
+        fits += [n for n in by_unit if n == "thermo"]  # a temperature is one whatever it is for
+        fits += [n for keys, n in RESULT_ICONS if any(w in name for w in keys)] + by_unit
+        fits += [n for keys, n in STEP_ICONS if any(w in name for w in keys)]
+        fits = _shot(c, name, fits)
+        out.append(next((n for n in fits if n not in out), None))
+    return out
+
+
+def draw(sel, t, dur=0.8, ease="power2.out"):
+    """A pictogram's strokes (its .ic paths) drawn in from t."""
+    return f'    tl.fromTo("{sel}", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: {dur}, ease: "{ease}", stagger: 0.05 }}, {t:.2f});'
+
+
+def tile_art(c, tiles):
+    """tile_icons for a scene that shows all its tiles at once, where a card without a picture beside cards with one looks
+    broken: a tick for a tile whose words name nothing, and [] (no pictures at all) when more than half would be ticks."""
+    out = tile_icons(c, tiles)
+    return [n or "check" for n in out] if 2 * sum(n is not None for n in out) >= max(2, len(out)) else []
 
 
 def process_icons(c, steps=None):

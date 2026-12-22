@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, clean_steps  # noqa: E402
+from visuals import draw, tile_art, proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, clean_steps  # noqa: E402
 
 FONT = """    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
@@ -403,19 +403,23 @@ def df(c, pal, d):
 
 def d5(c, pal, d):
     f = c["features"]
-    tiles = "".join(f'<div class="tile card" id="d5-t{i}"><small>{E(t["l"])}</small><b class="gr" style="font-size: {fit(t["v"], 60, 440)}px">{E(t["v"])}</b><span>{E(t["s"])}</span></div>'
-                    for i, t in enumerate(f["tiles"][:6]))
+    six = f["tiles"][:6]
+    art = tile_art(c, six) if all(fit(t["l"], 30, 340) == 30 for t in six) else []  # a picture in the corner, where the label leaves room for it
+    tiles = "".join(f'<div class="tile card" id="d5-t{i}"><small>{E(t["l"])}</small><b class="gr" style="font-size: {fit(t["v"], 60, 340 if art else 440)}px">{E(t["v"])}</b><span>{E(t["s"])}</span>'
+                    f'{f"<i>{icon(art[i], 88, darken(pal[1], 0.1), 5)}</i>" if art else ""}</div>' for i, t in enumerate(six))
     body = f"""
       <div style="position: absolute; left: 0; right: 0; top: 140px; text-align: center">
         <div class="eye" id="d5-e">HIGHLIGHTS</div>
         <div class="h" id="d5-t" style="margin-top: 18px; font-size: 76px">{grad_text(f.get("title", "핵심 |특장점"))}</div></div>
       <div style="position: absolute; left: 150px; top: 390px; width: 1620px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px">{tiles}</div>"""
     css = d_css(pal) + """
-    .tile { padding: 34px 38px; border-radius: 30px; outline: 5px solid rgba(255, 255, 255, 0); }
+    .tile i { position: absolute; right: 32px; top: 32px; }
+    .tile { position: relative; padding: 34px 38px; border-radius: 30px; outline: 5px solid rgba(255, 255, 255, 0); }
     .tile small { display: block; font-size: 30px; color: #5d6862; font-weight: 700; }
     .tile b { display: block; margin-top: 10px; font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.04em; white-space: nowrap; }
     .tile span { display: block; font-size: 28px; color: #5d6862; margin-top: 8px; white-space: nowrap; }"""
     js = "\n".join([up("#d5-e", 0.3), up("#d5-t", 0.45), up(".tile", 0.9, 0.22, 0.8, 30)]
+                   + [draw(f"#d5-t{i} .ic", 1.1 + i * 0.22) for i in range(len(art))]
                    + spotlight("#d5-t{i}", f["tiles"][:6], 2.9, d - 0.7, f'y: -10, outlineColor: "{darken(pal[1], 0.1)}"', 'y: 0, outlineColor: "rgba(255, 255, 255, 0)"')
                    + ['    tl.to("#d5-in", { scale: 1.02, duration: 6, ease: "none" }, 1);'])
     return scene("d5", 1920, 1080, css, body, js, "light")
@@ -668,17 +672,20 @@ def ff(c, pal, d):
 def f5(c, pal, d):
     a, b, cc = pal
     tiles = c["features"]["tiles"][:6]
+    art = tile_art(c, tiles)
     th = min(370, (1190 - 24 * ((len(tiles) + 1) // 2 - 1)) // max(1, (len(tiles) + 1) // 2))
-    chips = "".join(f'<div class="pt" id="f5-p{i}" style="left: {(i % 2) * 472}px; top: {(i // 2) * (th + 24)}px; height: {th}px"><b style="font-size: {fit(t["v"], 96, 370)}px">{E(t["v"])}</b><span style="font-size: {fit(t["l"], 48, 370)}px">{E(t["l"])}</span></div>'
+    chips = "".join(f'<div class="pt" id="f5-p{i}" style="left: {(i % 2) * 472}px; top: {(i // 2) * (th + 24)}px; height: {th}px">{f'<i>{icon(art[i], 84, darken(b, 0.3), 5)}</i>' if art and th > 330 else ""}<b style="font-size: {fit(t["v"], 96, 370)}px">{E(t["v"])}</b><span style="font-size: {fit(t["l"], 48, 370)}px">{E(t["l"])}</span></div>'
                     for i, t in enumerate(tiles))
     body = f"""
       {f_title("f5-t", c["features"].get("title", "핵심 |특장점"), 260)}
       <div style="position: absolute; left: 76px; top: 450px; width: 928px; height: 1190px">{chips}</div>"""
     css = f_css(pal) + f"""
     .pt {{ position: absolute; width: 456px; border-radius: 44px; display: flex; flex-direction: column; justify-content: center; background: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06); padding: 0 40px; outline: 6px solid rgba(255, 255, 255, 0); outline-offset: -6px; }}
+    .pt i {{ height: 84px; margin: -6px 0 20px -8px; }}
     .pt b {{ display: block; font-family: Outfit, Pretendard; font-weight: 800; color: {darken(b, 0.3)}; letter-spacing: -0.03em; white-space: nowrap; }}
     .pt span {{ display: block; font-weight: 700; margin-top: 18px; white-space: nowrap; }}"""
     js = "\n".join([up("#f5-t", 0.25), pop(".pt", 0.6, 0.22)]
+                   + [draw(f"#f5-p{i} .ic", 0.8 + i * 0.22) for i in range(len(art) if th > 330 else 0)]
                    + spotlight("#f5-p{i}", tiles, 2.4, d - 0.6, f'scale: 1.015, outlineColor: "{darken(b, 0.2)}"', 'scale: 1, outlineColor: "rgba(255, 255, 255, 0)"'))
     return scene("f5", 1080, 1920, css, body, js, "wht")
 

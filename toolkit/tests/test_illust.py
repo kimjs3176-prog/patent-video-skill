@@ -8,6 +8,11 @@ import illust  # noqa: E402
 
 
 class CastTest(unittest.TestCase):
+    def test_field_work_shows_the_machine_or_the_tree_not_always_rice(self):
+        for c, want in ((dict(hero="drone", title="무인 비행체를 이용한 방제"), "drone"), (dict(hero="spray", title="드론 방제 장치"), "drone"), (dict(hero="spray", title="벼 병해 방제용 조성물"), "rice"),
+                        (dict(hero="tractor", title="트랙터 자율주행"), "tractor"), (dict(hero="water", title="과수원 관수 장치"), "fruit"), (dict(hero="apple", title="사과 저장 방법"), "fruit")):
+            self.assertEqual(illust.cast(c)[1], want, c)
+
     def test_hero_picks_cast(self):
         self.assertEqual(illust.cast({"hero": "animal"}), ("farm", "cow", "farmer"))
         self.assertEqual(illust.cast({"hero": "beer"}), ("brewery", "beer", "researcher"))
