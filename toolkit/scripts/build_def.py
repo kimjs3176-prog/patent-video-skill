@@ -2,7 +2,7 @@
 
 D  Green-editorial   16:9, 60 s  mist ground + glass cards, sentence headlines, dark interludes (ref: patent-video skill)
 E  D in navy          16:9, 60 s  D's scenes and timing in a navy / neutral colour theme (NAVY, themed())
-F  Vertical punch    9:16, 40.5 s  black / navy / white statement screens with one UI card each (ref: AgriIPSummary short)
+F  Vertical punch    9:16, 42.5 s  black / navy / white statement screens with one UI card each (ref: AgriIPSummary short)
 
 Usage: python -I tools/build_def.py D|E|F data/content/<order>-<appno>.json [...]
 """
@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import ITEM_CSS, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
+from visuals import ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
 FONT = """    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
@@ -398,11 +398,13 @@ def d5(c, pal, d):
         <div class="h" id="d5-t" style="margin-top: 18px; font-size: 76px">{grad_text(f.get("title", "핵심 |특장점"))}</div></div>
       <div style="position: absolute; left: 150px; top: 390px; width: 1620px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px">{tiles}</div>"""
     css = d_css(pal) + """
-    .tile { padding: 34px 38px; border-radius: 30px; }
+    .tile { padding: 34px 38px; border-radius: 30px; outline: 5px solid rgba(255, 255, 255, 0); }
     .tile small { display: block; font-size: 30px; color: #5d6862; font-weight: 700; }
     .tile b { display: block; margin-top: 10px; font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.04em; white-space: nowrap; }
     .tile span { display: block; font-size: 28px; color: #5d6862; margin-top: 8px; white-space: nowrap; }"""
-    js = "\n".join([up("#d5-e", 0.3), up("#d5-t", 0.45), up(".tile", 0.9, 0.22, 0.8, 30), '    tl.to("#d5-in", { scale: 1.02, duration: 6, ease: "none" }, 1);'])
+    js = "\n".join([up("#d5-e", 0.3), up("#d5-t", 0.45), up(".tile", 0.9, 0.22, 0.8, 30)]
+                   + spotlight("#d5-t{i}", f["tiles"][:6], 2.9, d - 0.7, f'y: -10, outlineColor: "{darken(pal[1], 0.1)}"', 'y: 0, outlineColor: "rgba(255, 255, 255, 0)"')
+                   + ['    tl.to("#d5-in", { scale: 1.02, duration: 6, ease: "none" }, 1);'])
     return scene("d5", 1920, 1080, css, body, js, "light")
 
 
@@ -417,13 +419,14 @@ def d6(c, pal, d):
         <div class="h" id="d6-t" style="margin-top: 18px; font-size: 76px">기술이전 시 <span class="gr">활용분야</span></div></div>
       <div style="position: absolute; left: 150px; top: 380px; width: 1620px; display: grid; grid-template-columns: repeat({len(apps)}, 1fr); gap: 24px">{cards}</div>"""
     css = d_css(pal) + f"""
-    .uc {{ padding: 40px 34px; min-height: 440px; position: relative; }}
+    .uc {{ padding: 40px 34px; min-height: 440px; position: relative; outline: 5px solid rgba(255, 255, 255, 0); }}
     .uc h4 {{ font-size: 38px; font-weight: 700; letter-spacing: -0.03em; margin-top: 30px; white-space: nowrap; }}
     .uc p {{ font-size: 28px; color: #5d6862; line-height: 1.5; margin-top: 14px; }}
     .uc em {{ position: absolute; left: 34px; bottom: 32px; font-style: normal; font-size: 28px; font-weight: 700; color: {darken(a2, 0.38)}; }}"""
     js = "\n".join([up("#d6-e", 0.3), up("#d6-t", 0.45), up(".uc", 0.9, 0.25, 0.8, 30),
-                    '    tl.fromTo(".uc .ic path, .uc .ic circle, .uc .ic ellipse, .uc .ic rect, .uc .ic line", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1, ease: "power2.out", stagger: 0.04 }, 1.1);',
-                    '    tl.to("#d6-in", { scale: 1.02, duration: 6.5, ease: "none" }, 1);'])
+                    '    tl.fromTo(".uc .ic path, .uc .ic circle, .uc .ic ellipse, .uc .ic rect, .uc .ic line", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1, ease: "power2.out", stagger: 0.04 }, 1.1);']
+                   + spotlight("#d6-c{i}", apps, 0.9 + 0.25 * len(apps) + 0.7, d - 0.7, f'y: -10, outlineColor: "{darken(a2, 0.1)}"', 'y: 0, outlineColor: "rgba(255, 255, 255, 0)"')
+                   + ['    tl.to("#d6-in", { scale: 1.02, duration: 6.5, ease: "none" }, 1);'])
     return scene("d6", 1920, 1080, css, body, js, "light")
 
 
@@ -444,7 +447,7 @@ def d7(c, pal, d):
     .pc { padding: 28px 36px; border-radius: 28px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; min-width: 380px; text-align: left; }
     .pc span { display: block; font-size: 28px; color: #b7c7ba; }
     .pc b { display: block; font-size: 42px; font-weight: 800; letter-spacing: -0.03em; margin-top: 6px; white-space: nowrap; }"""
-    js = "\n".join([up("#d7-e", 0.3), blurin("#d7-t", 0.5, 1.2), up("#d7-s", 1.1), up(".pc", 1.5, 0.2, 0.8, 30)] + ([up("#d7-m", 2.1)] if hl else []) + [up("#d7-f", 2.4)])
+    js = "\n".join([up("#d7-e", 0.3), blurin("#d7-t", 0.5, 1.2), up("#d7-s", 1.1), up(".pc", 1.5, 0.2, 0.8, 30)] + ([up("#d7-m", 2.1)] if hl else []) + [up("#d7-f", 2.4)] + call_ring("#d7-c0", pal[0], 3.0, d - 0.9))
     return scene("d7", 1920, 1080, css, body, js, "dark")
 
 
@@ -467,8 +470,8 @@ def themed(html, tpl):
 
 # ======================================================================= F
 F_SLOTS = [("f1", "f1-hook", 0.0, 4.5), ("f2", "f2-name", 4.0, 5.0), ("f3", "f3-steps", 8.5, 6.5),
-           ("f4", "f4-proof", 14.5, 7.5), ("ff", "ff-figures", 21.5, 5.0), ("f5", "f5-points", 26.0, 5.5),
-           ("f6", "f6-apps", 31.0, 4.5), ("f7", "f7-end", 35.0, 5.5)]
+           ("f4", "f4-proof", 14.5, 9.5), ("ff", "ff-figures", 23.5, 5.0), ("f5", "f5-points", 28.0, 5.5),
+           ("f6", "f6-apps", 33.0, 4.5), ("f7", "f7-end", 37.0, 5.5)]
 
 
 def f_css(pal):
@@ -557,32 +560,60 @@ def f4(c, pal, d):
                         up(".pr", 1.0, 0.45, 0.5, 20)])
         js = js + "\n" + "\n".join(fm_js)
         return scene("f4", 1080, 1920, css, body, js, "dep")
-    it = pr["items"][0]
-    bars = fit_bars(it.get("bars"), 4)
-    rows = ""
-    js = []
-    if bars:
-        mx = bar_max(it, bars)
-        cols = [darken(b, 0.2), darken(cc, 0.15), darken(a, 0.25), "#9aa0a6"]
-        for j, br in enumerate(bars[:4]):
-            rows += (f'<div class="sr"><span style="font-size: {fit(br["l"], 40, 560)}px">{E(br["l"])}</span><em>{E(br.get("t", ""))}</em><div class="tr"><i id="f4-f{j}" style="background: {cols[0] if br.get("hi") else "#b8bcc2"}"></i></div></div>')
-            js.append(f'    tl.fromTo("#f4-f{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1, ease: "expo.out" }}, {bar_at(1.6, j, bars):.2f});')
-    big = it["big"]
+    items = pr["items"][:3]
+    k = len(items)
+    T = reading_starts(0.7, d - 1.2, items)
+    acc = darken(b, 0.25)
+    most = max((len(fit_bars(it.get("bars"), 4) or []) for it in items), default=0)
+    rh, y0 = 142, 580  # one bar's row, and where the rows begin inside the card
+    ch = y0 + (max(rh * most, 330 if k > 1 else 0)) + 110
+    drop = max(0, min(130, (1230 - ch) // 2))  # a short card stands lower, so the frame is not empty under it
+    blocks, js, was = beat_mark(T), [], None
+    for i, it in enumerate(items):
+        until = T[i + 1] if i + 1 < k else d - 0.5
+        bars = fit_bars(it.get("bars"), 4)
+        keep = same_chart(items, i)
+        rows = ""
+        if bars:
+            mx = bar_max(it, bars)
+            shares = [max(0.01, min(1, br["v"] / mx)) for br in bars]
+            gj, gap, gjs = bar_gap(f"f4-g{i}", it, bars, shares, T[i] + (1.2 if keep else 1.7), until - 0.1, acc, track=780)
+            js += gjs
+            for j, br in enumerate(bars):
+                rows += (f'<div class="sr" style="top: {y0 + j * rh}px"><span style="font-size: {fit(br["l"], 40, 560)}px">{E(br["l"])}</span><em>{E(br.get("t", ""))}</em>'
+                         f'<div class="tr"><i id="f4-f{i}-{j}" style="background: {darken(b, 0.2) if br.get("hi") else "#b8bcc2"}"></i>{gap if j == gj else ""}</div></div>')
+                js.append(bar_grow(f"#f4-f{i}-{j}", shares[j], was[j] if keep else None, bar_at(T[i] + 0.5, j, bars), T[i] + 0.05, dur=1))
+            was = shares
+        elif k > 1:
+            rows = f'<div style="position: absolute; left: 310px; top: {y0}px; width: 280px; height: 280px; border-radius: 50%; background: {rgba(b, 0.12)}; display: flex; align-items: center; justify-content: center">{icon(it.get("icon") or step_icon(it["l"], "chart"), 170, acc, 5)}</div>'
+        blocks += (f'<div class="fi"><div class="lt" id="f4-l{i}"><div class="t" style="top: -190px; left: -10px; right: -10px; color: #fff; font-size: {fit(it["l"], 96, 920)}px">{E(it["l"])}</div>'
+                   f'<div class="bg" style="font-size: {fit(it["big"] + it.get("u", ""), 200, 700)}px"><span id="f4-n{i}">{E(it["big"])}</span><small>{E(it.get("u", ""))}</small></div>'
+                   f'<div class="sb" style="font-size: {fit_lines(it.get("s"), 42, 770)}px">{it.get("s", "")}</div></div><div class="rt" id="f4-r{i}">{rows}</div></div>')
+        js += item_swap("f4", i, T, keep, quick=k > 1)
+        js.append(count(f"f4-n{i}", it["big"], T[i], 1.1))
+    steps = ""
+    if k > 1:  # a segment per result fills while that result is up
+        w = (780 - 14 * (k - 1)) / k
+        steps = "".join(f'<div class="sg" style="left: {60 + i * (w + 14):.0f}px; width: {w:.0f}px"><i id="f4-s{i}"></i></div>' for i in range(k))
+        js += [f'    tl.fromTo("#f4-s{i}", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {(T[i + 1] if i + 1 < k else d - 0.5) - T[i]:.2f}, ease: "none" }}, {T[i]:.2f});' for i in range(k)]
     body = f"""
-      <div class="t" id="f4-t" style="top: 240px; font-size: {fit(it["l"], 96, 920)}px">{E(it["l"])}</div>
-      <div class="card" id="f4-c" style="top: 430px; padding: 60px 60px 54px">
-        <div>
-          <div id="f4-badge" style="height: 340px; padding: 0 30px; border-radius: 48px; background: {darken(b, 0.25)}; color: #fff; display: flex; align-items: center; justify-content: center; font-family: Outfit, Pretendard; font-weight: 800; font-size: {fit(big + it.get("u", ""), 220, 680)}px; white-space: nowrap"><span id="f4-n">{E(big)}</span><span style="font-size: 0.45em">{E(it.get("u", ""))}</span></div>
-          <div style="margin-top: 36px; font-size: {fit_lines(it.get("s"), 42, 770)}px; font-weight: 600; color: #55555a; line-height: 1.45; text-align: center">{it.get("s", "")}</div></div>
-        <div style="margin-top: 40px">{rows}</div>
-        <div style="margin-top: 44px; font-size: 30px; color: #6e6e73">{E(c.get("source", ""))}</div></div>"""
-    css = f_css(pal) + """
-    .sr { display: grid; grid-template-columns: 1fr auto; align-items: end; row-gap: 12px; margin: 36px 0; }
-    .sr span { font-weight: 700; white-space: nowrap; }
-    .sr .tr { grid-column: 1 / -1; height: 38px; border-radius: 19px; background: #ececf0; overflow: hidden; position: relative; }
-    .sr .tr i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 19px; transform-origin: 0% 50%; transform: scaleX(0); }
-    .sr em { font-style: normal; font-size: 46px; font-weight: 800; text-align: right; white-space: nowrap; }"""
-    js = [up("#f4-t", 0.3), pop("#f4-c", 0.6), count("f4-n", big, 0.9, 1.2)] + js + ['    tl.to("#f4-c", { y: -12, duration: 6.5, ease: "none" }, 1);']
+      <div class="card" id="f4-c" style="top: {430 + drop}px; height: {ch}px">
+        <div style="position: absolute; left: 60px; right: 60px; top: 60px; height: 340px; border-radius: 48px; background: {acc}"></div>
+        {steps}{blocks}
+        <div style="position: absolute; left: 60px; right: 60px; bottom: 42px; font-size: 30px; line-height: 1.3; color: #6e6e73">{E(c.get("source", ""))}</div></div>"""
+    css = f_css(pal) + ITEM_CSS + f"""
+    .fi, .fi .rt {{ position: absolute; inset: 0; }}
+    .fi .bg {{ position: absolute; left: 60px; right: 60px; top: 60px; height: 340px; display: flex; align-items: center; justify-content: center; color: #fff; font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.04em; white-space: nowrap; }}
+    .fi .bg small {{ font-size: 0.42em; margin: 0.5em 0 0 10px; }}
+    .fi .sb {{ position: absolute; left: 60px; right: 60px; top: 436px; font-weight: 600; color: #55555a; line-height: 1.45; text-align: center; }}
+    .sg {{ position: absolute; top: 28px; height: 8px; border-radius: 4px; background: #e6e6ea; overflow: hidden; }}
+    .sg i {{ position: absolute; inset: 0; border-radius: 4px; background: {acc}; transform-origin: 0% 50%; }}
+    .sr {{ position: absolute; left: 60px; right: 60px; height: 110px; }}
+    .sr span {{ position: absolute; left: 0; top: 0; line-height: 56px; font-weight: 700; white-space: nowrap; }}
+    .sr em {{ position: absolute; right: 0; top: 0; line-height: 56px; font-style: normal; font-size: 46px; font-weight: 800; white-space: nowrap; }}
+    .sr .tr {{ position: absolute; left: 0; right: 0; top: 66px; height: 38px; border-radius: 19px; background: #ececf0; overflow: hidden; }}
+    .sr .tr > i {{ position: absolute; inset: 0; border-radius: 19px; transform-origin: 0% 50%; transform: scaleX(0); }}"""
+    js = [pop("#f4-c", 0.3)] + js + ['    tl.to("#f4-c", { y: -12, duration: %.1f, ease: "none" }, 1);' % (d - 1)]
     return scene("f4", 1080, 1920, css, body, "\n".join(x for x in js if x), "dep")
 
 
@@ -619,10 +650,11 @@ def f5(c, pal, d):
       <div class="t" id="f5-t" style="top: 260px; font-size: {fit(plain(c["features"].get("title", "핵심 |특장점")), 96, 920)}px">{grad_text(c["features"].get("title", "핵심 |특장점"), "acc")}</div>
       <div style="position: absolute; left: 76px; top: 450px; width: 928px; height: 1190px">{chips}</div>"""
     css = f_css(pal) + f"""
-    .pt {{ position: absolute; width: 456px; border-radius: 44px; display: flex; flex-direction: column; justify-content: center; background: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06); padding: 0 40px; }}
+    .pt {{ position: absolute; width: 456px; border-radius: 44px; display: flex; flex-direction: column; justify-content: center; background: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06); padding: 0 40px; outline: 6px solid rgba(255, 255, 255, 0); outline-offset: -6px; }}
     .pt b {{ display: block; font-family: Outfit, Pretendard; font-weight: 800; color: {darken(b, 0.3)}; letter-spacing: -0.03em; white-space: nowrap; }}
     .pt span {{ display: block; font-weight: 700; margin-top: 18px; white-space: nowrap; }}"""
-    js = "\n".join([up("#f5-t", 0.25), pop(".pt", 0.6, 0.35)])
+    js = "\n".join([up("#f5-t", 0.25), pop(".pt", 0.6, 0.22)]
+                   + spotlight("#f5-p{i}", tiles, 2.4, d - 0.6, f'scale: 1.015, outlineColor: "{darken(b, 0.2)}"', 'scale: 1, outlineColor: "rgba(255, 255, 255, 0)"'))
     return scene("f5", 1080, 1920, css, body, js, "wht")
 
 
@@ -640,7 +672,8 @@ def f6(c, pal, d):
     .ap i { width: 150px; height: 150px; flex: none; border-radius: 42px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); display: flex; align-items: center; justify-content: center; }
     .ap b { display: block; line-height: 1.25; font-weight: 800; white-space: nowrap; }
     .ap span { display: block; line-height: 1.35; font-weight: 600; color: #b9c1d6; white-space: nowrap; }"""
-    js = "\n".join([up("#f6-t", 0.25), up(".ap", 0.7, 0.4, 0.6, 30)])
+    js = "\n".join([up("#f6-t", 0.25), up(".ap", 0.6, 0.2, 0.5, 30)]
+                   + spotlight("#f6-a{i} i", apps, 1.9, d - 0.6, f'scale: 1.08, backgroundColor: "{rgba(a, 0.34)}"', 'scale: 1, backgroundColor: "rgba(255, 255, 255, 0.08)"'))
     return scene("f6", 1080, 1920, css, body, js, "nav")
 
 
@@ -657,13 +690,13 @@ def f7(c, pal, d):
     .rw { display: flex; flex-direction: column; align-items: center; gap: 16px; }
     .rw span { font-size: 40px; font-weight: 700; color: #6e6e73; }
     .rw b { font-weight: 800; white-space: nowrap; }"""
-    js = "\n".join([up("#f7-n", 0.25), up("#f7-s", 0.5), pop("#f7-c", 0.6), up("#f7-m", 0.8), up("#f7-d", 0.9)])
+    js = "\n".join([up("#f7-n", 0.25), up("#f7-s", 0.5), pop("#f7-c", 0.6), up("#f7-m", 0.8), up("#f7-d", 0.9)] + call_ring("#f7-c", darken(b, 0.2), 1.6, d - 0.9))
     return scene("f7", 1080, 1920, css, body, js, "wht")
 
 
 TEMPLATES = {
     "D": (1920, 1080, 60.0, D_SLOTS, {"d1-hero": d1, "d2-split": d2, "d3-timeline": d3, "d4-results": d4, "df-figures": df, "d5-tiles": d5, "d6-uses": d6, "d7-end": d7}, "#08190f"),
-    "F": (1080, 1920, 40.5, F_SLOTS, {"f1-hook": f1, "f2-name": f2, "f3-steps": f3, "f4-proof": f4, "ff-figures": ff, "f5-points": f5, "f6-apps": f6, "f7-end": f7}, "#000000"),
+    "F": (1080, 1920, 42.5, F_SLOTS, {"f1-hook": f1, "f2-name": f2, "f3-steps": f3, "f4-proof": f4, "ff-figures": ff, "f5-points": f5, "f6-apps": f6, "f7-end": f7}, "#000000"),
 }
 
 

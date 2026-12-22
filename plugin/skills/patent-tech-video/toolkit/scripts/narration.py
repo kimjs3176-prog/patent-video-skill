@@ -1219,12 +1219,9 @@ def plan(c, slots):
     texts = assign(slots, script, merged)
     shorts = short_script(c)
     extra = {k: v for k, v in auto_extra(c).items() if k not in authored}  # only after auto lines, not the author's
-    if any(sid in ONE_ITEM_PROOF for sid, _, _, _ in slots):  # the screen shows the first result only: no line about the rest
-        extra.pop("proof", None)
     return texts, section_of, shorts, extra, merged
 
 
-ONE_ITEM_PROOF = {"f4"}  # F's proof scene draws proof.items[0] alone (an anatomy proof has no extra line to drop)
 READ_CPS = 9.0  # captions without a voice: at most this many letters (spaces aside) per second on screen
 
 

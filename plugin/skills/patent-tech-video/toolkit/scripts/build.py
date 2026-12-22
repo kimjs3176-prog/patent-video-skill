@@ -694,7 +694,7 @@ def s4_anatomy(c, pal):
 
 
 def s5(c, pal):
-    from visuals import topic_icon
+    from visuals import spotlight, topic_icon
     a, b, cc = pal
     f = c["features"]
     tiles = f["tiles"][:6]
@@ -702,19 +702,20 @@ def s5(c, pal):
     th = []
     for i, t in enumerate(tiles):
         x = xs[i % 3]
-        y = 256 if i < 3 else 618
+        y = 274 if i < 3 else 627
         vs = fit(t["v"], 84, 320)
-        th.append(f'<div class="s5-tile glass" id="s5-t{i + 1}" style="left: {x}px; top: {y}px"><div class="v grad" style="font-size: {vs}px">{E(t["v"])}</div>'
+        th.append(f'<div class="s5-tile glass" id="s5-t{i}" style="left: {x}px; top: {y}px"><div class="v grad" style="font-size: {vs}px">{E(t["v"])}</div>'
                   f'<div class="l">{E(t["l"])}</div><div class="s">{E(t["s"])}</div></div>')
     big = f["big"]
+    walk = "\n".join(spotlight("#s5-t{i}", tiles, 2.4, DUR["s5"] - 0.6, f'outlineColor: "{b}", y: -8', 'outlineColor: "rgba(255, 255, 255, 0)", y: 0'))
     return head("s5", pal) + f"""
     #s5-eyebrow {{ left: 122px; top: 112px; }}
     #s5-head {{ position: absolute; left: 120px; top: 152px; font-size: 66px; font-weight: 700; letter-spacing: -0.035em; white-space: nowrap; }}
-    .s5-tile {{ position: absolute; width: 386px; height: 342px; border-radius: 28px; overflow: hidden; }}
+    .s5-tile {{ outline: 4px solid rgba(255, 255, 255, 0); position: absolute; width: 386px; height: 333px; border-radius: 28px; overflow: hidden; }}
     .s5-tile .v {{ position: absolute; left: 36px; top: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -0.04em; white-space: nowrap; }}
     .s5-tile .l {{ position: absolute; left: 36px; bottom: 86px; font-size: 36px; font-weight: 700; letter-spacing: -0.025em; white-space: nowrap; }}
     .s5-tile .s {{ position: absolute; left: 36px; bottom: 40px; font-size: 28px; font-weight: 500; color: #8e8ea3; white-space: nowrap; }}
-    #s5-big {{ left: 120px; top: 256px; width: 460px; height: 704px; background: radial-gradient(circle at 50% 35%, {rgba(b, 0.28)} 0%, rgba(255,255,255,0.05) 60%); }}
+    #s5-big {{ left: 120px; top: 274px; width: 460px; height: 686px; background: radial-gradient(circle at 50% 35%, {rgba(b, 0.28)} 0%, rgba(255,255,255,0.05) 60%); }}
     #s5-big svg {{ position: absolute; left: 90px; top: 70px; }}
     #s5-big .l {{ bottom: 112px; font-size: 44px; white-space: normal; right: 30px; }}
     #s5-big .s {{ bottom: 50px; font-size: 30px; font-weight: 700; }}
@@ -734,6 +735,7 @@ def s5(c, pal):
     tl.fromTo(["#s5-eyebrow", "#s5-head"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.3);
     tl.fromTo(".s5-tile", {{ opacity: 0, y: 30, scale: 0.96 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "expo.out", stagger: 0.08 }}, 0.9);
     tl.fromTo("#s5-big .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut", stagger: 0.1 }}, 1.1);
+{walk}
     tl.to("#s5-in", {{ scale: 1.025, duration: {DUR["s5"] - 0.8}, ease: "none" }}, 0.8);
     window.__timelines["s5"] = tl;
   </script>
@@ -810,6 +812,8 @@ def s6(c, pal):
     n = len(apps)
     w, gap = 316, 25
     x0 = (1920 - (n * w + (n - 1) * gap)) // 2
+    from visuals import spotlight
+    walk = "\n".join(spotlight("#s6-t{i}", apps, 0.8 + 0.45 * n + 0.6, DUR["s6"] - 0.6, f'outlineColor: "{b}", y: -10', 'outlineColor: "rgba(255, 255, 255, 0)", y: 0'))
     tiles = []
     for i, ap in enumerate(apps):
         tag = '<div class="tag grad">특허 청구항</div>' if ap.get("claim") else ""
@@ -819,7 +823,7 @@ def s6(c, pal):
     #s6-glow {{ left: 410px; top: 300px; background: radial-gradient(circle, {rgba(b, 0.3)} 0%, {rgba(cc, 0.1)} 42%, rgba(0,0,0,0) 66%); }}
     #s6-eyebrow {{ left: 0; right: 0; top: 120px; text-align: center; }}
     #s6-title {{ position: absolute; left: 0; right: 0; top: 162px; text-align: center; font-size: 68px; font-weight: 700; letter-spacing: -0.03em; }}
-    .s6-tile {{ position: absolute; top: 380px; width: {w}px; height: 440px; border-radius: 28px; }}
+    .s6-tile {{ outline: 4px solid rgba(255, 255, 255, 0); position: absolute; top: 380px; width: {w}px; height: 440px; border-radius: 28px; }}
     .s6-tile svg {{ position: absolute; left: 98px; top: 50px; }}
     .s6-tile .n {{ position: absolute; left: 20px; right: 20px; top: 214px; text-align: center; font-size: 36px; font-weight: 700; letter-spacing: -0.025em; white-space: nowrap; }}
     .s6-tile .s {{ position: absolute; left: 20px; right: 20px; top: 274px; text-align: center; font-size: 28px; line-height: 1.5; font-weight: 500; color: #9a9aae; }}
@@ -845,6 +849,7 @@ def s6(c, pal):
       tl.fromTo("#s6-t" + i, {{ opacity: 0, y: 40, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "expo.out" }}, t);
       tl.fromTo("#s6-t" + i + " .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.8, ease: "power2.out", stagger: 0.08 }}, t + 0.25);
     }}
+{walk}
     window.__timelines["s6"] = tl;
   </script>
 </template>

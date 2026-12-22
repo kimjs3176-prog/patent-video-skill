@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 from build import beat_mark, count_js, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import ITEM_CSS, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
+from visuals import ITEM_CSS, spotlight, call_ring, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
 
 W, H = 1080, 1920
 SLOTS = [("b1", "b1-cover", 0.0, 5.0), ("b2", "b2-summary", 4.5, 6.5), ("b3", "b3-process", 10.5, 10.0),
@@ -55,8 +55,8 @@ def head(sid, pal, idx):
     css = f"""<template>
   <style>
     @font-face {{ font-family: "NotoKR"; src: url("assets/fonts/NotoSansKR-VF.ttf") format("truetype"); font-weight: 100 900; }}
-    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "NotoKR", "Outfit", sans-serif; color: {INK}; background: {GROUND}; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }}
-    #{sid}-in {{ position: absolute; inset: 0; background: {GROUND}; }}
+    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "NotoKR", "Outfit", sans-serif; color: {INK}; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }}
+    #{sid}-in {{ position: absolute; inset: 0; }}  /* no ground of its own: the page is GROUND, and the card before this one is still leaving underneath */
     .deco {{ position: absolute; border-radius: 50%; }}
     .bar {{ position: absolute; left: 60px; right: 60px; top: 196px; height: 64px; display: flex; align-items: center; justify-content: space-between; }}
     .tag {{ height: 56px; padding: 0 26px; border-radius: 28px; background: {acc}; color: #fff; font-size: 28px; font-weight: 800; line-height: 56px; letter-spacing: 0.02em; }}
@@ -80,7 +80,7 @@ def head(sid, pal, idx):
 
 
 def wrap(sid, css, top, body, script, dur, extra_css="", swipe_out=True, prog=None):
-    out = (f'tl.to("#{sid}-card", {{ x: -1080, duration: 0.45, ease: "power3.in" }}, {dur - 0.45:.2f});' if swipe_out
+    out = (f'tl.to("#{sid}-card", {{ x: -1080, duration: 0.5, ease: "power3.inOut" }}, {dur - 0.5:.2f});' if swipe_out
            else f'tl.set({{}}, {{}}, {dur:.2f});  // no swipe-out: the timeline still spans the whole scene')
     return f"""{css}
   <style>{extra_css}</style>
@@ -92,7 +92,8 @@ def wrap(sid, css, top, body, script, dur, extra_css="", swipe_out=True, prog=No
   <script>
     const tl = gsap.timeline({{ paused: true }});
     // swipe in from the right, swipe out to the left (card-news carousel)
-    tl.fromTo("#{sid}-card", {{ x: {0 if sid == "b1" else 1080} }}, {{ x: 0, duration: 0.5, ease: "power3.out" }}, 0);
+    tl.fromTo("#{sid}-card", {{ x: {0 if sid == "b1" else 1080} }}, {{ x: 0, duration: 0.5, ease: "power3.inOut" }}, 0);
+    {"" if sid == "b1" else f'tl.fromTo(["#{sid}-in .bar", "#{sid}-in .prog", "#{sid}-in .deco"], {{ opacity: 0 }}, {{ opacity: 1, duration: 0.01 }}, 0.49);  // the last card keeps its header until it is gone'}
     tl.fromTo("#{sid}-prog", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {prog or dur:.2f}, ease: "none" }}, 0);
     {script}
     {out}
@@ -121,7 +122,8 @@ def b1(c, pal, d):
     script = """
     tl.fromTo("#b1-ic", { scale: 0.6, opacity: 0.4 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.7)" }, 0.1);
     tl.fromTo("#b1-ic .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.0, ease: "power2.out", stagger: 0.08 }, 0.3);
-    tl.fromTo(["#b1-code", "#b1-sub", "#b1-meta"], { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", stagger: 0.18 }, 0.2);"""
+    tl.fromTo(["#b1-code", "#b1-sub", "#b1-meta"], { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", stagger: 0.18 }, 0.2);
+    tl.to("#b1-ic", { y: -14, rotation: -3, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: 1 }, 1.4);"""
     return wrap("b1", css, top, body, script, d)
 
 
@@ -143,7 +145,8 @@ def b2(c, pal, d):
     .b2-t .v small {{ font-size: 44px; margin-left: 8px; }}"""
     script = """
     tl.fromTo("#b2-ttl", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.35);
-    tl.fromTo(".b2-t", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out", stagger: 0.22 }, 0.8);"""
+    tl.fromTo(".b2-t", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out", stagger: 0.22 }, 0.8);""" + "\n" + "\n".join(
+        spotlight("#b2-t{i}", c["chips"][:4], 2.4, d - 0.7, f'scale: 1.025, backgroundColor: "{rgba(pal[1], 0.34)}"', f'scale: 1, backgroundColor: "{rgba(pal[1], 0.14)}"'))
     return wrap("b2", css, top, body, script, d, extra)
 
 
@@ -227,13 +230,14 @@ def b4(c, pal, d):
         rows = ""
         if bars:
             mx = bar_max(it, bars)
-            rh = min(200, 640 // len(bars[:4]))
+            rh = min(270, 640 // len(bars[:4]))
+            th = 72 if len(bars) < 3 else 38  # two bars have the lower half of the card to themselves
             shares = [max(0.004, min(1, br["v"] / mx)) for br in bars]
             gj, gap, gjs = bar_gap(f"b4-g{i}", it, bars, shares, T[i] + (1.2 if keep else 1.6), (T[i + 1] if i + 1 < k else d - 0.6) - 0.1, acc, track=940)
             js += [x.strip() for x in gjs]
             for j, br in enumerate(bars[:4]):
                 rows += (f'<div class="b4-row{" hi" if br.get("hi") else ""}" style="top: {730 + j * rh}px"><div class="lab" style="font-size: {fit(br["l"], 38, 600)}px">{E(br["l"])}</div>'
-                         f'<div class="val">{E(br.get("t", ""))}</div><div class="trk"><div class="fill" id="b4-f{i}-{j}"></div>{gap if j == gj else ""}</div></div>')
+                         f'<div class="val">{E(br.get("t", ""))}</div><div class="trk" style="height: {th}px"><div class="fill" id="b4-f{i}-{j}"></div>{gap if j == gj else ""}</div></div>')
                 js.append(bar_grow(f"#b4-f{i}-{j}", shares[j], was[j] if keep else None, bar_at(T[i] + 0.4, j, bars), T[i] + 0.05).strip())
             was = shares
         else:
@@ -309,7 +313,8 @@ def b5(c, pal, d):
     .b5-t .l {{ position: absolute; left: 32px; bottom: 92px; font-weight: 800; white-space: nowrap; }}
     .b5-t .s {{ position: absolute; left: 32px; bottom: 38px; font-weight: 600; color: {SUB}; white-space: nowrap; }}"""
     script = """
-    tl.fromTo(".b5-t", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out", stagger: 0.28 }, 0.5);"""
+    tl.fromTo(".b5-t", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out", stagger: 0.2 }, 0.5);""" + "\n" + "\n".join(
+        spotlight("#b5-t{i}", shown, 2.4, d - 0.7, f'scale: 1.04, backgroundColor: "{rgba(pal[1], 0.34)}"', f'scale: 1, backgroundColor: "{rgba(pal[1], 0.14)}"'))
     return wrap("b5", css, top, body, script, d, extra)
 
 
@@ -334,7 +339,8 @@ def b6(c, pal, d):
     .b6-r .s {{ position: absolute; left: 196px; top: 92px; font-weight: 600; color: {SUB}; white-space: nowrap; }}"""
     script = """
     tl.fromTo(".b6-r", { opacity: 0, x: 50 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.32 }, 0.45);
-    tl.fromTo(".b6-r .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.out", stagger: 0.05 }, 0.6);"""
+    tl.fromTo(".b6-r .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.out", stagger: 0.05 }, 0.6);""" + "\n" + "\n".join(
+        spotlight("#b6-r{i} .ib", apps, 2.2, d - 0.6, f'scale: 1.1, backgroundColor: "{rgba(pal[1], 0.4)}"', f'scale: 1, backgroundColor: "{rgba(pal[1], 0.14)}"'))
     return wrap("b6", css, top, body, script, d, extra)
 
 
@@ -352,7 +358,7 @@ def b7(c, pal, d):
     .b7-row span {{ font-size: 38px; font-weight: 700; color: {SUB}; }}
     .b7-row b {{ font-size: {fit(contact(c), 76, 740)}px; font-weight: 900; color: {acc}; }}"""
     script = """
-    tl.fromTo(["#b7-code", "#b7-sub", "#b7-r1", "#b7-meta", "#b7-disc"], { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.12 }, 0.3);"""
+    tl.fromTo(["#b7-code", "#b7-sub", "#b7-r1", "#b7-meta", "#b7-disc"], { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.12 }, 0.3);""" + "\n" + "\n".join(call_ring("#b7-r1", acc, 1.6, d - 0.9))
     # the outro holds to the end: no swipe-out. Its progress bar is full when the end fade (add_transitions, the film's
     # last 0.85 s) starts, so the full bar shows before the screen dims
     return wrap("b7", css, top, body, script, d, extra, swipe_out=False, prog=d - 0.85)

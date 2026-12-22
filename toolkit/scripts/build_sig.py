@@ -538,7 +538,7 @@ def scan(sid, x, y, w, h, col, t):
     return (f'<div class="scan" id="{sid}-scan" style="left: {x}px; top: {y}px; width: {w}px; '
             f'background: linear-gradient(180deg, {rgba(col, 0)} 0%, {rgba(col, 0.28)} 70%, {rgba(col, 0.75)} 100%)" data-layout-ignore></div>',
             [f'    tl.fromTo("#{sid}-scan", {{ y: -40, opacity: 0 }}, {{ y: {h - 80}, opacity: 1, duration: 1.1, ease: "power1.inOut" }}, {t:.2f});',
-             f'    tl.to("#{sid}-scan", {{ opacity: 0, duration: 0.3 }}, {t + 1.0:.2f});'])
+             f'    tl.to("#{sid}-scan", {{ opacity: 0, duration: 0.3 }}, {t + 1.1:.2f});'])
 
 
 def l_parts(c, pal, d):

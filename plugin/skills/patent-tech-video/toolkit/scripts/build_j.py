@@ -24,7 +24,7 @@ import illust  # noqa: E402
 from build import beat_mark, reading_starts, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import ITEM_CSS, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, STEP_ICONS, clean_steps  # noqa: E402
+from visuals import ITEM_CSS, call_ring, spotlight, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, STEP_ICONS, clean_steps  # noqa: E402
 
 INK = "#2b2320"
 MUTED = "#6e6157"
@@ -447,7 +447,7 @@ def j5(c, pal, d):
         spk += illust.sparkle(f"{p}-sp{i}", sx, sy, 0.9)
     body = stage(p, wsvg + haze_svg(0.15) + glow(p, 960, 900 - H * 0.5, 400) + ssvg, spk) + title(p, "HIGHLIGHTS", grad_text(f.get("title", "핵심 |특장점"), "ac"), 60) + cells
     css = f"""
-    .ft {{ position: absolute; width: 520px; height: 172px; padding: 20px 30px; border-radius: 26px; }}
+    .ft {{ outline: 5px solid rgba(255, 255, 255, 0); position: absolute; width: 520px; height: 172px; padding: 20px 30px; border-radius: 26px; }}
     .ft small {{ display: block; font-size: 28px; font-weight: 700; color: {MUTED}; white-space: nowrap; }}
     .ft b {{ display: block; margin-top: 2px; font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.035em; color: {a}; white-space: nowrap; line-height: 1.2; }}
     .ft span {{ display: block; font-size: 28px; color: {MUTED}; white-space: nowrap; margin-top: 2px; }}"""
@@ -459,6 +459,7 @@ def j5(c, pal, d):
         js.append(f'    tl.fromTo("#{p}-t{i}", {{ opacity: 0, scale: 0.5, x: {dx} }}, {{ opacity: 1, scale: 1, x: 0, duration: 0.65, ease: "back.out(1.7)" }}, {t:.2f});')
         col, row = i % 2, i // 2
         js += illust.twinkle(f"{p}-sp{i}", (760 if col == 0 else 1160), 470 + row * 120, t)
+    js += spotlight(f"#{p}-t{{i}}", tiles, 0.9 + 0.38 * len(tiles) + 0.5, d - 0.6, f'scale: 1.05, outlineColor: "{a}"', 'scale: 1, outlineColor: "rgba(255, 255, 255, 0)"')
     return jscene(p, pal, css, body, js)
 
 
@@ -488,7 +489,7 @@ def j6(c, pal, d):
                     for i, ap in enumerate(apps))
     body = stage(p, wsvg, over) + haze(0.1) + title(p, "활용 분야", '기술이전 시 <span class="ac">활용분야</span>', 60) + cards
     css = f"""
-    .uc {{ position: absolute; top: 312px; height: 376px; padding: 32px 20px; text-align: center; }}
+    .uc {{ outline: 5px solid rgba(255, 255, 255, 0); position: absolute; top: 312px; height: 376px; padding: 32px 20px; text-align: center; }}
     .uc .ic {{ width: 108px; height: 108px; margin: 0 auto; border-radius: 28px; background: {tint(pal[1], 0.82)}; display: flex; align-items: center; justify-content: center; }}
     .uc h4 {{ margin-top: 18px; font-weight: 800; letter-spacing: -0.03em; color: {INK}; white-space: nowrap; }}
     .uc p {{ margin-top: 10px; font-size: 28px; color: {MUTED}; line-height: 1.45; }}
@@ -503,6 +504,9 @@ def j6(c, pal, d):
         js.append(f'    tl.fromTo("#{p}-c{i} .ic", {{ scale: 0.3 }}, {{ scale: 1, duration: 0.6, ease: "back.out(2.4)" }}, {t + 0.6:.2f});')
         js.append(f'    tl.fromTo("#{p}-pn{i} .psh", {{ opacity: 0 }}, {{ opacity: 0.15, duration: 0.25 }}, {t + 0.25:.2f});')  # a shadow only once it lands
     js.append(f'    gsap.set("{",".join(f"#{p}-pn{i}" for i in range(k))}", {{ y: -500 }});')
+    up_at = 0.8 + 0.35 * k + 0.75
+    js += spotlight(f"#{p}-c{{i}}", apps, up_at, d - 0.6, f'y: -12, outlineColor: "{a}"', 'y: 0, outlineColor: "rgba(255, 255, 255, 0)"')
+    js += spotlight(f"#{p}-pn{{i}}", apps, up_at, d - 0.6, "y: -26", "y: 0")  # its pin on the road hops with it
     return jscene(p, pal, css, body, js)
 
 
@@ -537,7 +541,7 @@ def j7(c, pal, d):
     js += [illust.pop(f"#{p}-per", act.origin, 0.3, 0.7, "back.out(1.6)", 0.4)] + act.idle(1.0, d - 1.0) + act.wave(1.2, 4)
     js += [illust.pop(f"#{p}-sub", so, 0.5, 0.7, "back.out(1.6)", 0.4)] + srig(1.1, d - 1.1)
     js += [up(f"#{p}-card", 0.15, 0, 0.9, 40), up(f"#{p}-e", 0.4), up(f"#{p}-t", 0.55), up(f"#{p}-s", 0.9), up(f"#{p}-chips .pc", 1.3, 0.2, 0.8, 30)]
-    js += ([up(f"#{p}-m", 1.9)] if hl else []) + [up(f"#{p}-f", 2.2)]
+    js += ([up(f"#{p}-m", 1.9)] if hl else []) + [up(f"#{p}-f", 2.2)] + call_ring(f"#{p}-c0", acc(pal), 3.0, d - 0.9)
     return jscene(p, pal, css, body, js)
 
 

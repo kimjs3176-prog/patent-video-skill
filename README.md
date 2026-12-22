@@ -178,7 +178,7 @@ flowchart LR
   <tr>
     <td width="33%"><b>B 카드뉴스</b> · 50초<br><sub>흰 카드가 옆으로 넘어가는 정보형</sub><br><img src="docs/previews/template-b.jpg" alt="템플릿 B"></td>
     <td width="33%"><b>C 키네틱</b> · 49.5초<br><sub>원색 면과 거대 숫자·단어로 끊어 가는 릴스형</sub><br><img src="docs/previews/template-c.jpg" alt="템플릿 C"></td>
-    <td width="33%"><b>F 스테이트먼트</b> · 40.5초<br><sub>한 화면 한 메시지의 짧은 광고형</sub><br><img src="docs/previews/template-f.jpg" alt="템플릿 F"></td>
+    <td width="33%"><b>F 스테이트먼트</b> · 42.5초<br><sub>한 화면 한 메시지의 짧은 광고형</sub><br><img src="docs/previews/template-f.jpg" alt="템플릿 F"></td>
   </tr>
 </table>
 

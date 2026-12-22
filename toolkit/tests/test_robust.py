@@ -9,6 +9,7 @@ import unittest.mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import build  # noqa: E402
+import build_def  # noqa: E402
 import build_ghi  # noqa: E402
 import illust  # noqa: E402
 import kipris  # noqa: E402
@@ -99,13 +100,16 @@ class Builders(unittest.TestCase):
         c["process"]["steps"][0]["big"] = "25"
         self.assertIn("<span>조건</span>", build_ghi.i2(c, None, 7))
 
-    def test_one_item_proof_scene_gets_no_line_about_the_rest(self):  # F said 73.74% and 무독성 over the 50배 card alone
+    def test_every_proof_scene_tells_and_shows_all_results(self):  # F once showed the first result alone
         c = json.load(open(EXAMPLE, encoding="utf-8"))
         c.pop("narration", None)
         c["proof"] = {"items": [{"l": "수율", "big": "50", "u": "배"}, {"l": "회복률", "big": "73.74", "u": "%"}]}
-        slot = lambda sid: [(sid, f"compositions/{sid}-proof.html", 10.0, 7.5)]
+        slot = lambda sid: [(sid, f"compositions/{sid}-proof.html", 10.0, 9.5)]
         self.assertIn("proof", narration.plan(c, slot("d4"))[3])
-        self.assertNotIn("proof", narration.plan(c, slot("f4"))[3])
+        self.assertIn("proof", narration.plan(c, slot("f4"))[3])
+        html = build_def.f4(c, ("#ff9f43", "#ffd36e", "#ff6b6b"), 9.5)
+        self.assertIn("73.74", html)
+        self.assertIn("proof-beats", html)
 
     def test_bar_scale_is_never_zero(self):
         self.assertEqual(bar_max({}, [{"v": 0}, {"v": 0}]), 1.0)
