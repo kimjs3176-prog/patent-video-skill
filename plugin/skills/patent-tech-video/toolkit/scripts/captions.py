@@ -3,8 +3,8 @@
 narration.narrate() hands over the voiced lines it placed (start, length, text). Each line is split into caption-sized
 chunks (sentences first, then at commas, then at spaces), and each chunk gets a share of its clip's length by the number
 of characters it holds (spaces aside), plus a breath at sentence ends. The cues become compositions/captions.html, a layer
-above every scene (and above the transitions), and narration.srt. White text in the bundled Pretendard (OFL) on an opaque
-dark band (#0b0b0f) across the bottom of the frame.
+above every scene (and above the transitions), and narration.srt. White text in the bundled Pretendard (OFL) in a rounded dark
+box that floats above the bottom edge; the scene's own background runs on below and beside it.
 
 Usage: called by narration.py; python -I tools/captions.py <project dir> rebuilds the layer from the project's narration.srt.
 """
@@ -16,13 +16,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import AUDIO_MARK, E  # noqa: E402
 
 FONT = "assets/fonts/pretendard/Pretendard-SemiBold.woff2"
-# Captions get a band of their own at the bottom: while they are on, every scene is moved up by BAND px, or, for a template
+# Captions get room of their own at the bottom: while they are on, every scene is moved up by BAND px, or, for a template
 # with a masthead at the very top (I), scaled down from the top centre so nothing of the scene is lost. The captions then
 # never cover anything a scene shows. Moving up needs BAND px of empty top margin, and `hyperframes check` does not notice
 # text pushed past the top edge. So new scenes put text 80 px or more from the top at 16:9 and 176 px or more at 9:16, and
 # lower still when a drift scales it up (E's e6 eyebrow sits at 110 px for that). The older ef header box at 70 px still
 # keeps about 13 px above its glyphs once lifted.
 BAND = {"wide": 64, "tall": 136}  # px; 9:16 has room for two lines, though a cue of ~24 characters is usually one (mount)
+SCALE_BAND = 70  # px for the scaled scenes (SCALE_PREFIX)
+# The box stands GAP px (5% of the frame) off the bottom edge. At 16:9 its top is about 110 px up, so a scene keeps its text (a
+# source line at the foot) 56 px or more from its own bottom edge: lifted by BAND it then clears the box.
+GAP = {"wide": 54, "tall": 96}
 SCALE_PREFIX = ("i",)  # scene files of template I: i1-front, i2-how, …
 
 
@@ -152,25 +156,29 @@ def read_srt(path):
 
 def composition(cs, w, h, total):
     vertical = h > w
-    band = BAND["tall" if vertical else "wide"]
-    size, maxw = (42, 960) if vertical else (34, 1800)
+    gap = GAP["tall" if vertical else "wide"]
+    size, maxw, pad = (42, 980, "12px 34px") if vertical else (34, 1700, "6px 30px")
     divs = "\n".join(f'      <div class="ncap" id="ncap-{i}"><span>{E(t)}</span></div>' for i, (a, _, t) in enumerate(cs))
-    js = "\n".join(f'    tl.fromTo("#ncap-{i}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.12, ease: "none" }}, {a:.2f});\n'
-                   f'    tl.to("#ncap-{i}", {{ opacity: 0, duration: 0.12, ease: "none" }}, {max(a + 0.2, b - 0.12):.2f});'
-                   for i, (a, b, _) in enumerate(cs))
+    js = []
+    for i, (a, b, _) in enumerate(cs):  # a cue that follows straight on is cut to, so the box does not blink between the two
+        cut_in, cut_out = i > 0 and a - cs[i - 1][1] < 0.3, i + 1 < len(cs) and cs[i + 1][0] - b < 0.3
+        js.append(f'    tl.set("#ncap-{i}", {{ opacity: 1 }}, {a:.2f});' if cut_in else
+                  f'    tl.fromTo("#ncap-{i}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.12, ease: "none" }}, {a:.2f});')
+        js.append(f'    tl.set("#ncap-{i}", {{ opacity: 0 }}, {cs[i + 1][0]:.2f});' if cut_out else
+                  f'    tl.to("#ncap-{i}", {{ opacity: 0, duration: 0.12, ease: "none" }}, {max(a + 0.2, b - 0.12):.2f});')
+    js = "\n".join(js)
     return f"""<template>
   <style>
     @font-face {{ font-family: "PretendardCap"; src: url("{FONT}") format("woff2"); font-weight: 600; }}
     #cap-root {{ position: absolute; inset: 0; pointer-events: none; }}
-    #cap-band {{ position: absolute; left: 0; right: 0; bottom: 0; height: {band}px; background: #0b0b0f; }}
-    .ncap {{ position: absolute; left: 0; right: 0; bottom: 0; height: {band}px; display: flex; align-items: center; justify-content: center; opacity: 0; }}
-    .ncap span {{ max-width: {maxw}px;
-      color: #ffffff; font-family: "PretendardCap", sans-serif; font-weight: 600; font-size: {size}px; line-height: 1.35;
+    .ncap {{ position: absolute; left: 0; right: 0; bottom: {gap}px; display: flex; justify-content: center; opacity: 0; }}
+    .ncap span {{ max-width: {maxw}px; padding: {pad}; border-radius: 16px; background: rgba(11, 11, 15, 0.88);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.22);
+      color: #ffffff; font-family: "PretendardCap", sans-serif; font-weight: 600; font-size: {size}px; line-height: 1.3;
       letter-spacing: -0.01em; text-align: center; word-break: keep-all; text-wrap: balance; }}
   </style>
   <div id="root" data-composition-id="cap" data-width="{w}" data-height="{h}">
     <div id="cap-root" data-layout-ignore>
-      <div id="cap-band"></div>
 {divs}
     </div>
   </div>
@@ -188,11 +196,34 @@ LIFT_MARK = "<!-- captions: footer lift -->"
 
 
 def lift_footers(out, on=False):
-    """Remove the footer lift an earlier version injected into the scene compositions (the band replaces it)."""
+    """Remove the footer lift an earlier version injected into the scene compositions (the shift replaces it)."""
     import glob
     for p in glob.glob(os.path.join(out, "compositions", "*.html")):
         s = open(p, encoding="utf-8").read()
         s2 = re.sub(re.escape(LIFT_MARK) + r"<style>[^<]*</style>", "", s)
+        if s2 != s:
+            open(p, "w", encoding="utf-8").write(s2)
+
+
+EXT_MARK = "<!-- captions: scene background runs on -->"
+
+
+def extend_scenes(out, band):
+    """Let each scene's background run on into the room the shift opens (band 0 takes it back). The boxes grow by a transparent
+    border: what is placed inside them is measured from the padding box and stays where it was, and only the background, painted
+    under the border, gets longer. .beat is C's full-frame colour panel, .wash a full-frame tint or grain layer."""
+    import glob
+    for p in glob.glob(os.path.join(out, "compositions", "*.html")):
+        name = os.path.basename(p)
+        s = open(p, encoding="utf-8").read()
+        s2 = re.sub(re.escape(EXT_MARK) + r"<style>[^<]*</style>", "", s)
+        if band and name not in ("tx.html", "captions.html"):
+            n = 2 * band
+            sides, at = (("border", f"inset: -{n}px") if name.startswith(SCALE_PREFIX) else ("border-bottom", f"bottom: -{n}px"))
+            css = (f'#root {{ {at}; {sides}: {n}px solid transparent; background-origin: border-box; overflow: visible; }} '
+                   f'#root > [id$="-in"], #root .beat {{ {at}; {sides}: {n}px solid transparent; background-origin: border-box; }} '
+                   f'#root .wash {{ {at} !important; }}')
+            s2 = s2.replace("</style>", "</style>" + EXT_MARK + f"<style>{css}</style>", 1)
         if s2 != s:
             open(p, "w", encoding="utf-8").write(s2)
 
@@ -206,7 +237,7 @@ def shift_scenes(html, band, w, h):
         name = os.path.basename(src)
         if not band or name in ("tx.html", "captions.html"):
             return tag
-        tf = (f"scale({(h - band) / h:.4f}); transform-origin: 50% 0" if name.startswith(SCALE_PREFIX)
+        tf = (f"scale({(h - SCALE_BAND) / h:.4f}); transform-origin: 50% 0" if name.startswith(SCALE_PREFIX)
               else f"translateY(-{band}px); transform-origin: 50% 0")
         return re.sub(r' style="([^"]*)"', lambda s: f' data-cap-shift="1" style="{s.group(1)}; transform: {tf}"', tag, count=1)
     return re.sub(r'<div id="[^"]+" data-composition-id="[^"]+" data-composition-src="(compositions/[^"]+)"[^>]*>', fix, html)
@@ -232,12 +263,14 @@ def mount(out, lines, words=None):
         raise RuntimeError("index.html: main composition not found")
     total, w, h = float(m.group(1)), int(m.group(2)), int(m.group(3))
     # characters per cue (spaces aside): at 9:16, 24 still fit one line (42 px Pretendard, max 960 px, about 900 px used);
-    # only a merged scrap (up to 1.25x, see chunks) wraps to the second line the 136 px band leaves room for
+    # only a merged scrap (up to 1.25x, see chunks) wraps to a second line, which the room above still takes
     cs = cues(lines, 24 if h > w else 26, words)
     open(os.path.join(out, "narration.srt"), "w", encoding="utf-8").write(srt(cs))
     cap = os.path.join(out, "compositions", "captions.html")
     lift_footers(out, on=False)  # older builds lifted footers instead; clean that up
-    html = shift_scenes(html, BAND["tall" if h > w else "wide"] if cs else 0, w, h)
+    band = BAND["tall" if h > w else "wide"] if cs else 0
+    html = shift_scenes(html, band, w, h)
+    extend_scenes(out, band)
     if not cs:
         if os.path.exists(cap):
             os.remove(cap)

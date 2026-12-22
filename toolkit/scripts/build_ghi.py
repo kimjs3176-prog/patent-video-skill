@@ -66,7 +66,7 @@ def g_css():
     .vr {{ position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(0, 0, 0, 0.13); transform-origin: 50% 0%; }}
     .hr {{ position: absolute; left: 120px; right: 120px; height: 1px; background: rgba(0, 0, 0, 0.13); transform-origin: 0% 50%; }}
     .ink .vr, .ink .hr {{ background: rgba(255, 255, 255, 0.14); }}
-    .foot {{ position: absolute; left: 120px; right: 120px; bottom: 38px; display: flex; justify-content: space-between; font-size: 28px; font-weight: 600; color: #686868; white-space: nowrap; }}"""
+    .foot {{ position: absolute; left: 120px; right: 120px; bottom: 56px; display: flex; justify-content: space-between; font-size: 28px; font-weight: 600; color: #686868; white-space: nowrap; }}"""
 
 
 def g_grid(sid, hrs=(120, 960)):
@@ -99,7 +99,7 @@ def g1(c, pal, d):
       <div id="g1-rule" style="position: absolute; left: 160px; top: 510px; width: 420px; height: 8px; background: {RED}; transform-origin: 0% 50%"></div>
       <div class="h" id="g1-s" style="position: absolute; left: 160px; top: 560px; font-size: {fit(c["sub"], 84, 1560)}px">{E(c["sub"])}</div>
       <div class="sub" id="g1-b" style="position: absolute; left: 160px; top: {560 + fit(c["sub"], 84, 1560) + 44}px; width: 1500px">{plain(c["headline"])}</div>
-      <div id="g1-bar" style="position: absolute; left: 0; right: 0; bottom: 0; height: 132px; background: #0e0e0e; display: flex; align-items: center; gap: 72px; padding: 0 160px">{cells}</div>"""
+      <div id="g1-bar" style="position: absolute; left: 0; right: 0; bottom: 0; height: 132px; background: #0e0e0e; display: flex; align-items: center; gap: 72px; padding: 0 160px 28px; box-shadow: 0 140px 0 #0e0e0e">{cells}</div>"""
     css = g_css() + f"""
     .gc {{ display: flex; align-items: baseline; gap: 16px; white-space: nowrap; }}
     .gc b {{ color: {RED}; font-weight: 800; letter-spacing: -0.02em; }}
@@ -111,7 +111,7 @@ def g1(c, pal, d):
                 particle_text("#g1-n", 0.3, 2.6, RED),
                 '    tl.fromTo("#g1-rule", { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: "expo.out" }, 1.3);',
                 up("#g1-s", 1.5), up("#g1-b", 2.0),
-                '    tl.fromTo("#g1-bar", { yPercent: 100 }, { yPercent: 0, duration: 0.8, ease: "expo.out" }, 2.5);',
+                '    tl.fromTo("#g1-bar", { yPercent: 210 }, { yPercent: 0, duration: 0.8, ease: "expo.out" }, 2.5);',
                 up(".gc", 2.9, 0.2, 0.7, 20),
                 '    tl.fromTo("#g1-s, #g1-b, #g1-rule, #g1-l", { x: 0 }, { x: -36, duration: 5, ease: "none" }, 3.0);']
     return scene("g1", 1920, 1080, css, body, "\n".join(js), "paper", enter=False)
@@ -537,7 +537,7 @@ def h3(c, pal, d):
     .pp b {{ flex: none; width: 60px; height: 60px; border-radius: 50%; background: {core}; color: #fff; font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; }}
     .pp .n {{ font-size: 34px; font-weight: 800; white-space: nowrap; }}
     .pp .s {{ font-size: 28px; color: #6c675d; white-space: nowrap; }}
-    .src {{ position: absolute; left: 120px; bottom: 40px; font-size: 28px; color: #6c675d; }}"""
+    .src {{ position: absolute; left: 120px; bottom: 58px; font-size: 28px; color: #6c675d; }}"""
     src = f'<div class="src" id="h3-src">{E(c.get("source", ""))}</div>'
     if pr.get("kind") == "anatomy":
         fm_html, fm_js = fig_markers(c, pr, "h3", (50, 90, 700, 700), 1.4, 0.7)
@@ -740,7 +740,7 @@ def i_css():
     .mast {{ position: absolute; left: 120px; right: 120px; top: 40px; display: flex; justify-content: space-between; font-family: "PlexMono", "Pretendard", monospace; font-size: 30px; color: #555; white-space: nowrap; }}
     .r2 {{ position: absolute; left: 120px; right: 120px; top: 96px; height: 7px; border-top: 3px solid #121212; border-bottom: 1px solid #121212; transform-origin: 0% 50%; }}
     .ft span:first-child {{ overflow: hidden; text-overflow: ellipsis; max-width: 1380px; }}
-    .ft {{ position: absolute; left: 120px; right: 120px; bottom: 36px; padding-top: 16px; border-top: 1px solid #cfc9bb; display: flex; justify-content: space-between; font-size: 30px; color: #555; white-space: nowrap; }}"""
+    .ft {{ position: absolute; left: 120px; right: 120px; bottom: 52px; padding-top: 16px; border-top: 1px solid #cfc9bb; display: flex; justify-content: space-between; font-size: 30px; color: #555; white-space: nowrap; }}"""
 
 
 def i_frame(sid, c, section):

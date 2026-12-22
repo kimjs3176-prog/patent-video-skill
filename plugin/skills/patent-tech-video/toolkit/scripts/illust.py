@@ -19,6 +19,7 @@ SUBJECTS = ("cow", "rice", "plant", "mushroom", "fish", "beer", "box", "bowl", "
 PEOPLE = ("farmer", "researcher")
 INDOOR = ("home", "smartfarm", "brewery", "factory", "kitchen", "lab")
 GROUND = 780  # stage y where the floor / ground starts
+FLOOR = 1210  # the drawings run on below the 1080 px frame: with captions on, the scene is lifted and the ground still fills the foot
 
 
 # hero icon (content "hero") -> the world, subject and person of the story; content "illust" overrides any of the three
@@ -115,7 +116,7 @@ def _outdoor(p, kind, rnd, sun):
            f'<radialGradient id="{p}-glow"><stop offset="0" stop-color="#fff6cf" stop-opacity="0.95"/>'
            f'<stop offset="0.5" stop-color="#ffe39a" stop-opacity="0.35"/><stop offset="1" stop-color="#ffe39a" stop-opacity="0"/></radialGradient>'
            f'<linearGradient id="{p}-gnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ccb72"/><stop offset="1" stop-color="#7fb35c"/></linearGradient>')
-    art = (f'<rect width="1920" height="1080" fill="url(#{p}-sky)"/>'
+    art = (f'<rect width="1920" height="{FLOOR}" fill="url(#{p}-sky)"/>'
            f'<circle id="{p}-sun" cx="{sx}" cy="{sy}" r="230" fill="url(#{p}-glow)"/><circle cx="{sx}" cy="{sy}" r="74" fill="#fff1bf"/>'
            + _clouds(p, [(330 + rnd.randint(-90, 90), 210 + rnd.randint(-40, 30), 1.0), (930 + rnd.randint(-120, 120), 150 + rnd.randint(-20, 40), 0.8),
                          (1250 + rnd.randint(-100, 60), 290 + rnd.randint(-40, 20), 0.65)])
@@ -150,11 +151,11 @@ def _outdoor(p, kind, rnd, sun):
                 '<rect x="54" y="92" width="32" height="48" fill="#a8744c"/></g>' + _tree(1720, 790, 1.0) + _tree(420, 770, 0.55))
     if kind == "sea":
         sky += (f'<linearGradient id="{p}-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fcbe0"/><stop offset="1" stop-color="#3f9fc4"/></linearGradient>')
-        art += (f'<rect x="0" y="{GROUND}" width="1920" height="{1080 - GROUND}" fill="#c99a6a"/>'
+        art += (f'<rect x="0" y="{GROUND}" width="1920" height="{FLOOR - GROUND}" fill="#c99a6a"/>'
                 + "".join(f'<path d="M0 {y} H1920" stroke="#a87a4e" stroke-width="4"/>' for y in (GROUND, 850, 930, 1020))
                 + "".join(f'<rect x="{x}" y="{GROUND - 30}" width="26" height="60" rx="6" fill="#8a5a36"/>' for x in range(60, 1920, 300)))
         return sky, art
-    art += (f'<rect x="0" y="{GROUND}" width="1920" height="{1080 - GROUND}" fill="url(#{p}-gnd)"/>'
+    art += (f'<rect x="0" y="{GROUND}" width="1920" height="{FLOOR - GROUND}" fill="url(#{p}-gnd)"/>'
             f'<path d="M0 {GROUND} C 500 {GROUND - 14}, 1100 {GROUND + 14}, 1920 {GROUND - 6} L1920 {GROUND + 18} L0 {GROUND + 18} Z" fill="#b0d68a"/>')
     if kind == "forest":
         art += ('<g transform="translate(90 800)"><rect x="0" y="0" width="300" height="70" rx="35" fill="#9a6a3e"/><ellipse cx="290" cy="35" rx="26" ry="35" fill="#d6a66e"/>'
@@ -192,7 +193,12 @@ def _indoor(p, kind, rnd):
     wall = rnd.choice((wall, _mix(wall, "#ffffff", 0.35), _mix(wall, "#e9d8c4", 0.3)))
     defs = (f'<linearGradient id="{p}-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcde4"/><stop offset="1" stop-color="#e6f4f1"/></linearGradient>'
             f'<clipPath id="{p}-wclip"><rect x="1320" y="170" width="400" height="340"/></clipPath>')
-    art = f'<rect width="1920" height="1080" fill="{wall}"/>' + _window(p)
+    art = f'<rect width="1920" height="{FLOOR}" fill="{wall}"/>'
+    if kind == "kitchen":  # the tiles run the whole wall, behind the window
+        art += '<rect x="0" y="470" width="1920" height="170" fill="#fffaf2"/>'
+        art += "".join(f'<path d="M{x} 470 V640" stroke="#e6d6c0" stroke-width="3"/>' for x in range(60, 1920, 80))
+        art += '<path d="M0 555 H1920" stroke="#e6d6c0" stroke-width="3"/>'
+    art += _window(p)
     art += f'<polygon points="1320,510 1720,510 1880,{GROUND} 1160,{GROUND}" fill="#fff6dc" opacity="0.35"/>'
     if kind == "factory":
         art += ('<g fill="#7d8b96"><rect x="0" y="90" width="1200" height="16"/><rect x="0" y="126" width="1200" height="10"/></g>'
@@ -225,11 +231,15 @@ def _indoor(p, kind, rnd):
                     f'<rect x="{x + 30}" y="{GROUND - 40}" width="24" height="40" fill="#8a5a31"/><rect x="{x + 196}" y="{GROUND - 40}" width="24" height="40" fill="#8a5a31"/>')
         art += '<path d="M390 360 H 450 M265 270 V 180 H 760 V 330" stroke="#b9733a" stroke-width="18" fill="none" stroke-linecap="round"/>'
     elif kind == "kitchen":
-        art += '<rect x="0" y="470" width="1100" height="170" fill="#fffaf2"/>'
-        art += "".join(f'<path d="M{x} 470 V640" stroke="#e6d6c0" stroke-width="3"/>' for x in range(60, 1100, 80))
-        art += '<path d="M0 555 H1100" stroke="#e6d6c0" stroke-width="3"/>'
-        art += ('<rect x="0" y="640" width="1120" height="30" rx="6" fill="#e9d2b4"/><rect x="0" y="670" width="1100" height="110" fill="#c9966a"/>'
-                '<path d="M180 690 V760 M460 690 V760 M740 690 V760" stroke="#b07f55" stroke-width="4"/>'
+        art += ('<rect x="0" y="640" width="1920" height="30" fill="#e9d2b4"/><rect x="0" y="670" width="1920" height="110" fill="#c9966a"/>'
+                '<rect x="0" y="670" width="1920" height="14" fill="#a87549" opacity="0.45"/>'
+                '<path d="M180 690 V760 M460 690 V760 M740 690 V760 M1020 690 V760 M1300 690 V760 M1580 690 V760 M1860 690 V760" stroke="#b07f55" stroke-width="4"/>'
+                # on the counter: a bamboo steamer and two jars
+                '<g><rect x="690" y="596" width="190" height="44" rx="8" fill="#d9ab70"/><rect x="690" y="552" width="190" height="42" rx="8" fill="#e3b97f"/>'
+                '<path d="M700 552 C 710 520, 860 520, 870 552 Z" fill="#edca95"/><rect x="772" y="514" width="26" height="14" rx="7" fill="#b9834c"/>'
+                '<path d="M690 618 H880 M690 573 H880" stroke="#b9834c" stroke-width="5"/></g>'
+                '<g><rect x="1770" y="560" width="62" height="80" rx="14" fill="#fff6e6"/><rect x="1770" y="590" width="62" height="50" rx="12" fill="#f0dcb8"/><rect x="1776" y="548" width="50" height="18" rx="6" fill="#b9834c"/>'
+                '<rect x="1846" y="580" width="54" height="60" rx="14" fill="#fff6e6"/><rect x="1846" y="604" width="54" height="36" rx="12" fill="#d99a6a"/><rect x="1851" y="568" width="44" height="17" rx="6" fill="#b9834c"/></g>'
                 '<rect x="120" y="190" width="420" height="14" rx="7" fill="#9e6e42"/>'
                 '<g stroke="#8a8f96" stroke-width="10" stroke-linecap="round" fill="none"><path d="M180 204 V300"/><path d="M280 204 V320"/><path d="M380 204 V290"/><path d="M480 204 V310"/></g>'
                 '<circle cx="180" cy="316" r="20" fill="#8a8f96"/><ellipse cx="280" cy="340" rx="18" ry="26" fill="#8a8f96"/><rect x="368" y="290" width="24" height="50" rx="6" fill="#8a8f96"/>')
@@ -241,13 +251,13 @@ def _indoor(p, kind, rnd):
                 '<rect x="130" y="340" width="26" height="60" rx="6" fill="#6fb3d9"/><rect x="170" y="350" width="26" height="50" rx="6" fill="#7fc6a4"/>'
                 '<rect x="210" y="330" width="26" height="70" rx="6" fill="#f0a35e"/><rect x="300" y="352" width="120" height="48" rx="10" fill="#fffaf2"/>'
                 f'<rect x="0" y="620" width="1180" height="34" rx="8" fill="#9fb7c4"/><rect x="0" y="654" width="1160" height="{GROUND - 654}" fill="#b6c9d2"/>'
-                '<g transform="translate(860 470)"><rect x="0" y="130" width="120" height="20" rx="6" fill="#56707e"/><path d="M60 130 V60 L100 30" stroke="#56707e" stroke-width="22" stroke-linecap="round" fill="none"/>'
+                '<g transform="translate(1040 470)"><rect x="0" y="130" width="120" height="20" rx="6" fill="#56707e"/><path d="M60 130 V60 L100 30" stroke="#56707e" stroke-width="22" stroke-linecap="round" fill="none"/>'
                 '<rect x="84" y="0" width="36" height="70" rx="10" fill="#7d97a6" transform="rotate(-35 100 30)"/><rect x="20" y="100" width="80" height="12" rx="6" fill="#7d97a6"/></g>')
-    art += (f'<rect x="0" y="{GROUND}" width="1920" height="{1080 - GROUND}" fill="{floor}"/><rect x="0" y="{GROUND - 6}" width="1920" height="14" fill="{base}"/>')
+    art += (f'<rect x="0" y="{GROUND}" width="1920" height="{FLOOR - GROUND}" fill="{floor}"/><rect x="0" y="{GROUND - 6}" width="1920" height="14" fill="{base}"/>')
     if kind == "factory":  # a yellow safety line along the wall
         art += "".join(f'<path d="M{x} {GROUND + 30} l40 0 l-20 22 l-40 0 Z" fill="#f2c94c"/>' for x in range(0, 1960, 80))
     if kind in ("brewery", "lab", "factory", "smartfarm"):  # tiled floor
-        art += "".join(f'<path d="M{x} {GROUND} L{x + (x - 960) * 0.4:.0f} 1080" stroke="{base}" stroke-width="3" opacity="0.6"/>' for x in range(0, 1921, 160))
+        art += "".join(f'<path d="M{x} {GROUND} L{x + (x - 960) * 0.573:.0f} {FLOOR}" stroke="{base}" stroke-width="3" opacity="0.6"/>' for x in range(0, 1921, 160))
         art += "".join(f'<path d="M0 {y} H1920" stroke="{base}" stroke-width="3" opacity="0.6"/>' for y in (850, 940, 1040))
     else:  # wood boards
         art += "".join(f'<path d="M0 {y} H1920" stroke="{base}" stroke-width="3" opacity="0.5"/>' for y in (830, 890, 960, 1040))
@@ -296,13 +306,18 @@ def world(kind, p, seed=0):
                 f'<rect x="0" y="{GROUND + 8}" width="1920" height="70" fill="url(#{p}-sh)"/>')
     elif kind != "sea":
         art += f'<rect x="0" y="{GROUND - 190}" width="1920" height="190" fill="url(#{p}-hz)"/>'
-    art += f'<rect width="1920" height="1080" fill="url(#{p}-vg)"/>'
+    art += f'<rect width="1920" height="{FLOOR}" fill="url(#{p}-vg)"/>'
     svg = f'<defs>{defs}</defs>{art}'
     # the foreground: out-of-focus leaves in the bottom corners, drawn over the cast and outside the camera group (build_j.stage),
     # so the world drifts behind them
     greens = (("#3f7a45", "#57935a") if kind not in INDOOR else ("#4f8a5b", "#6aa56e"))
-    FG[p] = (f'<g filter="url(#{p}-bl)" opacity="0.92">' + _tuft(f"{p}-fg0", 40 + rnd.randint(0, 50), 1110, 0.8 + rnd.random() * 0.2, greens)
-             + _tuft(f"{p}-fg1", 1880 - rnd.randint(0, 50), 1110, 0.75 + rnd.random() * 0.25, greens[::-1]) + '</g>')
+    FG[p] = (f'<g filter="url(#{p}-bl)" opacity="0.92">' + _tuft(f"{p}-fg0", 40 + rnd.randint(0, 50), 1160, 0.8 + rnd.random() * 0.2, greens)
+             + _tuft(f"{p}-fg1", 1880 - rnd.randint(0, 50), 1160, 0.75 + rnd.random() * 0.25, greens[::-1]) + '</g>')
+
+    if kind == "kitchen":  # no grass on a kitchen floor: a bowl of rice and a jar, out of focus
+        FG[p] = (f'<g filter="url(#{p}-bl)" opacity="0.95"><path d="M-70 1010 C -40 950, 130 950, 160 1010 Z" fill="#fffaf0"/>'
+                 '<path d="M-90 1004 H184 C 180 1070, 130 1110, 90 1120 H0 C -50 1110, -86 1070, -90 1004 Z" fill="#8f6239"/><rect x="-96" y="998" width="286" height="18" rx="9" fill="#a97848"/>'
+                 '<path d="M1800 1120 C 1770 1070, 1776 1010, 1824 990 H1960 V1180 H1812 Z" fill="#7a4a33"/><rect x="1812" y="962" width="160" height="32" rx="14" fill="#915c40"/></g>')
 
     def ambient(t0, d):
         js = []
@@ -319,7 +334,7 @@ def world(kind, p, seed=0):
             js.append(f'    tl.fromTo("#{p}-fan", {{ rotation: 0 }}, {{ rotation: {int(d * 240)}, svgOrigin: "300 100", duration: {d:.2f}, ease: "none" }}, {t0:.2f});')
         if kind == "smartfarm":
             js += [loop(f"#{p}-led{c}{r}", "opacity: 0.45", "", 0.9 + 0.12 * (c + r), t0 + 0.1 * (c * 3 + r), d) for c in range(3) for r in range(3)]
-        js += [loop(f"#{p}-fg{i}", f"rotation: {3 if i else -3}", f"{FG_AT[p][i]} 1110", 1.6 + 0.3 * i, t0 + 0.2 * i, d) for i in (0, 1)]
+        js += [loop(f"#{p}-fg{i}", f"rotation: {3 if i else -3}", f"{FG_AT[p][i]} 1110", 1.6 + 0.3 * i, t0 + 0.2 * i, d) for i in (0, 1) if kind != "kitchen"]
         if kind == "brewery":
             js.append(loop(f"#{p}-gn0", "rotation: 50", "265 500", 0.9, t0, d))
             js.append(loop(f"#{p}-gn1", "rotation: -40", "575 500", 1.1, t0, d))
@@ -439,16 +454,22 @@ def _bowl(p, pal):
 def _tteok(p, pal):
     """Rice-cake sticks piled on a wooden board (the product itself, in front; nothing hides it)."""
     def stick(i, x, y, w=210, h=64):
-        return (f'<g id="{p}-tk{i}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="#fffaf2"/>'
-                f'<ellipse cx="{x + w - h / 2}" cy="{y + h / 2}" rx="{h * 0.3}" ry="{h / 2}" fill="#f1e6d3"/>'
-                f'<rect x="{x + 30}" y="{y + 12}" width="{w - 110}" height="9" rx="4.5" fill="#fff" opacity="0.9"/>'
-                f'<path d="M{x + 24} {y + h - 12} H{x + w - 70}" stroke="#eadcc6" stroke-width="7" stroke-linecap="round"/></g>')
-    svg = ('<ellipse cx="200" cy="262" rx="200" ry="13" fill="#000" opacity="0.12"/>'
+        ex, ey, r = x + w - h * 0.3, y + h / 2, h / 2  # the cut face
+        return (f'<g id="{p}-tk{i}"><path d="M{x + r} {y} H{ex} V{y + h} H{x + r} A{r} {r} 0 0 1 {x + r} {y} Z" fill="url(#{p}-tb)"/>'
+                f'<ellipse cx="{ex}" cy="{ey}" rx="{h * 0.3}" ry="{r}" fill="#f3e7d2" stroke="#e2d0b3" stroke-width="2"/>'
+                f'<path d="M{ex - 5} {ey + r * 0.55:.0f} C {ex - 13} {ey + 4}, {ex - 11} {ey - r * 0.5:.0f}, {ex} {ey - r * 0.68:.0f}" stroke="#fffaf0" stroke-width="5" stroke-linecap="round" fill="none"/>'
+                f'<path d="M{x + 32} {y + 13} H{x + w * 0.52:.0f} M{x + w * 0.6:.0f} {y + 13} h14" stroke="#fff" stroke-width="8" stroke-linecap="round"/></g>')
+    svg = (f'<defs><linearGradient id="{p}-tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf7"/><stop offset="0.55" stop-color="#fbf2e3"/>'
+           '<stop offset="1" stop-color="#e2cfb2"/></linearGradient></defs>'
+           '<ellipse cx="200" cy="262" rx="200" ry="13" fill="#000" opacity="0.12"/>'
            + "".join(f'<path id="{p}-st{i}" d="M{140 + 60 * i} 60 q 16 -22 0 -44 q -16 -22 0 -44" stroke="#c9bdb0" stroke-width="9" fill="none" stroke-linecap="round" opacity="0"/>' for i in range(3))
            + '<rect x="10" y="222" width="380" height="30" rx="12" fill="#b88454"/><rect x="10" y="222" width="380" height="12" rx="6" fill="#cf9b68"/>'
            '<rect x="60" y="250" width="34" height="12" rx="4" fill="#9a6a3e"/><rect x="306" y="250" width="34" height="12" rx="4" fill="#9a6a3e"/>'
-           + stick(0, 36, 158) + stick(1, 158, 158) + stick(2, 96, 96)
-           + '<path d="M300 150 C 312 126, 338 120, 354 130 C 342 148, 322 156, 300 150 Z" fill="#7fae5a"/>')
+           '<path d="M40 241 H150 M190 245 H350" stroke="#a87549" stroke-width="2" stroke-linecap="round" opacity="0.6"/>'
+           '<ellipse cx="200" cy="223" rx="172" ry="5" fill="#6b431f" opacity="0.28"/>'
+           + stick(0, 26, 158, 178) + stick(1, 196, 158, 178)
+           + '<ellipse cx="200" cy="160" rx="92" ry="6" fill="#b99b72" opacity="0.4"/>' + stick(2, 104, 96, 190)
+           + '<path d="M288 162 C 300 136, 328 130, 344 142 C 332 160, 312 168, 288 162 Z" fill="#7fae5a"/>')
 
     def rig(t0, d):
         n = max(0, int((d - 3.0) / 2.0))  # plume i ends at t0 + 0.5 i + 2 n + 2 <= t0 + d (the last plume starts 1 s late)
@@ -664,6 +685,6 @@ def twinkle(gid, x, y, t):
 
 def pin(gid, x, y, color):
     """A map pin whose tip is at (x, y)."""
-    return (f'<g id="{gid}"><ellipse cx="{x}" cy="{y + 4}" rx="22" ry="7" fill="#000" opacity="0.15"/>'
+    return (f'<g id="{gid}"><ellipse class="psh" cx="{x}" cy="{y + 4}" rx="22" ry="7" fill="#000" opacity="0.15"/>'
             f'<path d="M{x} {y} C {x - 8} {y - 30}, {x - 34} {y - 44}, {x - 34} {y - 72} A 34 34 0 1 1 {x + 34} {y - 72} C {x + 34} {y - 44}, {x + 8} {y - 30}, {x} {y} Z" fill="{color}"/>'
             f'<circle cx="{x}" cy="{y - 72}" r="14" fill="#fff"/></g>')

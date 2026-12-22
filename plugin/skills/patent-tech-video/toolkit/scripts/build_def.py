@@ -169,7 +169,7 @@ def d_css(pal):
     .dark .sub {{ color: #a9b8ad; }}
     .card {{ background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(255, 255, 255, 0.95); border-radius: 34px; box-shadow: 0 30px 80px rgba(20, 60, 30, 0.10); }}
     .h {{ font-weight: 700; letter-spacing: -0.035em; line-height: 1.14; }}
-    .foot2 {{ position: absolute; left: 160px; bottom: 44px; font-size: 28px; color: #6b7570; }}
+    .foot2 {{ position: absolute; left: 160px; bottom: 62px; font-size: 28px; color: #6b7570; }}
     .dark .foot2 {{ color: #8fa093; }}
     .ic {{ display: flex; align-items: center; justify-content: center; background: {rgba(a2, 0.16)}; }}
     .dark .ic {{ background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); }}"""
@@ -238,8 +238,8 @@ def d3(c, pal, d):
         <div class="eye" id="d3-e">기술 핵심</div>
         <div class="h" id="d3-t" style="margin-top: 20px; font-size: 76px; color: #fff">{grad_text(c["process"]["title"])}</div>
       </div>
-      <div style="position: absolute; left: 140px; top: {470 + dy}px; width: 1640px; height: 420px">
-        <div class="ln"><i id="d3-fill"></i></div>{nodes}</div>"""
+      <div style="position: absolute; left: 140px; top: {470 + dy}px; width: 1640px; height: 420px"><div class="ln"><i id="d3-fill"></i></div></div>
+      <div style="position: absolute; left: 140px; top: {470 + dy}px; width: 1640px; height: 420px">{nodes}</div>"""
     css = d_css(pal) + f"""
     .ln {{ position: absolute; left: 0; right: 0; top: 128px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }}
     .ln i {{ position: absolute; inset: 0; background: linear-gradient(90deg, {a1}, {a2}); transform-origin: 0% 50%; transform: scaleX(0); }}
@@ -254,9 +254,10 @@ def d3(c, pal, d):
     js = prof_js + [up("#d3-e", 0.3), up("#d3-t", 0.45), f'    tl.fromTo("#d3-fill", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {T[-1] - 0.6:.2f}, ease: "none" }}, 0.9);']
     js += [up(f"#d3-n{i}", t, 0, 0.8, 30) for i, t in enumerate(T)]
     js += [f'    tl.fromTo("#d3-n{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.8, ease: "power2.out", stagger: 0.05 }}, {t + 0.15:.2f});' for i, t in enumerate(T)]
-    # a lit panel wraps the step as it is reached and moves on with the line's fill
+    # a lit panel wraps the step as it is reached and moves on with the line's fill. It is opaque and stacked between the line and
+    # the steps, so the line passes behind the card instead of across it
     js.append(step_ring([f"d3-n{i}" for i in range(n)], [T[0] + 0.3] + [t + 0.05 for t in T[1:]], c["process"].get("carrier", ""), a1,
-                        f"linear-gradient(100deg, {a1}, {a2})", 18, 28, panel=f"background:{rgba(a1, 0.08)};box-shadow:0 0 40px {rgba(a1, 0.18)}",
+                        f"linear-gradient(100deg, {a1}, {a2})", 18, 28, panel=f"background:linear-gradient({rgba(a1, 0.08)},{rgba(a1, 0.08)}),#0c2216;box-shadow:0 0 40px {rgba(a1, 0.18)}",
                         behind=True, tag_fg="#08190f"))
     return scene("d3", 1920, 1080, css, body, "\n".join(js), "dark")
 
