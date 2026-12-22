@@ -490,6 +490,24 @@ def changed(what, before, after, unit="", group=""):
     return f'{josa(what, "은는")} {group}{before}{unit}에서 {josa(str(after) + unit, "으로로")} 달라졌습니다.'
 
 
+def _at_beats(told, beats, st, start, end):
+    """[(from, to, text)] for told = [(beat number, text)]: each with its beat, up to 0.9 s off where a neighbour needs the time
+    to be read. None when that is not enough."""
+    need = [max(1.0, _letters(t) / READ_CPS) + 0.06 for _, t in told]
+    beat = [max(start, st + beats[i] + 0.1) for i, _ in told]
+    at = beat[:]
+    for k in range(1, len(at)):  # a long part runs a moment into the next step
+        at[k] = max(at[k], at[k - 1] + need[k - 1])
+    for k in reversed(range(len(at))):  # a short last step gives its caption a moment of the step before
+        at[k] = min(at[k], (at[k + 1] if k + 1 < len(at) else end) - need[k])
+    if at[0] < start or any(abs(x - y) > 0.9 for x, y in zip(at, beat)):
+        return None
+    # a caption leaves with its item (0.2 s before the next one's), later only when it needs the time
+    stop = [min(x - 0.05, max(x - 0.2, a + n)) for a, x, n in zip(at, at[1:], need)] + [end]
+    return [(round(a, 2), round(b, 2), t if t[-1:] in ENDS or t.endswith(",") else t + ".")
+            for a, b, (_, t) in zip(at, stop, told)]
+
+
 def on_beats(out, fname, st, start, end, source, c):
     """[(from, to, text)] that keeps each sentence about a result on screen with that result: the proof scene shows its
     items one after another (beat_mark in its HTML), while a line spread by its length says the next figure too early or
@@ -523,15 +541,43 @@ def on_beats(out, fname, st, start, end, source, c):
         told.setdefault(at, []).append(s)
     if len(told) < 2:
         return None
-    res = []
-    for i, ss in told.items():
-        a = max(start, st + beats[i] + 0.1)
-        b = min(end, st + beats[i + 1] - 0.1) if i + 1 < len(beats) else end
-        text = " ".join(ss).strip()
-        if b - a < 1 or _letters(text) > READ_CPS * (b - a):
-            return None
-        res.append((round(a, 2), round(b, 2), text if text[-1:] in ENDS or text.endswith(",") else text + "."))
-    return res
+    return _at_beats([(i, " ".join(ss).strip()) for i, ss in told.items()], beats, st, start, end)
+
+
+def on_steps(out, fname, st, start, end, source, c):
+    """on_beats for a process scene that shows one step at a time (C): each part of the line comes with the first step it
+    names. None when the scene has no process-beats mark or the parts do not name the steps in order."""
+    m = re.search(r"<!-- process-beats: ([\d. ]+) -->", open(os.path.join(out, fname), encoding="utf-8").read())
+    beats = [float(x) for x in m.group(1).split()] if m else []
+    steps = ((c.get("process") or {}).get("steps") or [])[:len(beats)]
+    parts = []
+    for x in (p for w in written_sentences(source) for p in re.split(r"(?<=,)\s+", w)):
+        if parts and _letters(parts[-1]) < 8 and parts[-1].endswith(","):
+            parts[-1] += " " + x  # a one-word clause does not stand as a caption of its own
+        else:
+            parts.append(x)
+    if len(beats) < 2 or len(parts) < 2:
+        return None
+
+    def first(text):
+        t = re.sub(r"\s", "", text)
+        for i, s in enumerate(steps):
+            name = _clean(str(s.get("n") or ""))
+            if name and (re.sub(r"\s", "", name) in t or any(len(w) > 1 and w in t for w in re.split(r"[\s·,/]+", name))):
+                return i
+        return None
+    at = [first(p) for p in parts]
+    if at[0] is None or any(b is not None and b <= a for a, b in zip([x for x in at if x is not None], [x for x in at if x is not None][1:])):
+        return None
+    told = []
+    for i, p in zip(at, parts):
+        if i is None:
+            told[-1][1] += " " + p
+        else:
+            told.append([i, p])
+    if len(told) < 2:
+        return None
+    return _at_beats(told, beats, st, start, end)
 
 
 def section_of(fname):
@@ -578,10 +624,40 @@ def _value_line(it):
     if re.search(r"[0-9]$", val):
         said = f'{head} {josa(val, "을를")} 기록했습니다.'
         written = f'{head} {raw}{josa(val, "을를")[len(val):]} 기록했습니다.'
+    elif re.search(r"[가-힣]성$", val) and not re.search(r"[0-9]", val):  # 세포 안전성은 무독성입니다 → 무독성으로 나타났습니다
+        return f'{head} {josa(raw, "으로로")} 나타났습니다.'
+    elif raw in ("강", "약"):
+        return f"{head} {raw}합니다."
+    elif m := re.fullmatch(r"([+\-−])\s*([0-9][0-9.,]*\s*%)", raw):  # +18% → 18% 늘었습니다
+        return f'{head} {m.group(2)} {"늘었습니다" if m.group(1) == "+" else "줄었습니다"}.'
+    elif m := re.search(r"[0-9]\D*(절감|단축|개선|향상|강화|감소|증가|상승|하락)$", raw):
+        return f'{head} {raw}{"했" if m.group(1) in ("감소", "증가", "상승", "하락") else "됐"}습니다.'
+    elif val in ("동일", "우수", "양호", "안정", "적합", "균일", "유사"):
+        return f'{head} {val}합니다.'
     else:
         said = f'{head} {val}입니다.'
         written = f'{head} {raw}입니다.'
     return _as_written(written, said)
+
+
+_CHANGE = re.compile(r"감소|개선|향상|증가|유지|회복|단축|절감|확대|강화|상승|저감|방지|억제|안정|안전|최소|최대|단순|생략")
+
+
+def _merits(c):
+    """The feature tiles' labels, those that say what is good first: '쓴맛 감소가 강점' tells something, '맥즙 당도가 강점'
+    (the label of a bare figure) does not."""
+    ft = c.get("features") or {}
+    got = []
+    for f in ft.get("tiles") or ft.get("items") or []:
+        if isinstance(f, dict) and (lab := _clean(f.get("l") or f.get("t") or f.get("n"))):
+            v = _clean(str(f.get("v") or ""))
+            if re.match(r"(?:무(?!게|늬|한)|無|비(?=첨가|가열|살균)|불필요|없|제로|0(?![.,0-9]))", v) and not _CHANGE.search(lab):
+                # 무첨가 · 식품첨가물: the label alone would praise the very thing that is left out
+                got.append((0, lab if v in lab else f'{lab} {"없음" if v in ("無", "무") else v}'))
+                continue
+            bare = re.search(r"[0-9]", _clean(str(f.get("v") or ""))) and not _CHANGE.search(lab)
+            got.append((1 if bare else 0, lab))
+    return [lab for _, lab in sorted(got, key=lambda x: x[0])]
 
 
 def _flow(names, middle=True):
@@ -600,20 +676,20 @@ def auto_script(c):
     steps = c["process"]["steps"]
     pr = c["proof"]
     if pr.get("kind") == "anatomy":
-        proof = f'{josa(_clean(pr.get("title", "핵심 구성")), "은는")} {", ".join(p["n"] for p in pr["parts"][:3])} 등으로 이루어집니다.'
+        what = _clean(pr.get("title", "핵심 구성"))
+        what = re.sub(r"(?:의)?\s*(?:핵심 )?구성$", "", what) or what  # '공급장치 구성은 … 이루어집니다' → '공급장치는 …'
+        proof = f'{josa(what, "은는")} {", ".join(p["n"] for p in pr["parts"][:3])} 등으로 이루어집니다.'
     else:
         it = pr["items"][0]
         # a plain number is 'recorded'; '²'.isdigit() is True too, so the test is for ASCII digits only
         proof = "그 결과 " + _value_line(it)
-    ft = c.get("features") or {}
-    feats = [f.get("l") or f.get("t") or f.get("n") for f in (ft.get("tiles") or ft.get("items") or []) if isinstance(f, dict)]
-    feats = [_clean(f) for f in feats if f][:2]
+    feats = _merits(c)[:2]
     return {
         "hook": f'{_clean(c["headline"])}.',
         "overview": f'{c["institute"]}{"에서" if c.get("institute") else ""} 개발한 {_clean(c["sub"])}입니다.',
         "process": _flow([_clean(s["n"]) for s in steps]),
         "proof": proof,
-        "figures": "명세서 도면으로 구조를 살펴봅니다.",
+        "figures": "명세서 도면으로 구조를 살펴봅니다." if pr.get("kind") == "anatomy" else "명세서에 실린 도면입니다.",
         "features": (f'{feats[0]}, 그리고 {josa(feats[1], "이가")} 이 기술의 강점입니다.' if len(feats) > 1
                      else f'{josa(_clean(c["features"].get("title", "핵심 특장점")), "을를")} 정리했습니다.'),
         "apps": f'{", ".join(a["n"] for a in c["apps"][:3])} 같은 분야에 활용할 수 있습니다.',
@@ -646,8 +722,7 @@ def auto_extra(c):
                 lines.append(_value_line(it))
         if lines:
             out["proof"] = "또한 " + " ".join(lines)
-    ft = c.get("features") or {}
-    feats = cl((f.get("l") or f.get("t") or f.get("n")) for f in (ft.get("tiles") or ft.get("items") or []) if isinstance(f, dict))
+    feats = _merits(c)
     if len(feats) > 2:
         out["features"] = f'{josa(feats[2], "과와")} {feats[3]}도 장점입니다.' if len(feats) > 3 else f'{feats[2]}도 장점입니다.'
     apps = cl(a.get("n") for a in c.get("apps") or [])
@@ -663,8 +738,7 @@ def short_script(c):
         return [_clean(x) for x in xs if x]
     steps = first(st.get("n") for st in c["process"]["steps"])
     pr = c["proof"]
-    ft = c.get("features") or {}
-    feats = first((f.get("l") or f.get("t") or f.get("n")) for f in (ft.get("tiles") or ft.get("items") or []) if isinstance(f, dict))
+    feats = first(_merits(c))
     apps = first(a.get("n") for a in c.get("apps") or [])
     inst = (c.get("institute") or "").split()
     out = {
@@ -1200,7 +1274,8 @@ def subtitle(out, c, lead=0.6, tail=0.7):
         if not shown:
             report.append(f"{sid}: no fit ({avail:.1f}s)")
             continue
-        paced = on_beats(out, f, st, start, start + avail, source, c) if section_of(f) == "proof" else None
+        follow = {"proof": on_beats, "process": on_steps}.get(section_of(f))
+        paced = follow(out, f, st, start, start + avail, source, c) if follow else None
         if paced:  # each result's caption while that result is on screen
             lines += [(a, b - a, t, sid) for a, b, t in paced]
             report += [f"{sid} [{sec}] {a:.1f}s +{b - a:.1f}s: {t}" for a, b, t in paced]

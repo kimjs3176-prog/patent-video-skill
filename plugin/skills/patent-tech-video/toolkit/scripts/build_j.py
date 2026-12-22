@@ -21,7 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
 import illust  # noqa: E402
-from build import beat_mark, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
+from build import beat_mark, reading_starts, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, STEP_ICONS, clean_steps  # noqa: E402
@@ -304,8 +304,7 @@ def j4(c, pal, d):
     else:
         items = pr["items"][:3]
         k = len(items)
-        span = (d - 0.6) / k
-        T = [round(0.6 + i * span, 2) for i in range(k)]
+        T = reading_starts(0.6, d - 0.6, items[:k])
         blocks = beat_mark(T)
         for i, it in enumerate(items):
             big = it["big"]
@@ -342,7 +341,7 @@ def j4(c, pal, d):
                 js.append(f'    tl.to("#{p}-ck{i - 1}", {{ opacity: 0, duration: 0.3, ease: "power2.in" }}, {T[i] - 0.4:.2f});')
             js.append(f'    tl.fromTo("#{p}-k{i}", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, {T[i]:.2f});')
             js.append(count(f"{p}-n{i}", big, T[i] + 0.3))
-            tc = T[i] + min(2.4, span - 0.8)
+            tc = T[i] + min(2.4, (T[i + 1] if i + 1 < k else d) - T[i] - 0.8)
             over += illust.check(f"{p}-ck{i}", hx, hy)
             over += "".join(illust.sparkle(f"{p}-sp{i}{q}", hx + dx, hy + dy, 0.8) for q, (dx, dy) in enumerate(((-84, 10), (80, -24), (46, 64))))
             js += [illust.pop(f"#{p}-ck{i}", f"{hx} {hy}", tc, 0.6, "back.out(2.2)")] + act.hop(tc)

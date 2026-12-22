@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 
-from narration import changed, josa, on_beats, sentences, speak, spoken  # noqa: E402
+from narration import changed, josa, on_beats, on_steps, sentences, speak, spoken  # noqa: E402
 
 SPEAK = [
     # units and figures
@@ -587,6 +587,67 @@ class Changed(unittest.TestCase):
         self.assertNotIn("달라졌", changed("경도", 5, 5))
 
 
+class AutoLines(unittest.TestCase):
+    def test_word_result(self):
+        from narration import _value_line
+        self.assertEqual(_value_line({"big": "무독성", "l": "세포 안전성"}), "세포 안전성은 무독성으로 나타났습니다.")
+        self.assertEqual(_value_line({"big": "동일", "l": "향"}), "향은 동일합니다.")
+        self.assertEqual(_value_line({"big": "약 50배", "l": "함량"}), "함량은 약 50배입니다.")
+
+    def test_changes_are_told_as_changes(self):
+        from narration import _value_line
+        self.assertEqual(_value_line({"big": "+18", "u": "%", "l": "수확량"}), "수확량은 18% 늘었습니다.")
+        self.assertEqual(_value_line({"big": "30", "u": "% 절감", "l": "약제 사용량"}), "약제 사용량은 30% 절감됐습니다.")
+        self.assertEqual(_value_line({"big": "강", "l": "저항성"}), "저항성은 강합니다.")
+
+    def test_what_is_left_out_is_not_praised(self):
+        from narration import _merits
+        self.assertEqual(_merits({"features": {"tiles": [{"v": "무첨가", "l": "식품첨가물"}, {"v": "無", "l": "냄새"}, {"v": "무독성", "l": "세포 안전성"}]}}),
+                         ["식품첨가물 무첨가", "냄새 없음", "세포 안전성"])
+
+    def test_merits_before_bare_figures(self):
+        from narration import _merits
+        tiles = [{"v": "40.4", "l": "로즈마린산"}, {"v": "보라", "l": "고유 품종"}, {"v": "14.6", "l": "쓴맛 감소"}]
+        self.assertEqual(_merits({"features": {"tiles": tiles}}), ["고유 품종", "쓴맛 감소", "로즈마린산"])
+
+
+class OnSteps(unittest.TestCase):
+    C = {"process": {"steps": [{"n": "줄기세포 획득"}, {"n": "고체배양"}, {"n": "액체배양"}, {"n": "추출·정량"}]}}
+    LINE = "공정은 줄기세포 획득에서 시작해, 고체배양과 액체배양을 거쳐, 추출·정량까지 이어집니다."
+
+    def run_on(self, mark, line):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "x.html"), "w", encoding="utf-8") as f:
+                f.write(mark)
+            return on_steps(d, "x.html", 8.6, 9.2, 17.3, line, self.C)
+
+    def test_each_part_with_its_step(self):
+        cues = self.run_on("<!-- process-beats: 0.35 2.59 5.03 7.47 -->", self.LINE)
+        self.assertEqual(len(cues), 3)
+        self.assertAlmostEqual(cues[1][0], 11.29, 1)
+        self.assertGreater(cues[2][0], 15.2)  # with step 4 (16.07), a little early so it can be read
+        self.assertTrue(all(a[1] <= b[0] for a, b in zip(cues, cues[1:])))
+
+    def test_out_of_order_or_unmarked_falls_back(self):
+        self.assertIsNone(self.run_on("", self.LINE))
+        self.assertIsNone(self.run_on("<!-- process-beats: 0.35 2.59 5.03 7.47 -->", "액체배양을 먼저 거친 다음에, 고체배양으로 넘어갑니다."))
+
+
+class ReadingStarts(unittest.TestCase):
+    def test_longer_text_gets_longer(self):
+        from build import reading_starts
+        T = reading_starts(0.5, 12, [{"l": "당도"}, {"l": "세포 생존율", "s": "산화 손상 세포에 추출물 100 μg/mL 처리 뒤 24시간"}, {"l": "안전성"}])
+        span = [b - a for a, b in zip(T, T[1:] + [12.5])]
+        self.assertEqual(T[0], 0.5)
+        self.assertGreater(span[1], 4.6)
+        self.assertGreater(min(span), 12 / 3 * 0.6)
+
+    def test_equal_text_stays_even(self):
+        from build import reading_starts
+        self.assertEqual(reading_starts(0, 9, [1, 2, 3]), [0, 3, 6])
+
+
 class ProofBeats(unittest.TestCase):
     """Captions without a voice change with the result on screen."""
     C = {"proof": {"items": [{"big": "약 50", "u": "배", "l": "로즈마린산 함량"}, {"big": "73.74", "u": "%", "l": "세포 생존율 회복"},
@@ -618,7 +679,7 @@ class ProofBeats(unittest.TestCase):
         self.assertIsNone(self.pace("안전성은 무독성입니다. 함량은 약 50배입니다."))  # not in the order shown
         self.assertIsNone(self.pace("함량은 약 50배이고 생존율은 73.74%입니다."))  # one clause for two
         self.assertIsNone(self.pace("함량은 약 50배입니다. 안전성은 무독성입니다.", beats=""))
-        self.assertIsNone(self.pace("함량은 약 50배로 " + "아주 긴 설명이 이어지는 문장이며 " * 4 + "끝입니다. 안전성은 무독성입니다."))
+        self.assertIsNone(self.pace("함량은 약 50배로 " + "아주 긴 설명이 이어지는 문장이며 " * 6 + "끝입니다. 안전성은 무독성입니다."))
 
 
 class Flow(unittest.TestCase):

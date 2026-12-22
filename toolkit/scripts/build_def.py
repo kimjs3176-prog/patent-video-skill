@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import beat_mark, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
+from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
@@ -306,8 +306,7 @@ def d4(c, pal, d):
         return scene("d4", 1920, 1080, css, body, "\n".join(js), "light")
     items = pr["items"][:3]
     k = len(items)
-    span = (d - 0.6) / k
-    T = [round(0.4 + i * span, 2) for i in range(k)]
+    T = reading_starts(0.4, d - 0.6, items[:k])
     blocks, js = beat_mark(T), []
     for i, it in enumerate(items):
         big = it["big"]

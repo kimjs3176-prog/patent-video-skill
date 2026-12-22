@@ -492,6 +492,20 @@ def s3(c, pal):
 """
 
 
+def reading_starts(start, length, items):
+    """When each item of a one-at-a-time scene begins: the time is shared out by how much there is to read, so a long line is
+    not cut off before it is read while a two-word item idles. No item falls under about 70 % of an even share."""
+    def words(it):
+        if not isinstance(it, dict):
+            return 4
+        texts = [it.get(k) for k in ("n", "d", "l", "s", "big", "v")] + [b.get("l") for b in it.get("bars") or [] if isinstance(b, dict)]
+        return min(16, sum(len(re.sub(r"<[^>]+>", " ", str(t)).split()) for t in texts if t))
+    w = [4 + words(it) for it in items]
+    mean = sum(w) / max(1, len(w))
+    w = [max(x, 0.7 * mean) for x in w]
+    return [round(start + length * sum(w[:i]) / sum(w), 2) for i in range(len(w))]
+
+
 def beat_mark(times):
     """The scene times at which the proof scene shows each result, left in its HTML: the captions change with them
     (narration.on_beats)."""
@@ -506,8 +520,7 @@ def s4_stats(c, pal, recap=False):
     pr = c["proof"]
     items = pr["items"][:3]
     k = len(items)
-    span = (DUR["s4"] - 0.9) / k
-    T = [round(0.7 + i * span, 2) for i in range(k)]
+    T = reading_starts(0.7, DUR["s4"] - 0.9, items[:k])
     stats, groups, bar_js = [beat_mark(T)], [], []
     recap = recap and k >= 2
     up = 56 if recap else 0  # the main block moves up to make room for the tiles

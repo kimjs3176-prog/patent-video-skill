@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import beat_mark, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
+from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
 from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
@@ -78,12 +78,12 @@ def _later(i):
 
 
 def beats(sid, items, dur, start=0.35, ghost=True):
-    """Evenly spaced hard-cut beats; each beat div is shown from its start (later beats sit on top)."""
+    """Hard-cut beats, each as long as its text needs; each beat div is shown from its start (later beats sit on top)."""
     n = len(items)
-    span = (dur - start) / n
+    T = reading_starts(start, dur - start, items)
     js = []
     for i in range(n):
-        t = start + i * span
+        t, span = T[i], (T[i + 1] if i + 1 < n else dur) - T[i]
         if i > 0:
             # a beat is out of the page before its cut and once the next one covers it: text left under a later beat
             # is unseen, but it is still there, and hyperframes 0.10 counts the pair as overlapping text
@@ -93,7 +93,7 @@ def beats(sid, items, dur, start=0.35, ghost=True):
         js.append(f'    tl.fromTo("#{sid}-b{i} .pop", {{ opacity: 0, scale: 1.35 }}, {{ opacity: 1, scale: 1, duration: 0.34, ease: "expo.out", stagger: 0.08 }}, {t + 0.12:.2f});')
         if ghost:
             js.append(f'    tl.fromTo("#{sid}-b{i} .ghost", {{ x: 120 }}, {{ x: -80, duration: {span + 0.3:.2f}, ease: "none" }}, {t:.2f});')
-    return [round(start + i * span, 2) for i in range(n)], js
+    return T, js
 
 
 def c1(c, pal, d):
@@ -163,9 +163,10 @@ def c3(c, pal, d):
         {art}
         <div class="k pop" style="top: 1120px; font-size: {wrap_fit(st["d"], 66, 936, 2)}px; font-weight: 700; line-height: 1.25">{E(st["d"])}</div>
       </div>""")
-    T, js = beats("c3", steps, d)
+    T, js = beats("c3", steps, d - 0.4)  # the next scene covers the last 0.4 s
     js += [f'    tl.fromTo("#c3-b{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.7, ease: "power2.out", stagger: 0.04 }}, {t + 0.15:.2f});'
            for i, t in enumerate(T)]
+    divs.append(f'<!-- process-beats: {" ".join(f"{t:.2f}" for t in T)} -->')  # one step at a time: the captions follow (narration.on_steps)
     return page("c3", "".join(divs), "\n".join(js), fl[1])
 
 
@@ -261,7 +262,7 @@ def cf(c, pal, d):
         <div class="k pop" style="top: 320px; font-size: 92px">{name}</div>
         {art}{cap}
       </div>""")
-    T, js = beats("cf", items, d)
+    T, js = beats("cf", items, d - 0.4)
     js += [f'    tl.fromTo("#cf-b{i} img", {{ scale: 1.15 }}, {{ scale: 1, duration: 1.6, ease: "power2.out" }}, {t:.2f});' for i, t in enumerate(T)] if figs else []
     js += [f'    tl.fromTo("#cf-b{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.9, ease: "power2.out", stagger: 0.04 }}, {t + 0.1:.2f});'
            for i, t in enumerate(T)] if not figs else []
@@ -282,7 +283,7 @@ def c5(c, pal, d):
         <div class="k pop" style="top: 560px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(t["v"], 330, 940)}px; line-height: 1.05; white-space: nowrap">{E(t["v"])}</div>
         <div class="k pop" style="top: 1010px; font-size: {fit(t["l"], 112, 936)}px">{E(t["l"])}</div>
       </div>""")
-    _, js = beats("c5", tiles, d, 0.3)
+    _, js = beats("c5", tiles, d - 0.4, 0.3)
     return page("c5", "".join(divs), "\n".join(js), fl[2])
 
 
