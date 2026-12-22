@@ -89,6 +89,40 @@ def source_text(c, root=None):
     return _norm(" ".join(parts))
 
 
+def rights(c, root=None):
+    """(level, where, message) about the patent's own number and standing, against the gazette's front page and KIPRIS's record."""
+    d = os.path.join(root or ROOT, "data", "patents", str(c.get("appno", "")))
+    bib, front = {}, ""
+    try:
+        with open(os.path.join(d, "biblio.json"), encoding="utf-8") as fh:
+            bib = json.load(fh)
+    except (OSError, ValueError):
+        pass
+    try:
+        with open(os.path.join(d, "fulltext.txt"), encoding="utf-8", errors="replace") as fh:
+            front = fh.read().split("=====PAGE=====")[0]
+    except OSError:
+        pass
+    bib = bib if isinstance(bib, dict) else {}
+    short = lambda n: re.sub(r"-0000$", "", re.sub(r"\s", "", str(n or "")))  # noqa: E731
+    m = re.search(r"\(\s*11\s*\)\s*(등록|공개)번호\s*([\d-]{8,})", front)
+    reg = short(bib.get("registerNumber")) or (short(m[2]) if m and m[1] == "등록" else "")
+    pub = short(bib.get("openNumber")) or (short(m[2]) if m and m[1] == "공개" else "")
+    has, label = short(c.get("regno")), str(c.get("patlabel") or "등록특허")
+    if has and (reg or pub):
+        if has not in (reg, pub):
+            yield "오류", "regno", f"특허번호 {has}이(가) 공보와 다름: " + " · ".join(f"{k}번호 {v}" for k, v in (("등록", reg), ("공개", pub)) if v)
+        elif has != reg and "등록" in label:
+            yield "오류", "patlabel", f"공개번호 {has}에 \"{label}\" 표시: " + (f"등록번호 {reg}로 바꾸기" if reg else '"공개특허"로 바꾸기')
+        elif has != reg and reg:
+            yield "주의", "regno", f"이미 등록된 특허: 등록번호 {reg}로 바꾸고 patlabel은 \"등록특허\""
+        elif has == reg and "공개" in label:
+            yield "오류", "patlabel", f"등록번호 {has}에 \"{label}\" 표시: \"등록특허\"로 바꾸기"
+    state = str(bib.get("registerStatus") or "")
+    if re.search(r"거절|소멸|취하|포기|무효|각하|취소", state):
+        yield "확인", "-", f"KIPRIS 상태가 \"{state}\"(자료를 받은 때 기준): 권리가 없는 특허의 기술이전 영상이 맞는지 사용자에게 알리고 진행"
+
+
 def _numtext(v):
     """A JSON number as the figure it shows: 23 → '23', 650.5 → '650.5' (no exponent, no trailing zeros)."""
     return str(v) if isinstance(v, int) else (f"{v:.10f}".rstrip("0").rstrip(".") or "0")
@@ -154,6 +188,9 @@ def _check(c, root):
     script = _script(c)
     screen = [(at, v) for at, v in shown(c) if "narration" not in at]
     screen_nums = {n for _, v in screen for n in numbers(v)}
+
+    # ---- the patent's own number and standing
+    out += rights(c, root)
 
     # ---- lines the writer broke by hand (<br />) should carry an even share: one long line over a stub reads lopsided
     for at, v in screen:
@@ -228,7 +265,7 @@ def _check(c, root):
     if len(chip_vals & tile_vals) >= 3:
         add("주의", "features.tiles", "개요(chips)와 강점(tiles)이 같은 값 3개 이상: 강점은 '그래서 무엇이 좋아지나'로 다르게")
     bigs = [plain(s.get("big", "") + s.get("u", "")) for s in c["process"].get("steps", [])]
-    if len(bigs) >= 3 and len(set(bigs)) == 1:
+    if len(bigs) >= 3 and len(set(bigs)) == 1 and bigs[0]:
         add("주의", "process.steps[].big", "모든 단계의 핵심 값이 같음: 단계마다 그 단계의 조건을")
 
     # ---- the caption script
@@ -247,8 +284,8 @@ def _check(c, root):
         for s in ss:
             if _letters(s) > 40:
                 add("주의", at, f"긴 문장({_letters(s)}자): 25자 안팎 두 문장으로 나누기 - \"{s[:24]}…\"")
-            if len(numbers(s)) > 3:
-                add("주의", at, f"한 문장에 수치 {len(numbers(s))}개: 하나~둘만 남기고 나머지는 화면에 맡기기 - \"{s[:24]}…\"")
+            if (n := len(numbers(re.sub(r"\d+\s?(?:단계|차|번째)", "", s)))) > 3:
+                add("주의", at, f"한 문장에 수치 {n}개: 하나~둘만 남기고 나머지는 화면에 맡기기 - \"{s[:24]}…\"")
             if s.count(",") + s.count("·") >= 3:
                 add("주의", at, f"나열식 문장(쉼표·가운뎃점 {s.count(',') + s.count('·')}개): 순서를 잇는 말로 풀기 - \"{s[:24]}…\"")
         for n in numbers(v):

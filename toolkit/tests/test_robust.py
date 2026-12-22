@@ -168,6 +168,8 @@ class Readings(unittest.TestCase):
                          (["구글 엘엘씨"], "73"))
         self.assertEqual(kipris.holders_from_text("(73) 특허권자\n충청남도 농업기술원\n충청남도 예산군 신암면 추사로 167\n(72)"),
                          (["충청남도 농업기술원"], "73"))
+        self.assertEqual(kipris.holders_from_text("(71) 출원인\n대한민국(관리부서:농촌진흥청)\n경기 수원시 권선구 서둔동 250번지\n주식회사 지원하이텍\n"
+                                                  "서울특별시 구로구 구로동 170-5 우림이비지센터\n3층 310\n(72)"), (["대한민국(관리부서:농촌진흥청)", "주식회사 지원하이텍"], "71"))
 
 
 class Story(unittest.TestCase):

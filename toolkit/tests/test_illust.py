@@ -78,6 +78,12 @@ class CastTest(unittest.TestCase):
                 self.assertEqual(illust.rep(d, per) % 2, 1)
         self.assertEqual(illust.loop("#x", "rotation: 4", "0 0", 1.0, 0, 1.5), "")
 
+    def test_instruments(self):
+        for hero, title, want in (("gauge", "휴대용 유채 수분 측정기", ("field", "meter")), ("chip", "우유 항생제 검출키트", ("smartfarm", "meter")),
+                                  ("sensor", "포도 비파괴 당도 선별장치", ("field", "grape")), ("flask", "로즈마린산 대량생산 방법", ("lab", "flask")),
+                                  ("gauge", "혼합 사료 급이기", ("lab", "flask")), ("flask", "토양 분석기", ("field", "meter"))):
+            self.assertEqual(illust.cast({"hero": hero, "title": title})[:2], want, title)
+
     def test_every_cast_draws(self):
         pal = ("#ffd36e", "#ff9f43", "#ff6b6b")
         for w in illust.WORLDS:

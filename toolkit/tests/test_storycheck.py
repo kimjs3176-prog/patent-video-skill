@@ -101,5 +101,35 @@ class StoryTest(unittest.TestCase):
         self.assertTrue(storycheck.check({"process": 3, "features": [], "proof": None}))
 
 
+class Rights(unittest.TestCase):
+    """The film's patent number is the gazette's, called what it is."""
+
+    def found(self, bib, front, **c):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            d = os.path.join(root, "data", "patents", "1")
+            os.makedirs(d)
+            with open(os.path.join(d, "biblio.json"), "w", encoding="utf-8") as fh:
+                json.dump(bib, fh)
+            with open(os.path.join(d, "fulltext.txt"), "w", encoding="utf-8") as fh:
+                fh.write(front)
+            return [(lv, at) for lv, at, _ in storycheck.rights(dict(c, appno="1"), root)]
+
+    def test_number_and_label(self):
+        reg = {"registerNumber": "10-1015999-0000", "openNumber": "10-2009-0109728", "registerStatus": "등록"}
+        self.assertEqual(self.found(reg, "", regno="10-1015999", patlabel="등록특허"), [])
+        self.assertEqual(self.found(reg, "", regno="10-1015998", patlabel="등록특허"), [("오류", "regno")])
+        self.assertEqual(self.found(reg, "", regno="10-1015999", patlabel="공개특허"), [("오류", "patlabel")])
+        self.assertEqual(self.found(reg, "", regno="10-2009-0109728", patlabel="공개특허"), [("주의", "regno")])
+        self.assertEqual(self.found(reg, "", regno="10-2009-0109728", patlabel="등록특허"), [("오류", "patlabel")])
+
+    def test_front_page_and_refused(self):
+        front = "(11) 공개번호   10-2009-0106917\n=====PAGE====="
+        self.assertEqual(self.found({}, front, regno="10-2009-0106917", patlabel="공개특허"), [])
+        self.assertEqual(self.found({"registerStatus": "거절"}, front, regno="10-2009-0106928", patlabel="공개특허"), [("오류", "regno"), ("확인", "-")])
+        self.assertEqual(self.found({}, "", regno="10-1", patlabel="등록특허"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

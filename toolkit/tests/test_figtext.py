@@ -95,6 +95,21 @@ class Choice(unittest.TestCase):
                 got = {n: [f["no"] for f in visuals.pick_figures(c, n)] for n in (1, 2, 4, 6)}
         self.assertEqual(got, {1: ["4"], 2: ["4", "6"], 4: ["2", "4", "5", "6"], 6: list("123456")})
 
+    def test_no_block_diagram_for_a_cover(self):
+        kinds = {"3": "수분 측정기의 제어블록도", "1": "수분 측정기의 외관 사시도", "2": "수분 측정기의 분해 사시도"}
+        with tempfile.TemporaryDirectory() as root:
+            d = os.path.join(root, "data", "patents", "1")
+            os.makedirs(d)
+            named = {f"fig-p{p}-IM{n}.jpg": {"no": n, "desc": kinds[n], "rank": figtext.rank(kinds[n])} for p, n in ((1, "3"), (7, "1"), (8, "2"))}
+            for f in named:
+                with open(os.path.join(d, f), "wb") as fh:
+                    fh.write(f.encode() * 700)
+            c = {"appno": "1", "proof": {"kind": "stats"}}
+            with mock.patch.object(visuals, "ROOT", root), mock.patch.object(visuals, "_dims", lambda p: (800, 600)), \
+                    mock.patch.object(visuals, "_paper_crop", lambda p: None), mock.patch.object(figtext, "names", lambda *a: named):
+                self.assertEqual([[f["no"] for f in g] for g in (visuals.pick_figures(c, 1), visuals.pick_figures(c, 2), visuals.pick_figures(c, 3), visuals.lead_first(c))],
+                                 [["1"], ["1", "2"], ["3", "1", "2"], ["1", "3", "2"]])
+
 
 if __name__ == "__main__":
     unittest.main()
