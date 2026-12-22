@@ -59,10 +59,12 @@ pot/home→집·화분, sensor/chip/fan/snow/drop/phone/camera/wifi/solar/bulb�
 bowl/cookpot/fork/bread→주방·그릇, 그 밖→실험실·플라스크(바깥 배경은 농부, 실내는 연구원). hero가 안 맞으면 `signature.type`으로 고른다
 (lineage→온실, loop→스마트팜, journey→공장). hero가 `animal`·`bee`면 제목(없으면 부제·헤드라인)에 먼저 나온 축종이 주인공이 된다: 한우·소, 젖소·낙농, 돼지·양돈, 닭·육계·계란, 오리, 염소·산양, 경주마·말,
 반려견·강아지·펫, 고양이, 꿀벌·양봉, 누에·양잠(개·고양이는 집, 꿀벌은 숲, 나머지는 농장). 축종이 안 나오면 animal은 소, bee는 화분.
+음식·음료 hero(bowl/cookpot/fork/bread/cup/beer/bottle)는 제목·부제·헤드라인에 먼저 나온 제품이 주인공이 된다: 김치→항아리와 김치 접시, 된장·고추장·간장·장아찌·젓갈→장독, 막걸리·전통주→양조장·장독, 떡→떡, 녹차·홍차·커피→찻잔, 음료·주스·식혜→유리잔, 빵·케이크→빵.
+화분이 나올 자리에 딸기·토마토·고추(파프리카)·배추가 적혀 있으면 그 작물을 그린다. 축사·돈사·계사·가축분뇨 설비(hero가 fan/filter/sensor 등)는 스마트팜·공장 대신 농장과 그 축종(없으면 소)이 나온다.
 같은 배경이라도 출원번호로 하늘색(낮·노을·맑음)·해·구름·나무 위치·벽 색·시계가 달라진다.
 배경마다 창(집·주방 커튼, 양조장 아치창, 실험실 블라인드, 공장 고창, 스마트팜은 제어 화면)과 앞쪽 소품이 다르고, 장면마다 같은 배경을 다른 거리·방향에서 잡는다(`illust.FRAMES`).
 인물은 출원번호 끝자리가 짝수면 짧은 머리, 홀수면 단발이며 한 영상에서는 같은 인물이 나온다.
-콘텐츠에 `"illust": {"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|rice|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask", "person": "farmer|researcher"}`를 넣으면 바꾼다.
+콘텐츠에 `"illust": {"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|rice|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage", "person": "farmer|researcher"}`를 넣으면 바꾼다.
 세계+주인공+손 흔드는 인물과 제목 카드 → 주인공 클로즈업, 스펙 칩 말풍선이 점선으로 이어짐 → 길(실내는 컨베이어) 위 단계 표지판, 재료 토큰이 통통 튀며 이동 →
 인물이 보드를 가리키고 수치 카운트업·막대, 체크와 반짝임(anatomy: 도면+부품 목록) → **도면이 핀으로 꽂힘** → 주인공 양옆으로 특장점 → 활용분야 핀이 떨어지고 카드가 섬 → 엔딩 카드와 인사하는 인물.
 장면 전환: 강조색 가장자리의 크림 종이가 옆으로 지나감.

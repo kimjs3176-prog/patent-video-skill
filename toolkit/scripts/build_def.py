@@ -359,8 +359,9 @@ def d4(c, pal, d):
         js += item_swap("d4", i, T, keep)
         js.append(count(f"d4-n{i}", big, T[i]))
         js.append(f'    tl.fromTo("#d4-k{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut" }}, {T[i] + 0.4:.2f});' if not bars else "")
-    body = f"""{grad_defs("d4-lg", darken(a1, 0.3), darken(a3, 0.2))}{blocks}<div class="foot2">{E(c.get("source", ""))}</div>"""
+    body = f"""{grad_defs("d4-lg", darken(a1, 0.3), darken(a3, 0.2))}{blocks}<div class="foot2" id="d4-src">{E(c.get("source", ""))}</div>"""
     css += "\n    .blk, .rt { position: absolute; inset: 0; }" + ITEM_CSS
+    js.append(up("#d4-src", 0.7, dist=16) if c.get("source") else "")
     return scene("d4", 1920, 1080, css, body, "\n".join(x for x in js if x), "light")
 
 

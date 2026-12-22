@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 from build import beat_mark, step_mark, count_js, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import proof_icon, ITEM_CSS, spotlight, call_ring, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon  # noqa: E402
+from visuals import draw, tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon  # noqa: E402
 
 W, H = 1080, 1920
 SLOTS = [("b1", "b1-cover", 0.0, 5.0), ("b2", "b2-summary", 4.5, 6.5), ("b3", "b3-process", 10.5, 10.0),
@@ -304,18 +304,20 @@ def b5(c, pal, d):
     nr = max(1, (len(shown) + 1) // 2)
     y0 = first_row(f.get("title", "핵심 |특장점"))
     th = min(420, (CARD_H - 60 - y0 - 30 * (nr - 1)) // nr)
+    art = tile_art(c, shown) if th >= 350 else []  # a picture over the figure, where the tile is tall enough for both
     for i, t in enumerate(shown):
         x, y = 60 + (i % 2) * 435, y0 + (i // 2) * (th + 30)
-        tiles += (f'<div class="b5-t tint" id="b5-t{i}" style="left: {x}px; top: {y}px; height: {th}px"><div class="v" style="font-size: {fit(t["v"], 82, 340)}px">{E(t["v"])}</div>'
+        tiles += (f'<div class="b5-t tint" id="b5-t{i}" style="left: {x}px; top: {y}px; height: {th}px">{f'<div class="pc">{icon(art[i], 82, acc, 5)}</div>' if art else ""}<div class="v" style="font-size: {fit(t["v"], 82, 340)}px{f"; top: {round(106 + (th - 350) * 0.25)}px" if art else ""}">{E(t["v"])}</div>'
                   f'<div class="l" style="font-size: {fit(t["l"], 44, 340)}px">{E(t["l"])}</div><div class="s" style="font-size: {fit(t["s"], 34, 340)}px">{E(t["s"])}</div></div>')
     body = f"""<div class="eyebrow">HIGHLIGHTS</div><div class="ttl">{emph(f.get("title", "핵심 |특장점"), acc)}</div>{tiles}"""
     extra = f""".b5-t {{ position: absolute; width: 405px; border-radius: 36px; }}
     .b5-t .v {{ position: absolute; left: 32px; top: 46px; font-weight: 900; color: {acc}; letter-spacing: -0.03em; white-space: nowrap; }}
+    .b5-t .pc {{ position: absolute; left: 30px; top: {24 if th < 390 else 28}px; width: 82px; height: 82px; }}
     .b5-t .l {{ position: absolute; left: 32px; bottom: 92px; font-weight: 800; white-space: nowrap; }}
     .b5-t .s {{ position: absolute; left: 32px; bottom: 38px; font-weight: 600; color: {SUB}; white-space: nowrap; }}"""
     script = """
-    tl.fromTo(".b5-t", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out", stagger: 0.2 }, 0.5);""" + "\n" + "\n".join(
-        spotlight("#b5-t{i}", shown, 2.4, d - 0.7, f'scale: 1.04, backgroundColor: "{rgba(pal[1], 0.34)}"', f'scale: 1, backgroundColor: "{rgba(pal[1], 0.14)}"'))
+    tl.fromTo(".b5-t", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out", stagger: 0.2 }, 0.5);""" + "\n" + "\n".join([draw(f"#b5-t{i} .ic", 0.75 + 0.2 * i) for i in range(len(art))]
+        + spotlight("#b5-t{i}", shown, 2.4, d - 0.7, f'scale: 1.04, backgroundColor: "{rgba(pal[1], 0.34)}"', f'scale: 1, backgroundColor: "{rgba(pal[1], 0.14)}"'))
     return wrap("b5", css, top, body, script, d, extra)
 
 
