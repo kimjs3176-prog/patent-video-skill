@@ -3,7 +3,7 @@
 Usage: python -I -X utf8 -u tools/produce.py [--template A..I|S] [--narrate [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]]
        [--no-captions] [--no-render] [--keep-renders] [order | N-M | N~M ...]
 Orders pick contents by their file-name prefix (7 137 146); N-M or N~M is an inclusive range (1-100, 101~205), so two renderers
-can split a batch. An unknown argument stops the run instead of being ignored. Needs Node.js 22+ (hyperframes@0.9.107).
+can split a batch. An unknown argument stops the run instead of being ignored. Needs Node.js 22.19+ (hyperframes@0.10.58).
 Template A writes renders/<order>-<appno>.mp4; template X writes renders_x/... A adds the signature scenes when the content
 has a signature block (S is an alias of A); E is D in a navy colour theme. By default a video has no voice-over: it carries
 burned-in captions of its script, timed over each scene (narration.subtitle, no speech synthesis). --narrate (or
@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # python -I ignores PYTHONIOENCODING: keep progress output (Korean, CLI bars) printable on a cp949 console
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-from hfpin import HF, NPX, run_tree  # noqa: E402
+from hfpin import HF, NODE_MIN, NPX, node_version, run_tree  # noqa: E402
 
 FLAGS = {"--narrate", "--no-narrate", "--captions", "--no-captions", "--music", "--no-music", "--stt", "--no-stt", "--no-story", "--no-render",
          "--no-3d", "--keep-renders"}  # --no-3d, --music, --no-music: no effect (3D cover, background music removed); --keep-renders: see stamp()
@@ -95,22 +95,14 @@ def options(argv):
     return o
 
 
-def node_major():
-    try:
-        r = subprocess.run(["node", "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    m = re.match(r"v?(\d+)\.", r.stdout.strip())
-    return int(m.group(1)) if m else None
-
-
 def preflight():
     """Stop before any work when no video could get through; otherwise every one fails on its own, an hour or more later."""
-    v = node_major()
+    v = node_version()
+    need = ".".join(map(str, NODE_MIN))
     if v is None or not shutil.which(NPX):
-        die("Node.js (node and npx) not found on PATH - HyperFrames needs Node.js 22 or newer: https://nodejs.org")
-    if v < 22:  # hyperframes@0.9.107 declares engines node >=22; on 18/20 every check fails after build and narration
-        die(f"Node.js {v} found - {HF} needs Node.js 22 or newer: install the current LTS from https://nodejs.org")
+        die(f"Node.js (node and npx) not found on PATH - HyperFrames needs Node.js {need} or newer: https://nodejs.org")
+    if v < NODE_MIN:  # an older one fails every check, after build and narration
+        die(f"Node.js {v[0]}.{v[1]} found - {HF} needs Node.js {need} or newer: install the current LTS from https://nodejs.org")
     missing = [x for x in ("ffmpeg", "ffprobe") if not shutil.which(x)]
     if missing:  # narration timing, the thumbnail and every export need them: say so now, not after the first render
         die(f"{' and '.join(missing)} not found on PATH - install FFmpeg (https://ffmpeg.org/download.html) and open a new terminal")

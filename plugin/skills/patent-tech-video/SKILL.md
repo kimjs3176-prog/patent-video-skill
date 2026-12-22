@@ -16,7 +16,7 @@ Claude(또는 서브에이전트)는 **명세서를 읽고 그 기술만의 구�
 그래서 S가 설 수 있는 특허는 S를 기본으로 권하고, 시그니처 설계를 콘텐츠 작성보다 먼저 한다.
 
 **영상을 만드는 프로그램(파이썬 스크립트·템플릿·폰트)인 툴킷은 이 스킬 안 `${CLAUDE_SKILL_DIR}/toolkit/`에 함께 들어 있다(`TOOLKIT`).**
-플러그인 없이 저장소를 받아 쓰는 경우엔 저장소의 `toolkit/`이 `TOOLKIT`이다. Node.js 22+·ffmpeg·파이썬 패키지(`TOOLKIT/requirements.txt`)는 사용자 PC에 있어야 한다.
+플러그인 없이 저장소를 받아 쓰는 경우엔 저장소의 `toolkit/`이 `TOOLKIT`이다. Node.js 22.19+·ffmpeg·파이썬 패키지(`TOOLKIT/requirements.txt`)는 사용자 PC에 있어야 한다.
 작업 폴더 = `PROJ` (예: `~/patent-video-<주제>`). 모든 명령은 `PROJ`에서 실행.
 `PROJ/tools/produce.py`가 있으면 툴킷이 이미 그 프로젝트에 들어 있는 것이다. 이 스킬의 `references/`(작성 규칙·템플릿 설명·예제)는 스킬 폴더 `${CLAUDE_SKILL_DIR}/references/`에서 읽는다.
 Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파이썬은 `python -I -X utf8 ...`로 실행한다
@@ -96,7 +96,7 @@ Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파�
   결과는 `videos_<t>/<slug>/captions.txt`에서 장면별로 확인한다.
 - 사전 조건(툴킷 README의 "툴킷 설치"에 있음, 설치는 사용자가 한다): Node.js **22+**, ffmpeg(`ffprobe` 포함), Python 3.10+와 툴킷의 파이썬 패키지.
   첫 검사(check) 때 툴킷이 HyperFrames(약 120MB)와 렌더용 Chrome(약 330MB)을 화면 출력 없이 몇 분간 내려받으므로, 멈춘 것이 아니라고 미리 알린다.
-  setup이 끝나면 빠진 도구를 알려 주고, `produce.py`도 시작할 때 Node 22+·numpy를 검사해 빠진 것이 있으면 빌드 전에 멈춘다.
+  setup이 끝나면 빠진 도구를 알려 주고, `produce.py`도 시작할 때 Node 22.19+·numpy를 검사해 빠진 것이 있으면 빌드 전에 멈춘다.
   빠진 것이 있으면 그 메시지를 사용자에게 전하고 README의 해당 절을 안내한다(대신 설치하지 않는다).
 
 | 템플릿 | 비율·길이 | 성격 | 적합 |

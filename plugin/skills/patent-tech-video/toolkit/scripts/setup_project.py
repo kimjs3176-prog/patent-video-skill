@@ -16,9 +16,7 @@ The KIPRIS key is NOT copied: write it to <project>/.env as KIPRIS_API_KEY=... (
 import glob
 import json
 import os
-import re
 import shutil
-import subprocess
 import sys
 import time
 
@@ -30,8 +28,7 @@ REFS = next((r for r in (os.path.join(os.path.dirname(SKILL), "references"),
             os.path.join(os.path.dirname(SKILL), "plugin", "skills", "patent-tech-video", "references"))
 SFX_FALLBACK = os.path.join(os.path.expanduser("~"), ".claude", "skills", "media-use", "audio", "assets", "sfx")
 sys.path.insert(0, os.path.join(SKILL, "scripts"))
-from hfpin import HF  # noqa: E402  the HyperFrames pin produce.py checks and renders with
-NODE_MIN = 22  # the pin's package.json: engines node >=22 (on 18/20 every video fails at its check, after build and narration)
+from hfpin import HF, NODE_MIN, node_version  # noqa: E402  the HyperFrames pin produce.py checks and renders with
 
 
 def backup(have):
@@ -108,16 +105,6 @@ def main(dst):
     doctor(dst)
 
 
-def node_major():
-    """Major version of the node on PATH, or None when it does not answer."""
-    try:
-        r = subprocess.run(["node", "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    m = re.match(r"v?(\d+)\.", r.stdout.strip())
-    return int(m.group(1)) if m else None
-
-
 def has_key(dst, name):
     """name is set in the environment or the project's .env (as narration.env_key reads it)."""
     if os.environ.get(name, "").strip():
@@ -135,9 +122,9 @@ def doctor(dst):
     import importlib.util
     missing = [t for t in ("node", "npx", "ffmpeg", "ffprobe") if not shutil.which(t)]
     if "node" not in missing:
-        v = node_major()
+        v = node_version()
         if v is None or v < NODE_MIN:
-            missing.append(f"Node.js {NODE_MIN}+ for {HF} (found {'a node that does not answer --version' if v is None else f'v{v}'})")
+            missing.append(f"Node.js {NODE_MIN[0]}.{NODE_MIN[1]}+ for {HF} (found {'a node that does not answer --version' if v is None else f'v{v[0]}.{v[1]}'})")
     # numpy: the drawings' pen strokes (figtrace.py); python -I sees no user-site packages
     missing += [f"python package {m}" for m in ("openpyxl", "pypdf", "fontTools", "brotli", "numpy") if importlib.util.find_spec(m) is None]
     if sys.version_info < (3, 10):
@@ -150,7 +137,7 @@ def doctor(dst):
     if missing:
         print("missing:", ", ".join(missing))
         print("  python -m pip install -r", os.path.join(SKILL, "requirements.txt"),
-              f" / Node.js {NODE_MIN}+ (https://nodejs.org) / ffmpeg")
+              f" / Node.js {NODE_MIN[0]}.{NODE_MIN[1]}+ (https://nodejs.org) / ffmpeg")
     print(f"note: the first check downloads {HF} (~120 MB) and its Chrome (~330 MB) once, with no output for minutes; "
           f"to fetch them now: npx --yes {HF} browser ensure")
 
