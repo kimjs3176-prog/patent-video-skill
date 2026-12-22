@@ -217,6 +217,18 @@ def _check(c, root):
             if hi >= 6 and lo < hi * 0.5:
                 add("주의", at, f"줄 길이 불균형({' / '.join(str(_letters(x)) for x in lines)}자): 줄마다 글자 수가 비슷하게 끊기 - \"{' / '.join(lines)[:40]}\"")
 
+    # ---- marks on the drawing that would lie on one another (a mark is about 58 x 40 px on a drawing fitted to 640 x 590)
+    pr = c.get("proof") or {}
+    if pr.get("kind") == "anatomy":
+        import visuals
+        size = visuals._dims(os.path.join(root or ROOT, "data", "patents", str(c.get("appno")), str(pr.get("figure") or ""))) or (640, 590)
+        k = min(640 / size[0], 590 / size[1])
+        parts = [q for q in pr.get("parts") or [] if isinstance(q.get("x"), (int, float)) and isinstance(q.get("y"), (int, float))]
+        for i, q in enumerate(parts):
+            for r in parts[i + 1:]:
+                if abs(q["x"] - r["x"]) * size[0] * k < 50 and abs(q["y"] - r["y"]) * size[1] * k < 36:
+                    add("주의", "proof.parts", f"도면 위 부호가 겹침: {q.get('n')}({q.get('ref') or '-'})와 {r.get('n')}({r.get('ref') or '-'}) - 같은 부품 안에서 서로 떨어진 곳을 가리키게 x, y 조정")
+
     # ---- a medicine: what was shown on animals or cells is not yet shown on people
     if re.search(r"약학|의약|치료|예방용|항암|항염|백신", str(c.get("title") or "")):
         told = " ".join(v for at, v in list(screen) + script if "proof" in at)
