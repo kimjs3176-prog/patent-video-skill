@@ -164,8 +164,9 @@ def b3(c, pal, d):
                  f'<div class="big" style="font-size: {bs}px">{E(big)}</div></div>')
     T = [round(0.7 + i * ((d - 1.4) / n), 2) for i in range(n)]
     body = f"""<div class="eyebrow">HOW IT WORKS</div><div class="ttl">{emph(c["process"]["title"], acc)}</div>
-        <div class="b3-line" style="top: {y0 + 48}px; height: {(n - 1) * rh}px"><div id="b3-fill"></div></div>{rows}"""
-    extra = f""".b3-line {{ position: absolute; left: 105px; width: 6px; border-radius: 3px; background: #e5e7eb; }}
+        <div id="b3-hl" style="top: {y0 - 26}px; height: {min(rh - 12, 170)}px"></div><div class="b3-line" style="top: {y0 + 48}px; height: {(n - 1) * rh}px"><div id="b3-fill"></div></div>{rows}"""
+    extra = f"""#b3-hl {{ position: absolute; left: 36px; right: 36px; border-radius: 34px; background: {acc}; opacity: 0; }}
+    .b3-line {{ position: absolute; left: 105px; width: 6px; border-radius: 3px; background: #e5e7eb; }}
     #b3-fill {{ position: absolute; left: 0; top: 0; width: 6px; height: 100%; border-radius: 3px; background: {acc}; transform-origin: 50% 0%; transform: scaleY(0); }}
     .b3-r {{ position: absolute; left: 60px; right: 60px; height: {rh}px; }}
     .b3-r .node {{ position: absolute; left: 0; top: 0; width: 96px; height: 96px; border-radius: 50%; background: #fff; border: 5px solid #d1d5db; display: flex; align-items: center; justify-content: center; }}
@@ -175,7 +176,11 @@ def b3(c, pal, d):
     .b3-r .d {{ position: absolute; left: 120px; top: 68px; font-weight: 600; color: {SUB}; white-space: nowrap; }}
     .b3-r .big {{ position: absolute; right: 0; top: 0; height: 60px; line-height: 60px; font-family: Outfit, NotoKR; font-weight: 800; color: {acc}; white-space: nowrap; }}"""
     js = "\n".join(
-        f'    tl.fromTo("#b3-r{i}", {{ opacity: 0, x: 40 }}, {{ opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }}, {t});\n'
+        # every step stands there pale from the start, so the card is never half empty; its turn lights it up
+        f'    tl.fromTo("#b3-r{i}", {{ opacity: 0, x: 40 }}, {{ opacity: 0.3, x: 0, duration: 0.45, ease: "power3.out" }}, {0.15 + 0.06 * i:.2f});\n'
+        f'    tl.to("#b3-r{i}", {{ opacity: 1, duration: 0.35, ease: "power2.out" }}, {max(t, 0.62 + 0.06 * i):.2f});\n'
+        + (f'    tl.to("#b3-hl", {{ y: {i * rh}, duration: 0.55, ease: "power3.inOut" }}, {t - 0.2:.2f});\n' if i else
+           f'    tl.fromTo("#b3-hl", {{ opacity: 0, scaleX: 0.94 }}, {{ opacity: 0.1, scaleX: 1, duration: 0.45, ease: "power2.out" }}, {t});\n') +
         f'    tl.set("#b3-r{i}", {{ className: "b3-r on" }}, {t + 0.2:.2f});'
         for i, t in enumerate(T))
     script = f"""
