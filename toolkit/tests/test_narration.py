@@ -581,7 +581,7 @@ class Narration(unittest.TestCase):
 
 class Changed(unittest.TestCase):
     def test_unit_on_both_figures(self):
-        self.assertEqual(changed("수분", 35, 42, "%", "대조군 "), "수분은 대조군 35%에서 42%로 달라졌습니다.")
+        self.assertEqual(changed("수분", 35, 42, "%", "대조군 "), "수분은 대조군 35%에서 42%로 높아졌습니다.")
 
     def test_no_change_is_not_called_one(self):
         self.assertNotIn("달라졌", changed("경도", 5, 5))

@@ -31,6 +31,7 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -221,12 +222,16 @@ def speak(text):
     # ①, ８, ⑩ → 1, 8, 10, so the rules below see a number. Sub- and superscripts stay as written (Fe₂O₃, NH₄⁺, SO₄²⁻, 95%¹):
     # the voice reads them as before and the caption keeps them, where plain digits ran into one number (SO42⁻)
     t = "".join(ch if ch in _SUP + _SUB else _plain(ch) for ch in t)
+    t = re.sub(r"[！-～]", lambda m: chr(ord(m.group()) - 0xFEE0), t)  # full-width letters and marks: ＬＥＤ → LED
     for w, r in _SAY:  # the content's own readings first: DEW POT → 듀 팟 (its particle re-picked: BORA CELL이 → 보라 셀이)
         t = re.sub(rf"(?<![A-Za-z0-9가-힣]){re.escape(w)}(?![A-Za-z0-9])(?:{_PART})?", lambda m, r=r: _say(r, m.group(1)), t)
     t = re.sub(r"(?<![A-Za-z])CRISPR(?:\s*[/-]\s*Cas\s*9)?(?![A-Za-z])", lambda m: "크리스퍼 카스나인" if "Cas" in m.group() else "크리스퍼", t)  # spelled out letter by letter
     # an equivalent written between the unit and its per-part (12 mg GAE/g: gallic acid equivalents per gram) moves after the
     # whole unit, so the per rules below read it: 그램당 12 밀리그램 GAE. Left as it was, the voice said 슬래시 g
     t = re.sub(r"(?<![A-Za-z])((?:m|μ|µ|n)?g)\s+([A-Z]{1,3}E)\s*/\s*(100\s*g|kg|g|mL|L)(?![A-Za-z])", r"\1/\3 \2", t)
+    t = re.sub(r"[φΦ⌀∅]\s*(?=\d)", "지름 ", t)  # φ20 mm
+    t = re.sub(r"(\d\s*k?V)\s*/\s*(\d+(?:\.\d+)?)\s*(m?)A(?![A-Za-z])", lambda m: f"{m[1]}, {m[2]} {'밀리' if m[3] else ''}암페어", t)  # 12V/5A
+    t = re.sub(r"(?<![A-Za-z])Wi-?Fi(?![A-Za-z])", "와이파이", t, flags=re.I)
     t = re.sub(r"(?<=\d)\s*a(?=당)", "아르", t)  # 10 a당 → 10아르당 (the farm-area unit, read as a letter)
     t = re.sub(r"(?<![\d.])([35])\s?['’′]\s?-?\s?(?=말단|UTR|쪽|방향)", r"\1 프라임 ", t)  # the ends of a DNA strand: 5'-말단 → 5 프라임 말단
     # moisture bases: 12% (w.b.) → 12퍼센트, 습량 기준; 8% d.b. → 8퍼센트 건량 기준
@@ -486,17 +491,29 @@ def scene_key(fname):
     return re.sub(r"^[a-z]+\d*-", "", os.path.basename(fname)[:-5])
 
 
+_COUNTED = re.compile(r".*(량|수|시간|기간|일수|비용|면적|무게|중량)$")  # things that grow or shrink; others rise or fall
+
+
+def _way(what, before, after, words):
+    """The word of `words` (more, less, higher, lower) for a move from before to after; '' when either is not a number."""
+    try:
+        up = float(str(after).replace(",", "")) > float(str(before).replace(",", ""))
+    except ValueError:
+        return ""
+    return words[(0 if _COUNTED.fullmatch(_clean(what)) else 2) + (not up)]
+
+
 def changed(what, before, after, unit="", group=""):
-    """경도는 대조군 30%에서 18%로 달라졌습니다. The unit on both figures, and no change claimed where there is none."""
+    """경도는 대조군 30%에서 18%로 낮아졌습니다. The unit on both figures, and no change claimed where there is none."""
     if str(before) == str(after):
         return f'{josa(what, "은는")} {group}{before}{unit}, 그대로입니다.'
-    return f'{josa(what, "은는")} {group}{before}{unit}에서 {josa(str(after) + unit, "으로로")} 달라졌습니다.'
+    return f'{josa(what, "은는")} {group}{before}{unit}에서 {josa(str(after) + unit, "으로로")} {_way(what, before, after, ("늘었습니다", "줄었습니다", "높아졌습니다", "낮아졌습니다")) or "달라졌습니다"}.'
 
 
-def _at_beats(told, beats, st, start, end):
+def _at_beats(told, beats, st, start, end, need=None):
     """[(from, to, text)] for told = [(beat number, text)]: each with its beat, up to 0.9 s off where a neighbour needs the time
-    to be read. None when that is not enough."""
-    need = [max(1.0, _letters(t) / READ_CPS) + 0.06 for _, t in told]
+    to be read (need: the seconds a text takes when it is spoken). None when that is not enough."""
+    need = [need(t) if need else max(1.0, _letters(t) / READ_CPS) + 0.06 for _, t in told]
     beat = [max(start, st + beats[i] + 0.1) for i, _ in told]
     at = beat[:]
     for k in range(1, len(at)):  # a long part runs a moment into the next step
@@ -511,7 +528,7 @@ def _at_beats(told, beats, st, start, end):
             for a, b, (_, t) in zip(at, stop, told)]
 
 
-def on_beats(out, fname, st, start, end, source, c):
+def on_beats(out, fname, st, start, end, source, c, need=None):
     """[(from, to, text)] that keeps each sentence about a result on screen with that result: the proof scene shows its
     items one after another (beat_mark in its HTML), while a line spread by its length says the next figure too early or
     too late. None when the scene has one item, the sentences do not tell the items in order, or one would be too fast to
@@ -544,7 +561,7 @@ def on_beats(out, fname, st, start, end, source, c):
         told.setdefault(at, []).append(s)
     if len(told) < 2:
         return None
-    return _at_beats([(i, " ".join(ss).strip()) for i, ss in told.items()], beats, st, start, end)
+    return _at_beats([(i, " ".join(ss).strip()) for i, ss in told.items()], beats, st, start, end, need)
 
 
 def on_steps(out, fname, st, start, end, source, c):
@@ -682,24 +699,46 @@ def _as_written(written, said):
     return written if speak(written) == speak(said) else said
 
 
+# how a value that is a word, not a figure, ends its sentence: 부작용 · 없음 → 부작용은 없습니다 ("없음입니다" is a form, not speech)
+_WORD_END = {**{w: w + "합니다" for w in ("동일", "우수", "양호", "적합", "균일", "유사", "안전", "탁월", "가능", "불필요", "간편", "간단", "편리", "신속", "강력", "저렴", "무해", "충분")},
+             **{w: w + "됐습니다" for w in ("유지", "확인", "입증", "검증", "완료", "개선", "향상", "강화", "보존", "단축", "절감", "인정", "해소", "억제", "차단", "제거", "방지", "생략")},
+             **{w: w + "했습니다" for w in ("통과", "감소", "증가", "합격", "성공")},
+             **{w + "음": w + "습니다" for w in ("없", "있", "적", "높", "낮", "많", "작", "짧", "좋", "넓", "얇")},
+             "안정": "안정적입니다", "뛰어남": "뛰어납니다", "빠름": "빠릅니다", "큼": "큽니다", "강함": "강합니다", "강": "강합니다", "약": "약합니다",
+             "불검출": "검출되지 않았습니다", "미검출": "검출되지 않았습니다", "무발생": "발생하지 않았습니다", "미발생": "발생하지 않았습니다"}
+
+
+_CHANGED = re.compile(r"(.*[가-힣A-Za-z0-9)]{2})\s+(절감|단축|감소|증가|개선|향상|상승|하락|저감|유지|회복)")
+
+
 def _value_line(it):
     """'<label>은 <value>입니다.' / '…을 기록했습니다.' for one proof item, written as on screen when that reads the same."""
     val = speak(f'{it.get("big", "")}{it.get("u", "")}').rstrip(".")
     raw = _clean(f'{it.get("big", "")}{it.get("u", "")}')
     head = josa(_clean(it["l"]), "은는")
+    if m := re.fullmatch(r"(.*\S)\s+없음", _clean(it["l"])):
+        if raw in _WORD_END and raw != "없음":  # 부작용 없음 · 안전 → 부작용이 없고 안전합니다
+            return f'{josa(m.group(1), "이가")} 없고 {_WORD_END[raw]}.'
+        if raw == "정상":
+            return f'{josa(m.group(1), "이가")} 없고 정상입니다.'
+    if raw in _WORD_END:
+        return f"{head} {_WORD_END[raw]}."
+    if (m := _CHANGED.fullmatch(_clean(it["l"]))) and re.fullmatch(r"약?\s*[0-9][0-9.,]*(?:\s*[~∼〜–-]\s*[0-9][0-9.,]*)?\s*(?:%|배|분|시간|일|개월|회|[A-Za-z/℃°]+)", raw):
+        what, how = josa(m.group(1), "은는"), m.group(2)  # 농약 사용량 절감 · 38% → 농약 사용량은 38% 절감됐습니다
+        if how in ("유지", "회복"):
+            return f'{what} {raw}{josa(val, "으로로")[len(val):]} {how}됐습니다.'
+        return f'{what} {raw} {how}{"했" if how in ("감소", "증가", "상승", "하락") else "됐"}습니다.'
+    if m := re.fullmatch(r"(\d+/\d+)", raw):
+        return f"{head} {raw} 수준입니다."
     if re.search(r"[0-9]$", val):
         said = f'{head} {josa(val, "을를")} 기록했습니다.'
         written = f'{head} {raw}{josa(val, "을를")[len(val):]} 기록했습니다.'
     elif re.search(r"[가-힣]성$", val) and not re.search(r"[0-9]", val):  # 세포 안전성은 무독성입니다 → 무독성으로 나타났습니다
         return f'{head} {josa(raw, "으로로")} 나타났습니다.'
-    elif raw in ("강", "약"):
-        return f"{head} {raw}합니다."
-    elif m := re.fullmatch(r"([+\-−])\s*([0-9][0-9.,]*\s*%)", raw):  # +18% → 18% 늘었습니다
-        return f'{head} {m.group(2)} {"늘었습니다" if m.group(1) == "+" else "줄었습니다"}.'
+    elif m := re.fullmatch(r"([+\-−]?)\s*([0-9][0-9.,]*\s*(?:%|배))\s*([↑↓▲▼]?)", raw) if re.search(r"[+\-−↑↓▲▼]", raw) else None:  # +18%, 18%↑ → 18% 늘었습니다
+        return f'{head} {m.group(2)} {"늘었습니다" if (m.group(3) or m.group(1)) in ("+", "↑", "▲") else "줄었습니다"}.'
     elif m := re.search(r"[0-9]\D*(절감|단축|개선|향상|강화|감소|증가|상승|하락)$", raw):
         return f'{head} {raw}{"했" if m.group(1) in ("감소", "증가", "상승", "하락") else "됐"}습니다.'
-    elif val in ("동일", "우수", "양호", "안정", "적합", "균일", "유사"):
-        return f'{head} {val}합니다.'
     else:
         said = f'{head} {val}입니다.'
         written = f'{head} {raw}입니다.'
@@ -832,6 +871,13 @@ def short_script(c):
     return {k: [x for x in v if has_words(x)] for k, v in out.items()}
 
 
+def against(t, check):
+    """수량은 대비 품종 510kg보다 많은 560kg입니다. The value alone when the two are equal or not numbers."""
+    u, way = t.get("unit", ""), _way(t["l"], t["check"], t["new"], ("많은", "적은", "높은", "낮은")) if t["check"] != t["new"] else ""
+    than = f'{check} {t["check"]}{u}보다 {way} '.lstrip() if way else ""
+    return f'{josa(t["l"], "은는")} {than}{t["new"]}{u}입니다.'
+
+
 def auto_sig_script(c):
     """Per-scene lines for template S when the signature block has no authored narration."""
     sg = c["signature"]
@@ -886,7 +932,7 @@ def auto_sig_script(c):
         if ev:
             out["tree"] += " 실제로 " + changed(ev["l"], ev["control"], ev["treated"], ev.get("u", ""))
     if sg.get("traits"):
-        out["traits"] = " ".join(f'{josa(t["l"], "은는")} {t["new"]}{t.get("unit", "")}입니다.' for t in sg["traits"][:2])
+        out["traits"] = " ".join(against(t, sg.get("check", "대비 품종") if i == 0 else "") for i, t in enumerate(sg["traits"][:2]))
     rs = sg.get("result") or {}
     if rs:
         out[{"ct": "result", "tubes": "tubes", "gel": "gel"}[rs["kind"]]] = " ".join(
@@ -1280,10 +1326,11 @@ def plan(c, slots):
         return sig_script(c), scene_key, shorts, extra, merged
     authored = {k: v for k, v in (c.get("narration") or {}).items() if has_words(v)}  # '' or '.' falls back like a missing line
     script = {k: v for k, v in {**auto_script(c), **authored}.items() if k not in SILENT}  # unwritten sections fall back
-    if not pick_figures(c):  # the figures scene falls back to step pictograms: no line about drawings
-        script.pop("figures", None)
-    texts = assign(slots, script, merged)
     shorts = short_script(c)
+    if not pick_figures(c) and ("figures" not in authored or "도면" in authored["figures"]):  # the scene shows every step instead: no line about drawings
+        n = min(6, len(c["process"]["steps"]))
+        script["figures"], shorts["figures"] = f"{n}단계 공정을 한눈에 정리했습니다.", ["공정을 한눈에 봅니다."]
+    texts = assign(slots, script, merged)
     extra = {k: v for k, v in auto_extra(c).items() if k not in authored}  # only after auto lines, not the author's
     return texts, section_of, shorts, extra, merged
 
@@ -1350,6 +1397,19 @@ def subtitle(out, c, lead=0.6, tail=0.7):
     return report
 
 
+def by_result(out, fname, st, start, end, source, c, voice):
+    """[(start, spoken text, mp3, seconds, rate, written text)]: a proof scene voiced sentence by sentence, each with the result
+    it tells (one clip for the whole line named the second figure a second before the screen did). None when the scene shows one
+    result, a sentence tells two, or they do not fit at a natural pace; the line is then voiced whole."""
+    for rate in ("+0%", "+6%"):
+        parts = on_beats(out, fname, st, start, end, source, c, lambda t: synth(speak(t), voice, rate)[1] + 0.2)
+        if parts and all(t[-1:] in ENDS for _, _, t in parts):
+            return [(a, speak(t), *synth(speak(t), voice, rate), rate, t) for a, _, t in parts]
+        if not parts and on_beats(out, fname, st, start, end, source, c) is None:
+            return None
+    return None
+
+
 # lead/tail: the pause before a line and before the next scene. The clips carry no silence of their own (tidy), so the voice
 # starts about when it did with the untrimmed clips (0.45 s + 0.2 s of padding) and ends at least 0.45 s before the cross-fade
 def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
@@ -1375,6 +1435,16 @@ def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
         core = len(sentences(speak(texts[sec])))
         source = texts[sec] + (" " + extra[sec] if extra.get(sec) else "")
         got = fit(source, avail, voice, core, fastest="+12%")
+        parts = by_result(out, f, st, start, start + avail, source, c, voice) if section_of(f) == "proof" and got and got[0] == spoken(source) else None
+        for k, (a, t, mp3, dur, rate, wrote) in enumerate(parts or []):
+            clip = f"{sid}.{k + 1}" if k else sid
+            shutil.copyfile(mp3, os.path.join(vdir, clip + ".mp3"))
+            clips.append(f'      <audio id="nar-{clip.replace(".", "-")}" class="clip" src="assets/voice/{clip}.mp3" data-start="{a:.2f}" data-duration="{dur:.2f}" '
+                         f'data-track-index="{20 + len(clips) % 2}" data-volume="1"></audio>')
+            voiced.append((a, dur, caption_text(wrote, t), clip))
+            report.append(f"{clip} [{sec}] {a:.1f}s +{dur:.1f}s rate {rate}: {t}")
+        if parts:
+            continue
         # a shorter line at a natural pace beats the full one sped up. The hook's stand-ins are its headline, then the bare
         # name: only the headline is said calmly in its place (a hook of the name alone is too thin to open on)
         calm = [] if got else shorts.get(sec, [])[:1 if sec == "hook" else None]

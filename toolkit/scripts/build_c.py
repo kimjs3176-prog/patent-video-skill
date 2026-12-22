@@ -14,7 +14,7 @@ import gsapjs  # noqa: E402
 from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
-from visuals import ITEM_CSS, spotlight, call_ring, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, process_icons, step_icon  # noqa: E402
+from visuals import proof_icon, ITEM_CSS, spotlight, call_ring, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, process_icons  # noqa: E402
 
 W, H = 1080, 1920
 DARK, PAPER = "#0d0d12", "#f3efe6"
@@ -202,7 +202,7 @@ def c4(c, pal, d):
         fg = ink(bg)
         big = it["big"] + it.get("u", "")
         bars = fit_bars(it.get("bars"), 3)
-        rows = f'<div class="pop">{icon(it.get("icon") or step_icon(it["l"], "chart"), 460, fg, 5)}</div>'
+        rows = f'<div class="pop">{icon(proof_icon(items, i), 460, fg, 5)}</div>'
         if bars:
             rows = ""
             mx = bar_max(it, bars)

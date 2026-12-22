@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 from build import beat_mark, step_mark, count_js, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import ITEM_CSS, spotlight, call_ring, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
+from visuals import proof_icon, ITEM_CSS, spotlight, call_ring, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon  # noqa: E402
 
 W, H = 1080, 1920
 SLOTS = [("b1", "b1-cover", 0.0, 5.0), ("b2", "b2-summary", 4.5, 6.5), ("b3", "b3-process", 10.5, 10.0),
@@ -241,7 +241,7 @@ def b4(c, pal, d):
                 js.append(bar_grow(f"#b4-f{i}-{j}", shares[j], was[j] if keep else None, bar_at(T[i] + 0.4, j, bars), T[i] + 0.05).strip())
             was = shares
         else:
-            rows = f'<div style="position: absolute; left: 280px; top: 800px">{icon(it.get("icon") or step_icon(it["l"], "chart"), 400, "url(#b4-lg)", 4)}</div>'
+            rows = f'<div style="position: absolute; left: 280px; top: 800px">{icon(proof_icon(items, i), 400, "url(#b4-lg)", 4)}</div>'
         blocks += (f'<div class="b4-it"><div class="lt" id="b4-l{i}"><div class="big" style="font-size: {fit(big, 210, 840)}px"><span id="b4-n{i}">{E(it["big"])}</span><small>{E(it.get("u", ""))}</small></div>'
                    f'<div class="l" style="font-size: {fit(it["l"], 66, 830)}px">{E(it["l"])}</div><div class="s" style="font-size: {fit_lines(it.get("s"), 40, 830)}px">{it.get("s", "")}</div></div><div class="rt" id="b4-r{i}">{rows}</div></div>')
         js += [x.strip() for x in item_swap("b4", i, T, keep, quick=True)]
