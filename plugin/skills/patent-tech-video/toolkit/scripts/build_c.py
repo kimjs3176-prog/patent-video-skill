@@ -14,7 +14,7 @@ import gsapjs  # noqa: E402
 from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
-from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
+from visuals import ITEM_CSS, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
 
 W, H = 1080, 1920
 DARK, PAPER = "#0d0d12", "#f3efe6"
@@ -207,13 +207,16 @@ def c4(c, pal, d):
             rows = ""
             mx = bar_max(it, bars)
             rh = min(210, 600 // len(bars[:3]))
+            shares = [max(0.01, min(1, br["v"] / mx)) for br in bars]
+            gj, gap, gjs = bar_gap(f"c4-g{i}", it, bars, shares, T[i] + 1.3, (T[i + 1] if i + 1 < len(items) else d - 0.6) - 0.05, pal[0] if bg == DARK else DARK, DARK if bg == DARK else PAPER, 936)
+            js += gjs
             for j, br in enumerate(bars[:3]):
                 hi = br.get("hi")
                 band_bg = (pal[0] if bg == DARK else DARK) if hi else ("rgba(255,255,255,0.18)" if bg == DARK else "rgba(13,13,18,0.14)")
                 track = "rgba(255,255,255,0.16)" if bg == DARK else "rgba(13,13,18,0.12)"
                 rows += (f'<div class="band" style="top: {j * rh}px"><span style="font-size: {fit(br["l"], 46, 660)}px">{E(br["l"])}</span><em>{E(br.get("t", ""))}</em>'
-                         f'<div class="trk" style="background: {track}"><div class="fill" id="c4-f{i}-{j}" style="background: {band_bg}"></div></div></div>')
-                js.append(f'    tl.fromTo("#c4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 0.6, ease: "expo.out" }}, {bar_at(T[i] + 0.5, j, bars):.2f});')
+                         f'<div class="trk" style="background: {track}"><div class="fill" id="c4-f{i}-{j}" style="background: {band_bg}"></div>{gap if j == gj else ""}</div></div>')
+                js.append(f'    tl.fromTo("#c4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {shares[j]:.4f}, duration: 0.6, ease: "expo.out" }}, {bar_at(T[i] + 0.5, j, bars):.2f});')
         num = re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", it["big"].replace(",", ""))
         divs.append(f"""
       <div class="beat" id="c4-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
@@ -224,12 +227,12 @@ def c4(c, pal, d):
         <div style="position: absolute; left: 72px; right: 72px; top: 1050px; height: 620px">{rows}</div>
       </div>""")
         if num:
-            count_js.append(build_count(f"#c4-n{i}", it["big"], T[i] + 0.15, 0.9, "expo.out"))
+            count_js.append(build_count(f"#c4-n{i}", it["big"], T[i] + 0.02, 0.9, "expo.out"))
     extra = """    .band { position: absolute; left: 0; right: 0; height: 130px; }
     .band span { position: absolute; left: 0; top: 0; line-height: 60px; font-weight: 800; white-space: nowrap; }
     .band em { position: absolute; right: 0; top: 0; font-style: normal; font-size: 50px; line-height: 60px; font-weight: 900; }
     .band .trk { position: absolute; left: 0; right: 0; top: 72px; height: 56px; }
-    .band .fill { position: absolute; left: 0; top: 0; width: 100%; height: 56px; transform-origin: 0% 50%; }"""
+    .band .fill { position: absolute; left: 0; top: 0; width: 100%; height: 56px; transform-origin: 0% 50%; }""" + ITEM_CSS
     src = f'<div class="k" style="top: 1700px; font-size: 32px; font-weight: 600; line-height: 1.4; color: {PAPER}; z-index: 5" id="c4-src">{E(c.get("source", ""))}</div>'
     # source line follows the field it sits on (beat 0 dark, then light fields)
     if len(T) > 1:

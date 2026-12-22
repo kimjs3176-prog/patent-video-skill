@@ -7,6 +7,7 @@ import hashlib
 import os
 import re
 import struct
+from html import escape
 
 from build import AUDIO_MARK, ROOT
 
@@ -81,11 +82,11 @@ def temp_profile(sid, steps, xs, top, h, times, line, band, dot="#ffffff", capti
     segs = "".join(f'<path id="{sid}-ps{k}" d="M{mids[k - 1][1]:.0f} {mids[k - 1][2]:.0f} L{mids[k][1]:.0f} {mids[k][2]:.0f}" fill="none" stroke="{line}" '
                    f'stroke-width="5" stroke-linecap="butt" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" />' for k in range(1, len(mids)))
     x0, x1 = xs[0] - 60, xs[-1] + 60
-    html = (f'<svg width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore>'
+    html = (f'<div id="{sid}-prof"><svg width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore>'
             f'<line x1="{x0:.0f}" y1="{top + h:.0f}" x2="{x1:.0f}" y2="{top + h:.0f}" stroke="rgba(128,128,128,0.35)" stroke-width="2" />{bands}{segs}</svg>'
             f'<div id="{sid}-pdot" style="position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; background: {dot}; '
             f'box-shadow: 0 0 18px {line}; opacity: 0" data-layout-ignore></div>'
-            f'<div style="position: absolute; left: {x0:.0f}px; top: {top + h + 6:.0f}px; font-size: 28px; color: {caption}; white-space: nowrap">온도 조건(명세서) ℃</div>')
+            f'<div style="position: absolute; left: {x0:.0f}px; top: {top + h + 6:.0f}px; font-size: 28px; color: {caption}; white-space: nowrap">온도 조건(명세서) ℃</div></div>')
     js = []
     for k, (i, x, y) in enumerate(mids):
         t = times[i]
@@ -96,9 +97,9 @@ def temp_profile(sid, steps, xs, top, h, times, line, band, dot="#ffffff", capti
         else:
             js += [f'    tl.to("#{sid}-ps{k}", {{ strokeDashoffset: 0, duration: {glide}, ease: "power2.inOut" }}, {t + 0.1:.2f});',
                    f'    tl.to("#{sid}-pdot", {{ x: {x:.0f}, y: {y:.0f}, duration: {glide}, ease: "power2.inOut" }}, {t + 0.1:.2f});',
-                   f'    tl.to("#{sid}-pb{mids[k - 1][0]}", {{ opacity: 0.6, duration: 0.4 }}, {t + 0.1 + glide * 0.8:.2f});']
+                   f'    tl.to("#{sid}-pb{mids[k - 1][0]}", {{ opacity: 0.6, duration: {min(0.4, glide):.2f} }}, {t + 0.1 + glide * 0.8:.2f});']
             arrive = t + 0.1 + glide * 0.8
-        js.append(f'    tl.fromTo("#{sid}-pb{i}", {{ scaleY: 0, opacity: 0, transformOrigin: "50% 50%" }}, {{ scaleY: 1, opacity: 1, duration: 0.6, ease: "power3.out" }}, {arrive:.2f});')
+        js.append(f'    tl.fromTo("#{sid}-pb{i}", {{ scaleY: 0, opacity: 0, transformOrigin: "50% 50%" }}, {{ scaleY: 1, opacity: 1, duration: {min(0.6, glide * 0.86):.2f}, ease: "power3.out" }}, {arrive:.2f});')
     return html, js
 
 
@@ -244,6 +245,99 @@ def bar_at(base, j, bars, gap=0.12, last=0.25):
     if bars[j].get("hi"):
         return base + gap * max(0, len(rest) - 1) + last
     return base + gap * rest.index(j)
+
+
+ITEM_CSS = """
+    .lt > *, .rt { opacity: 0; }
+    .gap { position: absolute; top: 0; bottom: 0; border-radius: 12px; opacity: 0; }"""
+
+
+def same_chart(items, i, n=4):
+    """Whether result i is drawn on the same chart as the one before it (as many bars): the chart then stays on screen and its
+    bars grow or shrink into the new values."""
+    if i < 1:
+        return False
+    a, b = (fit_bars(items[k].get("bars"), n) for k in (i - 1, i))
+    return bool(a) and len(a) == len(b)
+
+
+def item_swap(sid, i, T, keep, quick=False):
+    """Result i takes the stage: the old lines leave upward one after another and the new ones rise in their place
+    (#sid-l<i>, class lt). The chart side (#sid-r<i>, class rt) is replaced in one frame when it is the same chart (keep),
+    so only its bars move; otherwise it changes over with the text. quick: a shorter change, for a scene whose
+    results are up for little more than it takes to read them."""
+    t, js = T[i], []
+    out, gap, rise, each = (0.18, 0.0, 0.45, 0.02) if quick else (0.3, 0.03, 0.75, 0.07)
+    if i:
+        js.append(f'    tl.to("#{sid}-l{i - 1} > *", {{ opacity: 0, y: -34, duration: {out}, ease: "power2.in", stagger: {gap} }}, {t - out - 4 * gap:.2f});')
+        if keep:
+            js.append(f'    tl.set("#{sid}-r{i - 1}", {{ opacity: 0 }}, {t:.2f});')
+            js.append(f'    tl.set("#{sid}-r{i}", {{ opacity: 1 }}, {t:.2f});')
+        else:
+            js.append(f'    tl.to("#{sid}-r{i - 1}", {{ opacity: 0, duration: 0.35, ease: "power2.in" }}, {t - 0.4:.2f});')
+    if not keep:
+        js.append(f'    tl.fromTo("#{sid}-r{i}", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.8, ease: "expo.out" }}, {t:.2f});')
+    js.append(f'    tl.fromTo("#{sid}-l{i} > *", {{ opacity: 0, y: 44 }}, {{ opacity: 1, y: 0, duration: {rise}, ease: "expo.out", stagger: {each} }}, {t:.2f});')
+    return js
+
+
+def walk_zoom(n, top, bottom, floor=985):
+    """How close the camera of a process scene stands: near enough to make one step the subject, never so near that the steps
+    (top..bottom, px) run into the caption (floor). 1 = no camera, for one or two steps that already fill the scene."""
+    if n < 3:
+        return 1.0
+    z = min(1.3 if n == 3 else 1.45, (floor - top) / max(1, bottom - top))
+    return round(z, 3) if z > 1.08 else 1.0
+
+
+def camera_walk(sel, xs, T, zoom, top, back, left=140, right=1780, at=0.44, move=0.75, glide=None):
+    """JS for a process scene's camera: the layer `sel` (transform-origin 0 0) is seen close at the first step, travels to each
+    step as it is told and pulls back at `back` to show the whole line. xs: the steps' centres, top: the line that keeps its
+    height. The layer's own edges (left, right) never come inside the frame's margins, so no empty side opens. glide: (start,
+    end) of one even travel from the first step to the last instead of a move per step."""
+    if zoom <= 1:
+        return []
+    y = top * (1 - zoom)
+    pos = [min(left * (1 - zoom), max(right * (1 - zoom), at * 1920 - zoom * x)) for x in xs]
+    js = [f'    tl.set("{sel}", {{ x: {pos[0]:.0f}, y: {y:.0f}, scale: {zoom} }}, 0);']
+    if glide:
+        a, b = glide
+        js.append(f'    tl.to("{sel}", {{ x: {pos[-1]:.0f}, duration: {b - a:.2f}, ease: "sine.inOut" }}, {a:.2f});')
+    else:
+        for i in range(1, len(xs)):
+            if abs(pos[i] - pos[i - 1]) > 1:
+                js.append(f'    tl.to("{sel}", {{ x: {pos[i]:.0f}, duration: {move}, ease: "power3.inOut" }}, {T[i] - 0.15:.2f});')
+    js.append(f'    tl.to("{sel}", {{ x: 0, y: 0, scale: 1, duration: 1.1, ease: "power3.inOut" }}, {back:.2f});')
+    return js
+
+
+def bar_grow(sel, share, was, t, base, axis="scaleX", dur=1.4):
+    """A bar's move to `share` of its track: from nothing at its own turn t, or, on a chart that stays, from where the last
+    result left it, all bars together at `base`."""
+    if was is None:
+        return f'    tl.fromTo("{sel}", {{ {axis}: 0 }}, {{ {axis}: {share:.4f}, duration: {dur}, ease: "expo.out" }}, {t:.2f});'
+    return f'    tl.fromTo("{sel}", {{ {axis}: {was:.4f} }}, {{ {axis}: {share:.4f}, duration: 1.1, ease: "expo.inOut" }}, {base:.2f});'
+
+
+def bar_gap(sel, it, bars, shares, t, until, ink, tag_fg="#ffffff", track=690):
+    """(index of the shorter bar, html, js): once both bars stand, the stretch between the control and the patent's bar is ruled
+    in on the shorter one and its stripes drift, so the difference itself is seen. It carries words only when the content
+    states the change (delta_text); nothing is computed here. (None, "", []) without a clear pair."""
+    hi = next((j for j, b in enumerate(bars) if b.get("hi")), None)
+    lo = next((j for j, b in enumerate(bars) if not b.get("hi")), None)
+    if hi is None or lo is None or abs(shares[hi] - shares[lo]) < 0.05 or until - t < 0.8:
+        return None, "", []
+    j = hi if shares[hi] < shares[lo] else lo
+    a, b = sorted((shares[hi], shares[lo]))
+    said = delta_text(it)
+    said = said if said != "동일" and len(said) * 30 + 40 < (b - a) * track else ""
+    tag = (f'<span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4px 16px; border-radius: 20px; background: {ink}; '
+           f'color: {tag_fg}; font-size: 30px; font-weight: 800; line-height: 1.2; white-space: nowrap">{escape(said)}</span>' if said else "")
+    out = (f'<div class="gap" id="{sel}" style="left: {100 * a:.2f}%; width: {100 * (b - a):.2f}%; border: 3px dashed {ink}; '
+           f'background: repeating-linear-gradient(115deg, transparent 0 14px, {ink}55 14px 20px)">{tag}</div>')
+    js = [f'    tl.fromTo("#{sel}", {{ opacity: 1, clipPath: "inset(0% 100% 0% 0%)" }}, {{ opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "power3.inOut", immediateRender: false }}, {t:.2f});',
+          f'    tl.fromTo("#{sel}", {{ backgroundPosition: "0px 0px" }}, {{ backgroundPosition: "{44 * (until - t):.0f}px 0px", duration: {until - t:.2f}, ease: "none" }}, {t:.2f});']
+    return j, out, js
 
 
 def clean_steps(c):
