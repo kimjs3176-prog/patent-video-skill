@@ -1,5 +1,6 @@
 # 템플릿 장면 구성
 
+템플릿을 정하지 않으면 `tools/pick.py`가 특허마다 고른다(SKILL.md "템플릿 자동 선별").
 모든 템플릿은 같은 콘텐츠 JSON 필드를 쓴다: name·sub·headline·chips·process·proof(stats|anatomy)·features·apps.
 세로(9:16) 템플릿은 글자를 y 168~1330px 안에 두고 그 아래는 장식만 둔다(쇼츠·릴스 UI 영역).
 모든 마지막 장면에 기술이전 문의처·특허번호·특허권자·면책 문구가 들어간다(기술이전 형태는 넣지 않는다). 문구는 `branding.json` / 콘텐츠의 `branding`.

@@ -1,6 +1,6 @@
 """Write copies of the source Excel lists with a last column naming each row's video file(s).
 
-Usage: python -I -X utf8 tools/annotate_lists.py [--template A..J|S] <list.xlsx> [...]
+Usage: python -I -X utf8 tools/annotate_lists.py [--template auto|A..J|S] <list.xlsx> [...]
 The column lists the deliverable patents/{출원번호}.mp4 (see tools/export.py); --template X lists that template's
 renders_* file name instead.
 Copies are saved next to the originals as <name>_영상파일명.xlsx; originals are never modified.
@@ -31,7 +31,7 @@ args = sys.argv[1:]
 tpl = None
 if "--template" in args:
     tpl = args[args.index("--template") + 1].upper()
-    tpl = {"S": "A"}.get(tpl, tpl)  # S is A (produce.py ALIAS): its renders are A's
+    tpl = {"S": "A", "AUTO": None}.get(tpl, tpl)  # S is A (produce.py ALIAS): its renders are A's
     args = [a for i, a in enumerate(args) if a != "--template" and (i == 0 or args[i - 1] != "--template")]
 master = json.load(open(os.path.join(ROOT, "data", "master.json"), encoding="utf-8"))
 if tpl:  # the working copy produce.py wrote: renders[_x]/<order>-<appno>[_x][_nar].mp4 (narrated one preferred)
