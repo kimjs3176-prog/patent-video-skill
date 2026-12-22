@@ -48,7 +48,7 @@
 - palette: amber(식품·발효·곡물), green(작물·재배·친환경·토양), violet(바이오·기능성·화장품), aqua(장치·물·스마트팜·센서), rose(축산·반려동물·건강), blue(미생물·의약·분석·소프트웨어) 중 택1
 - hero, apps[].icon, proof.items[].icon: 아래 이름 중에서만
   beer rice flask leaf sprout cell dna pot drop snow chip fan shield bowl globe capsule bottle factory cup chart thermo gauge clock scale ruler bolt gear spark home hand coins pin fork animal tractor sun seed fish box water sensor mushroom bee
-  pig egg milk meat feather apple carrot flower tree bread drone phone camera map wifi solar bulb spray filter recycle truck doc microscope vaccine virus cookpot flow people tool basket heart medal target check
+  up down alert pig egg milk meat feather apple carrot flower tree bread drone phone camera map wifi solar bulb spray filter recycle truck doc microscope vaccine virus cookpot flow people tool basket heart medal target check
 - template(선택): `"G"`처럼 적으면 이 특허는 자동 선별(`tools/pick.py`) 대신 그 템플릿으로 만든다. 보통은 쓰지 않는다. palette·hero는 자동 선별의 근거로도 쓰이므로 특허의 분야·소재에 맞게 고른다.
 - illust(선택, 템플릿 J만): `{"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|larva|boar|rice|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage|citrus|pear|peach|persimmon|plum|grape|melon|watermelon|ginseng|potato|trap", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
 

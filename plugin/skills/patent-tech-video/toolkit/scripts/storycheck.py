@@ -163,6 +163,12 @@ def _check(c, root):
             if hi >= 6 and lo < hi * 0.5:
                 add("주의", at, f"줄 길이 불균형({' / '.join(str(_letters(x)) for x in lines)}자): 줄마다 글자 수가 비슷하게 끊기 - \"{' / '.join(lines)[:40]}\"")
 
+    # ---- a medicine: what was shown on animals or cells is not yet shown on people
+    if re.search(r"약학|의약|치료|예방용|항암|항염|백신", str(c.get("title") or "")):
+        told = " ".join(v for at, v in list(screen) + script if "proof" in at)
+        if told and not re.search(r"동물|생쥐|쥐|마우스|세포|임상|실험|시험", told):
+            add("주의", "proof", "치료·의약 특허의 성과에 시험 대상이 없음: \"동물실험에서\", \"세포 실험 결과\"처럼 어디서 확인했는지 밝히기")
+
     # ---- true to the specification
     if not src:
         add("주의", "-", "명세서 글(data/patents/<출원번호>/fulltext.txt)이 없어 수치·표현 대조를 건너뜀")

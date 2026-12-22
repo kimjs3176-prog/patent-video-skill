@@ -483,6 +483,9 @@ RESULT_ICONS = [
     (("수분", "보수력", "물 사용", "용수", "절수", "급수"), "drop"),
     (("이상 없", "부작용", "무독성", "강도", "내구", "생존", "방어", "안전", "저항"), "shield"),
     (("활성", "함량", "농도", "성분", "폴리페놀", "항산화", "항염", "린산", "플라보노이드", "안토시아닌", "추출물"), "flask"),
+    (("독성", "주의"), "alert"),
+    (("감소", "저감", "절감", "억제", "단축"), "down"),
+    (("증가", "향상", "증대", "상승", "증진"), "up"),
 ]
 
 
@@ -493,7 +496,7 @@ def proof_icon(items, i):
     for it in items[:i + 1]:
         unit = str(it.get("u") or "").strip() or re.sub(r"^.*\d\s*", "", str(it.get("big") or ""))
         fits = [n for pat, n in UNIT_ICONS if unit and n != "scale" and re.fullmatch(pat, unit)]
-        fits += [n for table in (RESULT_ICONS, STEP_ICONS) for keys, n in table if any(w in str(it.get("l") or "") for w in keys)] + ["chart", "spark", "shield"]
+        fits += [n for table in (RESULT_ICONS, STEP_ICONS) for keys, n in table if any(w in f"{it.get('l') or ''} {it.get('big') or ''}" for w in keys)] + ["chart", "spark", "shield"]
         name = it.get("icon") or next((n for n in fits if n not in seen), "chart")
         if not it.get("bars"):
             seen.append(name)
@@ -658,18 +661,22 @@ def pick_figures(c, n=4):
         out.append({"file": fn, "page": _page(fn), "w": wh[0], "h": wh[1], "crop": box, **named.get(fn, {})})
     if len(out) <= n:
         return out
-    for r in (3, 2):  # enough of the better kind: only those take part in the spread
-        if len(best := [f for f in out if f.get("rank", 2) >= r]) >= n:
-            out = best
+    cited = set(re.findall(r"도\s?(\d+[a-z]?)", str(c.get("source") or "")))  # the charts the results are taken from, before the others
+    tiers, keep = {}, []
+    for f in out:
+        r = f.get("rank", 2)
+        tiers.setdefault(1.5 if r == 1 and f.get("no") in cited else r, []).append(f)
+    for r in sorted(tiers, reverse=True):
+        tier, k = tiers[r], n - len(keep)
+        if len(tier) > k:
+            if k == 1:  # the front page's own, else the one in the middle; a single picture is the first
+                tier = tier[:1] if tier[0]["page"] == 1 or not keep else [tier[(len(tier) - 1) // 2]]
+            else:
+                tier = [tier[i] for i in sorted({round(i * (len(tier) - 1) / (k - 1)) for i in range(k)})]
+        keep += tier
+        if len(keep) >= n:
             break
-    else:
-        best = [f for f in out if f.get("rank", 2) >= 2]
-        if best and n > 1:  # all of them, and the charts spread over the rest
-            rest, k = [f for f in out if f not in best], n - len(best)
-            keep = {round((i + 0.5) * len(rest) / k - 0.5) for i in range(k)}
-            return [f for f in out if f in best or f in rest and rest.index(f) in keep]
-    idx = sorted({round(i * (len(out) - 1) / (n - 1)) for i in range(n)}) if n > 1 else [0]
-    return [out[i] for i in idx]
+    return [f for f in out if f in keep]
 
 
 def in_order(figs):

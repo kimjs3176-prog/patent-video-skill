@@ -152,8 +152,8 @@ setup이 두 한글 폰트(Noto Sans KR·Noto Serif KR, 합 34MB, Google Fonts �
 
 ## 2. 명세 수집
 ```bash
-python -I -X utf8 -u tools/kipris.py --all      # 서지·청구항·공보 전문 PDF·JPEG 도면 (중단 시 재실행하면 이어서)
-python -I tools/extract_figs.py --all                           # 흑백 기계도면(CCITT/1비트) → PNG
+python -I -X utf8 -u tools/kipris.py --all      # 서지·청구항·공보 전문 PDF·도면 (중단 시 재실행하면 이어서)
+python -I tools/extract_figs.py --all                           # 평소에는 필요 없음: kipris.py가 흑백 기계도면(CCITT/1비트 → PNG)까지 뽑는다. 이전 버전으로 받은 PDF만 다시 뽑을 때
 ```
 네트워크 오류로 빠진 건은 `--all` 재실행으로 채운다.
 

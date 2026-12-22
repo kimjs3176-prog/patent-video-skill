@@ -699,7 +699,7 @@ def l_run(c, pal, d):
       background: #101016; border: 1px solid rgba(255, 255, 255, 0.18); white-space: nowrap; }
     .ru { font-size: 28px; font-weight: 700; text-align: center; color: #d8f3ff; line-height: 1.35; margin: 10px 0; word-break: keep-all; overflow-wrap: anywhere; }"""
     js = ['    tl.fromTo(["#lr-plate", "#lr-img"], { opacity: 0.6 }, { opacity: 1, duration: 0.5 }, 0.2);',
-          '    tl.to("#lr-img", { filter: "brightness(0.92) saturate(0.9)", duration: 1 }, 0.6);',
+          '    tl.to("#lr-img", { opacity: 0.8, filter: "saturate(0.9)", duration: 0.5 }, 0.75);',
           '    tl.to(".lr-gl", { opacity: 1, duration: 1.2, stagger: 0.6 }, 1.0);',
           '    tl.to(".lr-fl", { opacity: 0.4, duration: 0.8, stagger: 0.2 }, 1.0);', f'    const DUR = {d};',
           f'    tl.fromTo(".lr-fl", {{ strokeDashoffset: 0 }}, {{ strokeDashoffset: {-15 * round(90 * (d - 1) / 15)}, duration: {d - 1:.1f}, ease: "none" }}, 1.0);',

@@ -2,7 +2,7 @@
 
 Usage: python -I tools/kipris.py <application-number> [...] | --all
        python -I tools/kipris.py --pdf <application-number> [...]   (no key: uses data/raw/<appno>.pdf downloaded by hand)
-Writes data/raw/<appno>.xml and data/patents/<appno>/biblio.json, fulltext.txt and fig-*.jpg.
+Writes data/raw/<appno>.xml and data/patents/<appno>/biblio.json, fulltext.txt, fig-*.jpg and fig-*.png (extract_figs.py).
 biblio.json "holders" is the gazette's (73) 특허권자 (or (71) 출원인 for a published gazette, "holder_kind"); the ending credits use it.
 "fulltext_kind" says which gazette fulltext.txt is: "ann" (공고전문, the registered gazette), "pub" (공개전문), or null.
 The service key is read from the KIPRIS_API_KEY env var or the project's .env file.
@@ -222,6 +222,12 @@ def parse_pdf(pdf, outdir):
                 with open(os.path.join(outdir, fn), "wb") as f:
                     f.write(v._data)
                 figs.append(fn)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I leaves the script's folder out
+    try:  # line drawings are not JPEG: they need decoding, and a machine patent has nothing else
+        import extract_figs
+        figs += extract_figs.extract(os.path.basename(outdir), pdf, outdir)
+    except Exception as e:
+        print(os.path.basename(outdir), "line drawings not extracted:", e, "- run tools/extract_figs.py", flush=True)
     return {"pdf": os.path.relpath(pdf, ROOT), "pages": len(reader.pages), "figures": figs}
 
 
