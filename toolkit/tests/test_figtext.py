@@ -73,6 +73,20 @@ class Titles(unittest.TestCase):
                 ("StMyb(C)이다((A) RB: 우측면; (B) V: 벡터)", 22, "StMyb")):
             self.assertEqual(figtext.title(desc, room), want, desc)
 
+    def test_older_wording(self):
+        for desc, want in (("본 발명의 제어부를 설명하기 위해 나타낸 블럭 구성도,", "제어부의 블럭 구성도"), ("본 발명을 설명하기 위해 개략적으로 나타낸 시스템 구성도,", "시스템 구성도"),
+                           ("본 발명 실시예인 제설수단의 사시도.", "제설수단의 사시도"), ("본 발명에 의해 실시되는 구성부들의 제어 흐름도.", "구성부들의 제어 흐름도"),
+                           ("본 발명에 따라 제조된 나노 실크 담체의 입자사진이다.", "나노 실크 담체의 입자사진"), ("도 1의 체온측정 장치를 구체적으로 도시한 분해 사시도이다.", "체온측정 장치 분해 사시도"),
+                           ("본 발명에 따른 발전기의 열교환기를 도시한 개략적인 도면이다.", "발전기의 열교환기")):
+            self.assertEqual(figtext.title(desc), want, desc)
+
+    def test_one_text_for_several_drawings(self):
+        d = figtext.descriptions("도면의 간단한 설명\n도 1은 구성도, 도 2a 및 도 2b는 센서의 배치를 보인 평면도,\n도 3a-3c는 농도 변화를 확인한 결과이다.\n도 4는 제설수단의 평면도로서,\na)는 전진, b)는 후진이다.\n도면\n")
+        self.assertEqual(d["1"], "구성도,")
+        self.assertTrue(d["2a"] == d["2b"] and "평면도" in d["2a"])
+        self.assertTrue(d["3a"] == d["3b"] == d["3c"] and figtext.rank(d["3b"]) == 1)
+        self.assertEqual(figtext._of(d, "4b"), "제설수단의 평면도")
+
     def test_no_broken_phrase(self):
         for desc in ("판형 냉각부의 면적을 가변되는 실시예를 설명하기 위한 도면이다.", "세포 생존율 감소가 회복됨을 확인한 결과이다."):
             self.assertEqual(figtext.title(desc), "", desc)

@@ -114,7 +114,7 @@ def holder_name(c):
     if own is not None:
         return own.replace("{institute}", c.get("institute", "")).strip()
     names, _ = gazette_holder(c)
-    names = [re.sub(r"\(\s*관리부서\s*[:：]\s*", "(", n) for n in names]  # 대한민국(관리부서:농촌진흥청) → 대한민국(농촌진흥청)
+    names = [re.sub(r"\(\s*관리부서\s*[:：]\s*", "(", re.sub(r"(농촌진흥청|산림청|식품의약품안전청|국립수산과학원)장\)", r"\1)", n)) for n in names]  # 대한민국(관리부서:농촌진흥청) → 대한민국(농촌진흥청)
     if names:
         return ", ".join(names) if len(names) <= 2 else f"{', '.join(names[:2])} 외 {len(names) - 2}"
     return BRANDING["holder"].replace("{institute}", c.get("institute", "")).strip()
@@ -743,7 +743,7 @@ def s5(c, pal):
     .s5-tile .s {{ position: absolute; left: 36px; bottom: 40px; font-size: 28px; font-weight: 500; color: #8e8ea3; white-space: nowrap; }}
     #s5-big {{ left: 120px; top: 274px; width: 460px; height: 686px; background: radial-gradient(circle at 50% 35%, {rgba(b, 0.28)} 0%, rgba(255,255,255,0.05) 60%); }}
     #s5-big svg {{ position: absolute; left: 90px; top: 70px; }}
-    #s5-big .l {{ bottom: 112px; font-size: 44px; white-space: normal; right: 30px; }}
+    #s5-big .l {{ bottom: 112px; font-size: 44px; white-space: normal; right: 30px; word-break: keep-all; text-wrap: balance; }}
     #s5-big .s {{ bottom: 50px; font-size: 30px; font-weight: 700; }}
   </style>
   <div id="root" data-composition-id="s5" data-width="1920" data-height="1080">

@@ -57,6 +57,10 @@ STEP_ICONS = [
     (("줄기세포", "세포주", "캘러스", "세포 배양", "세포배양", "세포"), "cell"),  # after 체세포 (breeding → sprout)
     (("투여", "섭취", "복용"), "capsule"),
     (("획득", "수집", "채집", "확보", "선별", "분류", "등급", "분리", "선택"), "basket"),
+    (("모터", "구동", "회전", "동력", "감속"), "gear"),
+    (("견인", "당김", "끌어", "오르", "왕복", "방향 전환", "하강", "상승"), "flow"),
+    (("반복", "되풀이", "순환 반복"), "recycle"),
+    (("쓸어", "쓸기", "제거", "청소", "밀어내"), "filter"),
     (("집진", "이물질", "불순물", "먼지", "찌꺼기", "걸러"), "filter"),
     (("표시", "화면", "표시패널"), "phone"),
     (("담기", "담아", "투입", "올리기", "충전"), "basket"),
@@ -437,7 +441,7 @@ def _icon_choices(c, st):
 
 
 UNIT_ICONS = [  # what a spec's unit says about it, tried before the words of its label
-    (r"°C|℃|K", "thermo"), (r"[kMG]?Pa|bar|atm|psi|kgf.*", "gauge"), (r"초|분|시간|일|주|주일|개월|년|h|min|s|sec|hr", "clock"),
+    (r"°|도", "ruler"), (r"°C|℃|K", "thermo"), (r"[kMG]?Pa|bar|atm|psi|kgf.*", "gauge"), (r"초|분|시간|일|주|주일|개월|년|h|min|s|sec|hr", "clock"),
     (r"[nμµmck]?m|㎜|㎝|㎛|㎚|inch", "ruler"), (r"[mk]?[VWA]|kWh|Hz|kHz|MHz|rpm", "bolt"), (r"[mμµ]?[lL]|㎖|㎕|L/.*|ml/.*", "drop"),
     (r"[nmkμµ]?g/.*|[nmμµ]?M|mol.*|IU.*|CFU.*", "flask"),
     (r"%|wt%|중량%|부피%|중량부|[mkμµ]?g|㎎|㎏|ppm|배", "scale")]
@@ -673,6 +677,9 @@ def pick_figures(c, n=4):
         tiers.setdefault(1.5 if r == 1 and f.get("no") in cited else 2.5 if r == 3 and figtext.diagram(f.get("desc")) else r, []).append(f)
     for r in sorted(tiers, reverse=True):
         tier, k = tiers[r], n - len(keep)
+        if len(tier) > k:  # 도 4a and 도 4b are one drawing in two states: another number says more
+            lone = [f for i, f in enumerate(tier) if not (no := re.match(r"(\d+)[a-z]", f.get("no") or "")) or all(not re.match(no[1] + "[a-z]", g.get("no") or "") for g in tier[:i])]
+            tier = lone if len(lone) >= k else tier
         if len(tier) > k:
             if k == 1:  # the front page's own, else the one in the middle; a single picture is the first
                 tier = tier[:1] if tier[0]["page"] == 1 or not keep else [tier[(len(tier) - 1) // 2]]
@@ -696,9 +703,9 @@ def in_order(figs):
 
 
 def row_figures(c):
-    """The drawings of a scene that shows them side by side: three in a row stand larger than four in a square, unless they are wide."""
+    """The drawings of a scene that shows them side by side: three in a row stand larger than four in a square, unless they are strips."""
     figs = pick_figures(c, 4)
-    return in_order(figs if len(figs) < 4 or sorted(f["w"] / f["h"] for f in figs)[2] > 1.9 else pick_figures(c, 3))
+    return in_order(figs if len(figs) < 4 or sorted(f["w"] / f["h"] for f in figs)[1] > 2.7 else pick_figures(c, 3))
 
 
 def copy_figures(c, out):

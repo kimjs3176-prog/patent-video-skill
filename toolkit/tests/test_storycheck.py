@@ -71,6 +71,11 @@ class StoryTest(unittest.TestCase):
         self.assertIn("narration.apps 이 장면 화면", text)
         self.assertIn("같은 문장", text)
 
+    def test_numbers_are_written_as_digits(self):
+        for s, hit in (("최대 팔십사 점 삼 퍼센트까지 억제했습니다.", True), ("상온에서 사십팔 시간 추출합니다.", True), ("경사각이 구십 도일 때 줄었습니다.", True), ("구십오 퍼센트가 모입니다.", True),
+                       ("백도 복숭아를 씁니다.", False), ("천연 소재를 이용합니다.", False), ("이 도면은 구조입니다.", False), ("48시간 추출합니다.", False), ("일정한 온도를 유지합니다.", False), ("백 년 가게입니다.", False)):
+            self.assertEqual(bool(storycheck._SPELLED.search(s)), hit, s)
+
     def test_storyboard_repeats(self):
         c = load("146-1020210079188.json")
         c2 = copy.deepcopy(c)

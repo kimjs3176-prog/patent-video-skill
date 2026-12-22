@@ -57,6 +57,17 @@ def _where(e):
     return f" - {', '.join(at)} 확인" if at else ""
 
 
+# names an author reaches for that are drawn under another one: said by meaning, since "feed" is spelled like "seed" but is a bowl
+MEANS = {"cow": "animal", "cattle": "animal", "livestock": "animal", "dog": "animal", "cat": "animal", "horse": "animal", "goat": "animal", "chicken": "feather egg", "poultry": "feather egg",
+         "duck": "feather", "plant": "sprout leaf", "crop": "rice sprout", "grain": "rice seed", "wheat": "rice", "feed": "bowl basket", "food": "bowl fork", "vegetable": "carrot leaf",
+         "fruit": "apple", "insect": "bee", "bug": "bee", "larva": "bee", "medicine": "capsule", "pill": "capsule", "drug": "capsule", "hospital": "heart", "doctor": "heart people",
+         "skin": "drop heart", "cosmetic": "drop bottle", "cream": "bottle drop", "lab": "flask microscope", "research": "microscope", "greenhouse": "sprout home", "house": "home",
+         "building": "home factory", "money": "coins", "cost": "coins", "energy": "bolt", "power": "bolt", "battery": "bolt", "fire": "thermo", "heat": "thermo", "temperature": "thermo",
+         "cold": "snow", "ice": "snow", "wind": "fan", "air": "fan", "ship": "globe truck", "export": "globe", "world": "globe", "time": "clock", "machine": "gear", "robot": "gear",
+         "settings": "gear", "soil": "sprout", "fertilizer": "sprout", "search": "target", "eye": "camera", "monitor": "chart", "computer": "chip", "user": "people", "farmer": "people",
+         "child": "people", "elderly": "people", "drink": "cup", "tea": "cup", "juice": "bottle", "wine": "bottle", "safety": "shield", "protect": "shield", "dna_test": "dna"}
+
+
 def check(path, template=None, warns=None):
     """Problems in one content JSON (empty list when it is ready to build); never raises on malformed content.
     template: the template being made (A-J, S). None checks everything as for S (content authoring); for A-J the
@@ -116,6 +127,20 @@ def _check(path, template, warn):
         errs.append(f"파일명의 출원번호 {m.group(2)}와 appno {c['appno']}가 다름")
     if m and str(c["order"]) != str(int(m.group(1))):
         warn.append(f"파일명의 순번 {int(m.group(1))}와 order {c['order']}가 다름")
+    if isinstance(c["proof"], dict):
+        kind = c["proof"].get("kind")
+        if kind not in ("stats", "anatomy"):
+            errs.append(f"proof.kind 잘못됨: {_show(kind)} → stats(수치, 막대는 items[].bars) 또는 anatomy(도면 구성)")
+        else:
+            key, need = ("items", ("big", "l")) if kind == "stats" else ("parts", ("n", "x", "y"))
+            rows = c["proof"].get(key)
+            for i, it in enumerate(rows if isinstance(rows, list) else []):
+                if isinstance(it, dict) and (gone := [k for k in need if k not in it]):
+                    errs.append(f"proof.{key}[{i}]에 {', '.join(gone)} 없음")
+            if not isinstance(rows, list) or not rows:
+                errs.append(f"proof.{key} 없음({kind})")
+        if errs:
+            return errs
     if c.get("template") not in (None, "") and str(c["template"]).upper() not in TEMPLATES:
         errs.append(f"template 잘못됨: {_show(c['template'])} (A~J 또는 S, 자동 선별은 필드 삭제)")
     if c["palette"] not in PALETTES:
@@ -123,7 +148,7 @@ def _check(path, template, warn):
     icons = [c["hero"]] + [a["icon"] for a in c["apps"]] + [i.get("icon") for i in c["proof"].get("items", []) if i.get("icon")]
     for ic in icons:
         if ic not in ICONS:
-            errs.append(f"없는 아이콘: {ic}" + (f' (비슷한 이름: {", ".join(near)})' if (near := difflib.get_close_matches(str(ic), ICONS, 3, 0.6)) else " (쓸 수 있는 이름은 CONTENT_SPEC.md '디자인 필드')"))
+            errs.append(f"없는 아이콘: {ic}" + (f' (비슷한 이름: {", ".join(near)})' if (near := MEANS.get(str(ic).lower(), "").split() or difflib.get_close_matches(str(ic), ICONS, 3, 0.6)) else " (쓸 수 있는 이름은 CONTENT_SPEC.md '디자인 필드')"))
     lim("name", c["name"], 8.6)
     lim("sub", c["sub"], 20)
     lim("headline", c["headline"], 26)

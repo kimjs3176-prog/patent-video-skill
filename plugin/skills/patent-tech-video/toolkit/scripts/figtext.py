@@ -19,7 +19,7 @@ _LABEL = re.compile(rf"^[ \t]*(?:【\s*)?도\s*면?\s*({_NO})\s*】?[ \t]*$", re
 _FRONT = re.compile(rf"대\s*표\s*도\s*[-–:]?\s*도\s*({_NO})")
 _FOOT = re.compile(r"\n\s*(?:- \d+ -\s*\n\s*)?(?:등록|공개)특허(?:공보)?\s*(?:제)?\s*10-[\d-]+[^\n]*(?:\n\s*- \d+ -)?\s*(?=\n)|\n=====PAGE=====(?=\n)")
 _MARK = re.compile(r"\s*(?:\[\d{4}\]|<\d{1,4}>)")
-_ITEM = re.compile(rf"^\s*도\s*({_NO})\s*(?:은|는|[:.])\s*", re.M)
+_ITEM = re.compile(rf"(?:^\s*도\s*({_NO})\s*(?:은|는|[:.])|(?<=도,)\s*도\s*({_NO})\s*(?:은|는|및|내지))\s*", re.M)  # one a line, or run on after "…구성도, "
 _ENDS = re.compile(r"[은는을를의에한된인과와로서며고,;]$")
 # what kind of picture the description says it is: a drawing of the thing itself is shown before a chart of its tests
 _KINDS = ("분해사시도", "분해 사시도", "확대사시도", "확대 사시도", "분리 사시도", "사시도", "단면도", "평면도", "측면도", "정면도", "배면도", "저면도", "블록도", "블럭도", "제어블록도",
@@ -54,6 +54,9 @@ def _unwrap(sec, whole):
     return out
 
 
+_SPAN = re.compile(r"도\s*(\d+)\s*([a-z])\s*(?:-|~|∼|내지|및|,)\s*(?:도\s*)?(?:\1\s*)?([a-z])\s*(?=[는은])")
+
+
 def descriptions(txt):
     """{"1a": "본 발명에 의한 …의 사시도"} from the 도면의 간단한 설명 section."""
     m = re.search(r"도\s*면의\s*간단한\s*설명\s*[】>]?", txt)
@@ -62,14 +65,28 @@ def descriptions(txt):
     sec = _FOOT.sub("", txt[m.end():m.end() + 9000])
     sec = re.split(r"\n[^\n]{0,8}(?:도면의?\s*주요|주요\s*부분에|부호의\s*설명)|\n\s*발명을\s*실시|\n\s*발명의\s*상세|\n\s*도면\s*\n|\n\s*서\s*열\s*목", sec)[0]
     sec = _MARK.sub("", sec)
-    at = [(i.group(1).replace(" ", ""), i.start(), i.end()) for i in _ITEM.finditer(sec)]
+    at = [((i[1] or i[2]).replace(" ", ""), i.start(), i.end()) for i in _ITEM.finditer(sec)]
     flat = _MARK.sub("", txt)
-    return {no: _unwrap(sec[b:at[k + 1][1] if k + 1 < len(at) else len(sec)], flat)
-            for k, (no, _, b) in reversed(list(enumerate(at)))}
+    out = {no: _unwrap(sec[b:at[k + 1][1] if k + 1 < len(at) else len(sec)], flat)
+           for k, (no, _, b) in reversed(list(enumerate(at)))}
+    for m in _SPAN.finditer(sec):  # 도 2a-2d는 …, 도 3a 내지 도 3c는 …: one text for all of them
+        if ord(m[3]) - ord(m[2]) > 8:
+            continue
+        text = next((_unwrap(sec[m.end():a], flat) for _, a, _ in at if a >= m.end()), _unwrap(sec[m.end():], flat))
+        for x in range(ord(m[2]), ord(m[3]) + 1):
+            out[m[1] + chr(x)] = text
+    return out
 
 
-_LEAD = re.compile(r"^(?:본\s*발명(?:의|에\s*(?:의한|따른|있어서,?))?\s*)?(?:바람직한\s*)?(?:(?:일|한)(?:\s+|(?=실시)))?(?:실시\s*예(?:의|에\s*(?:의한|따른))?\s*)?(?:따른\s*)?(?:방법(?:에\s*의해|으로)\s*(?:제조|제작)된\s*)?")
-_SHOWN = re.compile(r"\s*(?:을|를)\s*(?:개략적으로\s*|구체적으로\s*|각각\s*|발췌(?:하여)?\s*)?(?:확대\s*)?(?:보여\s*주는|보인|나타낸|나타내는|도시한|설명하기\s*위한|촬영한|찍은)\s*(사진|그래프|이미지|모식도|흐름도|단면도|사시도|측면도|평면도|확대도|개략도|블록도|도면|도|것|결과)$")
+def _of(desc, no):
+    """The text for drawing no: its own, or for a part (4a) what is said of the whole (도 4는 …로서, a)는 …)."""
+    if desc.get(no) or not re.fullmatch(r"\d+[a-z]", no):
+        return desc.get(no, "")
+    return re.split(r"(?:으?로서|이며|이고)?\s*,?\s*[(]?a\s*[)]", desc.get(no[:-1], ""))[0].strip(" ,")
+
+
+_LEAD = re.compile(r"^(?:본\s*발명(?:의|에\s*(?:의한|따른|있어서,?))?\s*)?(?:바람직한\s*)?(?:(?:일|한)(?:\s+|(?=실시)))?(?:실시\s*예(?:의|인|에\s*(?:의한|따른))?\s*)?(?:따른\s*)?(?:에\s*(?:따라|의해|의하여)\s*(?:실시하는|실시되는|제조된|제조되는|제작된)\s*)?(?:개략적인\s*)?(?:방법(?:에\s*의해|으로)\s*(?:제조|제작)된\s*)?")
+_SHOWN = re.compile(r"\s*(?:을|를)\s*(?:개략적으로\s*|구체적으로\s*|각각\s*|발췌(?:하여)?\s*)?(?:확대\s*)?(?:보여\s*주는|보인|나타낸|나타내는|도시한|설명하기\s*위한|촬영한|찍은)\s*(?:개략적인\s*)?(사진|그래프|이미지|모식도|분해\s*사시도|분리\s*사시도|(?:제어\s*)?블[록럭]도|흐름도|단면도|사시도|측면도|평면도|확대도|개략도|블록도|도면|도|것|결과)$")
 _MEASURED = re.compile(r"\s*(?:을|를|에\s*대하여)\s*(?:[^을를]*\s)?(?:측정|분석|비교|조사|확인|정량화|평가|실시|관찰)\s*(?:한|하여[^을를]*한)\s*(?:결과|것)?$")
 
 
@@ -82,6 +99,10 @@ def title(desc, room=22):
     s = re.sub(r"(?<=\S)이다$", "", s.strip(" ,.;:·")).strip()
     s = re.sub(r"^.*에\s*있어서\s*,\s*", "", s)
     s = _LEAD.sub("", s, count=1).strip()
+    # 제어부를 설명하기 위해 나타낸 블럭 구성도 → 제어부의 블럭 구성도 (the invention itself, named by _LEAD: the kind alone)
+    s = re.sub(r"(?:을|를)?\s*(?:개략적으로\s*)?(?:(?:설명|이해)하|보여\s*주)기\s*위(?:해서?|하여|한)\s*(?:개략적으로\s*)?(?:나타낸|도시한|보여\s*주는|보인)?\s*(?=\S)(?!도면)", "의 ", s) if not s.startswith("설명") else \
+        re.sub(r"^설명하기\s*위(?:해서?|하여|한)\s*(?:개략적으로\s*)?(?:나타낸|도시한|보여\s*주는|보인)?\s*", "", s)
+    s = re.sub(r"^(?:을|를)?\s*의\s+", "", s)
     kind = next((k for k in sorted(_KINDS, key=len, reverse=True) if s.endswith(k)), "")
     m = _SHOWN.search(s)
     if m:
@@ -161,7 +182,7 @@ def names(appno, root=None):
             fs.remove(rep[0])
             fs.insert(nos.index(front), rep[0])
         for no, f in zip(nos, fs):
-            out[f] = {"no": no, "desc": desc.get(no, ""), "rank": rank(desc.get(no, ""))}
+            out[f] = {"no": no, "desc": _of(desc, no), "rank": rank(_of(desc, no))}
     for _, f in files.get(1, []):  # the front page's copy of a drawing
         same = next((v for g, v in out.items() if digest(g) == digest(f)), None)
         if same:

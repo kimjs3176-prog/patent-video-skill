@@ -16,11 +16,12 @@ import math
 import random
 import re
 
-WORLDS = ("farm", "field", "greenhouse", "forest", "sea", "home", "smartfarm", "brewery", "factory", "kitchen", "lab")
+WORLDS = ("farm", "field", "greenhouse", "forest", "sea", "home", "smartfarm", "brewery", "factory", "kitchen", "lab", "winter")
 ANIMALS = ("cow", "dairy", "pig", "chicken", "duck", "goat", "horse", "dog", "cat", "bee", "silkworm", "larva", "boar")
 SUBJECTS = ANIMALS + ("rice", "plant", "tree", "fruit", "drone", "tractor", "mushroom", "fish", "beer", "box", "bowl", "tteok", "flask",
                       "kimchi", "jar", "tea", "juice", "bread", "strawberry", "tomato", "pepper", "cabbage",
-                      "citrus", "pear", "peach", "persimmon", "plum", "grape", "melon", "watermelon", "ginseng", "potato", "trap", "meter")
+                      "citrus", "pear", "peach", "persimmon", "plum", "grape", "melon", "watermelon", "ginseng", "potato", "trap", "meter",
+                      "tunnel", "snowtunnel", "cream", "pills", "sack", "machine", "dna", "petri", "sprayer")
 PEOPLE = ("farmer", "researcher")
 INDOOR = ("home", "smartfarm", "brewery", "factory", "kitchen", "lab")
 GROUND = 780  # stage y where the floor / ground starts
@@ -75,6 +76,21 @@ _INSECT = [(re.compile(k), v) for k, v in (
 _PEST_WATCH = re.compile("해충.{0,12}(?:예찰|포집|포획|감시|모니터링|트랩)|(?:곤충|유인) ?트랩")
 _METER = re.compile("(?:측정|계측|분석|진단|검출|판별|검사|탐지|감지)(?:기기|기구|기(?![가-힣])|(?:용 ?)?(?: ?장치| ?키트| ?센서))|수분계|당도계|염도계|경도계|조도계|온습도계|토양 ?센서")
 _FIELD_WORK = re.compile("휴대|현장|포장|노지|논|밭|토양|작물|곡물|종자|유채|벼|콩|옥수수|밀(?=[ ,·의]|$)|보리|농경지")
+# the product itself, for a hero that only says "a lab", "a factory" or "a device" (first rule that matches wins)
+_MACHINE = re.compile("장치|시스템|기계|설비|급이기|살포기|건조기|분쇄기|수확기|제조기|키트")
+_GENES = re.compile("유전자|프라이머|마커|핵산|염기서열|벡터|형질 ?전환|게놈|유전체|분자 ?표지")
+_TESTS = re.compile("진단|검출|판별")
+_VINYL = re.compile("비닐 ?하우스|시설 ?하우스|(?<![가-힣])온실(?!가스)|유리 ?온실|하우스(?=[ ,·의용]|$)")
+_SNOW = re.compile("(?<![가-힣])눈 ?(?:제거|치우)|제설|적설|폭설|강설")
+_LARVA = re.compile("동애등에|굼벵이|꽃벵이|밀웜|갈색거저리")
+_SKIN = re.compile("화장료|화장품|미백|주름|피부|보습|아토피|여드름|탈모|발모|자외선 ?차단")
+_HEALTH = re.compile("건강 ?기능 ?식품|건강 ?식품|약학 ?조성물|약학적|치료|예방용|면역|항암|항염|항산화|항당뇨|당뇨|비만|혈당|혈압|혈행|콜레스테롤|숙취|기억력|인지 ?기능|치매|관절|골다공|간 ?(?:기능|보호|손상)")
+_BAGGED = re.compile("비료|퇴비|상토|배양토|(?<![가-힣])액비|토양 ?개량|사료|유박|부숙")
+_HERD = re.compile("사료|대용유|유방염|유두|송아지|자돈|새끼|가축|설사|백신|생균제|사육")
+_AGRO = re.compile("농약|방제|살충|살균제|병해|병원균|해충|제초|작물|탄저|역병|흰가루|잎마름|풋마름")
+_SPRAYED = re.compile("농약|방제|살충|살균|제초|세정|세척제|소독|탈취|기피제|항균제")
+_STRAIN = re.compile("균주|미생물|유산균|바실러스|락토바실러스|슈도모나스|스트렙토마이세스|효모|곰팡이|배양|발효제|생균제|효소|(?:식중독|유해|병원)균")
+_WORKS = re.compile("장치|시스템|기계|설비|로봇|급이기|살포기|건조기|분쇄기|수확기|선별기|파쇄기|제조기|탈곡기|세척기|포장기|가공기|이송기")
 _MUSHROOM = re.compile("버섯|균상")
 _GAME = re.compile("멧돼지|고라니|야생 ?동물|유해 ?조수|포획(?=장|틀|트랩| 장치)")
 _BARN = re.compile("축사|우사(?=[ ,·의용]|$)|돈사|계사(?=[ ,·의용]|$)|양돈장|양계장|가축 ?분뇨|축분|목장|발정|승가|착유|포유기")
@@ -147,6 +163,29 @@ def cast(c):
         w, s = "forest", "mushroom"
     if s in ("flask", "plant", "box") and w in ("lab", "smartfarm", "factory") and _METER.search(text):  # the instrument itself, out where it is used
         w, s = "field" if _FIELD_WORK.search(text) else "lab" if w == "factory" else w, "meter"
+    if s in ("flask", "plant", "box") and hero not in ANIMAL_HEROES:
+        kept = species(c)
+        made = not (_MACHINE.search(text) or _GENES.search(text) or _TESTS.search(text))
+        if _LARVA.search(text):
+            w, s, p = "farm", "larva", "farmer"
+        elif _VINYL.search(text) and (w in ("smartfarm", "factory", "home", "lab") or _MACHINE.search(text)):
+            w, s, p = ("winter", "snowtunnel", "farmer") if _SNOW.search(text) else ("field", "tunnel", "farmer")
+        elif made and kept and _HERD.search(text):  # a feed or a remedy for a named animal: the animal
+            w, s, p = kept
+        elif made and _SKIN.search(text):
+            w, s, p = "lab", "cream", "researcher"
+        elif made and _HEALTH.search(text):
+            w, s, p = "lab", "pills", "researcher"
+        elif made and _BAGGED.search(text):
+            w, s, p = "field", "sack", "farmer"
+        elif made and _SPRAYED.search(text):
+            w, s, p = "greenhouse" if _AGRO.search(text) else "lab", "sprayer", "farmer" if _AGRO.search(text) else "researcher"
+        elif _GENES.search(text) and (hero in ("dna", "cell") or not _MACHINE.search(text)):
+            w, s = "lab", "dna"
+        elif _STRAIN.search(text) and not _MACHINE.search(text):
+            w, s = "lab", "petri"
+        elif s in ("box", "flask") and _WORKS.search(text):
+            w, s = "factory", "machine"
     if w in ("smartfarm", "factory") and _BARN.search(text):  # a barn's fan, filter or sensor belongs in the barn, not among lettuce
         w, s, p = species(c) or ("farm", "cow", "farmer")
     elif w == "smartfarm" and _PEST_WATCH.search(text):  # a camera or a sensor that counts insects hangs on the trap
@@ -201,6 +240,11 @@ def _tree(x, y, k=1.0, a="#7fae5a", b="#6a9a49", c="#93c06a"):
 SKIES = (("#8fcde4", "#d9eef0", "#f6f1df"), ("#f2b88a", "#f8dcc0", "#fbefdc"), ("#a6c8f0", "#e3ecf7", "#f4f1e8"))
 
 
+# the green country under snow: grass, hills, tree crowns, the glow of the sun
+SNOWED = (("#bcdca0", "#e3ecf4"), ("#a8d18a", "#d6e2ee"), ("#9ccb72", "#f4f8fc"), ("#7fb35c", "#d9e4ef"), ("#b0d68a", "#ffffff"), ("#7fae5a", "#e9f1f8"), ("#6a9a49", "#cbdae8"),
+          ("#93c06a", "#f8fbfe"), ("#fff1bf", "#fffaf0"), ("#ffe39a", "#ffffff"))
+
+
 def _pine(x, y, k, a="#4f8a5b", b="#3f7a4d"):
     return (f'<g transform="translate({x} {y}) scale({k:.2f})"><rect x="-9" y="-40" width="18" height="44" fill="#7a5232"/>'
             f'<path d="M0 -250 L70 -130 L40 -130 L90 -40 L-90 -40 L-40 -130 L-70 -130 Z" fill="{a}"/>'
@@ -226,7 +270,7 @@ def _seedling(x, y, k):
 
 
 def _outdoor(p, kind, rnd, sun):
-    s0, s1, s2 = rnd.choice(SKIES)
+    s0, s1, s2 = rnd.choice(SKIES) if kind != "winter" else ("#9fb9d3", "#d3e0ec", "#eef3f8")
     sx, sy = sun
     sky = (f'<linearGradient id="{p}-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{s0}"/>'
            f'<stop offset="0.7" stop-color="{s1}"/><stop offset="1" stop-color="{s2}"/></linearGradient>'
@@ -289,6 +333,12 @@ def _outdoor(p, kind, rnd, sun):
         art += f'<path d="{rib(0.36)}" fill="#ffffff" fill-opacity="0.2" stroke="none"/>'
         art += "".join(f'<path d="{rib(k)}" stroke="#ffffff" stroke-width="{26 * k:.0f}" fill="none" opacity="0.85"/><path d="{rib(k)}" stroke="#a9c3cf" stroke-width="{7 * k:.0f}" fill="none"/>' for k in (0.36, 0.5, 0.72, 1.06))
         art += "".join(f'<path d="M{960 + a * 0.36:.0f} {VAN + b * 0.36:.0f} L{960 + a * 1.06:.0f} {VAN + b * 1.06:.0f}" stroke="#ffffff" stroke-width="8" opacity="0.75"/>' for a, b in ((-1000, -250), (1000, -250), (-600, -585), (600, -585), (0, -662), (-1000, 60), (1000, 60)))
+    if kind == "winter":
+        for a, b in SNOWED:
+            art, sky = art.replace(a, b), sky.replace(a, b)
+        art += "".join(f'<path d="M{x} {y} q {60 * k:.0f} {-14 * k:.0f} {130 * k:.0f} 0" stroke="#cbd9e6" stroke-width="{7 * k:.0f}" stroke-linecap="round" fill="none"/>'
+                       for x, y, k in ((90, 850, 0.8), (520, 880, 1.0), (1010, 850, 0.8), (1480, 900, 1.1), (240, 980, 1.4), (900, 1010, 1.5), (1560, 1040, 1.6)))
+        art += "".join(f'<circle id="{p}-sn{i}" cx="{rnd.randint(40, 1880)}" cy="{rnd.randint(-60, 620)}" r="{rnd.randint(7, 14)}" fill="#ffffff" opacity="0.92"/>' for i in range(26))
     if kind == "field":
         for q in range(-9, 10):  # rows of rice running to the horizon, water shining between them
             art += _bed(q, 0.30, "#7fb75c", "#9bcf74", 220)
@@ -532,7 +582,10 @@ def world(kind, p, seed=0):
             '<g><circle cx="1880" cy="1080" r="86" fill="none" stroke="#fffaf0" stroke-width="46"/><circle cx="1880" cy="1080" r="86" fill="none" stroke="#e0574a" stroke-width="46" stroke-dasharray="68 67"/></g>'}
     if kind in props:
         FG[p] = f'<g filter="url(#{p}-bl)" opacity="0.95">{props[kind]}</g>'
-    still = kind == "kitchen" or kind in props
+    if kind == "winter":  # drifts instead of grass
+        FG[p] = (f'<g filter="url(#{p}-bl)" opacity="0.95"><path d="M-80 1220 V1010 C 60 940, 200 1000, 330 1110 C 380 1150, 420 1190, 440 1220 Z" fill="#ffffff"/><path d="M-80 1220 V1080 C 60 1030, 190 1090, 290 1220 Z" fill="#dfe9f2"/>'
+                 '<path d="M2000 1220 V990 C 1860 940, 1730 1010, 1620 1120 C 1590 1150, 1560 1190, 1540 1220 Z" fill="#ffffff"/><path d="M2000 1220 V1070 C 1880 1040, 1760 1100, 1690 1220 Z" fill="#dfe9f2"/></g>')
+    still = kind == "kitchen" or kind == "winter" or kind in props
 
     def ambient(t0, d):
         js = []
@@ -541,6 +594,8 @@ def world(kind, p, seed=0):
             js.append(f'    tl.fromTo("#{p}-cl{i}", {{ x: 0 }}, {{ x: {60 + 30 * i}, duration: {d:.2f}, ease: "none" }}, {t0:.2f});')
         if kind not in INDOOR:
             js.append(loop(f"#{p}-sun", "scale: 1.12", f"{sun[0]} {sun[1]}", 1.3, t0, d))
+        if kind == "winter":
+            js += [f'    tl.fromTo("#{p}-sn{i}", {{ x: 0, y: 0 }}, {{ x: {(-1) ** i * (20 + 7 * (i % 5))}, y: {int(d * (70 + 13 * (i % 6)))}, duration: {d:.2f}, ease: "none" }}, {t0:.2f});' for i in range(26)]
         if kind == "sea":
             js += [f'    tl.fromTo("#{p}-wv{i}", {{ x: 0 }}, {{ x: {-60 if i % 2 else 60}, duration: {d:.2f}, ease: "none" }}, {t0:.2f});' for i in range(3)]
             js.append(loop(f"#{p}-boat", "y: 8, rotation: 2", "", 1.1, t0, d))
@@ -1304,6 +1359,201 @@ def _trap(p, pal):
     return svg, (194, 412), 392, rig
 
 
+def _tunnel_house(snow):
+    """A vinyl house seen from its gable end; with snow, a brush runs along the ridge and clears the roof."""
+    def draw(p, pal):
+        a1, a2, _ = pal
+        rib = lambda x, y: f"M{140 + x} {88 + y} C {200 + x} {88 + y}, {240 + x} {120 + y}, {240 + x} {170 + y} V{330 + y}"  # noqa: E731
+        plants = "".join(f'<path d="M{x} {y} c -4 -24, -26 -34, -36 -32 c 4 18, 18 30, 36 32 c 2 -26, 22 -38, 36 -36 c -4 22, -18 34, -36 36 c -8 -22, -4 -44, 2 -54 c 10 14, 8 36, -2 54 Z" fill="{c}"/>'
+                         for x, y, c in ((286, 318, "#6fae5a"), (346, 312, "#82c06a"), (406, 306, "#6fae5a"), (466, 300, "#82c06a")))
+        svg = ('<ellipse cx="290" cy="330" rx="292" ry="17" fill="#000" opacity="0.13"/>'
+               '<path d="M140 88 L430 58 C 490 58, 530 90, 530 140 V300 L240 330 V170 Z" fill="#dcedf0"/>' + plants +
+               '<path d="M140 88 L430 58 C 490 58, 530 90, 530 140 V300 L240 330 V170 Z" fill="#eaf6f8" opacity="0.55"/>'
+               '<path d="M206 104 L496 74 C 516 90, 530 112, 530 140 V176 L240 206 V170 C 240 142, 226 118, 206 104 Z" fill="#ffffff" opacity="0.5"/>'
+               + "".join(f'<path d="{rib(dx, -round(dx * 30 / 290))}" stroke="#93aab6" stroke-width="6" fill="none"/>' for dx in (72, 145, 217, 290))
+               + '<path d="M240 206 L530 176" stroke="#93aab6" stroke-width="4"/>'
+               f'<g id="{p}-rl"><path d="M240 322 L530 292 V262 L240 292 Z" fill="#cfe3e8"/><path d="M236 290 L532 260" stroke="#7a909c" stroke-width="12" stroke-linecap="round"/></g>'
+               '<path d="M40 330 V170 C 40 120, 80 88, 140 88 C 200 88, 240 120, 240 170 V330 Z" fill="#f4fbfc"/><path d="M58 330 V174 C 58 132, 92 106, 140 106 C 188 106, 222 132, 222 174 V330 Z" fill="#dcedf0"/>'
+               '<path d="M66 330 c -2 -26, 6 -44, 14 -52 c 10 14, 10 36, 2 52 Z M206 330 c -2 -26, 2 -44, 8 -52 c 10 14, 10 36, 4 52 Z" fill="#82c06a" opacity="0.7"/>'
+               f'<path d="M58 196 H222 M140 106 V196" stroke="#93aab6" stroke-width="5"/><rect x="92" y="204" width="96" height="126" rx="4" fill="{a1}"/><rect x="102" y="214" width="34" height="62" rx="3" fill="#fff" opacity="0.6"/><rect x="144" y="214" width="34" height="62" rx="3" fill="#fff" opacity="0.6"/>'
+               '<rect x="134" y="284" width="4" height="22" rx="2" fill="#fff"/><rect x="142" y="284" width="4" height="22" rx="2" fill="#fff"/><path d="M40 330 V170 C 40 120, 80 88, 140 88 C 200 88, 240 120, 240 170 V330" stroke="#7a909c" stroke-width="9" fill="none"/>')
+        if snow:
+            svg += ('<path d="M36 170 C 34 116, 78 72, 140 70 L430 40 C 492 38, 532 74, 536 128 C 528 140, 516 132, 510 118 C 500 134, 486 118, 480 104 C 440 100, 330 112, 262 122 C 256 146, 240 158, 232 138 C 218 114, 180 104, 140 104 C 100 104, 66 128, 60 158 C 56 178, 40 186, 36 170 Z" fill="#ffffff"/>'
+                    '<path d="M262 122 C 330 112, 440 100, 480 104 C 470 92, 440 88, 420 88 C 350 90, 280 100, 226 108 C 246 112, 258 116, 262 122 Z" fill="#dbe7f1"/><path d="M-6 338 C 10 312, 40 312, 60 326 C 74 316, 90 322, 96 338 Z M190 340 C 210 316, 260 316, 300 326 C 380 306, 500 296, 590 334 V340 Z" fill="#ffffff"/>'
+                    + "".join(f'<circle id="{p}-cd{i}" cx="{x}" cy="{y}" r="{r_}" fill="#ffffff" opacity="0"/>' for i, (x, y, r_) in enumerate(((300, 130, 13), (352, 126, 9), (404, 120, 14), (458, 116, 10), (500, 122, 12))))
+                    + f'<path d="M140 58 L430 28" stroke="#5d6b77" stroke-width="4"/><g id="{p}-br"><path d="M178 38 C 226 40, 262 66, 274 112" stroke="{a2}" stroke-width="13" stroke-linecap="round" fill="none"/>'
+                    + "".join(f'<path d="M{x} {y} l {dx} {dy}" stroke="#2f3a44" stroke-width="7" stroke-linecap="round"/>' for x, y, dx, dy in ((186, 48, -3, 18), (204, 52, -5, 18), (221, 60, -8, 17), (236, 70, -11, 15), (249, 83, -14, 13), (259, 98, -16, 10)))
+                    + f'<rect x="156" y="30" width="44" height="24" rx="8" fill="{a1}"/><circle cx="168" cy="56" r="7" fill="#2f3a44"/><circle cx="190" cy="54" r="7" fill="#2f3a44"/></g>')
+        else:
+            svg += ('<path d="M66 178 C 66 142, 96 116, 134 114" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"/><g transform="translate(140 151)"><circle r="31" fill="#eef4f6" stroke="#93aab6" stroke-width="5"/>'
+                    f'<g id="{p}-fn">' + "".join(f'<path d="M0 0 C -12 -10, -10 -25, 2 -27 C 12 -20, 8 -8, 0 0 Z" fill="#6f8693" transform="rotate({a})"/>' for a in (0, 120, 240)) + '</g><circle r="5" fill="#46565f"/></g>')
+
+        def rig(t0, d):
+            if not snow:
+                return [loop(f"#{p}-rl", "y: -34", "", 1.4, t0, d), f'    tl.fromTo("#{p}-fn", {{ rotation: 0 }}, {{ rotation: {int(d * 300)}, svgOrigin: "0 0", duration: {d:.2f}, ease: "none" }}, {t0:.2f});']
+            js, n = [loop(f"#{p}-br", "x: 224, y: -23", "", 1.6, t0, d)], max(0, int((d - 0.8) / 1.25) - 1)
+            return js + [f'    tl.fromTo("#{p}-cd{i}", {{ x: 0, y: 0, opacity: 1 }}, {{ x: {16 + 5 * i}, y: {190 - 6 * i}, opacity: 0.2, duration: 1.05, repeatDelay: 0.2, ease: "power1.in", repeat: {n}, immediateRender: false }}, {t0 + 0.15 * i:.2f});' for i in range(5)]
+        return svg, (290, 330), 330, rig
+    return draw
+
+
+def _cream(p, pal):
+    """Skin care: an open jar of cream, a dropper bottle, a leaf, a drop about to fall."""
+    a1, a2, _ = pal
+    svg = ('<ellipse cx="200" cy="384" rx="196" ry="15" fill="#000" opacity="0.13"/>'
+           f'<g id="{p}-lf"><path d="M330 372 C 300 300, 330 220, 392 176 C 420 250, 400 330, 330 372 Z" fill="#7fbb5c"/><path d="M332 368 C 344 300, 364 240, 388 186" stroke="#5a9444" stroke-width="5" fill="none"/></g>'
+           # dropper bottle
+           f'<rect x="232" y="176" width="112" height="206" rx="22" fill="{a1}"/><path d="M232 268 H344 V360 C 344 374, 334 382, 322 382 H254 C 242 382, 232 374, 232 360 Z" fill="{a2}" opacity="0.55"/><rect x="246" y="190" width="14" height="170" rx="7" fill="#fff" opacity="0.4"/>'
+           '<rect x="252" y="236" width="74" height="84" rx="8" fill="#fffdf6"/><path d="M289 250 C 304 270, 308 280, 308 288 C 308 299, 299 307, 289 307 C 279 307, 270 299, 270 288 C 270 280, 274 270, 289 250 Z" fill="' + a1 + '"/>'
+           '<rect x="262" y="146" width="52" height="34" rx="6" fill="#e9eef1"/><path d="M262 158 H314 M262 168 H314" stroke="#c5d0d6" stroke-width="3"/><path d="M272 146 V96 C 272 74, 304 74, 304 96 V146 Z" fill="#4a5560"/><path d="M280 136 V98" stroke="#7b8791" stroke-width="6" stroke-linecap="round"/>'
+           # jar
+           '<path d="M18 262 H214 V352 C 214 370, 200 382, 182 382 H50 C 32 382, 18 370, 18 352 Z" fill="#fdfbf5"/><path d="M160 262 H214 V352 C 214 370, 200 382, 182 382 H150 Z" fill="#e8e4d8"/>'
+           f'<rect x="18" y="300" width="196" height="40" fill="{a1}" opacity="0.9"/><path d="M40 320 H120 M136 320 H160" stroke="#fff" stroke-width="7" stroke-linecap="round"/>'
+           '<rect x="8" y="240" width="216" height="32" rx="12" fill="#dfe5e8"/><rect x="8" y="240" width="216" height="12" rx="6" fill="#f3f6f7"/>'
+           f'<g id="{p}-cr"><path d="M22 244 C 26 214, 70 222, 86 204 C 96 190, 92 172, 112 166 C 108 184, 128 188, 142 206 C 160 224, 208 214, 212 244 Z" fill="#fffdf8"/><path d="M58 236 C 86 236, 104 222, 112 200 M112 236 C 140 238, 166 232, 184 226" stroke="#e6dfce" stroke-width="6" stroke-linecap="round" fill="none"/></g>'
+           f'<path id="{p}-dp" d="M112 84 C 126 104, 131 114, 131 123 C 131 134, 122 142, 112 142 C 102 142, 93 134, 93 123 C 93 114, 98 104, 112 84 Z" fill="{a1}"/>'
+           + "".join(f'<path id="{p}-tw{i}" d="M{x} {y - k} L{x + k * .28:.1f} {y - k * .28:.1f} L{x + k} {y} L{x + k * .28:.1f} {y + k * .28:.1f} L{x} {y + k} L{x - k * .28:.1f} {y + k * .28:.1f} L{x - k} {y} L{x - k * .28:.1f} {y - k * .28:.1f} Z" fill="{a2}"/>' for i, (x, y, k) in enumerate(((40, 170, 20), (182, 116, 26), (364, 110, 18)))))
+
+    def rig(t0, d):
+        return [loop(f"#{p}-dp", "y: 18, scaleY: 1.1", "112 84", 0.9, t0, d), loop(f"#{p}-cr", "scaleY: 1.07", "116 244", 1.2, t0, d), loop(f"#{p}-lf", "rotation: 5", "332 370", 1.3, t0, d)] + \
+               [loop(f"#{p}-tw{i}", "scale: 0.45, rotation: 45", o, 0.7 + 0.15 * i, t0 + 0.2 * i, d) for i, o in enumerate(("40 170", "182 116", "364 110"))]
+    return svg, (200, 384), 330, rig
+
+
+def _pills(p, pal):
+    """A health food or a medicine: the bottle with its label, capsules and tablets before it."""
+    a1, a2, _ = pal
+    def cap(i, x, y, r):
+        return f'<g id="{p}-cp{i}"><g transform="translate({x} {y}) rotate({r})"><rect x="-44" y="-18" width="88" height="36" rx="18" fill="#fffdf6"/><path d="M0 -18 H26 C 50 -18, 50 18, 26 18 H0 Z" fill="{a1 if i % 2 else a2}"/><path d="M-26 -9 H24" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.75"/></g></g>'
+    svg = ('<ellipse cx="200" cy="402" rx="190" ry="15" fill="#000" opacity="0.13"/>'
+           f'<path d="M104 128 C 82 140, 74 158, 74 182 V368 C 74 388, 86 400, 106 400 H254 C 274 400, 286 388, 286 368 V182 C 286 158, 278 140, 256 128 Z" fill="{a1}"/><path d="M226 128 H256 C 278 140, 286 158, 286 182 V368 C 286 388, 274 400, 254 400 H226 Z" fill="#000" opacity="0.1"/>'
+           '<path d="M94 180 V360" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity="0.45"/><path d="M74 208 H286 V340 H74 Z" fill="#fffdf6"/><path d="M226 208 H286 V340 H226 Z" fill="#ece7da"/>'
+           f'<circle cx="138" cy="274" r="40" fill="{a2}" opacity="0.28"/><g id="{p}-lf"><path d="M138 304 C 110 282, 112 252, 138 236 C 164 252, 166 282, 138 304 Z" fill="#6fae5a"/><path d="M138 300 V252" stroke="#4d8640" stroke-width="4"/></g><path d="M196 250 H262 M196 274 H250 M196 298 H258" stroke="#c9c2b0" stroke-width="9" stroke-linecap="round"/>'
+           f'<g id="{p}-ld"><rect x="92" y="62" width="176" height="70" rx="14" fill="#fbfaf6"/><path d="M92 114 H268 V118 C 268 126, 262 132, 254 132 H106 C 98 132, 92 126, 92 118 Z" fill="#dcd8cc"/>' + "".join(f'<path d="M{x} 74 V106" stroke="#dcd8cc" stroke-width="5" stroke-linecap="round"/>' for x in range(110, 256, 18)) + '</g>'
+           + cap(0, 330, 378, -14) + cap(1, 250, 392, 6) + cap(2, 352, 338, 24)
+           + f'<g id="{p}-tb"><circle cx="58" cy="380" r="24" fill="#fffdf6"/><path d="M42 380 H74" stroke="#d8d2c2" stroke-width="5" stroke-linecap="round"/></g><circle cx="22" cy="392" r="13" fill="{a2}"/>'
+           f'<g id="{p}-pl"><circle cx="330" cy="236" r="34" fill="#fff"/><path d="M330 216 V256 M310 236 H350" stroke="{a1}" stroke-width="13" stroke-linecap="round"/></g>')
+
+    def rig(t0, d):
+        return [loop(f"#{p}-ld", "y: -16, rotation: -3", "180 132", 1.0, t0, d), loop(f"#{p}-lf", "scale: 1.1", "138 272", 1.1, t0, d), loop(f"#{p}-pl", "scale: 1.14", "330 236", 0.8, t0, d), loop(f"#{p}-tb", "rotation: 24", "58 380", 1.2, t0, d)] + \
+               [loop(f"#{p}-cp{i}", f"y: {-12 - 4 * i}, rotation: {(-1) ** i * 9}", o, 0.75 + 0.12 * i, t0 + 0.15 * i, d) for i, o in enumerate(("330 378", "250 392", "352 338"))]
+    return svg, (195, 402), 340, rig
+
+
+def _sack(p, pal):
+    """Fertiliser, compost, soil or feed: a filled sack, its grains poured out with a scoop, a sprout beside it."""
+    a1, a2, _ = pal
+    svg = ('<ellipse cx="205" cy="400" rx="202" ry="16" fill="#000" opacity="0.13"/>'
+           f'<g id="{p}-sk"><path d="M70 96 C 50 180, 40 300, 62 384 C 70 402, 232 402, 242 384 C 262 300, 252 180, 234 96 Z" fill="#f4ead2"/><path d="M196 96 H234 C 252 180, 262 300, 242 384 C 238 392, 216 397, 190 398 C 214 300, 212 190, 196 96 Z" fill="#ddcfae"/>'
+           '<path d="M66 60 C 90 74, 104 58, 124 68 C 144 58, 168 74, 186 62 C 206 74, 222 60, 240 62 L234 100 H70 Z" fill="#fbf4e2"/><rect x="62" y="88" width="180" height="16" rx="8" fill="#c79d62"/>'
+           f'<path d="M58 160 H246 C 250 210, 251 260, 249 306 H55 C 52 260, 53 210, 58 160 Z" fill="{a1}"/><path d="M206 160 H246 C 250 210, 251 260, 249 306 H208 C 212 256, 211 206, 206 160 Z" fill="#000" opacity="0.1"/>'
+           '<circle cx="152" cy="234" r="50" fill="#fffdf6"/><path d="M152 270 V232 M152 246 C 128 246, 118 230, 118 212 C 138 212, 152 224, 152 246 Z M152 236 C 174 236, 186 220, 186 202 C 164 202, 152 216, 152 236 Z" fill="#6fae5a" stroke="#4d8640" stroke-width="4" stroke-linejoin="round"/>'
+           '<path d="M88 340 H214 M108 362 H194" stroke="#cbbb95" stroke-width="8" stroke-linecap="round"/></g>'
+           '<path d="M206 402 C 226 366, 262 340, 300 340 C 340 340, 380 370, 398 402 Z" fill="#a9763f"/>'
+           + "".join(f'<circle cx="{x}" cy="{y}" r="{k}" fill="{c}"/>' for x, y, k, c in ((250, 384, 9, "#c79d62"), (276, 366, 8, "#8a5a36"), (300, 356, 9, "#c79d62"), (326, 368, 8, "#8a5a36"), (300, 384, 10, "#c79d62"), (352, 386, 9, "#c79d62"), (330, 392, 7, "#8a5a36"), (274, 394, 7, "#8a5a36"), (376, 396, 7, "#c79d62")))
+           + f'<g id="{p}-sc"><path d="M322 330 L392 236" stroke="#8a5a36" stroke-width="15" stroke-linecap="round"/><path d="M262 322 C 270 294, 310 288, 340 308 C 352 322, 340 350, 318 358 C 290 362, 262 350, 262 322 Z" fill="#b8c5cc"/><path d="M270 320 C 280 304, 308 300, 328 314 C 312 330, 288 334, 270 320 Z" fill="#c79d62"/></g>'
+           f'<g id="{p}-gr">' + "".join(f'<circle id="{p}-g{i}" cx="{x}" cy="{y}" r="6" fill="{c}" opacity="0"/>' for i, (x, y, c) in enumerate(((268, 332, "#c79d62"), (280, 338, "#8a5a36"), (258, 338, "#a9763f")))) + '</g>'
+           f'<g id="{p}-sp"><path d="M20 402 C 18 372, 20 352, 24 336" stroke="#5a9444" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M23 352 C 4 350, -10 334, -10 314 C 12 314, 24 330, 23 352 Z M24 340 C 26 316, 42 302, 62 302 C 60 324, 46 340, 24 340 Z" fill="#7fbb5c"/></g>')
+
+    def rig(t0, d):
+        n = max(0, int((d - 0.6) / 0.9) - 1)
+        return [loop(f"#{p}-sc", "rotation: -7, y: -8", "392 236", 0.9, t0, d), loop(f"#{p}-sk", "scaleY: 1.015", "152 400", 1.2, t0, d), loop(f"#{p}-sp", "rotation: 9", "20 402", 1.0, t0, d)] + \
+               [f'    tl.fromTo("#{p}-g{i}", {{ y: 0, opacity: 1 }}, {{ y: 52, opacity: 0.3, duration: 0.6, repeatDelay: 0.3, ease: "power1.in", repeat: {n}, immediateRender: false }}, {t0 + 0.2 * i:.2f});' for i in range(3)]
+    return svg, (200, 402), 350, rig
+
+
+def _machine(p, pal):
+    """A processing machine: a hopper on top, a drum behind glass, a control panel, goods coming out on a belt."""
+    a1, a2, _ = pal
+    svg = ('<ellipse cx="262" cy="404" rx="262" ry="15" fill="#000" opacity="0.13"/>'
+           '<rect x="64" y="352" width="26" height="50" rx="5" fill="#5d6b77"/><rect x="270" y="352" width="26" height="50" rx="5" fill="#5d6b77"/>'
+           # belt
+           '<path d="M318 330 H500" stroke="#46525d" stroke-width="30" stroke-linecap="round"/><path d="M318 330 H500" stroke="#7b8894" stroke-width="16" stroke-linecap="round"/>'
+           + "".join(f'<circle cx="{x}" cy="330" r="7" fill="#d9e1e6"/>' for x in (328, 372, 416, 460, 496)) + '<path d="M350 346 V400 M470 346 V400" stroke="#5d6b77" stroke-width="12" stroke-linecap="round"/>'
+           + "".join(f'<g id="{p}-gd{i}" opacity="0"><rect x="320" y="272" width="44" height="42" rx="7" fill="#d9a665"/><path d="M320 288 H364" stroke="#b57f46" stroke-width="5"/><rect x="336" y="272" width="12" height="16" fill="#f4e3c4"/></g>' for i in range(3))
+           # hopper with its fill
+           + f'<g id="{p}-hp"><path d="M96 26 H264 L222 104 H138 Z" fill="#c4d0d7"/><path d="M212 26 H264 L222 104 H188 Z" fill="#a9b9c2"/><rect x="88" y="14" width="184" height="18" rx="9" fill="#e3eaee"/><path d="M112 14 C 130 -10, 158 -4, 180 -10 C 204 -4, 232 -8, 248 14 Z" fill="#d9a665"/></g>'
+           f'<rect x="40" y="100" width="280" height="258" rx="24" fill="#eef3f5"/><path d="M270 100 H296 C 310 100, 320 110, 320 124 V334 C 320 348, 310 358, 296 358 H270 Z" fill="#d3dde3"/><path d="M40 300 H320 V334 C 320 348, 310 358, 296 358 H64 C 50 358, 40 348, 40 334 Z" fill="{a1}"/>'
+           '<circle cx="138" cy="204" r="76" fill="#8fa2ae"/><circle cx="138" cy="204" r="62" fill="#26343e"/>'
+           f'<g id="{p}-dm">' + "".join(f'<path d="M138 204 C 132 186, 134 164, 148 150 C 158 164, 154 188, 138 204 Z" fill="{a2}" transform="rotate({a} 138 204)"/>' for a in range(0, 360, 60)) + '<circle cx="138" cy="204" r="13" fill="#eef3f5"/></g><path d="M96 178 C 102 164, 112 156, 124 152" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.7" fill="none"/>'
+           '<rect x="230" y="136" width="74" height="54" rx="8" fill="#26343e"/>' + f'<path id="{p}-gr" d="M238 176 L252 164 L266 170 L294 148" stroke="{a1}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+           f'<circle id="{p}-la0" cx="242" cy="214" r="10" fill="#ff7a62"/><circle id="{p}-la1" cx="268" cy="214" r="10" fill="#ffd05c"/><circle id="{p}-la2" cx="294" cy="214" r="10" fill="#6fcf84"/>'
+           '<rect x="230" y="240" width="74" height="12" rx="6" fill="#b6c4cc"/><rect x="230" y="262" width="50" height="12" rx="6" fill="#b6c4cc"/><path d="M296 296 H336 V318 H296 Z" fill="#46525d"/>')
+
+    def rig(t0, d):
+        n = max(0, int((d - 2.0) / 2.4))
+        js = [f'    tl.fromTo("#{p}-dm", {{ rotation: 0 }}, {{ rotation: {int(d * 110)}, svgOrigin: "138 204", duration: {d:.2f}, ease: "none" }}, {t0:.2f});', loop(f"#{p}-hp", "y: 4, rotation: 1", "180 104", 0.24, t0, d)]
+        js += [loop(f"#{p}-la{i}", "opacity: 0.3", "", 0.5 + 0.13 * i, t0 + 0.15 * i, d) for i in range(3)]
+        return js + [f'    tl.fromTo("#{p}-gd{i}", {{ x: 0, opacity: 1 }}, {{ x: 142, opacity: 1, duration: 2.4, ease: "none", repeat: {n}, immediateRender: false }}, {t0 + 0.8 * i:.2f});' for i in range(3)]
+    return svg, (262, 404), 410, rig
+
+
+def _dna(p, pal):
+    """Genes, markers, primers: a double helix that turns, a magnifier over one rung."""
+    a1, a2, _ = pal
+    rungs, cols = [], (a1, "#ff9f6b", a2, "#f2c53d")
+    for i in range(13):
+        a = i * math.pi / 6
+        rungs.append((26 + 28 * i, 74 * math.cos(a), a))
+    pts = lambda sg: [(180 + sg * 74 * math.cos((y - 26) / 28 * math.pi / 6), y) for y in range(14, 376, 6)]  # noqa: E731
+    line = lambda q: "M" + " L".join(f"{x:.1f} {y}" for x, y in q)  # noqa: E731
+    svg = ('<ellipse cx="180" cy="404" rx="150" ry="14" fill="#000" opacity="0.13"/><g transform="rotate(12 180 200)">'
+           + "".join(f'<g id="{p}-rg{i}"><path d="M{180 - w:.1f} {y} H180" stroke="{cols[i % 4]}" stroke-width="13"/><path d="M180 {y} H{180 + w:.1f}" stroke="{cols[(i + 2) % 4]}" stroke-width="13"/></g>' for i, (y, w, _) in enumerate(rungs))
+           + f'<path d="{line(pts(-1))}" stroke="#7d8fd1" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="{line(pts(1))}" stroke="#4f66b5" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+           + "".join(f'<circle cx="{180 + sg * w:.1f}" cy="{y}" r="11" fill="{c}"/>' for y, w, _ in rungs for sg, c in ((-1, "#aab7e6"), (1, "#7d8fd1"))) + '</g>'
+           f'<g id="{p}-mg"><path d="M296 296 L352 366" stroke="#4a5560" stroke-width="24" stroke-linecap="round"/><circle cx="256" cy="244" r="66" fill="#ffffff" opacity="0.4"/><circle cx="256" cy="244" r="66" fill="none" stroke="#5d6b77" stroke-width="14"/><path d="M216 226 C 222 208, 236 198, 252 196" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"/></g>'
+           f'<g id="{p}-ok"><circle cx="56" cy="116" r="30" fill="#fff"/><path d="M42 117 L52 128 L71 105" stroke="{a1}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>')
+
+    def rig(t0, d):
+        js = [loop(f"#{p}-mg", "x: -34, y: -64", "", 1.5, t0, d), loop(f"#{p}-ok", "scale: 1.14", "56 116", 0.8, t0, d)]
+        return js + [loop(f"#{p}-rg{i}", "opacity: 0.35", "", 0.6, t0 + 0.12 * i, d - 0.12 * i) for i in range(13)]
+    return svg, (180, 404), 400, rig
+
+
+def _petri(p, pal):
+    """A strain: a culture dish with colonies, its lid ajar, a loop that streaks it, rods drawn large in a bubble."""
+    a1, a2, _ = pal
+    rng = random.Random(4)
+    dots = []
+    while len(dots) < 22:
+        x, y, k = rng.uniform(60, 330), rng.uniform(268, 344), rng.uniform(5, 13)
+        if ((x - 195) / 140) ** 2 + ((y - 306) / 42) ** 2 < 0.86 and all(abs(x - a) > (k + c) * 1.05 or abs(y - b) > (k + c) * 0.6 for a, b, c in dots):
+            dots.append((x, y, k))
+    rods = ((302, 80, -30), (352, 104, 24), (314, 134, 10), (366, 62, 60))
+    svg = ('<ellipse cx="200" cy="396" rx="200" ry="15" fill="#000" opacity="0.13"/>'
+           '<path d="M30 306 V340 C 30 372, 104 394, 195 394 C 286 394, 360 372, 360 340 V306 Z" fill="#cfe3ea"/><ellipse cx="195" cy="306" rx="165" ry="54" fill="#eaf6f9"/><ellipse cx="195" cy="308" rx="149" ry="46" fill="#f3e2b8"/>'
+           + "".join(f'<ellipse id="{p}-co{i}" cx="{x:.0f}" cy="{y:.0f}" rx="{k:.1f}" ry="{k * .62:.1f}" fill="{(a1, a2, "#fffdf6")[i % 3]}"/>' for i, (x, y, k) in enumerate(dots))
+           + '<path d="M36 330 C 60 362, 130 378, 195 378" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.8"/>'
+           f'<g id="{p}-lp"><path d="M150 292 L58 96" stroke="#8a979f" stroke-width="7" stroke-linecap="round"/><path d="M76 134 L36 48" stroke="#4a5560" stroke-width="20" stroke-linecap="round"/><ellipse cx="156" cy="304" rx="15" ry="11" fill="none" stroke="#8a979f" stroke-width="6"/></g>'
+           '<path d="M262 238 L296 172" stroke="#8fa2ae" stroke-width="5" stroke-dasharray="3 13" stroke-linecap="round"/><circle cx="334" cy="98" r="86" fill="#ffffff"/><circle cx="334" cy="98" r="86" fill="none" stroke="' + a1 + '" stroke-width="9"/>'
+           + "".join(f'<g id="{p}-ro{i}"><g transform="translate({x} {y}) rotate({r_})"><rect x="-25" y="-11" width="50" height="22" rx="11" fill="{a1 if i % 2 else a2}"/><path d="M-14 -4 H8" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.7"/><path d="M25 0 q 8 -8 14 0 t 12 0" stroke="{a1 if i % 2 else a2}" stroke-width="4" fill="none" stroke-linecap="round"/></g></g>' for i, (x, y, r_) in enumerate(rods)))
+
+    def rig(t0, d):
+        js = [loop(f"#{p}-lp", "x: 74, y: 10", "", 1.0, t0, d)]
+        js += [loop(f"#{p}-ro{i}", f"rotation: {(-1) ** i * 16}, x: {(-1) ** i * 6}, y: {5 if i % 3 else -5}", f"{x} {y}", 0.7 + 0.11 * i, t0 + 0.1 * i, d) for i, (x, y, _) in enumerate(rods)]
+        return js + [loop(f"#{p}-co{i}", "scale: 1.28", f"{x:.0f} {y:.0f}", 0.9 + 0.05 * (i % 6), t0 + 0.06 * i, d - 0.06 * i) for i, (x, y, _) in enumerate(dots) if not i % 2]
+    return svg, (200, 396), 385, rig
+
+
+def _sprayer(p, pal):
+    """Crop protection, a cleaner, a disinfectant: a trigger bottle and its mist, a shield over a leaf."""
+    a1, a2, _ = pal
+    svg = ('<ellipse cx="210" cy="402" rx="200" ry="15" fill="#000" opacity="0.13"/>'
+           + "".join(f'<circle id="{p}-m{i}" cx="{x}" cy="{y}" r="{k}" fill="#8fd0ea" opacity="0"/>' for i, (x, y, k) in enumerate(((182, 74, 9), (178, 88, 7), (184, 60, 7), (176, 100, 6), (186, 82, 8), (180, 66, 6))))
+           + f'<g id="{p}-hd"><path d="M206 50 H296 C 322 50, 338 66, 340 92 L342 122 H248 V96 H212 C 202 96, 198 90, 198 82 V62 C 198 54, 200 50, 206 50 Z" fill="{a1}"/><rect x="184" y="60" width="22" height="28" rx="5" fill="#46525d"/><path d="M216 62 H292" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.5"/>'
+           f'<g id="{p}-tr"><path d="M246 98 C 236 124, 226 136, 212 148 C 222 156, 238 150, 252 128 Z" fill="#46525d"/></g></g><rect x="262" y="118" width="70" height="34" rx="6" fill="#e3eaee"/><path d="M262 130 H332 M262 141 H332" stroke="#c0ccd3" stroke-width="4"/>'
+           '<path d="M258 150 H336 C 340 176, 384 190, 384 236 V370 C 384 390, 372 400, 352 400 H242 C 222 400, 210 390, 210 370 V236 C 210 190, 254 176, 258 150 Z" fill="#eef7f9"/>'
+           f'<path d="M210 262 C 240 250, 270 274, 300 262 C 330 250, 356 274, 384 262 V370 C 384 390, 372 400, 352 400 H242 C 222 400, 210 390, 210 370 Z" fill="{a2}" opacity="0.6"/><path d="M340 176 C 352 190, 384 202, 384 236 V370 C 384 390, 372 400, 352 400 H336 Z" fill="#000" opacity="0.07"/><rect x="238" y="276" width="118" height="92" rx="12" fill="#fffdf6"/>'
+           f'<path d="M297 288 L326 298 V320 C 326 340, 312 352, 297 358 C 282 352, 268 340, 268 320 V298 Z" fill="{a1}"/><path d="M284 322 L294 333 L312 310" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+           f'<g id="{p}-lf"><path d="M88 400 C 84 340, 84 300, 90 250" stroke="#5a9444" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M86 330 C 40 336, 6 306, 2 258 C 50 256, 84 286, 86 330 Z" fill="#6fae5a"/><path d="M88 292 C 92 244, 126 216, 168 218 C 168 264, 136 294, 88 292 Z" fill="#86c065"/><path d="M88 262 C 66 232, 68 194, 92 170 C 114 198, 114 236, 88 262 Z" fill="#94cc70"/><path d="M80 324 C 60 308, 40 288, 20 272 M96 286 C 116 262, 136 244, 156 230" stroke="#4d8640" stroke-width="4" stroke-linecap="round" fill="none"/></g>')
+
+    def rig(t0, d):
+        n = max(0, int((d - 0.5) / 1.1) - 1)
+        js = [loop(f"#{p}-tr", "rotation: -16", "250 100", 0.55, t0, d), loop(f"#{p}-lf", "rotation: 4", "88 400", 1.1, t0, d)]
+        return js + [f'    tl.fromTo("#{p}-m{i}", {{ x: 0, y: 0, opacity: 0.95 }}, {{ x: {-96 - 12 * i}, y: {(-20, 44, -48, 92, 14, 66)[i]}, opacity: 0, duration: 0.9, repeatDelay: 0.2, ease: "power2.out", repeat: {n}, immediateRender: false }}, {t0 + 0.04 * i:.2f});' for i in range(6)]
+    return svg, (205, 402), 352, rig
+
+
 def _drone(p, pal):
     """A spraying drone at work over three small crops: the rotors blur round, the body bobs, the mist falls from its nozzles."""
     a1, a2, _ = pal
@@ -1442,7 +1692,8 @@ FOCUS = {"cow": (600, 150), "dairy": (600, 150), "pig": (440, 160), "chicken": (
          "bee": (220, 210), "silkworm": (330, 160), "rice": (160, 190), "plant": (150, 130), "tree": (190, 120), "fruit": (232, 160), "drone": (230, 120), "tractor": (160, 200), "beer": (115, 250), "bowl": (180, 130), "tteok": (200, 128), "flask": (175, 300),
          "mushroom": (200, 200), "fish": (150, 200), "box": (210, 170), "kimchi": (300, 310), "jar": (180, 190), "tea": (190, 170), "juice": (175, 230), "bread": (200, 170), "strawberry": (228, 320), "tomato": (222, 200),
          "pepper": (214, 180), "cabbage": (230, 170), "larva": (330, 160), "boar": (440, 160), **{k: (232, 160) for k in ("citrus", "pear", "peach", "persimmon", "plum")},
-         "grape": (216, 190), "melon": (240, 270), "watermelon": (240, 240), "ginseng": (220, 270), "potato": (290, 268), "trap": (200, 190), "meter": (178, 150)}
+         "grape": (216, 190), "melon": (240, 270), "watermelon": (240, 240), "ginseng": (220, 270), "potato": (290, 268), "trap": (200, 190), "meter": (178, 150),
+         "tunnel": (330, 130), "snowtunnel": (300, 90), "cream": (150, 230), "pills": (180, 160), "sack": (170, 170), "machine": (180, 160), "dna": (220, 130), "petri": (334, 98), "sprayer": (300, 200)}
 
 
 def focus(kind, x, y, height):
@@ -1455,7 +1706,8 @@ def focus(kind, x, y, height):
 
 # drawn width of each animal in its local units: long bodies are limited by width, not height (see fit_height)
 WIDTH = {"cow": 690, "dairy": 690, "pig": 510, "chicken": 410, "duck": 380, "goat": 460, "horse": 590, "dog": 410, "cat": 410, "bee": 430, "silkworm": 512, "tree": 340, "fruit": 370, "drone": 480, "tractor": 510, "kimchi": 420, "jar": 420, "tea": 390, "juice": 280, "bread": 420, "strawberry": 400, "tomato": 310, "pepper": 310, "cabbage": 420,
-         "larva": 512, "boar": 510, "citrus": 370, "pear": 370, "peach": 370, "persimmon": 370, "plum": 370, "grape": 400, "melon": 424, "watermelon": 424, "ginseng": 408, "potato": 408, "trap": 400, "meter": 396}
+         "larva": 512, "boar": 510, "citrus": 370, "pear": 370, "peach": 370, "persimmon": 370, "plum": 370, "grape": 400, "melon": 424, "watermelon": 424, "ginseng": 408, "potato": 408, "trap": 400, "meter": 396,
+         "tunnel": 580, "snowtunnel": 600, "cream": 410, "pills": 400, "sack": 410, "machine": 530, "dna": 340, "petri": 430, "sprayer": 390}
 
 
 def fit_height(kind, want, room):
@@ -1469,7 +1721,9 @@ SUBJECT_FN = {"cow": _cow, "dairy": _dairy, "pig": _pig, "chicken": _chicken, "d
               "bee": _bee, "silkworm": _silkworm, "rice": _rice, "plant": _plant, "tree": _grown_tree, "fruit": _fruit("fruit"), "drone": _drone, "tractor": _tractor, "mushroom": _mushroom, "fish": _fish, "beer": _beer, "box": _box,
               "bowl": _bowl, "tteok": _tteok, "flask": _flask, "kimchi": _kimchi, "jar": _jar, "tea": _tea, "juice": _juice, "bread": _bread,
               "strawberry": _strawberry, "tomato": _tomato, "pepper": _pepper, "cabbage": _cabbage,
-              **{k: _fruit(k) for k in ("citrus", "pear", "peach", "persimmon", "plum")}, "grape": _grape, "melon": _melon, "watermelon": _watermelon, "ginseng": _ginseng, "potato": _root, "trap": _trap, "meter": _meter, "larva": _larva, "boar": _boar}
+              **{k: _fruit(k) for k in ("citrus", "pear", "peach", "persimmon", "plum")}, "grape": _grape, "melon": _melon, "watermelon": _watermelon, "ginseng": _ginseng, "potato": _root, "trap": _trap, "meter": _meter, "larva": _larva, "boar": _boar,
+              "tunnel": _tunnel_house(False), "snowtunnel": _tunnel_house(True), "cream": _cream, "pills": _pills, "sack": _sack,
+              "machine": _machine, "dna": _dna, "petri": _petri, "sprayer": _sprayer}
 
 
 def subject(kind, p, pal, x, y, height):

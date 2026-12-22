@@ -159,6 +159,11 @@ def sentences(text):
     return [s for s in SENT.split((text or "").strip()) if s.strip()]
 
 
+# 팔십사 점 삼 퍼센트, 사십팔 시간: a caption shows what is written, and the voice reads the digits by itself
+_SPELLED = re.compile(r"(?<![가-힣])(?=[일이삼사오육칠팔구십백천만영공 ]*[십백천점]|[일이삼사오육칠팔구](?=\s?퍼센트))[일이삼사오육칠팔구십백천만영공]{2,}(?:\s?점\s?[일이삼사오육칠팔구영공]+)?\s?"
+                      r"(?:퍼센트|프로(?![가-힣])|도(?=[ .,에로]|일 때|이하|이상|$)|시간|분(?=[ .,간]|$)|초(?=[ .,간]|$)|배(?=[ .,로]|$)|일간|주간|개월|년|그램|킬로|밀리|리터|미터|센티)")
+
+
 def _letters(s):
     return sum(1 for ch in s if not ch.isspace())
 
@@ -281,6 +286,8 @@ def _check(c, root):
             add("주의", at, f"문장으로 끝나지 않음(\"…{v.strip()[-12:]}\"): 개조식이 아니라 읽는 문장으로")
         if len(ss) > 2:
             add("주의", at, f"문장 {len(ss)}개: 장면마다 한두 문장")
+        if m := _SPELLED.search(v):
+            add("주의", at, f"수치를 한글로 적음(\"{m[0].strip()}\"): 자막은 화면 표기 그대로 숫자로(음성은 알아서 읽음)")
         for s in ss:
             if _letters(s) > 40:
                 add("주의", at, f"긴 문장({_letters(s)}자): 25자 안팎 두 문장으로 나누기 - \"{s[:24]}…\"")
