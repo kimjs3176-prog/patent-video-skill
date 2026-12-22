@@ -88,6 +88,14 @@ class StoryTest(unittest.TestCase):
         c["apps"][0]["s"] = "쌀 소비 확대<br />새 원료 활용"
         self.assertFalse(any("줄 길이 불균형" in m and at.startswith("apps[0]") for at, m in levels(storycheck.check(c), "주의")))
 
+    def test_a_medicine_says_where_it_was_tested(self):
+        c = dict(load("137-1020190145266.json"), title="봉독을 포함하는 간경변 치료용 약학 조성물")
+        c["proof"] = {"kind": "stats", "items": [{"big": "감소", "l": "간 손상 수치", "s": "저농도 투여군"}]}
+        c["narration"] = {"proof": "봉독은 간 손상 수치를 줄였습니다."}
+        said = lambda c: [m for _, m in levels(storycheck.check(c), "주의") if "시험 대상" in m]  # noqa: E731
+        self.assertTrue(said(c))
+        self.assertFalse(said(dict(c, narration={"proof": "동물실험에서 간 손상 수치를 줄였습니다."})))
+
     def test_misshapen_content_does_not_raise(self):
         self.assertTrue(storycheck.check({"appno": "1"}))
         self.assertTrue(storycheck.check({"process": 3, "features": [], "proof": None}))

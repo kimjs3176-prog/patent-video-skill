@@ -2,11 +2,12 @@
 
 The PDF fetcher only kept JPEG figures; most mechanical drawings are CCITT G4 or 1-bit Flate.
 This wraps them in TIFF / PBM containers and lets ffmpeg decode them, so no extra Python packages.
+kipris.py runs this by itself after every download; run it by hand for PDFs fetched with an older version.
 Usage: python -I tools/extract_figs.py <appno> [...]   (or --all)
 """
-import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -68,9 +69,73 @@ def pbm(raw, w, h, invert):
     return f"P4\n{w} {h}\n".encode() + body
 
 
-def extract(appno):
-    pdf = os.path.join(ROOT, "data", "raw", appno + ".pdf")
-    outdir = os.path.join(ROOT, "data", "patents", appno)
+def white_first(cs):
+    """True for a palette that starts with the paper: index 0 white, 1 black. Newer gazettes store every drawing that way,
+    and read as plain gray it came out white on black."""
+    cs = cs.get_object() if hasattr(cs, "get_object") else cs
+    if not isinstance(cs, list) or len(cs) < 4 or cs[0] != "/Indexed":
+        return False
+    base, table = cs[1].get_object() if hasattr(cs[1], "get_object") else cs[1], cs[3]
+    table = table.get_object() if hasattr(table, "get_object") else table
+    table = table.get_data() if hasattr(table, "get_data") else getattr(table, "original_bytes", table)
+    table = table.encode("latin-1") if isinstance(table, str) else bytes(table)
+    n = len(table) // 2 if int(cs[2]) == 1 else 0
+    light = sum(table[:n]) > sum(table[n:2 * n])
+    return bool(n) and light != (base == "/DeviceCMYK")  # CMYK counts ink, not light
+
+
+def _gray(path, vf, n=48):
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-vf", f"{vf}scale={n}:{n}:flags=area,format=gray", "-f", "rawvideo", "-"],
+                       capture_output=True)
+    return r.stdout if len(r.stdout) == n * n else b""
+
+
+def _alike(a, b):
+    """Correlation of two small gray pictures, -1..1."""
+    if not a or not b:
+        return 0
+    ma, mb = sum(a) / len(a), sum(b) / len(b)
+    va, vb = sum((x - ma) ** 2 for x in a), sum((y - mb) ** 2 for y in b)
+    return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (va * vb) ** 0.5 if va and vb else 0
+
+
+def upright(outdir):
+    """A wide drawing is often printed on its side on its own page, while the front page has it upright: turn it the same way.
+    The larger, turned file replaces both, so they stay one drawing under two names."""
+    figs = sorted(f for f in os.listdir(outdir) if re.match(r"fig-p\d+-.*\.(?:png|jpg)$", f))
+    front = [f for f in figs if f.startswith("fig-p1-")]
+    if len(front) != 1:
+        return None
+
+    def ratio(f):
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0",
+                            os.path.join(outdir, f)], capture_output=True, text=True).stdout.strip().split(",")
+        return int(r[0]) / int(r[1]) if len(r) >= 2 and r[0].isdigit() and r[1].isdigit() and int(r[1]) else 0
+    want, best = ratio(front[0]), (0.6, None, None)
+    if not want or abs(want - 1) < 0.1:
+        return None
+    face = _gray(os.path.join(outdir, front[0]), "")
+    for f in figs:
+        if f in front or f.rsplit(".", 1)[1] != front[0].rsplit(".", 1)[1] or not (r := ratio(f)):
+            continue
+        if abs(r / want - 1) < 0.02 and _alike(face, _gray(os.path.join(outdir, f), "")) > 0.9:
+            return None  # it is upright on its own page too
+        if abs(r * want - 1) < 0.02:
+            for turn in (1, 2):
+                if (s := _alike(face, _gray(os.path.join(outdir, f), f"transpose={turn},"))) > best[0]:
+                    best = (s, f, turn)
+    if not best[1]:
+        return None
+    src, tmp = os.path.join(outdir, best[1]), os.path.join(outdir, "turned." + best[1].rsplit(".", 1)[1])
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-vf", f"transpose={best[2]}", "-q:v", "2", tmp], check=True)
+    shutil.copyfile(tmp, os.path.join(outdir, front[0]))
+    os.replace(tmp, src)
+    return best[1]
+
+
+def extract(appno, pdf=None, outdir=None):
+    pdf = pdf or os.path.join(ROOT, "data", "raw", appno + ".pdf")
+    outdir = outdir or os.path.join(ROOT, "data", "patents", appno)
     if not os.path.exists(pdf):
         return []
     os.makedirs(outdir, exist_ok=True)  # the PDF may have been placed by hand, without kipris.py --pdf
@@ -89,7 +154,7 @@ def extract(appno):
             filt = v.get("/Filter")
             filt = filt[0] if isinstance(filt, list) else filt
             decode = [float(x) for x in v.get("/Decode", [0, 1])]
-            inverted = decode[0] == 1
+            inverted = (decode[0] == 1) != white_first(v.get("/ColorSpace"))
             png = os.path.join(outdir, f"fig-p{i + 1}-{re.sub(r'[^A-Za-z0-9_-]', '_', name[1:])}.png")
             tmp = png[:-4] + (".tif" if filt == "/CCITTFaxDecode" else ".pbm")
             try:
@@ -120,13 +185,19 @@ def extract(appno):
             finally:
                 if os.path.exists(tmp):
                     os.remove(tmp)
+    try:
+        if turned := upright(outdir):
+            print(appno, turned, "was printed on its side: turned upright")
+    except Exception as e:
+        print(appno, "drawings left as printed:", e)
     return made
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args == ["--all"]:
-        args = [m["appno"] for m in json.load(open(os.path.join(ROOT, "data", "master.json"), encoding="utf-8"))]
+        raw = os.path.join(ROOT, "data", "raw")
+        args = sorted(f[:-4] for f in (os.listdir(raw) if os.path.isdir(raw) else ()) if f.endswith(".pdf"))
     for a in args:
         figs = extract(re.sub(r"\D", "", a))  # digits only, as kipris.py names data/raw/<appno>.pdf
         if figs:

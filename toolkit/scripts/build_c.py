@@ -203,7 +203,7 @@ def c4(c, pal, d):
         fg = ink(bg)
         big = it["big"] + it.get("u", "")
         bars = fit_bars(it.get("bars"), 3)
-        rows = f'<div class="pop">{icon(proof_icon(items, i), 460, fg, 5)}</div>'
+        rows = f'<div class="pop">{icon(proof_icon(items, i), 600, fg, 4.5)}</div>'
         if bars:
             rows = ""
             mx = bar_max(it, bars)

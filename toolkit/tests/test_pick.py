@@ -29,6 +29,7 @@ class Pick(unittest.TestCase):
                 ("A", content("돈사용 분뇨 배출 장치", "animal", "rose", "anatomy", ())),
                 ("A", content("포도 비파괴 당도 선별장치", "sensor", "violet", values=("1", ""))),
                 ("J", content("굳지 않는 떡의 제조방법", "rice")),
+                ("H", content("봉독을 포함하는 간경변 치료용 약학 조성물", "bee")),
                 ("J", content("비육돈용 사료 조성물", "animal", "rose")),
                 ("J", content("표고버섯 배지 및 이를 이용한 생산방법", "mushroom", "green")),
                 ("H", content("병풀 추출물을 포함하는 피부 주름 개선용 화장료 조성물", "leaf", "violet")),

@@ -3,9 +3,11 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import figtext  # noqa: E402
+import visuals  # noqa: E402
 
 FRONT = "(54) 선별장치\n대 표 도 - 도4\n등록특허 10-1234567\n- 1 -"
 SPEC = """도면의 간단한 설명
@@ -74,6 +76,24 @@ class Titles(unittest.TestCase):
     def test_no_broken_phrase(self):
         for desc in ("판형 냉각부의 면적을 가변되는 실시예를 설명하기 위한 도면이다.", "세포 생존율 감소가 회복됨을 확인한 결과이다."):
             self.assertEqual(figtext.title(desc), "", desc)
+
+
+class Choice(unittest.TestCase):
+    """visuals.pick_figures: the thing itself, then what the results are taken from, then the rest."""
+    def test_tiers(self):
+        kinds = {"1": 1, "2": 1, "3": 1, "4": 3, "5": 1, "6": 2}
+        with tempfile.TemporaryDirectory() as root:
+            d = os.path.join(root, "data", "patents", "1")
+            os.makedirs(d)
+            for n in kinds:
+                with open(os.path.join(d, f"fig-p{int(n) + 1}-IM{n}.jpg"), "wb") as f:
+                    f.write(n.encode() * 7000)
+            named = {f"fig-p{int(n) + 1}-IM{n}.jpg": {"no": n, "desc": "", "rank": r} for n, r in kinds.items()}
+            c = {"appno": "1", "proof": {"kind": "stats"}, "source": "자료: 등록특허 제10-1000000호 명세서 (도 2·도 5)"}
+            with mock.patch.object(visuals, "ROOT", root), mock.patch.object(visuals, "_dims", lambda p: (800, 600)), \
+                    mock.patch.object(visuals, "_paper_crop", lambda p: None), mock.patch.object(figtext, "names", lambda *a: named):
+                got = {n: [f["no"] for f in visuals.pick_figures(c, n)] for n in (1, 2, 4, 6)}
+        self.assertEqual(got, {1: ["4"], 2: ["4", "6"], 4: ["2", "4", "5", "6"], 6: list("123456")})
 
 
 if __name__ == "__main__":

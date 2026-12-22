@@ -116,7 +116,11 @@ def title(desc, room=22):
 
 def rank(desc):
     """3 a drawing or a photo of the thing itself, 2 not said or the older way, 1 a chart or a gel of its tests."""
-    return 2 if not desc or re.search(r"종래|기존", desc) else 3 if _THING.search(desc) and not _GEL.search(desc) else 1 if _CHART.search(desc) else 2
+    if not desc or re.search(r"종래|기존", desc):
+        return 2
+    if _THING.search(desc):  # a vector map printed above its gel says more than a gel alone
+        return 2 if _GEL.search(desc) else 3
+    return 1 if _CHART.search(desc) else 2
 
 
 def names(appno, root=None):
