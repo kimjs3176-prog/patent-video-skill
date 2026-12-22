@@ -100,6 +100,13 @@ class StoryTest(unittest.TestCase):
         c["apps"][0]["s"] = "쌀 소비 확대<br />새 원료 활용"
         self.assertFalse(any("줄 길이 불균형" in m and at.startswith("apps[0]") for at, m in levels(storycheck.check(c), "주의")))
 
+    def test_marks_that_overlap(self):
+        def at(y):
+            c = dict(load("137-1020190145266.json"), proof= {"kind": "anatomy", "figure": "none.png", "parts": [{"n": "카메라", "ref": 13, "x": 0.5, "y": 0.3}, {"n": "케이싱", "ref": 11, "x": 0.52, "y": y}]})
+            return [m for _, w, m in storycheck.check(c) if w == "proof.parts"]
+        self.assertEqual(len(at(0.33)), 1)
+        self.assertEqual(at(0.5), [])
+
     def test_a_medicine_says_where_it_was_tested(self):
         c = dict(load("137-1020190145266.json"), title="봉독을 포함하는 간경변 치료용 약학 조성물")
         c["proof"] = {"kind": "stats", "items": [{"big": "감소", "l": "간 손상 수치", "s": "저농도 투여군"}]}
