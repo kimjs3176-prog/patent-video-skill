@@ -88,6 +88,15 @@ class Extract(unittest.TestCase):
             self.assertEqual(a.read(), b.read())
         self.assertGreater(extract_figs._alike(extract_figs._gray(big, ""), b"".join(bytes([0 if x < 4 or y > 41 or x > 36 and y < 12 else 255]) for y in range(48) for x in range(48))), 0.8)
 
+    def test_an_empty_picture_is_dropped(self):
+        """Recent gazettes carry an empty white picture on the front page; the sheet printed on its side is still turned."""
+        pal, face = b"\xff\xff\xff\x00\x00\x00", drawing(480, 320)
+        os.makedirs(self.out, exist_ok=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=white:s=203x42", "-frames:v", "1", os.path.join(self.out, "fig-p1-Im131.jpg")], check=True)
+        extract_figs.extract("1", self.pdf((face, 480, 320, pal), (turned(drawing(960, 640), 960, 640), 640, 960, pal)), self.out)
+        self.assertEqual(sorted(os.listdir(self.out)), ["fig-p1-IM6.png", "fig-p2-IM6.png"])
+        self.assertEqual(gray(os.path.join(self.out, "fig-p2-IM6.png"))[:2], (960, 640))
+
     def test_an_upright_drawing_stays(self):
         pal, face = b"\xff\xff\xff\x00\x00\x00", drawing(480, 320)
         extract_figs.extract("1", self.pdf((face, 480, 320, pal), (drawing(960, 640), 960, 640, pal), (turned(face, 480, 320), 320, 480, pal)), self.out)

@@ -288,6 +288,7 @@ def parse_pdf(pdf, outdir):
         figs += extract_figs.extract(os.path.basename(outdir), pdf, outdir)
     except Exception as e:
         print(os.path.basename(outdir), "line drawings not extracted:", e, "- run tools/extract_figs.py", flush=True)
+    figs = [f for f in figs if os.path.exists(os.path.join(outdir, f))]  # without the empty pictures
     return {"pdf": os.path.relpath(pdf, ROOT), "pages": len(reader.pages), "figures": figs}
 
 

@@ -156,6 +156,19 @@ def _alike(a, b):
     return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (va * vb) ** 0.5 if va and vb else 0
 
 
+def drop_blank(outdir):
+    """Remove pictures of one flat colour: recent gazettes carry an empty white one on the front page, which could be
+    taken for a drawing and hides that the front page has a single real one (see upright)."""
+    gone = []
+    for f in sorted(os.listdir(outdir)):
+        if re.match(r"fig-p\d+-.*\.(?:png|jpg)$", f):
+            g = _gray(os.path.join(outdir, f), "")
+            if g and max(g) - min(g) <= 3:
+                os.remove(os.path.join(outdir, f))
+                gone.append(f)
+    return gone
+
+
 def upright(outdir):
     """A wide drawing is often printed on its side on its own page, while the front page has it upright: turn it the same way.
     The larger, turned file replaces both, so they stay one drawing under two names."""
@@ -361,6 +374,8 @@ def extract(appno, pdf=None, outdir=None):
             os.replace(out, whole)
             made.append(os.path.basename(whole))
     try:
+        gone = drop_blank(outdir)
+        made = [f for f in made if f not in gone]
         if turned := upright(outdir):
             print(appno, turned, "was printed on its side: turned upright")
         if turned := stand_up(outdir):
