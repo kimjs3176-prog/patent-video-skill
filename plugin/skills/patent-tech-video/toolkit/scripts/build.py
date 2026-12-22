@@ -229,6 +229,30 @@ def fit(text, max_px, width, k=None):
     return int(max_px if w <= 0 else min(max_px, width / w))
 
 
+def fit_lines(html, max_px, width):
+    """fit() for a text whose lines are written with <br />: the size at which its longest line fits width."""
+    return min(fit(re.sub(r"<[^>]+>", "", ln), max_px, width) for ln in re.split(r"<br\s*/?>", str(html or "")))
+
+
+def wrap_fit(text, max_px, width, lines, min_px=48):
+    """The largest size up to max_px at which text, broken at its spaces, takes at most `lines` lines of width px."""
+    words = str(text or "").split()
+    for px in range(int(max_px), min_px, -2):
+        n, cur = 1, 0.0
+        for w in words:
+            ww = em_width(w) * px
+            if ww > width:
+                n = lines + 1
+                break
+            if cur and cur + 0.28 * px + ww > width:
+                n, cur = n + 1, ww
+            else:
+                cur += ww + (0.28 * px if cur else 0)
+        if n <= lines:
+            return px
+    return min_px
+
+
 def even_wrap(text, px, width):
     """E(text) with <wbr> inside each space-free word wider than width at px, splitting it into the fewest pieces of
     near-equal width at character boundaries. Under keep-all + overflow-wrap: anywhere such a word otherwise breaks

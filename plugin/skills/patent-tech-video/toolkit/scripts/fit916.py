@@ -1,5 +1,6 @@
 """9:16 layout fit: enlarge each scene's content and centre it in the frame, so a short-form video does not leave the lower
-half of the screen empty (templates B, C and F place their content from the top).
+half of the screen empty. Used for template F; B (one tall card) and C (colour fields with a big word at the bottom) lay out
+to the full height themselves (they were fitted too until 2026-12).
 
 Each scene is captured at its end twice with `hyperframes snapshot`: as built, and with its text and icons made
 transparent. The pixels that differ are exactly the scene's content (text, numbers, icons, figures), whatever the

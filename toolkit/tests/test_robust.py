@@ -32,6 +32,33 @@ def errors(mutate):
 
 
 class Builders(unittest.TestCase):
+    def test_portrait_text_sizes_fit_their_boxes(self):  # the 9:16 layouts enlarge text up to what its box holds
+        self.assertEqual(build.wrap_fit("짧은 제목", 112, 840, 2), 112)
+        px = build.wrap_fit("고온 스트레스 저항성 벼 품종 조기 선별 방법", 112, 840, 2)
+        self.assertLess(px, 112)
+        self.assertGreater(px, 48)
+        self.assertEqual(build.wrap_fit("오이녹반모자이크바이러스저항성유전자표지", 112, 840, 2), 48)  # one long word
+        self.assertEqual(build.fit_lines("짧음<br />짧음", 40, 830), 40)
+        self.assertLess(build.fit_lines("짧음<br />" + "가" * 24, 40, 830), 40)  # the longest line decides
+        self.assertEqual(build.fit_lines(None, 40, 830), 40)
+
+    def test_portrait_rows_stay_inside_the_card(self):
+        import build_b
+        c = json.load(open(EXAMPLE, encoding="utf-8"))
+        for n in (3, 4, 5, 6):
+            c["process"]["steps"] = (c["process"]["steps"] * 6)[:n]
+            tops = [int(t) for t in re.findall(r'id="b3-r\d" style="top: (\d+)px', build_b.b3(c, build.PALETTES["blue"], 10))]
+            self.assertEqual(len(tops), n)
+            self.assertLessEqual(tops[-1] + 120, build_b.CARD_H)
+            self.assertGreater(tops[-1], build_b.CARD_H * 0.6)  # and reach down the card
+
+    def test_kinetic_ghost_words_state_their_colour(self):  # they took the transparent text colour and never showed
+        import build_c
+        c = json.load(open(EXAMPLE, encoding="utf-8"))
+        for html in (build_c.c3(c, build.PALETTES["blue"], 9), build_c.c5(c, build.PALETTES["blue"], 9)):
+            self.assertIn('class="ghost" style="color: #', html)
+            self.assertNotIn('class="ghost" data-layout-ignore', html)
+
     def test_text_helpers_take_numbers(self):
         self.assertEqual(build.E(2019), "2019")
         self.assertEqual(build.E(None), "")

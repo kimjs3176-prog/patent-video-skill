@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import clear_scenes, contact, contact_label, disclaimer, em_width, even_wrap, holder_line, E, PALETTES, ROOT, fit, rgba  # noqa: E402
+from build import clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
@@ -453,7 +453,7 @@ def f_css(pal):
     return f"""    .blk {{ background: #000; color: #fff; }}
     .nav {{ background: #131a2e; color: #fff; }}
     .wht {{ background: #f5f5f7; color: #111; }}
-    .gry {{ background: #5f6066; color: #fff; }}
+    .dep {{ background: linear-gradient(165deg, {darken(b, 0.5)}, {darken(b, 0.76)}); color: #fff; }}
     .t {{ position: absolute; left: 80px; right: 80px; text-align: center; font-weight: 800; letter-spacing: -0.035em; line-height: 1.18; }}
     .s {{ position: absolute; left: 80px; right: 80px; text-align: center; font-size: 34px; font-weight: 600; line-height: 1.45; }}
     .acc {{ color: {a}; }}
@@ -464,10 +464,11 @@ def f_css(pal):
 def f1(c, pal, d):
     hl = c["headline"]
     body = f"""
-      <div class="t" id="f1-t" style="top: 560px; font-size: 104px">{grad_text(hl, "acc")}</div>
-      <div class="s" id="f1-s" style="top: 1000px; color: #b9b9c0">{E(c["sub"])}</div>"""
+      <div class="t" id="f1-t" style="top: 480px; font-size: {wrap_fit(hl.replace("|", ""), 144, 880, 4)}px">{grad_text(hl, "acc")}</div>
+      <div class="s" id="f1-s" style="top: 1170px; font-size: 48px; color: #b9b9c0">{E(c["sub"])}</div>"""
     js = "\n".join(['    tl.fromTo("#f1-t", { opacity: 0.3, scale: 1.06 }, { opacity: 1, scale: 1, duration: 0.6, ease: "expo.out" }, 0);', up("#f1-s", 1.4)])
-    return scene("f1", 1080, 1920, f_css(pal), body, js, "blk", enter=False)
+    # the accent phrase stays on one line (it breaks only when it is wider than the frame)
+    return scene("f1", 1080, 1920, f_css(pal) + "\n    #f1-t .acc { display: inline-block; }", body, js, "blk", enter=False)
 
 
 def f2(c, pal, d):
@@ -475,9 +476,9 @@ def f2(c, pal, d):
     name = c["name"]
     na, nb = (name.split("|", 1) + [""])[:2] if "|" in name else (name, "")
     body = f"""
-      <div id="f2-ic" style="position: absolute; left: 430px; top: 420px; width: 220px; height: 220px; border-radius: 56px; background: linear-gradient(135deg, {darken(b, 0.1)}, {darken(cc, 0.2)}); display: flex; align-items: center; justify-content: center">{icon(c["hero"], 130, "#ffffff", 5)}</div>
-      <div class="t" id="f2-n" style="top: 720px; font-family: Outfit, Pretendard; font-size: {fit(na + nb, 150, 920)}px; line-height: 1.05">{E(na)}<br /><span class="acc">{E(nb)}</span></div>
-      <div class="s" id="f2-s" style="top: 1120px; color: #b9c1d6">{E(c.get("patlabel", "등록특허"))} {E(c["regno"])}<br />{E(c["institute"])}</div>"""
+      <div id="f2-ic" style="position: absolute; left: 390px; top: 340px; width: 300px; height: 300px; border-radius: 76px; background: linear-gradient(135deg, {darken(b, 0.1)}, {darken(cc, 0.2)}); display: flex; align-items: center; justify-content: center">{icon(c["hero"], 180, "#ffffff", 5)}</div>
+      <div class="t" id="f2-n" style="top: 720px; font-family: Outfit, Pretendard; font-size: {min(fit(na, 220, 900), fit(nb, 220, 900))}px; line-height: 1.05">{E(na)}<br /><span class="acc">{E(nb)}</span></div>
+      <div class="s" id="f2-s" style="top: 1290px; font-size: 44px; color: #b9c1d6">{E(c.get("patlabel", "등록특허"))} {E(c["regno"])}<br />{E(c["institute"])}</div>"""
     js = "\n".join([pop("#f2-ic", 0.35), '    tl.fromTo("#f2-ic .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1, ease: "power2.out", stagger: 0.08 }, 0.5);',
                     up("#f2-n", 0.8), up("#f2-s", 1.5), '    tl.to("#f2-ic", { y: -16, duration: 4.5, ease: "none" }, 0.5);'])
     return scene("f2", 1080, 1920, f_css(pal), body, js, "nav")
@@ -486,17 +487,21 @@ def f2(c, pal, d):
 def f3(c, pal, d):
     a, b, cc = pal
     steps = c["process"]["steps"][:6]
-    rows = "".join(f'<div class="ck" id="f3-r{i}" style="top: {i * 130}px"><i id="f3-b{i}">{icon(process_icon(c, st), 52, "#ffffff", 6)}</i>'
-                   f'<div><b>{E(st["n"])}</b><span>{E(st["big"] + st.get("u", "") + " · ") if st["big"] else ""}{E(st["d"])}</span></div></div>' for i, st in enumerate(steps))
+    rh = min(320, 1200 // len(steps))
+    rows = ""
+    for i, st in enumerate(steps):
+        line = (st["big"] + st.get("u", "") + " · " if st["big"] else "") + st["d"]
+        rows += (f'<div class="ck" id="f3-r{i}" style="top: {i * rh}px"><i id="f3-b{i}">{icon(process_icon(c, st), 84, "#ffffff", 6)}</i>'
+                 f'<div><b style="font-size: {fit(st["n"], 64, 710)}px">{E(st["n"])}</b><span style="font-size: {fit(line, 42, 710)}px">{E(line)}</span></div></div>')
     body = f"""
-      <div class="t" id="f3-t" style="top: 260px; font-size: 76px">{grad_text(c["process"]["title"], "acc")}</div>
-      <div style="position: absolute; left: 110px; right: 90px; top: 520px; height: 680px">{rows}</div>"""
+      <div class="t" id="f3-t" style="top: 260px; font-size: {fit(plain(c["process"]["title"]), 96, 920)}px">{grad_text(c["process"]["title"], "acc")}</div>
+      <div style="position: absolute; left: 100px; right: 80px; top: 460px; height: {rh * len(steps)}px">{rows}</div>"""
     css = f_css(pal) + """
-    .ck { position: absolute; left: 0; right: 0; height: 110px; display: flex; align-items: center; gap: 30px; }
-    .ck i { width: 84px; height: 84px; flex: none; border-radius: 24px; background: #e4e4e8; display: flex; align-items: center; justify-content: center; }
+    .ck { position: absolute; left: 0; right: 0; height: 150px; display: flex; align-items: center; gap: 36px; }
+    .ck i { width: 136px; height: 136px; flex: none; border-radius: 38px; background: #e4e4e8; display: flex; align-items: center; justify-content: center; }
     .ck svg { opacity: 0; }
-    .ck b { display: block; font-size: 46px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
-    .ck span { display: block; font-size: 30px; font-weight: 600; color: #6e6e73; white-space: nowrap; }"""
+    .ck b { display: block; line-height: 1.25; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
+    .ck span { display: block; line-height: 1.35; font-weight: 600; color: #6e6e73; white-space: nowrap; }"""
     js = [up("#f3-t", 0.3)]
     # rows come in 0.95 s apart; five or six rows are packed tighter so the last one is up by 3.7 s and holds ~2.7 s before
     # the scene ends: the check's read floor is 0.75 x (0.5 s + 0.3 s a word), 2.6 s for a full 18-character step line
@@ -514,20 +519,21 @@ def f4(c, pal, d):
     a, b, cc = pal
     pr = c["proof"]
     if pr.get("kind") == "anatomy":
-        fm_html, fm_js = fig_markers(c, pr, "f4", (40, 36, 820, 480), 1.0, 0.45)
-        parts = "".join('<div class="pr">' + (f'<b>{E(str(p["ref"]))}</b>' if p.get("ref") else '<b>•</b>') + f'{E(p["n"])}</div>' for p in pr["parts"][:6])
+        fm_html, fm_js = fig_markers(c, pr, "f4", (40, 40, 820, 740), 1.0, 0.45)
+        parts = "".join('<div class="pr">' + (f'<b>{E(str(p["ref"]))}</b>' if p.get("ref") else '<b>•</b>') + f'<span style="font-size: {fit(p["n"], 44, 300)}px">{E(p["n"])}</span></div>' for p in pr["parts"][:6])
+        pn = (len(pr["parts"][:6]) + 1) // 2
         body = f"""
-      <div class="t" id="f4-t" style="top: 230px; font-size: 64px">{grad_text(pr.get("title", "핵심 |구성"), "acc")}</div>
-      <div class="card" id="f4-c" style="top: 400px; height: 900px">
-        <img id="f4-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 40px; top: 36px; width: 820px; height: 480px; object-fit: contain" />{fm_html}
-        <div style="position: absolute; left: 50px; right: 40px; top: 550px">{parts}</div></div>"""
+      <div class="t" id="f4-t" style="top: 230px; font-size: {fit(plain(pr.get("title", "핵심 |구성")), 84, 920)}px">{grad_text(pr.get("title", "핵심 |구성"), "acc")}</div>
+      <div class="card" id="f4-c" style="top: 410px; height: {820 + pn * 104 + 50}px">
+        <img id="f4-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 40px; top: 40px; width: 820px; height: 740px; object-fit: contain" />{fm_html}
+        <div style="position: absolute; left: 50px; right: 40px; top: 820px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px">{parts}</div></div>"""
         css = f_css(pal) + f"""
-    .pr {{ display: flex; align-items: center; gap: 18px; height: 54px; font-size: 32px; font-weight: 800; white-space: nowrap; }}
-    .pr b {{ min-width: 64px; height: 44px; padding: 0 10px; border-radius: 22px; background: {darken(b, 0.3)}; color: #fff; font-size: 28px; text-align: center; line-height: 44px; }}"""
+    .pr {{ display: flex; align-items: center; gap: 18px; height: 104px; font-weight: 800; white-space: nowrap; }}
+    .pr b {{ min-width: 72px; height: 64px; padding: 0 12px; border-radius: 32px; background: {darken(b, 0.3)}; color: #fff; font-size: 36px; text-align: center; line-height: 64px; }}"""
         js = "\n".join([up("#f4-t", 0.3), pop("#f4-c", 0.5), '    tl.fromTo(["#f4-img", "#f4-fm"], { scale: 1 }, { scale: 1.06, duration: 7, ease: "none" }, 0.6);',
                         up(".pr", 1.0, 0.45, 0.5, 20)])
         js = js + "\n" + "\n".join(fm_js)
-        return scene("f4", 1080, 1920, css, body, js, "gry")
+        return scene("f4", 1080, 1920, css, body, js, "dep")
     it = pr["items"][0]
     bars = fit_bars(it.get("bars"), 4)
     rows = ""
@@ -535,81 +541,82 @@ def f4(c, pal, d):
     if bars:
         mx = bar_max(it, bars)
         cols = [darken(b, 0.2), darken(cc, 0.15), darken(a, 0.25), "#9aa0a6"]
-        # the label column follows the longest label (300~400px); a label still wider than that shrinks instead of clipping
-        lw = int(min(400, max(300, max(em_width(x["l"]) for x in bars[:4]) * 30 + 8)))
         for j, br in enumerate(bars[:4]):
-            rows += (f'<div class="sr" style="grid-template-columns: {lw}px 1fr 130px"><span style="font-size: {fit(br["l"], 30, lw - 4)}px">{E(br["l"])}</span><div class="tr"><i id="f4-f{j}" style="background: {cols[0] if br.get("hi") else "#b8bcc2"}"></i></div><em>{E(br.get("t", ""))}</em></div>')
+            rows += (f'<div class="sr"><span style="font-size: {fit(br["l"], 40, 560)}px">{E(br["l"])}</span><em>{E(br.get("t", ""))}</em><div class="tr"><i id="f4-f{j}" style="background: {cols[0] if br.get("hi") else "#b8bcc2"}"></i></div></div>')
             js.append(f'    tl.fromTo("#f4-f{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1, ease: "expo.out" }}, {bar_at(1.6, j, bars):.2f});')
     big = it["big"]
     body = f"""
-      <div class="t" id="f4-t" style="top: 250px; font-size: 72px">{E(it["l"])}</div>
-      <div class="card" id="f4-c" style="top: 470px; padding: 56px 56px 50px">
-        <div style="display: flex; align-items: center; gap: 30px">
-          <div id="f4-badge" style="min-width: 260px; height: 220px; padding: 0 30px; border-radius: 40px; background: {darken(b, 0.25)}; color: #fff; display: flex; align-items: center; justify-content: center; font-family: Outfit, Pretendard; font-weight: 800; font-size: {fit(big + it.get("u", ""), 110, 330)}px; white-space: nowrap; flex-shrink: 0"><span id="f4-n">{E(big)}</span><span style="font-size: 0.45em">{E(it.get("u", ""))}</span></div>
-          <div style="font-size: 30px; font-weight: 600; color: #6e6e73; line-height: 1.45">{it.get("s", "")}</div></div>
+      <div class="t" id="f4-t" style="top: 240px; font-size: {fit(it["l"], 96, 920)}px">{E(it["l"])}</div>
+      <div class="card" id="f4-c" style="top: 430px; padding: 60px 60px 54px">
+        <div>
+          <div id="f4-badge" style="height: 340px; padding: 0 30px; border-radius: 48px; background: {darken(b, 0.25)}; color: #fff; display: flex; align-items: center; justify-content: center; font-family: Outfit, Pretendard; font-weight: 800; font-size: {fit(big + it.get("u", ""), 220, 680)}px; white-space: nowrap"><span id="f4-n">{E(big)}</span><span style="font-size: 0.45em">{E(it.get("u", ""))}</span></div>
+          <div style="margin-top: 36px; font-size: {fit_lines(it.get("s"), 42, 770)}px; font-weight: 600; color: #55555a; line-height: 1.45; text-align: center">{it.get("s", "")}</div></div>
         <div style="margin-top: 40px">{rows}</div>
-        <div style="margin-top: 26px; font-size: 28px; color: #6e6e73">{E(c.get("source", ""))}</div></div>"""
+        <div style="margin-top: 44px; font-size: 30px; color: #6e6e73">{E(c.get("source", ""))}</div></div>"""
     css = f_css(pal) + """
-    .sr { display: grid; grid-template-columns: 300px 1fr 130px; align-items: center; gap: 20px; margin: 18px 0; }
-    .sr span { font-size: 30px; font-weight: 700; white-space: nowrap; overflow: hidden; }
-    .sr .tr { height: 22px; border-radius: 11px; background: #ececf0; overflow: hidden; position: relative; }
-    .sr .tr i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 11px; transform-origin: 0% 50%; transform: scaleX(0); }
-    .sr em { font-style: normal; font-size: 32px; font-weight: 800; text-align: right; white-space: nowrap; }"""
+    .sr { display: grid; grid-template-columns: 1fr auto; align-items: end; row-gap: 12px; margin: 36px 0; }
+    .sr span { font-weight: 700; white-space: nowrap; }
+    .sr .tr { grid-column: 1 / -1; height: 38px; border-radius: 19px; background: #ececf0; overflow: hidden; position: relative; }
+    .sr .tr i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 19px; transform-origin: 0% 50%; transform: scaleX(0); }
+    .sr em { font-style: normal; font-size: 46px; font-weight: 800; text-align: right; white-space: nowrap; }"""
     js = [up("#f4-t", 0.3), pop("#f4-c", 0.6), count("f4-n", big, 0.9, 1.2)] + js + ['    tl.to("#f4-c", { y: -12, duration: 6.5, ease: "none" }, 1);']
-    return scene("f4", 1080, 1920, css, body, "\n".join(x for x in js if x), "gry")
+    return scene("f4", 1080, 1920, css, body, "\n".join(x for x in js if x), "dep")
 
 
 def ff(c, pal, d):
-    """Two spec figures stacked as cards on grey (pictogram cards when the spec has none)."""
+    """Two spec figures stacked as cards on the deep ground (pictogram cards when the spec has none)."""
     a, b, cc = pal
     figs = pick_figures(c, 2)
     items = figs or [{"icon": process_icon(c, st), "n": st["n"]} for st in c["process"]["steps"][:2]]
     cards = ""
     for i, it in enumerate(items):
-        top = 430 + i * 440
-        inner = (f'<img src="assets/fig/{E(it["file"])}" alt="명세서 도면 {i + 1}" style="position: absolute; left: 30px; right: 30px; top: 24px; bottom: 74px; width: calc(100% - 60px); height: calc(100% - 98px); object-fit: contain" />'
-                 if figs else f'<div style="position: absolute; inset: 0 0 60px; display: flex; align-items: center; justify-content: center">{icon(it["icon"], 200, darken(b, 0.3), 4)}</div>')
+        top = 430 + i * 610
+        inner = (f'<img src="assets/fig/{E(it["file"])}" alt="명세서 도면 {i + 1}" style="position: absolute; left: 30px; right: 30px; top: 28px; bottom: 88px; width: calc(100% - 60px); height: calc(100% - 116px); object-fit: contain" />'
+                 if figs else f'<div style="position: absolute; inset: 0 0 60px; display: flex; align-items: center; justify-content: center">{icon(it["icon"], 300, darken(b, 0.3), 4)}</div>')
         cap = f"도면 {i + 1} · 명세서 {it['page']}쪽" if figs else f"STEP {i + 1} · {E(it['n'])}"
-        cards += f'<div class="card ffc" id="ff-c{i}" style="top: {top}px; height: {400 if len(items) > 1 else 840}px">{inner}<div class="cp">{cap}</div></div>'
+        cards += f'<div class="card ffc" id="ff-c{i}" style="top: {top}px; height: {570 if len(items) > 1 else 1100}px">{inner}<div class="cp">{cap}</div></div>'
     body = f"""
-      <div class="t" id="ff-t" style="top: 250px; font-size: 76px">{'명세서 <span class="acc">도면</span>' if figs else '공정 <span class="acc">한눈에</span>'}</div>{cards}"""
+      <div class="t" id="ff-t" style="top: 250px; font-size: 96px">{'명세서 <span class="acc">도면</span>' if figs else '공정 <span class="acc">한눈에</span>'}</div>{cards}"""
     css = f_css(pal) + """
     .ffc { overflow: hidden; }
-    .ffc .cp { position: absolute; left: 0; right: 0; bottom: 20px; text-align: center; font-size: 30px; font-weight: 700; color: #55555a; }"""
+    .ffc .cp { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font-size: 38px; font-weight: 700; color: #55555a; }"""
     js = "\n".join([up("#ff-t", 0.25), up(".ffc", 0.5, 0.3, 0.7, 50),
-                    f'    tl.fromTo(".ffc img", {{ scale: 1.12 }}, {{ scale: 1, duration: {d - 0.5:.1f}, ease: "power1.out" }}, 0.5);',
+                    f'    tl.fromTo(".ffc img", {{ scale: 1.12 }}, {{ scale: 1, duration: {d - 0.5:.1f}, ease: "power1.out" }}, 0.5);' if figs else
                     '    tl.fromTo(".ffc .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.0, ease: "power2.out", stagger: 0.04 }, 0.7);'])
-    return scene("ff", 1080, 1920, css, body, js, "gry")
+    return scene("ff", 1080, 1920, css, body, js, "dep")
 
 
 def f5(c, pal, d):
     a, b, cc = pal
     tiles = c["features"]["tiles"][:6]
-    chips = "".join(f'<div class="pt" id="f5-p{i}" style="left: {(i % 2) * 460}px; top: {(i // 2) * 250}px"><b style="font-size: {fit(t["v"], 64, 360)}px">{E(t["v"])}</b><span>{E(t["l"])}</span></div>'
+    th = min(370, (1190 - 24 * ((len(tiles) + 1) // 2 - 1)) // max(1, (len(tiles) + 1) // 2))
+    chips = "".join(f'<div class="pt" id="f5-p{i}" style="left: {(i % 2) * 472}px; top: {(i // 2) * (th + 24)}px; height: {th}px"><b style="font-size: {fit(t["v"], 96, 370)}px">{E(t["v"])}</b><span style="font-size: {fit(t["l"], 48, 370)}px">{E(t["l"])}</span></div>'
                     for i, t in enumerate(tiles))
     body = f"""
-      <div class="t" id="f5-t" style="top: 260px; font-size: 76px">{grad_text(c["features"].get("title", "핵심 |특장점"), "acc")}</div>
-      <div style="position: absolute; left: 90px; top: 480px; width: 900px; height: 760px">{chips}</div>"""
+      <div class="t" id="f5-t" style="top: 260px; font-size: {fit(plain(c["features"].get("title", "핵심 |특장점")), 96, 920)}px">{grad_text(c["features"].get("title", "핵심 |특장점"), "acc")}</div>
+      <div style="position: absolute; left: 76px; top: 450px; width: 928px; height: 1190px">{chips}</div>"""
     css = f_css(pal) + f"""
-    .pt {{ position: absolute; width: 440px; height: 226px; border-radius: 34px; background: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06); padding: 32px 34px; }}
+    .pt {{ position: absolute; width: 456px; border-radius: 44px; display: flex; flex-direction: column; justify-content: center; background: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06); padding: 0 40px; }}
     .pt b {{ display: block; font-family: Outfit, Pretendard; font-weight: 800; color: {darken(b, 0.3)}; letter-spacing: -0.03em; white-space: nowrap; }}
-    .pt span {{ display: block; font-size: 34px; font-weight: 700; margin-top: 14px; white-space: nowrap; }}"""
+    .pt span {{ display: block; font-weight: 700; margin-top: 18px; white-space: nowrap; }}"""
     js = "\n".join([up("#f5-t", 0.25), pop(".pt", 0.6, 0.35)])
     return scene("f5", 1080, 1920, css, body, js, "wht")
 
 
 def f6(c, pal, d):
     a, b, cc = pal
-    rows = "".join(f'<div class="ap" id="f6-a{i}" style="top: {i * 140}px"><i>{icon(ap["icon"], 56, a, 5)}</i><div><b>{E(ap["n"])}</b><span>{E(nobr(ap["s"]))}</span></div></div>'
-                   for i, ap in enumerate(c["apps"][:5]))
+    apps = c["apps"][:5]
+    rh = min(250, 1090 // max(1, len(apps)))
+    rows = "".join(f'<div class="ap" id="f6-a{i}" style="top: {i * rh}px"><i>{icon(ap["icon"], 88, a, 5)}</i><div><b style="font-size: {fit(ap["n"], 64, 700)}px">{E(ap["n"])}</b>'
+                   f'<span style="font-size: {fit(nobr(ap["s"]), 42, 700)}px">{E(nobr(ap["s"]))}</span></div></div>' for i, ap in enumerate(apps))
     body = f"""
-      <div class="t" id="f6-t" style="top: 250px; font-size: 76px">기술이전 시<br /><span class="acc">활용분야</span></div>
-      <div style="position: absolute; left: 100px; right: 90px; top: 560px; height: 720px">{rows}</div>"""
+      <div class="t" id="f6-t" style="top: 250px; font-size: 96px">기술이전 시<br /><span class="acc">활용분야</span></div>
+      <div style="position: absolute; left: 100px; right: 80px; top: 560px; height: {rh * len(apps)}px">{rows}</div>"""
     css = f_css(pal) + """
-    .ap { position: absolute; left: 0; right: 0; height: 120px; display: flex; align-items: center; gap: 28px; }
-    .ap i { width: 96px; height: 96px; flex: none; border-radius: 28px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); display: flex; align-items: center; justify-content: center; }
-    .ap b { display: block; font-size: 46px; font-weight: 800; white-space: nowrap; }
-    .ap span { display: block; font-size: 30px; font-weight: 600; color: #b9c1d6; white-space: nowrap; }"""
+    .ap { position: absolute; left: 0; right: 0; height: 160px; display: flex; align-items: center; gap: 36px; }
+    .ap i { width: 150px; height: 150px; flex: none; border-radius: 42px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); display: flex; align-items: center; justify-content: center; }
+    .ap b { display: block; line-height: 1.25; font-weight: 800; white-space: nowrap; }
+    .ap span { display: block; line-height: 1.35; font-weight: 600; color: #b9c1d6; white-space: nowrap; }"""
     js = "\n".join([up("#f6-t", 0.25), up(".ap", 0.7, 0.4, 0.6, 30)])
     return scene("f6", 1080, 1920, css, body, js, "nav")
 
@@ -617,16 +624,16 @@ def f6(c, pal, d):
 def f7(c, pal, d):
     a, b, cc = pal
     body = f"""
-      <div class="t" id="f7-n" style="top: 300px; font-family: Outfit, Pretendard; font-size: {fit(plain(c["name"]), 120, 920)}px">{plain(c["name"])}</div>
-      <div class="s" id="f7-s" style="top: 470px; font-size: 40px; font-weight: 700; color: #3a3a3f">{E(c["sub"])}</div>
-      <div class="card" id="f7-c" style="top: 600px; padding: 20px 50px">
-        <div class="rw" style="border: 0"><span>{E(contact_label(c))}</span><b class="acc">{E(contact(c))}</b></div></div>
-      <div class="s" id="f7-m" style="top: 840px; font-size: 30px; color: #55555a">{E(c.get("patlabel", "등록특허"))} {E(c["regno"])}{"<br />" + E(holder_line(c)) if holder_line(c) else ""}</div>
-      <div class="s" id="f7-d" style="top: 1000px; font-size: 28px; font-weight: 500; color: #6e6e73">{E(disclaimer(c))}</div>"""
+      <div class="t" id="f7-n" style="top: 300px; font-family: Outfit, Pretendard; font-size: {fit(plain(c["name"]), 170, 900)}px">{plain(c["name"])}</div>
+      <div class="s" id="f7-s" style="top: 540px; font-size: {wrap_fit(c["sub"], 72, 900, 2)}px; line-height: 1.3; font-weight: 700; color: #3a3a3f">{E(c["sub"])}</div>
+      <div class="card" id="f7-c" style="top: 800px; padding: 60px 50px">
+        <div class="rw"><span>{E(contact_label(c))}</span><b class="acc" style="font-size: {fit(contact(c), 84, 780)}px">{E(contact(c))}</b></div></div>
+      <div class="s" id="f7-m" style="top: 1170px; font-size: 40px; color: #55555a">{E(c.get("patlabel", "등록특허"))} {E(c["regno"])}{"<br />" + E(holder_line(c)) if holder_line(c) else ""}</div>
+      <div class="s" id="f7-d" style="top: 1350px; font-size: 36px; font-weight: 500; color: #6e6e73">{E(disclaimer(c))}</div>"""
     css = f_css(pal) + """
-    .rw { display: flex; justify-content: space-between; align-items: center; height: 120px; border-bottom: 1px solid #ececf0; }
-    .rw span { font-size: 30px; font-weight: 700; color: #6e6e73; }
-    .rw b { font-size: 44px; font-weight: 800; white-space: nowrap; }"""
+    .rw { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .rw span { font-size: 40px; font-weight: 700; color: #6e6e73; }
+    .rw b { font-weight: 800; white-space: nowrap; }"""
     js = "\n".join([up("#f7-n", 0.25), up("#f7-s", 0.5), pop("#f7-c", 0.6), up("#f7-m", 0.8), up("#f7-d", 0.9)])
     return scene("f7", 1080, 1920, css, body, js, "wht")
 
