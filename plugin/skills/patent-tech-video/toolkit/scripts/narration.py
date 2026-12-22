@@ -158,7 +158,7 @@ AREA = [(u + p, _POWER[_plain(p)] + k) for u, k in _LENGTH.items() for p in "²�
     (ch, _POWER[nf[-1]] + _LENGTH[nf[:-1]]) for ch in "㎟㎠㎡㎢㎣㎤㎥㎦" for nf in [unicodedata.normalize("NFKC", ch)]]
 AREAS = "|".join(sorted({k for _, k in AREA}, key=len, reverse=True))  # 제곱미터 … after a slash: kg/m² is per square metre
 # formulas a narrator reads by name; with plain digits too (CO2) only for three or more symbols, since N2 or O2 can label a plot
-_CHEM = {"H₂O₂": "과산화수소", "CO₂": "이산화탄소", "H₂O": "물", "CH₄": "메탄", "NH₃": "암모니아", "N₂O": "아산화질소", "NO₂": "이산화질소",
+_CHEM = {"Tris-HCl": "트리스 염산", "Tris": "트리스", "H₂O₂": "과산화수소", "CO₂": "이산화탄소", "H₂O": "물", "CH₄": "메탄", "NH₃": "암모니아", "N₂O": "아산화질소", "NO₂": "이산화질소",
          "SO₂": "이산화황", "O₂": "산소", "N₂": "질소", "H₂": "수소", "O₃": "오존", "H₂S": "황화수소",
          "C₂H₄": "에틸렌", "C₂H₅OH": "에탄올", "CH₃COOH": "아세트산", "KMnO₄": "과망가니즈산칼륨", "NaClO": "차아염소산나트륨", "ClO₂": "이산화염소",
          "Ca₃(PO₄)₂": "인산칼슘",
@@ -228,6 +228,7 @@ def speak(text):
     # whole unit, so the per rules below read it: 그램당 12 밀리그램 GAE. Left as it was, the voice said 슬래시 g
     t = re.sub(r"(?<![A-Za-z])((?:m|μ|µ|n)?g)\s+([A-Z]{1,3}E)\s*/\s*(100\s*g|kg|g|mL|L)(?![A-Za-z])", r"\1/\3 \2", t)
     t = re.sub(r"(?<=\d)\s*a(?=당)", "아르", t)  # 10 a당 → 10아르당 (the farm-area unit, read as a letter)
+    t = re.sub(r"(?<![\d.])([35])\s?['’′]\s?-?\s?(?=말단|UTR|쪽|방향)", r"\1 프라임 ", t)  # the ends of a DNA strand: 5'-말단 → 5 프라임 말단
     # moisture bases: 12% (w.b.) → 12퍼센트, 습량 기준; 8% d.b. → 8퍼센트 건량 기준
     t = re.sub(r"(?<![A-Za-z])([wd])\.\s?b\.?(?![A-Za-z])", lambda m: {"w": "습량 기준", "d": "건량 기준"}[m.group(1)], t)
     # colour and water activity: L*a*b* → L, a, b; a* 값 → a 값 (the star was read aloud); aw 0.85 → 수분활성도 0.85; 1,200 cP → 센티푸아즈
