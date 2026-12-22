@@ -44,14 +44,14 @@ def j_css(pal):
     a = acc(pal)
     return f"""    .stg {{ position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }}
     .cd {{ background: linear-gradient(180deg, #ffffff, #fffaf2); border-radius: 30px;
-      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.95), inset 0 -3px 0 rgba(120, 80, 40, 0.07), 0 3px 8px rgba(60, 40, 20, 0.10), 0 26px 60px rgba(60, 40, 20, 0.20); }}
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.95), 0 9px 0 {tint(pal[1], 0.5)}, 0 12px 10px rgba(60, 40, 20, 0.10), 0 30px 60px rgba(60, 40, 20, 0.20); }}
     .h {{ font-weight: 800; letter-spacing: -0.035em; line-height: 1.16; color: {INK}; }}
     .ac {{ color: {a}; }}
     .ey {{ display: inline-block; padding: 8px 22px; border-radius: 999px; background: {a}; color: #fff; font-size: 28px; font-weight: 700; letter-spacing: 0.01em; }}
     .sub {{ font-size: 34px; font-weight: 500; color: {MUTED}; line-height: 1.5; letter-spacing: -0.02em; }}
-    .tw {{ position: absolute; left: 0; right: 0; top: 96px; text-align: center; }}
-    .tc {{ display: inline-block; padding: 24px 52px 28px; max-width: 1640px; }}
-    .tc .h {{ margin-top: 12px; }}"""
+    .tw {{ position: absolute; left: 0; right: 0; top: 116px; text-align: center; }}
+    .tc {{ position: relative; display: inline-block; padding: 38px 56px 26px; max-width: 1640px; }}
+    .tc .ey {{ position: absolute; left: 50%; top: -26px; transform: translateX(-50%); white-space: nowrap; border: 4px solid #fff; }}"""  # the label is a tab on the card's top edge: a lower card hides less of the drawing
 
 
 def title(p, eyebrow, html, size=60, note=""):
@@ -73,6 +73,12 @@ def haze_svg(alpha):
     return f'<rect width="1920" height="{illust.FLOOR}" fill="#fbf6ec" opacity="{alpha}"/>'
 
 
+def glow(p, x, y, r):
+    """Soft light on the wall behind the subject, so it stands out from a busy room."""
+    return (f'<radialGradient id="{p}-gl"><stop offset="0" stop-color="#fffdf2" stop-opacity="0.85"/><stop offset="0.55" stop-color="#fffdf2" stop-opacity="0.4"/>'
+            f'<stop offset="1" stop-color="#fffdf2" stop-opacity="0"/></radialGradient><circle cx="{x}" cy="{y:.0f}" r="{r:.0f}" fill="url(#{p}-gl)"/>')
+
+
 def haze(alpha=0.5):
     return f'<div class="wash" style="position: absolute; inset: 0; background: rgba(255, 250, 240, {alpha})" data-layout-ignore></div>'
 
@@ -89,7 +95,7 @@ def j1(c, pal, d):
     sx = 1450 if S == "cow" else 1480
     ssvg, srig, so = illust.subject(S, p, pal, sx, 900, HERO_H[S])
     px = 1000 if S == "cow" else 1080
-    psvg, act = illust.person(P, p, pal, px, 910, 470)
+    psvg, act = illust.person(P, p, pal, px, 916, 520, illust.seed(c) % 2)
     ts = max(56, wrap_fit(c["sub"], 92, 712, 2))
     chips = (f'<span class="ch">{E(c.get("patlabel", "등록특허"))} {E(c["regno"])}</span>'
              f'<span class="ch nm">{plain(c["name"])}</span>')
@@ -122,8 +128,8 @@ def j2(c, pal, d):
     p = "j2"
     W, S, _ = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
-    H = HERO_H[S] * 1.15
-    sx = 600 if S != "cow" else 620
+    H = HERO_H[S] * (1.15 if S != "cow" else 1.0)
+    sx = 600 if S != "cow" else 580
     ssvg, srig, so = illust.subject(S, p, pal, sx, 930, H)
     a = acc(pal)
     chips = c["chips"][:4]
@@ -139,13 +145,12 @@ def j2(c, pal, d):
     for i, ch in enumerate(chips):
         y = y0 + i * (bh + gap)
         lines += (f'<g id="{p}-l{i}" opacity="0"><path d="M{fx:.0f} {fy:.0f} C {fx + 200:.0f} {fy:.0f}, {1000} {y + bh / 2:.0f}, {1086} {y + bh / 2:.0f}" '
-                  f'stroke="{a}" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round" fill="none"/>'
-                  f'<circle cx="{fx:.0f}" cy="{fy:.0f}" r="10" fill="{a}"/></g>')
+                  f'stroke="{a}" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round" fill="none"/></g>')
         vu = ch["v"] + ch.get("u", "")
         bub += (f'<div class="cb cd" id="{p}-b{i}" style="top: {y}px"><div class="ic">{icon(ics[i], 48, a, 6)}</div>'
                 f'<div><small>{E(ch["k"])}</small><b style="font-size: {fit(vu, 46, 470)}px">{E(ch["v"])}<em>{E(ch.get("u", ""))}</em></b></div></div>')
     note = c["process"].get("note", "")
-    body = stage(p, wsvg + ssvg, lines) + haze(0.12) + title(p, "발명 개요", grad_text(c["headline"], "ac"), 58, note) + bub
+    body = stage(p, wsvg + haze_svg(0.12) + glow(p, sx, 930 - H * 0.5, H * 0.95) + lines + ssvg) + title(p, "발명 개요", grad_text(c["headline"], "ac"), 58, note) + bub
     css = f"""
     .cb {{ position: absolute; left: 1090px; width: 690px; height: {bh}px; display: flex; align-items: center; gap: 24px; padding: 0 30px; border-radius: 26px; }}
     .cb .ic {{ flex: none; width: 80px; height: 80px; border-radius: 24px; background: {tint(pal[1], 0.82)}; display: flex; align-items: center; justify-content: center; }}
@@ -176,13 +181,15 @@ def j3(c, pal, d):
     icons = process_icons(c, steps)
     tt = max(28, min(fit(st["n"], 34, w - 40) for st in steps))
     bs = max(30, min(46, fit(max((st["big"] + st.get("u", "") for st in steps), key=len), 46, w - 40)))
-    indoor = W in illust.INDOOR
+    indoor = W in illust.INDOOR or W == "sea"  # on the pier too: a bench, not a dirt road
     ry = 856
     if indoor:
-        road = (f'<rect x="-20" y="{ry - 30}" width="1960" height="60" rx="30" fill="#56707e"/>'
-                f'<path id="{p}-belt" d="M0 {ry - 22} H1920" stroke="#8fa9b6" stroke-width="8" stroke-dasharray="40 40"/>'
-                + "".join(f'<rect x="{x}" y="{ry + 30}" width="22" height="{illust.FLOOR - ry - 30}" fill="#6f8a98"/>' for x in range(120, 1920, 360)))
-        post = "#8fa9b6"
+        wood = W in ("home", "kitchen", "brewery", "sea")
+        c0, c1, c2 = ("#a8744c", "#d9ab7c", "#8a5a36") if wood else ("#6f8a98", "#a9bfca", "#56707e")
+        road = ("".join(f'<rect x="{x}" y="{ry + 20}" width="34" height="{illust.FLOOR - ry - 20}" fill="{c2}"/>' for x in (70, 330, 1556, 1816))
+                + f'<rect x="-20" y="{ry + 26}" width="1960" height="18" fill="#3b2a22" opacity="0.14"/><rect x="-20" y="{ry - 32}" width="1960" height="64" fill="{c0}"/>'
+                f'<rect x="-20" y="{ry - 32}" width="1960" height="22" fill="{c1}"/><path id="{p}-belt" d="M0 {ry + 12} H1920" stroke="{c1}" stroke-width="7" stroke-dasharray="40 40" stroke-linecap="round" opacity="0.8"/>')
+        post = "#a8744c" if wood else "#8fa9b6"
     else:
         road = (f'<path d="M-20 {ry + 4} C 600 {ry - 10}, 1300 {ry + 18}, 1940 {ry}" stroke="#e7cfa4" stroke-width="66" fill="none"/>'
                 f'<path id="{p}-belt" d="M-20 {ry + 4} C 600 {ry - 10}, 1300 {ry + 18}, 1940 {ry}" stroke="#fff6e4" stroke-width="6" stroke-dasharray="34 30" fill="none"/>')
@@ -239,8 +246,8 @@ def j4(c, pal, d):
     W, S, P = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     a = acc(pal)
-    px, py, ph = 390, 960, 540
-    psvg, act = illust.person(P, p, pal, px, py, ph)
+    px, py, ph = 390, 970, 620
+    psvg, act = illust.person(P, p, pal, px, py, ph, illust.seed(c) % 2)
     hx, hy = px, py - ph - 30
     pr = c["proof"]
     css = f"""
@@ -255,7 +262,8 @@ def j4(c, pal, d):
     .blk .bn {{ font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: -0.05em; color: {a}; white-space: nowrap; line-height: 1; }}
     .blk .bn small {{ font-size: 0.4em; margin-left: 6px; }}
     .blk .s {{ font-size: 32px; color: {MUTED}; line-height: 1.45; }}
-    .big-ic {{ width: 270px; height: 270px; margin: 6px auto 0; border-radius: 50%; background: {tint(pal[1], 0.86)}; display: flex; align-items: center; justify-content: center; }}
+    .wd {{ display: flex; align-items: center; gap: 56px; margin-top: 44px; height: 420px; }}
+    .big-ic {{ flex: none; width: 360px; height: 360px; border-radius: 50%; background: {tint(pal[1], 0.86)}; display: flex; align-items: center; justify-content: center; }}
     .crow {{ display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 22px; margin: 12px 0; }}
     .crow .nm {{ font-size: 28px; font-weight: 700; color: {INK}; white-space: nowrap; }}
     .crow .bar {{ grid-column: 1 / 3; height: 24px; border-radius: 14px; background: #f0e8dc; position: relative; overflow: hidden; }}
@@ -267,10 +275,10 @@ def j4(c, pal, d):
     .crow .v {{ font-family: Outfit, Pretendard; font-size: 36px; line-height: 1.1; font-weight: 800; text-align: right; color: {INK}; white-space: nowrap; }}
     .crow.tall .v {{ font-size: 46px; }}
     .crow.hi .v {{ color: {a}; }}
-    .pl {{ display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid #ece2d4; }}
+    .pl {{ display: flex; align-items: center; gap: 20px; flex: 0 1 112px; border-bottom: 1px solid #ece2d4; }}
     .pl b {{ min-width: 58px; height: 52px; padding: 0 12px; border-radius: 26px; background: {a}; color: #fff; font-size: 28px; text-align: center; line-height: 52px; }}
     .pl b.dot {{ min-width: 18px; width: 18px; height: 18px; padding: 0; margin: 0 20px; }}
-    .pl .n {{ font-size: 32px; font-weight: 700; color: {INK}; white-space: nowrap; }}"""
+    .pl .n {{ font-size: 34px; font-weight: 700; color: {INK}; white-space: nowrap; }}"""
     over = ""
     js = [cam(p, d, 1.0, 1.03)] + amb(0, d)
     js += [illust.pop(f"#{p}-per", act.origin, 0.2, 0.7, "back.out(1.6)", 0.4)] + act.idle(0.9, d - 0.9) + act.point(0.8)
@@ -284,7 +292,7 @@ def j4(c, pal, d):
         <div style="position: absolute; left: 30px; top: 30px"><span class="eyb">{E(pr.get("eyebrow", "ANATOMY"))}</span>
           <div class="h" style="font-size: 48px; margin-top: 4px">{grad_text(pr.get("title", "핵심 |구성"), "ac")}</div></div>
         <img id="{p}-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 30px; top: 130px; width: 520px; height: 560px; object-fit: contain" />{fm_html}
-        <div style="position: absolute; left: 590px; top: 130px; width: 460px">{parts}</div></div>"""
+        <div style="position: absolute; left: 590px; top: 130px; width: 460px; height: 560px; display: flex; flex-direction: column; justify-content: center">{parts}</div></div>"""
         over = illust.check(f"{p}-ck0", hx, hy) + "".join(illust.sparkle(f"{p}-sp{k}", hx + dx, hy + dy, 0.8) for k, (dx, dy) in enumerate(((-80, 10), (76, -20), (40, 60))))
         k = len(pr["parts"][:6])
         js += [up(".pl", 1.6, 0.7, 0.7, 24)] + fm_js
@@ -312,17 +320,22 @@ def j4(c, pal, d):
                        for j, br in enumerate(bars[:4])]
             if not bars:  # a word instead of a measurement: its pictogram fills the board
                 dl = ""
-                rows = f'<div class="big-ic" id="{p}-bi{i}">{icon(it.get("icon") or c.get("hero") or "spark", 190, a, 4)}</div>'
+                rows = f'<div class="big-ic" id="{p}-bi{i}">{icon(it.get("icon") or c.get("hero") or "spark", 230, a, 4)}</div>'
                 js.append(f'    tl.fromTo("#{p}-bi{i}", {{ opacity: 0, scale: 0.5 }}, {{ opacity: 1, scale: 1, duration: 0.7, ease: "back.out(1.7)" }}, {T[i] + 0.8:.2f});')
             dl_html = f'<span class="dl{" same" if dl == "동일" else ""}" id="{p}-d{i}">{E(dl)}</span>' if dl else ""
             if dl:
                 js.append(f'    tl.fromTo("#{p}-d{i}", {{ opacity: 0, scale: 0.4 }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.4)" }}, {T[i] + 1.9:.2f});')
+            num = f'<span id="{p}-n{i}">{E(big)}</span><small>{E(it.get("u", ""))}</small>'
+            if bars:
+                main = (f'<div class="rw"><div class="bn" style="font-size: {fit(big + it.get("u", ""), 160, 480)}px">{num}</div>'
+                        f'<div class="s" style="font-size: {max(28, fit_lines(it.get("s", ""), 32, 440))}px">{it.get("s", "")}</div></div><div style="margin-top: 20px">{rows}</div>')
+            else:
+                main = (f'<div class="wd">{rows}<div><div class="bn" style="font-size: {fit(big + it.get("u", ""), 150, 540)}px">{num}</div>'
+                        f'<div class="s" style="margin-top: 26px; font-size: {max(28, fit_lines(it.get("s", ""), 36, 540))}px">{it.get("s", "")}</div></div></div>')
             blocks += f"""
         <div class="blk" id="{p}-k{i}"><span class="eyb">{E(pr.get("eyebrow", "PERFORMANCE"))}</span>
           <div class="lb">{E(it["l"])}{dl_html}</div>
-          <div class="rw"><div class="bn" style="font-size: {fit(big + it.get("u", ""), 160, 480)}px"><span id="{p}-n{i}">{E(big)}</span><small>{E(it.get("u", ""))}</small></div>
-            <div class="s" style="font-size: {max(28, fit_lines(it.get("s", ""), 32, 440))}px">{it.get("s", "")}</div></div>
-          <div style="margin-top: 20px">{rows}</div></div>"""
+          {main}</div>"""
             if i > 0:
                 js.append(f'    tl.to("#{p}-k{i - 1}", {{ opacity: 0, duration: 0.35, ease: "power2.in" }}, {T[i] - 0.35:.2f});')
                 js.append(f'    tl.to("#{p}-ck{i - 1}", {{ opacity: 0, duration: 0.3, ease: "power2.in" }}, {T[i] - 0.4:.2f});')
@@ -337,7 +350,7 @@ def j4(c, pal, d):
                 js += act.point(T[i] + 0.1, -70) + act.point(T[i] + 0.6, -82)
         src = c.get("source", "")
         board = f'<div class="bd cd">{blocks}</div>' + (f'<div style="position: absolute; left: 720px; top: 910px; padding: 4px 18px; border-radius: 14px; background: rgba(255, 253, 248, 0.92); font-size: 28px; color: {MUTED}">{E(src)}</div>' if src else "")
-    body = stage(p, wsvg + psvg, over) + haze(0.18) + board
+    body = stage(p, wsvg + haze_svg(0.18) + psvg, over) + board
     return jscene(p, pal, css, body, js)
 
 
@@ -428,7 +441,7 @@ def j5(c, pal, d):
                   f'<b style="font-size: {fit(t["v"], 54, 460)}px">{E(t["v"])}</b><span>{E(t["s"])}</span></div>')
         sx, sy = (760 if col == 0 else 1160), 470 + row * 120
         spk += illust.sparkle(f"{p}-sp{i}", sx, sy, 0.9)
-    body = stage(p, wsvg + ssvg, spk) + haze(0.15) + title(p, "HIGHLIGHTS", grad_text(f.get("title", "핵심 |특장점"), "ac"), 60) + cells
+    body = stage(p, wsvg + haze_svg(0.15) + glow(p, 960, 900 - H * 0.5, 400) + ssvg, spk) + title(p, "HIGHLIGHTS", grad_text(f.get("title", "핵심 |특장점"), "ac"), 60) + cells
     css = f"""
     .ft {{ position: absolute; width: 520px; height: 172px; padding: 20px 30px; border-radius: 26px; }}
     .ft small {{ display: block; font-size: 28px; font-weight: 700; color: {MUTED}; white-space: nowrap; }}
@@ -494,15 +507,18 @@ def j7(c, pal, d):
     p = "j7"
     W, S, P = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
-    psvg, act = illust.person(P, p, pal, 240, 980, 500)
-    sh = {"cow": 260, "bowl": 200, "tteok": 230}.get(S, 320)
-    ssvg, srig, so = illust.subject(S, p, pal, 1660, 950 if S == "tteok" else 980, sh)
+    psvg, act = illust.person(P, p, pal, 236, 986, 600, illust.seed(c) % 2)
+    sh = {"cow": 260, "bowl": 240, "tteok": 250, "mushroom": 260, "box": 270, "fish": 280}.get(S, 360)
+    ssvg, srig, so = illust.subject(S, p, pal, 1636, 950 if S == "tteok" else 980, sh)
     chips = [(contact_label(c), contact(c)), (c.get("patlabel", "등록특허"), c["regno"])]
     ch = "".join(f'<div class="pc" id="{p}-c{i}"><span>{E(k)}</span><b>{E(v)}</b></div>' for i, (k, v) in enumerate(chips))
     hl = holder_line(c)
     hold = f'<div id="{p}-m" style="margin-top: 26px; font-size: 30px; font-weight: 600; color: {MUTED}">{E(hl)}</div>' if hl else ""
     name = plain(c["name"])
-    body = stage(p, wsvg + psvg + ssvg) + f"""<div class="wash" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 196, 140, 0.25), rgba(255, 170, 120, 0.12))" data-layout-ignore></div>
+    # evening light over the room, not over the people in it
+    dusk = (f'<linearGradient id="{p}-dk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc48c" stop-opacity="0.3"/><stop offset="1" stop-color="#ffaa78" stop-opacity="0.14"/></linearGradient>'
+            f'<rect width="1920" height="{illust.FLOOR}" fill="url(#{p}-dk)"/>')
+    body = stage(p, wsvg + dusk + psvg + ssvg) + f"""
       <div class="cd" id="{p}-card" style="position: absolute; left: 470px; top: 150px; width: 980px; padding: 46px 50px 44px; text-align: center">
         <div class="ey" id="{p}-e">{E(c["institute"])}</div>
         <div class="h ac" id="{p}-t" style="margin-top: 18px; font-family: Outfit, Pretendard; font-size: {fit(name, 92, 860)}px; white-space: nowrap">{name}</div>
