@@ -24,7 +24,7 @@ FONT = "assets/fonts/pretendard/Pretendard-SemiBold.woff2"
 # keeps about 13 px above its glyphs once lifted.
 BAND = {"wide": 64, "tall": 136}  # px; 9:16 has room for two lines, though a cue of ~24 characters is usually one (mount)
 SCALE_BAND = 70  # px for the scaled scenes (SCALE_PREFIX)
-# The box stands GAP px (5% of the frame) off the bottom edge. At 16:9 its top is about 110 px up, so a scene keeps its text (a
+# The box stands GAP px (5% of the frame) off the bottom edge. At 16:9 its top is about 102 px up, so a scene keeps its text (a
 # source line at the foot) 56 px or more from its own bottom edge: lifted by BAND it then clears the box.
 GAP = {"wide": 54, "tall": 96}
 SCALE_PREFIX = ("i",)  # scene files of template I: i1-front, i2-how, …
@@ -157,7 +157,7 @@ def read_srt(path):
 def composition(cs, w, h, total):
     vertical = h > w
     gap = GAP["tall" if vertical else "wide"]
-    size, maxw, pad = (42, 980, "12px 34px") if vertical else (34, 1700, "6px 30px")
+    size, maxw, pad = (42, 980, "5px 20px") if vertical else (34, 1700, "2px 16px")
     divs = "\n".join(f'      <div class="ncap" id="ncap-{i}"><span>{E(t)}</span></div>' for i, (a, _, t) in enumerate(cs))
     js = []
     for i, (a, b, _) in enumerate(cs):  # a cue that follows straight on is cut to, so the box does not blink between the two
@@ -172,9 +172,9 @@ def composition(cs, w, h, total):
     @font-face {{ font-family: "PretendardCap"; src: url("{FONT}") format("woff2"); font-weight: 600; }}
     #cap-root {{ position: absolute; inset: 0; pointer-events: none; }}
     .ncap {{ position: absolute; left: 0; right: 0; bottom: {gap}px; display: flex; justify-content: center; opacity: 0; }}
-    .ncap span {{ max-width: {maxw}px; padding: {pad}; border-radius: 16px; background: rgba(11, 11, 15, 0.88);
+    .ncap span {{ max-width: {maxw}px; padding: {pad}; border-radius: 10px; background: rgba(11, 11, 15, 0.88);
       box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.22);
-      color: #ffffff; font-family: "PretendardCap", sans-serif; font-weight: 600; font-size: {size}px; line-height: 1.3;
+      color: #ffffff; font-family: "PretendardCap", sans-serif; font-weight: 600; font-size: {size}px; line-height: 1.25;
       letter-spacing: -0.01em; text-align: center; word-break: keep-all; text-wrap: balance; }}
   </style>
   <div id="root" data-composition-id="cap" data-width="{w}" data-height="{h}">
@@ -211,7 +211,9 @@ EXT_MARK = "<!-- captions: scene background runs on -->"
 def extend_scenes(out, band):
     """Let each scene's background run on into the room the shift opens (band 0 takes it back). The boxes grow by a transparent
     border: what is placed inside them is measured from the padding box and stays where it was, and only the background, painted
-    under the border, gets longer. .beat is C's full-frame colour panel, .wash a full-frame tint or grain layer."""
+    under the border, gets longer. HyperFrames gives the root and its layer a fixed height,
+    so the root is left alone and the layer's new height is stated outright. .beat is C's full-frame colour panel, .wash a
+    full-frame tint or grain layer."""
     import glob
     for p in glob.glob(os.path.join(out, "compositions", "*.html")):
         name = os.path.basename(p)
@@ -219,10 +221,12 @@ def extend_scenes(out, band):
         s2 = re.sub(re.escape(EXT_MARK) + r"<style>[^<]*</style>", "", s)
         if band and name not in ("tx.html", "captions.html"):
             n = 2 * band
-            sides, at = (("border", f"inset: -{n}px") if name.startswith(SCALE_PREFIX) else ("border-bottom", f"bottom: -{n}px"))
-            css = (f'#root {{ {at}; {sides}: {n}px solid transparent; background-origin: border-box; overflow: visible; }} '
-                   f'#root > [id$="-in"], #root .beat {{ {at}; {sides}: {n}px solid transparent; background-origin: border-box; }} '
-                   f'#root .wash {{ {at} !important; }}')
+            sides, at = (("border", f"left: -{n}px !important; top: -{n}px !important") if name.startswith(SCALE_PREFIX) else ("border-bottom", f"bottom: -{n}px"))
+            size = f"height: calc(100% + {n}px) !important;" if sides != "border" else f"width: calc(100% + {2 * n}px) !important; height: calc(100% + {2 * n}px) !important;"
+            wash = f"inset: -{n}px" if sides == "border" else at
+            css = (f'#root {{ overflow: visible; }} '
+                   f'#root > [id$="-in"], #root .beat {{ {at}; {size} box-sizing: border-box; {sides}: {n}px solid transparent; background-origin: border-box; }} '
+                   f'#root .wash {{ {wash} !important; }}')
             s2 = s2.replace("</style>", "</style>" + EXT_MARK + f"<style>{css}</style>", 1)
         if s2 != s:
             open(p, "w", encoding="utf-8").write(s2)
