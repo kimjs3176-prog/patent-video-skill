@@ -483,6 +483,13 @@ def scene_key(fname):
     return re.sub(r"^[a-z]+\d*-", "", os.path.basename(fname)[:-5])
 
 
+def changed(what, before, after, unit="", group=""):
+    """경도는 대조군 30%에서 18%로 달라졌습니다. The unit on both figures, and no change claimed where there is none."""
+    if str(before) == str(after):
+        return f'{josa(what, "은는")} {group}{before}{unit}, 그대로입니다.'
+    return f'{josa(what, "은는")} {group}{before}{unit}에서 {josa(str(after) + unit, "으로로")} 달라졌습니다.'
+
+
 def on_beats(out, fname, st, start, end, source, c):
     """[(from, to, text)] that keeps each sentence about a result on screen with that result: the proof scene shows its
     items one after another (beat_mark in its HTML), while a line spread by its length says the next figure too early or
@@ -723,9 +730,9 @@ def auto_sig_script(c):
     if sg.get("probe"):
         out["probe"] = "여기에 프로브를 더하면, 비특이 신호는 사라지고 표적 신호만 남습니다."
     if sg.get("components"):
-        out["mix"] = f'{josa(", ".join(p["n"] for p in sg["components"][:3]), "을를")} 정해진 비율로 배합합니다.'
+        out["mix"] = f'{josa(", ".join(p["n"] for p in sg["components"][:3]) + (" 등" if len(sg["components"]) > 3 else ""), "을를")} 정해진 비율로 배합합니다.'
     if sg.get("effects"):
-        out["effect"] = " ".join(f'{josa(e["l"], "은는")} 대조군 {e["control"]}에서 {josa(str(e["treated"]) + e.get("unit", ""), "으로로")} 달라졌습니다.'
+        out["effect"] = " ".join(changed(e["l"], e["control"], e["treated"], e.get("unit", ""), "대조군 ")
                                  for e in sg["effects"][:2])
     if sg.get("steps") and sg.get("type") == "lineage":
         out["tree"] = f'{josa(sg.get("variety", "신품종"), "은는")} {sg["steps"][0]["l"]}에서 출발해, {sg["steps"][-1]["l"]}까지 거쳐 선발했습니다.'
@@ -737,7 +744,7 @@ def auto_sig_script(c):
         out["tree"] = f'여기서 {", ".join(d["l"] for d in sg["deps"][:3])} 등으로 권리가 이어집니다.'
         ev = sg.get("evidence")
         if ev:
-            out["tree"] += f' 실제로 {josa(ev["l"], "은는")} {ev["control"]}에서 {josa(str(ev["treated"]) + ev.get("u", ""), "으로로")} 달라졌습니다.'
+            out["tree"] += " 실제로 " + changed(ev["l"], ev["control"], ev["treated"], ev.get("u", ""))
     if sg.get("traits"):
         out["traits"] = " ".join(f'{josa(t["l"], "은는")} {t["new"]}{t.get("unit", "")}입니다.' for t in sg["traits"][:2])
     rs = sg.get("result") or {}

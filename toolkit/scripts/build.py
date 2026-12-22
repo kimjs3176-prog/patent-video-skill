@@ -430,8 +430,8 @@ def s3(c, pal):
     prof_html, prof_js = temp_profile("s3", steps, [960 + 840 * (i + 0.5) / n for i in range(n)], 880, 100, T, b, rgba(b, 0.4))
     return head("s3", pal) + f"""
     #s3-glow {{ left: -50px; top: 40px; background: radial-gradient(circle, {rgba(b, 0.34)} 0%, {rgba(cc, 0.12)} 42%, rgba(0,0,0,0) 66%); }}
-    #s3-eyebrow {{ left: 140px; top: 96px; }}
-    #s3-title {{ position: absolute; left: 136px; top: 136px; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }}
+    #s3-eyebrow {{ left: 140px; top: 112px; }}
+    #s3-title {{ position: absolute; left: 136px; top: 150px; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }}
     #s3-dial {{ position: absolute; left: 260px; top: 330px; }}
     .s3-big {{ position: absolute; left: 260px; top: 330px; width: 520px; height: 520px; text-align: center; }}
     .s3-big .v {{ position: absolute; left: 0; right: 0; top: 190px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }}
@@ -680,19 +680,19 @@ def s5(c, pal):
     th = []
     for i, t in enumerate(tiles):
         x = xs[i % 3]
-        y = 236 if i < 3 else 598
+        y = 256 if i < 3 else 618
         vs = fit(t["v"], 84, 320)
         th.append(f'<div class="s5-tile glass" id="s5-t{i + 1}" style="left: {x}px; top: {y}px"><div class="v grad" style="font-size: {vs}px">{E(t["v"])}</div>'
                   f'<div class="l">{E(t["l"])}</div><div class="s">{E(t["s"])}</div></div>')
     big = f["big"]
     return head("s5", pal) + f"""
-    #s5-eyebrow {{ left: 122px; top: 92px; }}
-    #s5-head {{ position: absolute; left: 120px; top: 134px; font-size: 66px; font-weight: 700; letter-spacing: -0.035em; white-space: nowrap; }}
+    #s5-eyebrow {{ left: 122px; top: 112px; }}
+    #s5-head {{ position: absolute; left: 120px; top: 152px; font-size: 66px; font-weight: 700; letter-spacing: -0.035em; white-space: nowrap; }}
     .s5-tile {{ position: absolute; width: 386px; height: 342px; border-radius: 28px; overflow: hidden; }}
     .s5-tile .v {{ position: absolute; left: 36px; top: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -0.04em; white-space: nowrap; }}
     .s5-tile .l {{ position: absolute; left: 36px; bottom: 86px; font-size: 36px; font-weight: 700; letter-spacing: -0.025em; white-space: nowrap; }}
     .s5-tile .s {{ position: absolute; left: 36px; bottom: 40px; font-size: 28px; font-weight: 500; color: #8e8ea3; white-space: nowrap; }}
-    #s5-big {{ left: 120px; top: 236px; width: 460px; height: 704px; background: radial-gradient(circle at 50% 35%, {rgba(b, 0.28)} 0%, rgba(255,255,255,0.05) 60%); }}
+    #s5-big {{ left: 120px; top: 256px; width: 460px; height: 704px; background: radial-gradient(circle at 50% 35%, {rgba(b, 0.28)} 0%, rgba(255,255,255,0.05) 60%); }}
     #s5-big svg {{ position: absolute; left: 90px; top: 70px; }}
     #s5-big .l {{ bottom: 112px; font-size: 44px; white-space: normal; right: 30px; }}
     #s5-big .s {{ bottom: 50px; font-size: 30px; font-weight: 700; }}
@@ -748,8 +748,8 @@ def sf(c, pal):
     cells = cells.replace('<div class="pl', '<div class="ring" data-layout-ignore></div><div class="pl')
     return head("sf", pal) + f"""
     #sf-glow {{ left: 400px; top: -300px; background: radial-gradient(circle, {rgba(b, 0.30)} 0%, {rgba(cc, 0.10)} 45%, rgba(0,0,0,0) 68%); }}
-    #sf-eyebrow {{ left: 140px; top: 96px; }}
-    #sf-title {{ position: absolute; left: 136px; top: 136px; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }}
+    #sf-eyebrow {{ left: 140px; top: 112px; }}
+    #sf-title {{ position: absolute; left: 136px; top: 150px; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }}
     .sf-c {{ position: absolute; }}
     .sf-c .ring {{ position: absolute; inset: -6px; bottom: 50px; border-radius: 30px; background: linear-gradient(120deg, {a}, {b}, {cc}); opacity: 0; }}
     .sf-c .pl {{ position: absolute; left: 0; right: 0; top: 0; bottom: 56px; border-radius: 24px; background: #fff; overflow: hidden; box-shadow: 0 30px 80px {rgba(b, 0.22)}; }}
