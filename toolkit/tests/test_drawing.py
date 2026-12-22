@@ -6,6 +6,7 @@ Run from the repository root:  python -I -X utf8 -m unittest discover -s toolkit
 import os
 import re
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
@@ -58,6 +59,24 @@ class PenWidth(unittest.TestCase):
                 self.assertAlmostEqual(sw * iw / w, visuals.PEN_PX, delta=0.01)  # two decimals in the markup
         finally:
             figtrace.cached = saved
+
+
+class SignTest(unittest.TestCase):
+    def test_signs_the_list_leaves_out(self):
+        """The list at the end named 채집부 only; the text names the rest, each beside its sign."""
+        import figmap
+        t = ("상기 채집부(100)의 하측에 이송바퀴(215)가 있고, 제 1이송장치(130)는 상기 이송바퀴(215)와 이어진다. 도(1) 참조. 상기 제 1이송장치(130)와 커팅날(122)이 있다.\n"
+             "부호의 설명\n100 : 채집부\n")
+        self.assertEqual(figmap.spoken_signs(t), {"130": "제 1이송장치", "215": "이송바퀴"})  # 커팅날 is said once: not sure enough
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "data", "patents", "1020200000001"))
+            with open(os.path.join(d, "data", "patents", "1020200000001", "fulltext.txt"), "w", encoding="utf-8") as f:
+                f.write(t)
+            root, figmap.ROOT = figmap.ROOT, d
+            try:
+                self.assertEqual(figmap.ref_table("1020200000001"), {"100": "채집부", "130": "제 1이송장치", "215": "이송바퀴"})
+            finally:
+                figmap.ROOT = root
 
 
 if __name__ == "__main__":

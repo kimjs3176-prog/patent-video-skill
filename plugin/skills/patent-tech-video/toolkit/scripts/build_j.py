@@ -36,7 +36,7 @@ J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "
 SPK = ((-160, 20), (170, -10), (60, -70))  # sparkles around the subject's top in j1
 HERO_H = {"cow": 400, "dairy": 400, "pig": 370, "chicken": 430, "duck": 390, "goat": 460, "horse": 520, "dog": 440, "cat": 430, "bee": 470, "silkworm": 280, "rice": 430, "plant": 450, "tree": 500, "fruit": 500, "drone": 470, "tractor": 390, "beer": 450, "bowl": 300, "tteok": 360, "flask": 380, "mushroom": 340, "fish": 400, "box": 380,
           "kimchi": 400, "jar": 410, "tea": 330, "juice": 450, "bread": 330, "strawberry": 380, "tomato": 500, "pepper": 480, "cabbage": 340,
-          "larva": 280, "boar": 370, "citrus": 500, "pear": 500, "peach": 500, "persimmon": 500, "plum": 500, "grape": 460, "melon": 340, "watermelon": 340, "ginseng": 440, "potato": 420, "trap": 480, "meter": 430, "tunnel": 390, "snowtunnel": 370, "cream": 430, "pills": 430, "sack": 430, "machine": 410, "dna": 460, "petri": 420, "sprayer": 440, "truck": 370, "flower": 480, "meat": 350, "sausage": 350}
+          "larva": 280, "boar": 370, "citrus": 500, "pear": 500, "peach": 500, "persimmon": 500, "plum": 500, "grape": 460, "melon": 340, "watermelon": 340, "ginseng": 440, "potato": 420, "trap": 480, "meter": 430, "tunnel": 390, "snowtunnel": 370, "cream": 430, "pills": 430, "sack": 430, "machine": 410, "dna": 460, "petri": 420, "sprayer": 440, "truck": 370, "flower": 480, "meat": 350, "sausage": 350, "turbine": 530}
 
 
 def acc(pal):

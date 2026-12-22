@@ -91,7 +91,7 @@ class CastTest(unittest.TestCase):
                                   ("capsule", "육계용 사료 조성물", ("farm", "chicken")), ("capsule", "젖소 유방염 치료용 조성물", ("farm", "dairy")), ("factory", "순환식 유채건조기", ("factory", "machine")),
                                   ("dna", "인삼 품종 판별용 프라이머", ("lab", "dna")), ("dna", "DNA 마커를 이용한 누에 품종의 식별 시스템", ("lab", "dna")), ("flask", "악취 저감 효과를 갖는 바실러스 균주", ("lab", "petri")),
                                   ("sensor", "식중독균 검출용 바이오 센서", ("lab", "petri")), ("shield", "방출조절형 농약 조성물", ("greenhouse", "sprayer")), ("bottle", "주방용 세정제 조성물", ("lab", "sprayer")),
-                                  ("truck", "축냉식 컨테이너", ("field", "truck")),
+                                  ("truck", "축냉식 컨테이너", ("field", "truck")), ("spray", "솔수염하늘소 방제용 조성물", ("forest", "tree")), ("fish", "해상풍력 발전기용 해양보호생물 음향회피장치", ("sea", "turbine")),
                                   ("meat", "콩 분말을 첨가한 고품질 소시지의 제조방법", ("kitchen", "sausage")), ("meat", "수비드 스테이크의 제조방법", ("kitchen", "meat")), ("meat", "육질 개선용 한우 사료 조성물", ("farm", "cow")), ("camera", "한우 성장 검사 촬영장비의 폴대 원터치 연결 블록", ("farm", "cow")), ("bulb", "잎들깨와 국화의 개화조절용 광질제어장치", ("smartfarm", "flower")), ("box", "농산물 저장용 컨테이너", ("factory", "box")), ("leaf", "온실가스 저감 재배 방법", ("greenhouse", "plant")), ("sprout", "토마토 온실 환경 제어 장치", ("greenhouse", "tomato"))):
             self.assertEqual(illust.cast({"hero": hero, "title": title})[:2], want, title)
         import build_j
