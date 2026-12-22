@@ -23,7 +23,7 @@ STEP_ICONS = [
     (("데침", "데치", "삶", "끓", "유탕", "튀김", "튀기"), "cookpot"),
     (("가열", "볶", "로스팅", "증숙", "찌기", "증자", "취반", "조리", "살균", "승온", "호화", "팽화", "액화", "당화", "열처리", "취사", "멸균", "고온", "방열", "용융"), "thermo"),
     (("혼합", "배합", "블렌딩", "반죽", "교반", "첨가", "조정", "가수", "균질", "용해"), "bowl"),
-    (("분쇄", "분말", "파쇄", "도정", "압출", "성형", "사출", "제면", "압착", "절단", "코팅", "방사", "가공", "정형", "무두", "껍질", "도포", "배럴"), "gear"),
+    (("분쇄", "분말", "파쇄", "도정", "압출", "성형", "사출", "제면", "압착", "절단", "코팅", "방사", "가공", "정형", "무두", "껍질", "도포", "배럴", "펀칭", "치대"), "gear"),
     (("수침", "침지", "세척", "수세", "급수", "관수", "착즙", "당침", "응축", "낙하", "물기", "수분", "관개", "수위", "물꼬", "염지", "분무"), "water"),
     (("숙성", "저장", "보관", "포장", "적재", "완성", "제품화", "소재화", "마감"), "box"),
     (("측정", "센서", "감지", "모니터", "촬영", "판독", "진단", "감시", "계측", "추정"), "sensor"),
@@ -35,7 +35,7 @@ STEP_ICONS = [
     (("수확", "이송"), "tractor"),
     (("항체", "면역"), "shield"),
     (("사료",), "animal"),
-    (("쌀", "밥", "미강"), "rice"),
+    (("쌀", "밥", "미강", "밀가루", "전분"), "rice"),
     (("대두", "콩", "두유", "청국장"), "seed"),
 ]
 
@@ -397,7 +397,7 @@ def grain(opacity=0.07):
     """Static paper-grain layer (SVG turbulence), sits above the ground and below content."""
     svg = ("<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/>"
            "<feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")
-    return (f'<div style="position: absolute; inset: 0; pointer-events: none; opacity: {opacity}; '
+    return (f'<div class="wash" style="position: absolute; inset: 0; pointer-events: none; opacity: {opacity}; '
             f'background-image: url(&quot;data:image/svg+xml;utf8,{svg}&quot;)" data-layout-ignore></div>')
 
 

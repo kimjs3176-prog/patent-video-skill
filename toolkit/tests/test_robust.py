@@ -52,6 +52,23 @@ class Builders(unittest.TestCase):
             self.assertLessEqual(tops[-1] + 120, build_b.CARD_H)
             self.assertGreater(tops[-1], build_b.CARD_H * 0.6)  # and reach down the card
 
+    def test_story_scenes_fill_their_boards(self):
+        import build_j
+        from unittest import mock
+        c = json.load(open(EXAMPLE, encoding="utf-8"))
+        pal = build.PALETTES["amber"]
+        photo = [{"file": "fig-p14-IM6.jpg", "page": 14, "w": 600, "h": 600}]
+        with mock.patch.object(build_j, "pick_figures", lambda c, n: photo):  # one square photo sat on a 1580 px wide board
+            html = build_j.jf(c, pal, 6.8)
+        self.assertLess(int(re.search(r'id="jf-c0" style="[^"]*width: (\d+)px', html).group(1)), 600)
+        self.assertIn('id="jf-nt"', html)
+        c["proof"] = {"kind": "stats", "items": [{"big": "무독성", "u": "", "l": "세포 안전성", "s": "", "icon": "shield"}]}
+        self.assertIn('class="big-ic"', build_j.j4(c, pal, 11.8))  # a word without bars left half the board empty
+        for st in c["process"]["steps"]:
+            st["big"] = st["u"] = ""
+        self.assertNotIn('class="bg"', build_j.j3(c, pal, 9))
+        self.assertGreaterEqual(build_j.J_SLOTS[-1][3], 8.75)  # long enough to read the end card
+
     def test_kinetic_ghost_words_state_their_colour(self):  # they took the transparent text colour and never showed
         import build_c
         c = json.load(open(EXAMPLE, encoding="utf-8"))
@@ -156,6 +173,42 @@ class Story(unittest.TestCase):
 
     def test_thousands_before_hangul(self):
         self.assertTrue(storycheck._in("1200", storycheck._norm("총 1,200원의 비용")))
+
+
+class Captions(unittest.TestCase):
+    def test_box_floats_and_does_not_blink(self):
+        import captions
+        for w, h, gap in ((1920, 1080, 54), (1080, 1920, 96)):
+            html = captions.composition([(1.0, 3.0, "첫 줄"), (3.0, 5.0, "둘째 줄"), (8.0, 9.0, "셋째 줄")], w, h, 10)
+            self.assertIn(f"bottom: {gap}px", html)
+            self.assertNotIn("cap-band", html)
+            self.assertIn('tl.set("#ncap-0", { opacity: 0 }, 3.00)', html)  # cut from cue to cue
+            self.assertIn('tl.set("#ncap-1", { opacity: 1 }, 3.00)', html)
+            self.assertIn('tl.fromTo("#ncap-2"', html)
+
+    def test_scene_background_runs_on_and_back(self):
+        import captions
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "compositions"))
+            p = os.path.join(d, "compositions", "d1-hero.html")
+            src = "<template><style>#root { inset: 0; }</style><div id=\"root\"></div></template>"
+            open(p, "w", encoding="utf-8").write(src)
+            captions.extend_scenes(d, 64)
+            captions.extend_scenes(d, 64)  # mounting again (retime) must not stack
+            self.assertEqual(open(p, encoding="utf-8").read().count(captions.EXT_MARK), 1)
+            captions.extend_scenes(d, 0)
+            self.assertEqual(open(p, encoding="utf-8").read(), src)
+
+
+class StepCards(unittest.TestCase):
+    def test_line_passes_behind_the_card(self):
+        import build_def
+        html = build_def.d3(json.load(open(EXAMPLE, encoding="utf-8")), build.PALETTES["blue"], 9.0)
+        body, script = html.split("<script>", 1)
+        self.assertLess(body.index("d3-fill"), body.index('id="d3-n0"'))
+        line_box = body[body.index('<div class="ln">'):body.index('id="d3-n0"')]
+        self.assertIn("</div></div>", line_box)  # the line sits in a layer of its own, below the cards' layer
+        self.assertIn("#0c2216;box-shadow", script)  # the card is opaque
 
 
 if __name__ == "__main__":

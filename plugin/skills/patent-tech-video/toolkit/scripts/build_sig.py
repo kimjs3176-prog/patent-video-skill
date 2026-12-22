@@ -287,7 +287,7 @@ def j_journey(c, pal, d):
     art = "".join(f'<svg class="jm" id="jj-m{i}" width="560" height="440" viewBox="0 0 560 440" style="position: absolute; left: 190px; top: 262px; width: 560px; height: 440px; opacity: 0">{material(s.get("key", ""), a, b, cc, s["n"])}</svg>'
                   for i, s in enumerate(st))
     # thermograph: bands for each stated range, a line through their middles
-    x0, x1, yb, yt = 220, 1700, 925, 752
+    x0, x1, yb, yt = 220, 1700, 905, 740
     cx = [x0 + (x1 - x0) * (i + 0.5) / n for i in range(n)]
 
     temps = [v for s in st if s.get("t") for v in s["t"]]

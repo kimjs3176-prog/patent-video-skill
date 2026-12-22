@@ -106,7 +106,7 @@
 6. 다 쓴 뒤 `python -I tools/storycheck.py data/content/<파일>.json`으로 점검한다(아래 "작성 후 자체 점검").
 
 ## 자막 대본 (narration, 권장 — 모든 렌더링에 자막으로 들어감, 끄려면 `--no-captions`)
-필드 이름은 `narration`이지만 소리로 읽히지 않는다. 장면마다 화면 하단 자막 띠에 쓴 그대로 나오는 **한두 문장의 설명**이다.
+필드 이름은 `narration`이지만 소리로 읽히지 않는다. 장면마다 화면 하단 자막 상자에 쓴 그대로 나오는 **한두 문장의 설명**이다.
 화면 글자(개조식)를 그대로 옮기지 말고, 같은 사실을 **읽기 쉬운 문장**으로 쓴다. 장면마다 1~2문장.
 엔딩(outro)에는 자막이 없다 — `outro`를 써도 나오지 않는다.
 - 글자 한도(공백 제외): hook 30 · overview 30 · process 45 · proof 50 · figures 25 · features 30 · apps 30 · outro 25.

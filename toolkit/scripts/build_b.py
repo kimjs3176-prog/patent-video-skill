@@ -56,7 +56,7 @@ def head(sid, pal, idx):
   <style>
     @font-face {{ font-family: "NotoKR"; src: url("assets/fonts/NotoSansKR-VF.ttf") format("truetype"); font-weight: 100 900; }}
     #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "NotoKR", "Outfit", sans-serif; color: {INK}; background: {GROUND}; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }}
-    #{sid}-in {{ position: absolute; inset: 0; }}
+    #{sid}-in {{ position: absolute; inset: 0; background: {GROUND}; }}
     .deco {{ position: absolute; border-radius: 50%; }}
     .bar {{ position: absolute; left: 60px; right: 60px; top: 196px; height: 64px; display: flex; align-items: center; justify-content: space-between; }}
     .tag {{ height: 56px; padding: 0 26px; border-radius: 28px; background: {acc}; color: #fff; font-size: 28px; font-weight: 800; line-height: 56px; letter-spacing: 0.02em; }}
