@@ -81,8 +81,38 @@ class CastTest(unittest.TestCase):
     def test_instruments(self):
         for hero, title, want in (("gauge", "휴대용 유채 수분 측정기", ("field", "meter")), ("chip", "우유 항생제 검출키트", ("smartfarm", "meter")),
                                   ("sensor", "포도 비파괴 당도 선별장치", ("field", "grape")), ("flask", "로즈마린산 대량생산 방법", ("lab", "flask")),
-                                  ("gauge", "혼합 사료 급이기", ("lab", "flask")), ("flask", "토양 분석기", ("field", "meter"))):
+                                  ("gauge", "혼합 사료 급이기", ("factory", "machine")), ("flask", "토양 분석기", ("field", "meter"))):
             self.assertEqual(illust.cast({"hero": hero, "title": title})[:2], want, title)
+
+    def test_the_product_itself(self):
+        """A snow remover was shown as a potted plant, a waste digester as a box of jars, a skin cream as a potted plant."""
+        for hero, title, want in (("snow", "비닐하우스 눈 제거장치", ("winter", "snowtunnel")), ("fan", "비닐하우스 측창 개폐 장치", ("field", "tunnel")), ("recycle", "동애등에 유충을 이용한 유기성 폐기물 처리 장치", ("farm", "larva")),
+                                  ("drop", "꽈리 추출물을 함유하는 미백 조성물", ("lab", "cream")), ("capsule", "인지 기능 증진용 조성물", ("lab", "pills")), ("leaf", "잎채소 수경재배 전용비료 조성물", ("field", "sack")),
+                                  ("capsule", "육계용 사료 조성물", ("farm", "chicken")), ("capsule", "젖소 유방염 치료용 조성물", ("farm", "dairy")), ("factory", "순환식 유채건조기", ("factory", "machine")),
+                                  ("dna", "인삼 품종 판별용 프라이머", ("lab", "dna")), ("dna", "DNA 마커를 이용한 누에 품종의 식별 시스템", ("lab", "dna")), ("flask", "악취 저감 효과를 갖는 바실러스 균주", ("lab", "petri")),
+                                  ("sensor", "식중독균 검출용 바이오 센서", ("lab", "petri")), ("shield", "방출조절형 농약 조성물", ("greenhouse", "sprayer")), ("bottle", "주방용 세정제 조성물", ("lab", "sprayer")),
+                                  ("box", "축냉식 컨테이너", ("factory", "box")), ("leaf", "온실가스 저감 재배 방법", ("greenhouse", "plant")), ("sprout", "토마토 온실 환경 제어 장치", ("greenhouse", "tomato"))):
+            self.assertEqual(illust.cast({"hero": hero, "title": title})[:2], want, title)
+        import build_j
+        for s in illust.SUBJECTS[-9:]:
+            self.assertTrue(s in build_j.HERO_H and s in illust.FOCUS and s in illust.WIDTH, s)
+
+    def test_no_id_is_used_twice(self):
+        """The clods of snow took the ids of the clouds, and both moved together."""
+        import re
+        pal = ("#ffd36e", "#ff9f43", "#ff6b6b")
+        ids = lambda s: re.findall(r'\bid="t-([^"]+)"', s)  # noqa: E731
+        rest = set()
+        for w in illust.WORLDS:
+            rest |= set(ids(illust.world(w, "t", 3)[0] + illust.FG["t"]))
+        for p in illust.PEOPLE:
+            rest |= set(ids(illust.person(p, "t", pal, 400, 900)[0]))
+        with open(os.path.join(os.path.dirname(illust.__file__), "build_j.py"), encoding="utf-8") as f:
+            stage = {re.sub(r"\{[^}]*\}", "0", x) for x in re.findall(r'id="\{p\}-([^"]+)"', f.read())}
+        for s in illust.SUBJECTS:
+            own = ids(illust.subject(s, "t", pal, 900, 900, 400)[0])
+            self.assertEqual(len(own), len(set(own)), s)
+            self.assertEqual(set(own) & (rest | (stage - {"sub"})), set(), s)
 
     def test_every_cast_draws(self):
         pal = ("#ffd36e", "#ff9f43", "#ff6b6b")
@@ -94,7 +124,10 @@ class CastTest(unittest.TestCase):
                 self.assertIn('id="' + j.split('"#')[1].split('"')[0] + '"', svg + illust.FG["t"])
         for s in illust.SUBJECTS:
             svg, rig, _ = illust.subject(s, "t", pal, 900, 900, 400)
-            self.assertTrue(rig(0, 6))
+            js = rig(0, 6)
+            self.assertTrue(js)
+            for j in js:
+                self.assertIn('id="' + j.split('"#')[1].split('"')[0] + '"', svg, s)
         for p in illust.PEOPLE:
             svg, act = illust.person(p, "t", pal, 400, 900)
             self.assertTrue(act.wave(1) and act.idle(0, 6))

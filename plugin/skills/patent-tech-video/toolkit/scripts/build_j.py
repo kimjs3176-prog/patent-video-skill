@@ -36,7 +36,7 @@ J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "
 SPK = ((-160, 20), (170, -10), (60, -70))  # sparkles around the subject's top in j1
 HERO_H = {"cow": 400, "dairy": 400, "pig": 370, "chicken": 430, "duck": 390, "goat": 460, "horse": 520, "dog": 440, "cat": 430, "bee": 470, "silkworm": 280, "rice": 430, "plant": 450, "tree": 500, "fruit": 500, "drone": 470, "tractor": 390, "beer": 450, "bowl": 300, "tteok": 360, "flask": 380, "mushroom": 340, "fish": 400, "box": 380,
           "kimchi": 400, "jar": 410, "tea": 330, "juice": 450, "bread": 330, "strawberry": 380, "tomato": 500, "pepper": 480, "cabbage": 340,
-          "larva": 280, "boar": 370, "citrus": 500, "pear": 500, "peach": 500, "persimmon": 500, "plum": 500, "grape": 460, "melon": 340, "watermelon": 340, "ginseng": 440, "potato": 420, "trap": 480, "meter": 430}
+          "larva": 280, "boar": 370, "citrus": 500, "pear": 500, "peach": 500, "persimmon": 500, "plum": 500, "grape": 460, "melon": 340, "watermelon": 340, "ginseng": 440, "potato": 420, "trap": 480, "meter": 430, "tunnel": 390, "snowtunnel": 370, "cream": 430, "pills": 430, "sack": 430, "machine": 410, "dna": 460, "petri": 420, "sprayer": 440}
 
 
 def acc(pal):
@@ -522,6 +522,7 @@ def j7(c, pal, d):
     wsvg, amb = illust.world(W, p, illust.seed(c))
     psvg, act = illust.person(P, p, pal, 236, 986, 600, illust.seed(c) % 2)
     sh = illust.fit_height(S, 290, 390) if S in illust.ANIMALS else {"bowl": 240, "tteok": 250, "mushroom": 260, "box": 270, "fish": 280, "drone": 290, "tractor": 270, "kimchi": 270, "jar": 280, "tea": 230, "bread": 230, "strawberry": 280, "cabbage": 230, "grape": 330, "melon": 230, "watermelon": 230, "ginseng": 300, "potato": 290}.get(S, 360)
+    sh = illust.fit_height(S, sh, 440)  # clear of the card
     ssvg, srig, so = illust.subject(S, p, pal, 1636, 950 if S == "tteok" else 980, sh)
     chips = [(contact_label(c), contact(c)), (c.get("patlabel", "등록특허"), c["regno"])]
     ch = "".join(f'<div class="pc" id="{p}-c{i}"><span>{E(k)}</span><b>{E(v)}</b></div>' for i, (k, v) in enumerate(chips))

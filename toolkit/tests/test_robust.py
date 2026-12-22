@@ -174,6 +174,22 @@ class Readings(unittest.TestCase):
         self.assertEqual(kipris.holders_from_text("(73) 특허권자\n대한민국(관리부서:농촌진흥청)\n경기 수원시 권선구 서둔동 250번지\n홍길동\n경기 수원시 권선구 구운동 엘지아파\n트 111동 803호\n(72)")[0],
                          ["대한민국(관리부서:농촌진흥청)", "홍길동"])  # a wrapped flat number is no holder
 
+    def test_the_check_says_what_is_wrong(self):
+        """An unknown proof.kind came out as "KeyError 'big'", and an icon called "cow" without a word on what to use."""
+        c = {"order": 1, "appno": "1020190145266", "regno": "", "title": "t", "name": "n", "sub": "s", "institute": "i", "palette": "green", "hero": "leaf", "headline": "h", "chips": [],
+             "process": {}, "features": {}, "source": "", "apps": [{"icon": "cow"}, {"icon": "feed"}], "proof": {}}
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "x.json")
+            for proof, word in (({"kind": "bars", "items": [{}]}, "stats"), ({"kind": "stats", "items": [{"l": "수율"}]}, "proof.items[0]에 big 없음"), ({"kind": "anatomy"}, "proof.parts 없음"),
+                                ({"kind": "stats", "items": [{"big": "1", "l": "수율"}]}, None)):
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(c | {"proof": proof}, f)
+                errs = validate.check(path)
+                self.assertTrue(errs)
+                self.assertEqual(any("proof." in e for e in errs), word is not None, errs)
+                self.assertTrue(word is None or word in errs[0], errs)
+        self.assertEqual([k for k, v in validate.MEANS.items() if k in validate.ICONS or not set(v.split()) <= set(validate.ICONS)], [])
+
     def test_numbers_that_need_a_lookup(self):
         for s, want in (("10-0893207", ("registerNumber", "100893207")), ("1008932070000", ("registerNumber", "100893207")), ("10-2387406", ("registerNumber", "102387406")),
                         ("공개 10-2009-0111364", ("openNumber", "1020090111364")), ("10-2019-0145266", None), ("1020190145266", None), ("1020190010000", None)):
