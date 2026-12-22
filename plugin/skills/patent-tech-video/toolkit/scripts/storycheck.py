@@ -198,6 +198,15 @@ def _check(c, root):
         twice = sorted({x for x in vals if x and vals.count(x) > 1})
         if twice:
             add("주의", where, f"같은 내용이 두 번 나옴: {', '.join(twice)}")
+    # ---- small text the scene shows one at a time: more words than its seconds can be read in (hyperframes: 0.375 + 0.225 s a word)
+    words = lambda s: len(re.sub(r"<[^>]+>", " ", s or "").split())
+    items, steps = c["proof"].get("items") or [], c["process"].get("steps") or []
+    for i, x in enumerate(items):
+        if words(x.get("s")) > (11 if len(items) > 2 else 17):
+            add("주의", f"proof.items[{i}].s", f"{words(x['s'])}어절은 결과 {len(items)}개가 차례로 바뀌는 동안 다 읽기 어려움: {11 if len(items) > 2 else 17}어절 안으로")
+    for i, x in enumerate(steps):
+        if words(x.get("d")) > (room := {5: 5, 6: 4}.get(len(steps), 9)):
+            add("주의", f"process.steps[{i}].d", f"{words(x['d'])}어절은 단계 {len(steps)}개가 차례로 바뀌는 동안 다 읽기 어려움: {room}어절 안으로")
     dup("chips[].k", [x.get("k") for x in c.get("chips", [])])
     dup("process.steps[].n", [x.get("n") for x in c["process"].get("steps", [])])
     dup("features.tiles[].l", [x.get("l") for x in c["features"].get("tiles", [])])

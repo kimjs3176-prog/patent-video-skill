@@ -171,6 +171,11 @@ class Readings(unittest.TestCase):
 
 
 class Story(unittest.TestCase):
+    def test_a_result_note_too_long_to_read_is_named(self):
+        c = {"proof": {"items": [{"l": f"결과{i}", "s": "가 " * n} for i, n in enumerate((12, 11, 3))]}, "process": {"steps": []}, "features": {"big": {}}}
+        at = [w for _, w, m in storycheck.check(c) if "읽기 어려움" in m]
+        self.assertEqual(at, ["proof.items[0].s"])
+
     def test_table_cells_stay_apart(self):
         src = storycheck._norm("48 1922.31±81.91 650.50±35.96")
         self.assertTrue(storycheck._in("650.50", src))

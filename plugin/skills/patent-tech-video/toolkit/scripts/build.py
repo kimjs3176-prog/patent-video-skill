@@ -538,7 +538,7 @@ def step_mark(html, times):
 def s4_stats(c, pal, recap=False):
     """recap (template S): each figure carries the change the content states (items[].delta) or '동일', and a tile per figure stays
     along the bottom once shown, so the last frame holds all of them instead of only the last one."""
-    from visuals import ITEM_CSS, bar_gap, bar_grow, bar_max, delta_text, item_swap, same_chart, topic_icon
+    from visuals import ITEM_CSS, bar_gap, bar_grow, bar_max, delta_text, item_swap, proof_icon, same_chart
     a, b, cc = pal
     pr = c["proof"]
     items = pr["items"][:3]
@@ -591,7 +591,7 @@ def s4_stats(c, pal, recap=False):
             was = shares
             groups.append(f'<div class="s4-bars rt" id="s4-r{i}" style="top: {top}px">{"".join(rows)}</div>')
         else:
-            groups.append(f'<div class="s4-bars rt" id="s4-r{i}" style="top: {440 - up}px">{icon(it.get("icon") or topic_icon(it["l"], "chart"), 260, "url(#s4-lg)", 3, f"class=s4-icon id=s4-ic{i}")}</div>')
+            groups.append(f'<div class="s4-bars rt" id="s4-r{i}" style="top: {440 - up}px"><svg class="s4-ring" width="420" height="420" viewBox="0 0 420 420" fill="none"><circle cx="210" cy="210" r="206" fill="{rgba(b, 0.10)}" stroke="rgba(255,255,255,0.12)" stroke-width="2"/><circle id="s4-rg{i}" cx="210" cy="210" r="206" stroke="url(#s4-lg)" stroke-width="7" stroke-linecap="round" pathLength="1" transform="rotate(-90 210 210)"/></svg>{icon(proof_icon(items, i), 230, "url(#s4-lg)", 3, f"class=s4-icon id=s4-ic{i}")}</div>')
     swap = []
     for i in range(k):
         swap += [x.strip() for x in item_swap("s4", i, T, same_chart(items, i, 99))]
@@ -603,6 +603,7 @@ def s4_stats(c, pal, recap=False):
             if i > 0:
                 swap.append(f'tl.to("#s4-t{i - 1}", {{ borderColor: "rgba(255,255,255,0.12)", duration: 0.4 }}, {T[i]:.2f});')
         if not items[i].get("bars"):
+            swap.append(f'tl.fromTo("#s4-rg{i}", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut" }}, {T[i] + 0.1:.2f});')
             swap.append(f'tl.fromTo("#s4-r{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.1 }}, {T[i] + 0.2:.2f});')
     return head("s4", pal) + f"""
     #s4-glow {{ left: -200px; top: 100px; background: radial-gradient(circle, {rgba(b, 0.3)} 0%, {rgba(cc, 0.12)} 42%, rgba(0,0,0,0) 66%); }}
@@ -625,7 +626,8 @@ def s4_stats(c, pal, recap=False):
     .s4-stat .l {{ margin-top: 26px; font-size: 50px; font-weight: 700; letter-spacing: -0.03em; }}
     .s4-stat .s {{ margin-top: 12px; font-size: 30px; line-height: 1.5; font-weight: 500; color: #9a9aae; }}
     .s4-bars {{ position: absolute; left: 960px; width: 840px; }}
-    .s4-icon {{ position: absolute; left: 290px; top: 0; }}
+    .s4-icon {{ position: absolute; left: 305px; top: 15px; }}
+    .s4-ring {{ position: absolute; left: 210px; top: -80px; overflow: visible; }}
     .s4-row {{ position: relative; }}
     .s4-row .lab {{ position: absolute; left: 0; top: 0; font-size: 30px; font-weight: 600; color: #b4b4c8; white-space: nowrap; }}
     .s4-row .val {{ position: absolute; right: 0; top: 0; font-size: 30px; font-weight: 700; color: #b4b4c8; }}

@@ -239,6 +239,15 @@ class VoiceByResult(unittest.TestCase):
         got = self.voiced(3.0)
         self.assertEqual([round(p[0], 1) for p in got], [20.6, 25.1])
 
+    def test_a_process_line_is_voiced_step_by_step(self):
+        c = {"process": {"steps": [{"n": "촬영"}, {"n": "분석"}, {"n": "안내"}]}, "signature": {}}
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "d3-process.html"), "w", encoding="utf-8") as f:
+                f.write("<!-- process-beats: 0.60 3.00 5.40 -->")
+            with mock.patch.object(narration, "synth", lambda t, v, r: ("x.mp3", 2.0)):
+                got = narration.by_result(d, "d3-process.html", 10.0, 10.6, 18.0, "먼저 촬영합니다. 이어서 분석합니다. 마지막으로 안내합니다.", c, "v")
+        self.assertEqual([round(p[0], 1) for p in got], [10.7, 13.1, 15.5])
+
     def test_too_long_for_its_result_is_voiced_whole(self):
         self.assertIsNone(self.voiced(7.0))
 
@@ -255,11 +264,40 @@ class ComparedLines(unittest.TestCase):
         self.assertEqual(narration.against(dict(t, check=560), "대비품종"), "수량은 560kg입니다.")
 
 
+class OneResultUpright(unittest.TestCase):
+    def test_a_lone_result_without_bars_has_a_picture_and_its_title_may_leave_the_card(self):
+        c = {"proof": {"items": [{"l": "수확량", "big": "2", "u": "배", "s": "기존 대비"}]}, "source": "명세서"}
+        html = build_def.f4(c, ("#4f7dff", "#9b6bff", "#ffffff"), 7.0)
+        self.assertIn("<svg", html)
+        self.assertRegex(html, r'id="f4-l0"><div class="t" data-layout-allow-overflow')
+
+
+class OneCharacterUnits(unittest.TestCase):
+    def test_gazette_units_are_read(self):
+        for a, b in (("5~10㎝ 간격", "5에서 10 센티미터 간격."), ("20㎏", "20 킬로그램."), ("5㎖", "5 밀리리터."), ("5㎕", "5 마이크로리터."), ("2㎥", "2 세제곱미터."),
+                     ("10㎎/ℓ", "리터당 10 밀리그램."), ("5㎾h", "5 킬로와트시."), ("15 brix", "15 브릭스."), ("4~8 km/h", "시속 4에서 8 킬로미터."), ("120 mg/dL", "데시리터당 120 밀리그램.")):
+            self.assertEqual(narration.speak(a), b)
+
+
+class RoundTicks(unittest.TestCase):
+    def test_axis_labels_are_round_and_sit_where_they_say(self):
+        import build_ghi
+        for mx, want in ((575, ["0", "200", "400"]), (0.207, ["0.0", "0.1", "0.2"]), (86.2, ["0", "25", "50", "75"]), (1.61, ["0.0", "0.5", "1.0", "1.5"]), (11500, ["0", "5,000", "10,000"])):
+            got = build_ghi._ticks(mx)
+            self.assertEqual([t for _, t in got], want)
+            for f, t in got:
+                self.assertAlmostEqual(f * mx, float(t.replace(",", "")))
+
+
 class ProofIcon(unittest.TestCase):
     def test_unit_comes_before_the_label_and_none_repeats(self):
         items = [{"l": "평균 진단 시간", "big": "1.8", "u": "초"}, {"l": "건조 시간", "big": "3", "u": "시간"}]
         self.assertEqual(v.proof_icon(items, 0), "clock")
         self.assertNotEqual(v.proof_icon(items, 1), "clock")
+
+    def test_the_label_pictures_the_outcome(self):
+        for l, want in (("난방 에너지 절감", "bolt"), ("수확량", "sprout"), ("생산 비용", "coins"), ("이름 없는 값", "chart")):
+            self.assertEqual(v.proof_icon([{"l": l, "big": "30", "u": "%"}], 0), want, l)
 
 
 class SceneEntersCovered(unittest.TestCase):

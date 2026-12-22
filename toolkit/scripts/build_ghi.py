@@ -10,6 +10,7 @@ Usage: python -I tools/build_ghi.py G|H|I data/content/<order>-<appno>.json [...
 import json
 import math
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -897,9 +898,12 @@ def i2(c, pal, d):
 
 
 def _ticks(mx):
-    """Three axis ticks (0, half, max) formatted with a sensible number of decimals."""
-    dec = 0 if mx >= 10 else (1 if mx >= 1 else (2 if mx >= 0.1 else 3))
-    return [f"{v:.{dec}f}" for v in (0, mx / 2, mx)]
+    """[(share of the axis, label)]: round figures from 0, three to five of them (0 200 400 on an axis that ends at 575)."""
+    power = 10.0 ** math.floor(math.log10(mx))
+    step = next(n * power for n in (0.25, 0.5, 1, 2, 2.5) if mx / (n * power) <= 4)
+    exp = math.floor(math.log10(step) + 1e-9)
+    dec = max(0, -exp + (round(step / 10.0 ** exp, 1) == 2.5))
+    return [(k * step / mx, f"{k * step:,.{dec}f}") for k in range(int(mx / step + 1e-9) + 1)]
 
 
 def i3(c, pal, d):
@@ -950,19 +954,21 @@ def i3(c, pal, d):
             ws = [max(0.01, min(1, br["v"] / mx)) for br in bars]
             W = 420
             grid = "".join(f'<div class="gl" style="left: {W * f:.0f}px"></div><div class="tk mono" style="left: {W * f:.0f}px">{t}</div>'
-                           for f, t in zip((0, 0.5, 1), _ticks(mx)))
+                           for f, t in _ticks(mx))
             pitch, bh = {1: (200, 88), 2: (200, 88), 3: (165, 68)}.get(len(bars), (130, 52))  # few bars: thicker, further apart
             rows = ""
             gj, gap, gjs = bar_gap(f"i3-g{i}", it, bars, ws, T[i] + (1.5 if keep else 2.3), (T[i + 1] if i + 1 < len(items) else d) - 0.1, NEWS_RED, track=W)
             js += gjs
             for j, br in enumerate(bars):
                 w = W * max(0.01, min(1, br["v"] / mx))
-                rows += (f'<div class="br{" hi" if br.get("hi") else ""}" style="top: {j * pitch + (pitch - 130) / 2:.0f}px; width: {W}px"><div class="lb"><div>{E(br["l"])}{'<span class="me">본 특허</span>' if br.get("hi") else ""}</div></div>'
+                rows += (f'<div class="br{" hi" if br.get("hi") else ""}" style="top: {j * pitch + (pitch - 130) / 2:.0f}px; width: {W}px"><div class="lb"><div>{E(br["l"])}{'<span class="me">본 특허</span>' if br.get("hi") and not re.match(r"본 ?(특허|기술|발명)", br["l"]) else ""}</div></div>'
                          f'<div class="fl" id="i3-f{i}-{j}" style="width: {w:.0f}px; top: {60 - bh / 2:.0f}px; height: {bh}px"></div>'
                          + (f'<div style="position: absolute; left: 0; top: {60 - bh / 2:.0f}px; width: {W}px; height: {bh}px">{gap}</div>' if j == gj else "") +
                          f'<div class="vl mono" id="i3-v{i}-{j}" style="left: {(W * max(ws) if j == gj else w) + 16:.0f}px">{E(br.get("t", ""))}</div></div>')
                 js.append(bar_grow(f"#i3-f{i}-{j}", 1, was[j] / ws[j] if keep else None, bar_at(T[i] + 0.8, j, bars), T[i] + 0.05, dur=1.3))
                 js.append(f'    tl.fromTo("#i3-v{i}-{j}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5 }}, {T[i] + (0.9 if keep else 1.4) + j * 0.2:.2f});')
+                if j == gj:  # the value stands at its own bar until the difference is ruled in, and is pushed to its end by it
+                    js.append(f'    tl.fromTo("#i3-v{i}-{j}", {{ x: {w - W * max(ws):.0f} }}, {{ x: 0, duration: 0.7, ease: "power3.inOut" }}, {T[i] + (1.5 if keep else 2.3):.2f});')
             was = ws
             right = (f'<div style="position: absolute; left: 1000px; top: 200px; width: 800px">'
                      f'<div style="font-size: 30px; font-weight: 800">{E(it["l"])}</div>'
@@ -1042,7 +1048,7 @@ def i4(c, pal, d):
       <div style="position: absolute; left: 120px; top: 350px; width: 1680px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 80px; border-top: 2px solid #121212">{facts}</div>
       {i_foot("i4", c)}"""
     css = i_css() + f"""
-    .fx {{ display: grid; grid-template-columns: 360px 1fr; align-items: center; height: 180px; border-bottom: 1px solid #cfc9bb; }}
+    .fx {{ display: grid; grid-template-columns: 360px 1fr; align-items: center; height: 180px; padding-left: 14px; border-bottom: 1px solid #cfc9bb; }}
     .fx b {{ font-weight: 700; color: {NEWS_RED}; letter-spacing: -0.02em; white-space: nowrap; }}
     .fx h5 {{ font-size: 36px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }}
     .fx span {{ display: block; margin-top: 6px; font-size: 30px; color: #4d4d4d; white-space: nowrap; }}"""

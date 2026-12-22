@@ -154,7 +154,7 @@ _LENGTH = {"km": "킬로미터", "cm": "센티미터", "mm": "밀리미터", "dm
 _POWER = {"2": "제곱", "3": "세제곱"}
 DOSE = {"mg": "밀리그램", "g": "그램", "μg": "마이크로그램", "µg": "마이크로그램"}  # 30 mg/kg/day
 _ELEMENT = {"Ca": "칼슘", "Mg": "마그네슘", "Fe": "철", "Zn": "아연", "Na": "나트륨", "Cu": "구리", "Mn": "망가니즈", "Se": "셀레늄"}  # two-letter symbols only: K and P are read as letters
-PER = {"s": "초", "min": "분", "h": "시간", "hr": "시간", "10a": "10아르", "a": "아르", "ha": "헥타르", "mL": "밀리리터", "ml": "밀리리터", "cm": "센티미터", "L": "리터", "kg": "킬로그램", "g": "그램", "head": "마리", "well": "웰", "mol": "몰", "t": "톤"}  # 'per' denominators
+PER = {"s": "초", "min": "분", "h": "시간", "hr": "시간", "10a": "10아르", "a": "아르", "ha": "헥타르", "mL": "밀리리터", "ml": "밀리리터", "dL": "데시리터", "cm": "센티미터", "L": "리터", "kg": "킬로그램", "g": "그램", "head": "마리", "well": "웰", "mol": "몰", "t": "톤"}  # 'per' denominators
 AREA = [(u + p, _POWER[_plain(p)] + k) for u, k in _LENGTH.items() for p in "²³"] + [
     (ch, _POWER[nf[-1]] + _LENGTH[nf[:-1]]) for ch in "㎟㎠㎡㎢㎣㎤㎥㎦" for nf in [unicodedata.normalize("NFKC", ch)]]
 AREAS = "|".join(sorted({k for _, k in AREA}, key=len, reverse=True))  # 제곱미터 … after a slash: kg/m² is per square metre
@@ -181,6 +181,7 @@ UNITS = AREA + [("MPa·s", "메가파스칼초"), ("kPa·s", "킬로파스칼초
          ("kDa", "킬로달톤"), ("Da", "달톤"), ("dS/m", "데시지멘스 퍼 미터"), ("kcal", "킬로칼로리"), ("μS", "마이크로지멘스"), ("µS", "마이크로지멘스"), ("mS", "밀리지멘스"), ("mPa·s", "밀리파스칼초"), ("Pa·s", "파스칼초"), ("W/m·K", "와트 퍼 미터 켈빈"), ("MJ", "메가줄"), ("kJ", "킬로줄"), ("N·m", "뉴턴미터"), ("GPa", "기가파스칼"), ("mPa", "밀리파스칼"),
          ("Pa", "파스칼"), ("mmol", "밀리몰"), ("μmol", "마이크로몰"), ("µmol", "마이크로몰"), ("mol", "몰"), ("cc", "시시"), ("ha", "헥타르"), ("kHz", "킬로헤르츠"), ("Hz", "헤르츠"), ("mA", "밀리암페어"), ("kWh", "킬로와트시"), ("Wh", "와트시"), ("kW", "킬로와트"), ("W", "와트"), ("V", "볼트"), ("min", "분"),
          ("hr", "시간"), ("h", "시간"), ("kGy", "킬로그레이"), ("Gy", "그레이"), ("lux", "럭스"), ("lx", "럭스"), ("kV", "킬로볼트"), ("GHz", "기가헤르츠"), ("MHz", "메가헤르츠"), ("dB(A)", "데시벨 에이"), ("dB", "데시벨"), ("ppm", "피피엠"), ("ppb", "피피비"), ("t", "톤"), ("g", "그램"), ("L", "리터"), ("mM", "밀리몰"), ("nM", "나노몰"), ("μM", "마이크로몰"), ("µM", "마이크로몰"), ("M", "몰"),
+         ("km", "킬로미터"), ("MW", "메가와트"), ("mAh", "밀리암페어시"), ("Ah", "암페어시"), ("MB", "메가바이트"), ("GB", "기가바이트"), ("TB", "테라바이트"), ("inch", "인치"), ("NTU", "엔티유"),
          ("s", "초"), ("m", "미터")]  # s and m last: every longer unit starting with them (min, mL, mg …) is read before
 
 
@@ -215,10 +216,18 @@ def readings(c):
                   key=lambda x: len(x[0]), reverse=True)  # longest first: "BORA CELL" before "BORA"
 
 
+def _unit_letters(m):
+    """㎝, ㎏, ㎖, ㎥, ㎧ … (one character each, as patent gazettes set them) → cm, kg, mL, m³, m/s."""
+    u = unicodedata.normalize("NFKC", m[0]).replace("∕", "/").replace("l", "L")
+    return re.sub(r"[23]$", lambda d: {"2": "²", "3": "³"}[d[0]], u)
+
+
 def speak(text):
     """What the screen writes → what a narrator says. Authored lines already written for the ear pass through unchanged."""
     # only tag-shaped text goes (<br />, <b>): '수분 <5%, 순도 >99%' keeps its figures
     t = html.unescape(re.sub(r"</?[A-Za-z][^<>]*>", " ", text.replace("|", ""))).replace("−", "-")
+    t = re.sub("[\u3380-\u33df\u2113]", _unit_letters, t)
+    t = re.sub(r"(?:시속\s*)?(\d[\d.,]*(?:\s*[~∼～–-]\s*\d[\d.,]*)?)\s*km\s*/\s*hr?(?![A-Za-z])", r"시속 \1 킬로미터", t)
     # ①, ８, ⑩ → 1, 8, 10, so the rules below see a number. Sub- and superscripts stay as written (Fe₂O₃, NH₄⁺, SO₄²⁻, 95%¹):
     # the voice reads them as before and the caption keeps them, where plain digits ran into one number (SO42⁻)
     t = "".join(ch if ch in _SUP + _SUB else _plain(ch) for ch in t)
@@ -282,7 +291,7 @@ def speak(text):
     t = re.sub(r"(\d+\s*(?:분|초|시간|일))\s*/\s*회", r"회당 \1", t)  # 30분/회 → 회당 30분  # 1.5 mg·kg⁻¹ is 1.5 mg/kg (a rate below)
     t = re.sub(r"(\d+)\s*L\s*:\s*(\d+)\s*D(?![A-Za-z])", r"명기 \1시간, 암기 \2시간", t)  # photoperiod 16L:8D, not litres
     t = re.sub(r"(\d)\s*(?:℃|°C|° C)", r"\1도", t)
-    t = re.sub(r"°\s*(?:Brix|Bx)|(?<![A-Za-z])Brix(?![A-Za-z])", "브릭스", t)
+    t = re.sub(r"°\s*(?:Brix|Bx)|(?<![A-Za-z])[Bb]rix(?![A-Za-z])", "브릭스", t)
     t = re.sub(r"(?<=\d)\s*Bx(?![A-Za-z])", " 브릭스", t)  # 15 Bx
     t = re.sub(r"(\d)\s*°(?![A-Za-z])", r"\1도", t)  # 12° (an angle, or a degree Brix written after the number)
     # an element or humidity written before its figure: Ca 120 mg → 칼슘 120 밀리그램, RH 85% → 상대습도 85%; after its
@@ -385,7 +394,7 @@ def speak(text):
     t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?))\s*S\s*/\s*(cm|m)(?![A-Za-z])",
                lambda m: f"{PER.get(m.group(2), '미터')}당 {m.group(1)} 지멘스", t)
     # a rate after a spoken unit: 3,250 킬로그램/10a → 10아르당 3,250 킬로그램, 2 밀리그램/L → 리터당 2 밀리그램
-    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|a|mL|L|kg|g|t|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z가-힣])",
+    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|a|mL|dL|L|kg|g|t|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z가-힣])",
                lambda m: _say(("하루 " if m.group(2) in ("일", "day") else f"{PER.get(m.group(2), m.group(2))}당 ") + m.group(1), m.group(3)), t)
     # 2.5 g/L을 → 리터당 2.5 그램을, 2 L/분 → 분당 2 리터, 3 kg/일 → 하루 3 킬로그램
     t = re.sub(r"([가-힣]+당 \d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*[가-힣]+)\s*/\s*(day|d|일|year|yr|년|h|hr|min|kg|g|L|mL)(?![A-Za-z가-힣])",
@@ -564,14 +573,15 @@ def on_beats(out, fname, st, start, end, source, c, need=None):
     return _at_beats([(i, " ".join(ss).strip()) for i, ss in told.items()], beats, st, start, end, need)
 
 
-def on_steps(out, fname, st, start, end, source, c):
+def on_steps(out, fname, st, start, end, source, c, need=None):
     """on_beats for a process scene (step_mark in its HTML): each part of the line comes with the first step it
-    names. None when the scene has no process-beats mark or the parts do not name the steps in order."""
+    names (whole sentences when it is voiced). None when the scene has no process-beats mark or the parts do not name the
+    steps in order."""
     m = re.search(r"<!-- process-beats: ([\d. ]+) -->", open(os.path.join(out, fname), encoding="utf-8").read())
     beats = [float(x) for x in m.group(1).split()] if m else []
     told_by = c["signature"].get("stages") if scene_key(fname) == "journey" else (c.get("process") or {}).get("steps")
     steps = (told_by or [])[:len(beats)]
-    parts = clauses(source)
+    parts = written_sentences(source) if need else clauses(source)
     if len(beats) < 2 or len(parts) < 2:
         return None
 
@@ -594,7 +604,7 @@ def on_steps(out, fname, st, start, end, source, c):
             told.append([i, p])
     if len(told) < 2:
         return None
-    return _at_beats(told, beats, st, start, end)
+    return _at_beats(told, beats, st, start, end, need)
 
 
 def clauses(line, short=8):
@@ -1398,15 +1408,16 @@ def subtitle(out, c, lead=0.6, tail=0.7):
 
 
 def by_result(out, fname, st, start, end, source, c, voice):
-    """[(start, spoken text, mp3, seconds, rate, written text)]: a proof scene voiced sentence by sentence, each with the result
-    it tells (one clip for the whole line named the second figure a second before the screen did). None when the scene shows one
-    result, a sentence tells two, or they do not fit at a natural pace; the line is then voiced whole."""
+    """[(start, spoken text, mp3, seconds, rate, written text)]: a proof or process scene voiced sentence by sentence, each with
+    the result or step it tells (one clip for the whole line named the second figure a second before the screen did). None when
+    the scene shows one, a sentence tells two, or they do not fit at a natural pace; the line is then voiced whole."""
+    follow = on_beats if section_of(fname) == "proof" else on_steps
+    if follow(out, fname, st, start, end, source, c, lambda t: 0.1) is None:  # nothing to follow: no clip is made for it
+        return None
     for rate in ("+0%", "+6%"):
-        parts = on_beats(out, fname, st, start, end, source, c, lambda t: synth(speak(t), voice, rate)[1] + 0.2)
+        parts = follow(out, fname, st, start, end, source, c, lambda t: synth(speak(t), voice, rate)[1] + 0.2)
         if parts and all(t[-1:] in ENDS for _, _, t in parts):
             return [(a, speak(t), *synth(speak(t), voice, rate), rate, t) for a, _, t in parts]
-        if not parts and on_beats(out, fname, st, start, end, source, c) is None:
-            return None
     return None
 
 
@@ -1435,7 +1446,7 @@ def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
         core = len(sentences(speak(texts[sec])))
         source = texts[sec] + (" " + extra[sec] if extra.get(sec) else "")
         got = fit(source, avail, voice, core, fastest="+12%")
-        parts = by_result(out, f, st, start, start + avail, source, c, voice) if section_of(f) == "proof" and got and got[0] == spoken(source) else None
+        parts = by_result(out, f, st, start, start + avail, source, c, voice) if (section_of(f) in ("proof", "process") or scene_key(f) == "journey") and got and got[0] == spoken(source) else None
         for k, (a, t, mp3, dur, rate, wrote) in enumerate(parts or []):
             clip = f"{sid}.{k + 1}" if k else sid
             shutil.copyfile(mp3, os.path.join(vdir, clip + ".mp3"))
