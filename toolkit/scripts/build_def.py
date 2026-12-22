@@ -15,8 +15,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
+from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import draw, tile_art, proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, clean_steps  # noqa: E402
+from visuals import draw, tile_art, proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, in_order, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
 
 FONT = """    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
@@ -368,11 +369,11 @@ def d4(c, pal, d):
 def df(c, pal, d):
     """Spec figures on mint glass cards; the card in focus lifts, the rest stay quiet. Steps as pictogram cards without figures."""
     a1, a2, a3 = pal
-    figs = pick_figures(c, 4)
+    figs = row_figures(c)
     boxes = fig_boxes(len(figs) or min(6, len(c["process"]["steps"])), 150, 340, 1620, 600, 26)
     if figs:
         cells = "".join(f'<div class="fg card" id="df-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
-                        f'<div class="im"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div><div class="cp"><b>도면 {i + 1}</b> · 명세서 {f["page"]}쪽</div></div>'
+                        f'<div class="im"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div><div class="cp">{fig_cap(f, i, w - 56, 28, " · ")}</div></div>'
                         for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
     else:
         cells = "".join(f'<div class="fg card" id="df-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
@@ -392,7 +393,7 @@ def df(c, pal, d):
     first = max(1.9, 1.75 + 0.18 * (k - 1))  # every card has landed before the first one lifts
     step = (d - 0.7 - first) / k
     js = [up("#df-e", 0.3), up("#df-t", 0.45), up(".fg", 0.8, 0.18, 0.9, 40),
-          f'    tl.fromTo(".fg .im > *", {{ scale: 1.1 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.8);',
+          f'    tl.fromTo(".fg .im > *", {{ scale: 0.94 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.8);',
           '    tl.fromTo(".fg .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.04 }, 1.0);']
     for i in range(k):
         t = first + i * step
@@ -646,7 +647,7 @@ def f4(c, pal, d):
 def ff(c, pal, d):
     """Two spec figures stacked as cards on the deep ground (pictogram cards when the spec has none)."""
     a, b, cc = pal
-    figs = pick_figures(c, 2)
+    figs = in_order(pick_figures(c, 2))
     items = figs or [{"icon": process_icon(c, st), "n": st["n"]} for st in c["process"]["steps"][:6]]
     cards = ""
     rows = -(-len(items) // 2)
@@ -655,7 +656,7 @@ def ff(c, pal, d):
         top = 430 + i * 610
         inner = (f'<img src="assets/fig/{E(it["file"])}" alt="명세서 도면 {i + 1}" style="position: absolute; left: 30px; right: 30px; top: 28px; bottom: 88px; width: calc(100% - 60px); height: calc(100% - 116px); object-fit: contain" />'
                  if figs else f'<div style="position: absolute; inset: 0 0 60px; display: flex; align-items: center; justify-content: center">{icon(it["icon"], rh * 0.45, darken(b, 0.3), 4)}</div>')
-        cap = f"도면 {i + 1} · 명세서 {it['page']}쪽" if figs else f"{i + 1} · {E(it['n'])}"
+        cap = fig_cap(it, i, 840, 36, " · ") if figs else f"{i + 1} · {E(it['n'])}"
         at = (f"top: {top}px; height: {570 if len(items) > 1 else 1100}px" if figs else
               f"top: {430 + (i // 2) * (rh + 30)}px; left: {322 if i == len(items) - 1 and i % 2 == 0 else 90 + (i % 2) * 465}px; right: auto; width: 435px; height: {rh}px")
         cards += f'<div class="card ffc" id="ff-c{i}" style="{at}">{inner}<div class="cp">{cap}</div></div>'
@@ -665,7 +666,7 @@ def ff(c, pal, d):
     .ffc { overflow: hidden; }
     .ffc .cp { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font-size: 36px; font-weight: 700; color: #55555a; white-space: nowrap; }"""
     js = "\n".join([up("#ff-t", 0.25), up(".ffc", 0.5, 0.3, 0.7, 50),
-                    f'    tl.fromTo(".ffc img", {{ scale: 1.12 }}, {{ scale: 1, duration: {d - 0.5:.1f}, ease: "power1.out" }}, 0.5);' if figs else
+                    f'    tl.fromTo(".ffc img", {{ scale: 0.94 }}, {{ scale: 1, duration: {d - 0.5:.1f}, ease: "power1.out" }}, 0.5);' if figs else
                     '    tl.fromTo(".ffc .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.0, ease: "power2.out", stagger: 0.04 }, 0.7);'])
     return scene("ff", 1080, 1920, css, body, js, "dep")
 

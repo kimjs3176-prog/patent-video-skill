@@ -770,15 +770,16 @@ def s5(c, pal):
 
 def sf(c, pal):
     """Spec figures on the black stage: white plates like lit product screens, a gradient frame spotlights each in turn."""
-    from visuals import fig_boxes, pick_figures, process_icon
+    from figtext import fig_cap
+    from visuals import fig_boxes, process_icon, row_figures
     a, b, cc = pal
     d = DUR["sf"]
-    figs = pick_figures(c, 4)
+    figs = row_figures(c)
     if figs:
         boxes = fig_boxes(len(figs), 140, 300, 1640, 640, 28)
         cells = "".join(f'<div class="sf-c" id="sf-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
                         f'<div class="pl"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div>'
-                        f'<div class="cp"><b class="grad">FIG {i + 1:02d}</b> 명세서 도면 · {f["page"]}쪽</div></div>'
+                        f'<div class="cp">{fig_cap(f, i, w - 20, 28).replace("<b>", '<b class="grad">')}</div></div>'
                         for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
     else:  # no usable figure: the process steps as pictogram plates
         steps = c["process"]["steps"][:6]
@@ -822,7 +823,7 @@ def sf(c, pal):
     tl.fromTo("#sf-glow", {{ x: -120 }}, {{ x: 120, duration: {d}, ease: "none" }}, 0);
     tl.fromTo(["#sf-eyebrow", "#sf-title"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
     tl.fromTo(".sf-c", {{ opacity: 0, y: 60, rotationX: 18, transformPerspective: 1400 }}, {{ opacity: 1, y: 0, rotationX: 0, duration: 1.0, ease: "expo.out", stagger: 0.16 }}, 0.5);
-    {f'tl.fromTo(".sf-c img", {{ scale: 1.1 }}, {{ scale: 1, duration: {d - 0.6:.1f}, ease: "power1.out" }}, 0.5);' if figs else ""}
+    {f'tl.fromTo(".sf-c img", {{ scale: 0.94 }}, {{ scale: 1, duration: {d - 0.6:.1f}, ease: "power1.out" }}, 0.5);' if figs else ""}
     tl.fromTo(".sf-c .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.04 }}, 0.9);
 {spots}
     window.__timelines["sf"] = tl;

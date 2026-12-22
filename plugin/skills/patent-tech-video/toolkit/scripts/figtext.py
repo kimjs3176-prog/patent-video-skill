@@ -1,0 +1,182 @@
+"""The number and the title of each drawing file of a patent, read from its gazette text.
+
+A gazette prints "도면1a" above each drawing and explains them under "도면의 간단한 설명" ("도 7은 광검출기의 확대사시도"). The files
+only carry a page and an image name (fig-p13-IM51.jpg), so a page's labels are matched to its files in order; the front-page
+drawing keeps its own image name on its later page, and the front page says which one it is ("대표도 - 도1a"). A page where
+the counts differ (a drawing that could not be extracted) gives no names at all: no number is better than a wrong one.
+
+Usage: python -I -X utf8 tools/figtext.py <appno> [...]   (prints file → number, title)
+"""
+import hashlib
+import os
+import re
+import sys
+from html import escape
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_NO = r"\d+[ ]?[a-z]?"
+_LABEL = re.compile(rf"^[ \t]*(?:【\s*)?도\s*면?\s*({_NO})\s*】?[ \t]*$", re.M)
+_FRONT = re.compile(rf"대\s*표\s*도\s*[-–:]?\s*도\s*({_NO})")
+_FOOT = re.compile(r"\n\s*(?:- \d+ -\s*\n\s*)?(?:등록|공개)특허(?:공보)?\s*(?:제)?\s*10-[\d-]+[^\n]*(?:\n\s*- \d+ -)?\s*(?=\n)|\n=====PAGE=====(?=\n)")
+_MARK = re.compile(r"\s*(?:\[\d{4}\]|<\d{1,4}>)")
+_ITEM = re.compile(rf"^\s*도\s*({_NO})\s*(?:은|는|[:.])\s*", re.M)
+_ENDS = re.compile(r"[은는을를의에한된인과와로서며고,;]$")
+# what kind of picture the description says it is: a drawing of the thing itself is shown before a chart of its tests
+_KINDS = ("분해사시도", "분해 사시도", "확대사시도", "확대 사시도", "분리 사시도", "사시도", "단면도", "평면도", "측면도", "정면도", "배면도", "저면도", "블록도", "블럭도", "제어블록도",
+          "구성도", "설치상태도", "확대도", "흐름도", "공정도", "순서도", "모식도", "개략도", "계통도", "회로도", "배치도", "개념도", "그래프", "분석 결과", "측정 결과", "비교 결과", "사진", "이미지", "칼라차트", "컬러차트")
+_CHART = re.compile(r"그래프|분포도|크로마토|스펙트럼|결과|분석|측정|비교|확인한|전기영동|블[롯럿]|노던|웨스턴|PCR")
+_THING = re.compile(r"사시도|단면도|평면도|측면도|정면도|배면도|저면도|블[록럭]도|구성도|상태도|확대도|흐름도|공정도|순서도|모식도|개략도|계통도|회로도|배치도|개념도|구분도|차트|"
+                    r"사진|모습")
+_GEL = re.compile(r"발현|전기영동|PCR|노던|웨스턴|밴드|현미경")
+
+
+def em(s):
+    """Rough width in em: a Korean letter is 1, a Latin one about half."""
+    return sum(1.0 if ord(ch) > 0x2E7F else 0.3 if ch == " " else 0.55 for ch in s)
+
+
+def _unwrap(sec, whole):
+    """One line of text from a printed column: a line can break inside a word, and the page does not say where."""
+    lines = [ln for ln in sec.split("\n") if ln.strip()]
+    out = lines[0].strip() if lines else ""
+    for ln in lines[1:]:
+        ln = ln.strip()
+        a, b = (re.search(r"[^\s,()]*$", out) or [""])[0], (re.match(r"[^\s,().]*", ln) or [""])[0]
+        if not a or not b:
+            glue = " "
+        elif len(a + b) > 2 and re.search(r"(?<![가-힣])" + re.escape(a + b), whole):
+            glue = ""
+        elif re.search(re.escape(a) + r" +" + re.escape(b), whole) or _ENDS.search(a) and len(a) > 1:
+            glue = " "
+        else:
+            glue = ""
+        out += glue + ln
+    return out
+
+
+def descriptions(txt):
+    """{"1a": "본 발명에 의한 …의 사시도"} from the 도면의 간단한 설명 section."""
+    m = re.search(r"도\s*면의\s*간단한\s*설명\s*[】>]?", txt)
+    if not m:
+        return {}
+    sec = _FOOT.sub("", txt[m.end():m.end() + 9000])
+    sec = re.split(r"\n[^\n]{0,8}(?:도면의?\s*주요|주요\s*부분에|부호의\s*설명)|\n\s*발명을\s*실시|\n\s*발명의\s*상세|\n\s*도면\s*\n|\n\s*서\s*열\s*목", sec)[0]
+    sec = _MARK.sub("", sec)
+    at = [(i.group(1).replace(" ", ""), i.start(), i.end()) for i in _ITEM.finditer(sec)]
+    flat = _MARK.sub("", txt)
+    return {no: _unwrap(sec[b:at[k + 1][1] if k + 1 < len(at) else len(sec)], flat)
+            for k, (no, _, b) in reversed(list(enumerate(at)))}
+
+
+_LEAD = re.compile(r"^(?:본\s*발명(?:의|에\s*(?:의한|따른|있어서,?))?\s*)?(?:바람직한\s*)?(?:(?:일|한)(?:\s+|(?=실시)))?(?:실시\s*예(?:의|에\s*(?:의한|따른))?\s*)?(?:따른\s*)?(?:방법(?:에\s*의해|으로)\s*(?:제조|제작)된\s*)?")
+_SHOWN = re.compile(r"\s*(?:을|를)\s*(?:개략적으로\s*|구체적으로\s*|각각\s*|발췌(?:하여)?\s*)?(?:확대\s*)?(?:보여\s*주는|보인|나타낸|나타내는|도시한|설명하기\s*위한|촬영한|찍은)\s*(사진|그래프|이미지|모식도|흐름도|단면도|사시도|측면도|평면도|확대도|개략도|블록도|도면|도|것|결과)$")
+_MEASURED = re.compile(r"\s*(?:을|를|에\s*대하여)\s*(?:[^을를]*\s)?(?:측정|분석|비교|조사|확인|정량화|평가|실시|관찰)\s*(?:한|하여[^을를]*한)\s*(?:결과|것)?$")
+
+
+def title(desc, room=22):
+    """What the drawing shows, short enough for a caption: "광검출기의 확대사시도". "" when no honest short form is left."""
+    s = desc
+    while (t := re.sub(r"\([^()]*\)", "", s)) != s:
+        s = t
+    s = re.split(r"(?<=[가-힣])(?:이다|다)?\s*\.(?:\s|$)|(?<=[가-힣])(?:으로|로|으로서|로서)\s*,|(?:이고|이며)\s*,", s)[0]
+    s = re.sub(r"(?<=\S)이다$", "", s.strip(" ,.;:·")).strip()
+    s = re.sub(r"^.*에\s*있어서\s*,\s*", "", s)
+    s = _LEAD.sub("", s, count=1).strip()
+    kind = next((k for k in sorted(_KINDS, key=len, reverse=True) if s.endswith(k)), "")
+    m = _SHOWN.search(s)
+    if m:
+        s = s[:m.start()].strip()
+        tail = m.group(1) if m.group(1) not in ("도면", "도", "것", "결과", "이미지") else ""
+        s = re.sub(r"\s*결과$", "", s)
+        s = _MEASURED.sub("", s).strip()
+        s = f"{s} {tail}" if tail and not s.endswith(tail) else s
+    else:
+        s = _MEASURED.sub("", s).strip()
+    s = re.sub(r"의\s+개략적인\s+", " ", s)
+    s = re.sub(r"(?:의)?\s+(?:일\s*)?(?:실시\s*)?예$|(?:의)?\s+(?:전체적인\s+)?구조(?=\s\S+도$)", "", s)
+    s = re.sub(r"^상기\s*|^도\s*\d+\w?\s*(?:에서의?|에\s*도시된|의)\s*", "", re.sub(r"\s+", " ", s)).strip(" ,")
+    whole = s
+    old = re.search(r"(?:기존|종래)(?=의?\s)", desc)
+    if old and em(s) > room:
+        room -= 2.3
+    if s and em(s) > room:  # keep what is shown, drop the clause that tells how it came about
+        cut = [x.end() for x in re.finditer(r"(?<=[가-힣])[된한는]\s|에 따른\s", s)]
+        short = [_LEAD.sub("", s[c:].strip(), count=1) for c in cut]
+        s = next((x for x in short if em(x) <= room and len(x) >= 4), "")
+        if not s and kind:  # the last words before the kind of drawing: 당도 선별장치의 사시도
+            words = whole.split(" ")
+            s = next((" ".join(words[k:]) for k in range(1, len(words) - 1) if em(" ".join(words[k:])) <= room
+                      and not re.match(r"생략|도시|발췌|확대|이용|위한|대한|따른|및$|각각", words[k])), "")
+    if not s or re.search(r"[;:#()]|[을를]\s+\S+$|대해서|[됨함]$", s) or re.search(r"(?:을|를|은|는|이|가|에|의|과|와|한|된|하는|인)$", s) and s != kind:
+        s = kind
+    if s and old and old[0] not in s:  # the older way must not pass for the invention
+        return f"{old[0]} {s}"
+    return s if em(s) <= room else ""
+
+
+def rank(desc):
+    """3 a drawing or a photo of the thing itself, 2 not said or the older way, 1 a chart or a gel of its tests."""
+    return 2 if not desc or re.search(r"종래|기존", desc) else 3 if _THING.search(desc) and not _GEL.search(desc) else 1 if _CHART.search(desc) else 2
+
+
+def names(appno, root=None):
+    """{file: {"no": "1a", "desc": "…", "rank": 1-3}} for the drawing files whose number is certain."""
+    d = os.path.join(root or ROOT, "data", "patents", appno)
+    p = os.path.join(d, "fulltext.txt")
+    if not os.path.exists(p):
+        return {}
+    with open(p, encoding="utf-8", errors="replace") as fh:
+        txt = fh.read()
+    pages, desc = txt.split("=====PAGE====="), descriptions(txt)
+    files = {}
+    for f in os.listdir(d):
+        if m := re.match(r"fig-p(\d+)-\D*(\d+)?.*\.(?:jpg|png)$", f):
+            files.setdefault(int(m[1]), []).append((int(m[2] or 0), f))
+    front = _FRONT.search(pages[0])
+    front = front.group(1).replace(" ", "") if front else None
+
+    def digest(f):
+        with open(os.path.join(d, f), "rb") as fh:
+            return hashlib.md5(fh.read()).hexdigest()
+    first = {digest(f) for _, f in files.get(1, [])}
+    out = {}
+    for n, page in enumerate(pages, 1):
+        nos = [x.replace(" ", "") for x in _LABEL.findall(page)]
+        fs = [f for _, f in sorted(files.get(n, []))]
+        if n == 1 or not nos or len(nos) != len(fs) or len(set(nos)) != len(nos):
+            continue
+        rep = [f for f in fs if digest(f) in first]
+        if rep and len(fs) > 1:  # its image name is from the front page and says nothing about its place here
+            if len(rep) > 1 or front not in nos:
+                continue
+            fs.remove(rep[0])
+            fs.insert(nos.index(front), rep[0])
+        for no, f in zip(nos, fs):
+            out[f] = {"no": no, "desc": desc.get(no, ""), "rank": rank(desc.get(no, ""))}
+    for _, f in files.get(1, []):  # the front page's copy of a drawing
+        same = next((v for g, v in out.items() if digest(g) == digest(f)), None)
+        if same:
+            out[f] = same
+    return out
+
+
+def caption(fig, i, room=22):
+    """(bold, rest) of a drawing's caption: ("도 7", "광검출기의 확대사시도"), or its place in the specification."""
+    if not fig.get("no"):
+        return f"도면 {i + 1}", f"명세서 {fig['page']}쪽"
+    return f"도 {fig['no']}", title(fig.get("desc") or "", room) or f"명세서 {fig['page']}쪽"
+
+
+def fig_cap(fig, i, width, size, sep=" "):
+    """The caption as HTML for a line `width` px wide set in `size` px type."""
+    b, t = caption(fig, i, max(3, width / size - em(caption(fig, i)[0]) - em(sep)))
+    return f"<b>{escape(b)}</b>{sep}{escape(t)}"
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if not sys.argv[1:]:
+        sys.exit(__doc__)
+    for a in sys.argv[1:]:
+        for f, v in sorted(names(a).items(), key=lambda x: int(re.search(r"\d+", x[0])[0])):
+            print(a, f, "도", v["no"], v["rank"], title(v["desc"]) or "-")

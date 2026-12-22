@@ -3,6 +3,7 @@
 pick_figures(c, n)  -> up to n distinct, usable figures from data/patents/<appno>/ (page order, front-page drawing first)
 step_icon(text, hero) -> line-icon name for a process step, by keyword; process_icon(c, step) -> with fallbacks
 """
+import functools
 import hashlib
 import json
 import os
@@ -10,6 +11,7 @@ import re
 import struct
 from html import escape
 
+import figtext
 from build import AUDIO_MARK, ROOT, rgba
 
 STEP_ICONS = [
@@ -29,6 +31,7 @@ STEP_ICONS = [
     (("배송", "운송", "출하", "유통"), "truck"),
     (("재활용", "재사용", "회수"), "recycle"),
     (("여과", "거름", "필터"), "filter"),
+    (("무게", "중량 측정", "칭량", "계량"), "scale"),
     (("태양광 발전", "태양전지"), "solar"),
     (("앱 ", "휴대전화", "스마트폰", "휴대폰"), "phone"),
     (("착유", "원유", "우유"), "milk"),
@@ -53,7 +56,7 @@ STEP_ICONS = [
     (("재배", "발아", "파종", "육묘", "체세포", "교배", "생육", "잎", "채취", "육종", "선발", "계통", "세대", "검정", "품종"), "sprout"),
     (("줄기세포", "세포주", "캘러스", "세포 배양", "세포배양", "세포"), "cell"),  # after 체세포 (breeding → sprout)
     (("투여", "섭취", "복용"), "capsule"),
-    (("획득", "수집", "채집", "확보", "선별", "분리", "선택"), "basket"),
+    (("획득", "수집", "채집", "확보", "선별", "분류", "등급", "분리", "선택"), "basket"),
     (("조립", "장착", "설치", "부착", "체결"), "tool"),
     (("수확", "이송"), "tractor"),
     (("항체", "면역"), "shield"),
@@ -598,13 +601,42 @@ def _page(fn):
     return int(m.group(1)) if m else 999
 
 
+@functools.lru_cache(maxsize=None)
+def _paper_crop(path):
+    """(x, y, w, h) of the ink of a drawing on white paper, with a small margin, or None when there is little to cut."""
+    import subprocess
+    w, h = _dims(path)
+    k = max(1, max(w, h) // 480)
+    W, H = max(2, w // k), max(2, h // k)
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={W}:{H}:flags=area,format=gray", "-frames:v", "1", "-f", "rawvideo", "-"], capture_output=True)
+    g = r.stdout
+    if r.returncode or len(g) != W * H or sum(v > 225 for v in g) < 0.5 * len(g):  # a photo has no paper to cut
+        return None
+    ys = [y for y in range(H) if sum(v < 190 for v in g[y * W:(y + 1) * W]) >= 2]  # one dark dot is dust of the scan
+    xs = [x for x in range(W) if sum(v < 190 for v in g[x::W]) >= 2]
+    if not ys or not xs:
+        return None
+    m = max(4, round(0.02 * max(W, H)))
+    x0, x1, y0, y1 = max(0, xs[0] - m), min(W, xs[-1] + 1 + m), max(0, ys[0] - m), min(H, ys[-1] + 1 + m)
+    if (x1 - x0) * (y1 - y0) > 0.9 * W * H:
+        return None
+    return x0 * w // W, y0 * h // H, (x1 - x0) * w // W, (y1 - y0) * h // H
+
+
+def _measured(c):
+    """The figures the content gives positions on, as shares of the whole picture: these are never cropped."""
+    sg = c.get("signature") if isinstance(c.get("signature"), dict) else {}
+    return {str(c["proof"].get("figure") or ""), *re.findall(r"fig-p[\w-]+\.(?:jpg|png)", json.dumps(sg))}
+
+
 def pick_figures(c, n=4):
-    """Distinct figures worth showing, front-page drawing first, then spread evenly over the spec."""
+    """Distinct figures worth showing, front-page drawing first, then spread evenly over the spec: the drawings and photos of
+    the thing itself before the charts of its tests, which the proof scene has told already."""
     d = os.path.join(ROOT, "data", "patents", c["appno"])
     if not os.path.isdir(d):
         return []
     skip = c["proof"].get("figure") if c["proof"].get("kind") == "anatomy" else None
-    seen, out = set(), []
+    seen, out, named, whole = set(), [], figtext.names(c["appno"], ROOT), _measured(c)
     if skip and os.path.exists(os.path.join(d, skip)):
         seen.add(hashlib.md5(open(os.path.join(d, skip), "rb").read()).hexdigest())  # the anatomy scene already shows it
     for fn in sorted((f for f in os.listdir(d) if f.startswith("fig-")), key=lambda f: (_page(f), f)):
@@ -620,20 +652,49 @@ def pick_figures(c, n=4):
         wh = _dims(p)
         if not wh or min(wh) < 220 or max(wh) / min(wh) > 3.6:
             continue
-        out.append({"file": fn, "page": _page(fn), "w": wh[0], "h": wh[1]})
+        box = _paper_crop(p) if fn not in whole else None
+        if box:
+            wh = box[2:]
+        out.append({"file": fn, "page": _page(fn), "w": wh[0], "h": wh[1], "crop": box, **named.get(fn, {})})
     if len(out) <= n:
         return out
+    for r in (3, 2):  # enough of the better kind: only those take part in the spread
+        if len(best := [f for f in out if f.get("rank", 2) >= r]) >= n:
+            out = best
+            break
+    else:
+        best = [f for f in out if f.get("rank", 2) >= 2]
+        if best and n > 1:  # all of them, and the charts spread over the rest
+            rest, k = [f for f in out if f not in best], n - len(best)
+            keep = {round((i + 0.5) * len(rest) / k - 0.5) for i in range(k)}
+            return [f for f in out if f in best or f in rest and rest.index(f) in keep]
     idx = sorted({round(i * (len(out) - 1) / (n - 1)) for i in range(n)}) if n > 1 else [0]
     return [out[i] for i in idx]
 
 
+def in_order(figs):
+    """Drawings beside each other stand in the order of their numbers (도 2, 도 4, 도 5), not the front page's one first."""
+    return sorted(figs, key=lambda f: (int(re.match(r"\d+", f["no"])[0]), f["no"])) if all(f.get("no") for f in figs) else figs
+
+
+def row_figures(c):
+    """The drawings of a scene that shows them side by side: three in a row stand larger than four in a square, unless they are wide."""
+    figs = pick_figures(c, 4)
+    return in_order(figs if len(figs) < 4 or sorted(f["w"] / f["h"] for f in figs)[2] > 1.9 else pick_figures(c, 3))
+
+
 def copy_figures(c, out):
-    """Copy every usable figure into <out>/assets/fig (templates pick 2, 3 or 4 of them, and the picks differ)."""
+    """Copy every usable figure into <out>/assets/fig (templates pick 2, 3 or 4 of them, and the picks differ), without the
+    paper around the ink."""
     import shutil
+    import subprocess
     figs = pick_figures(c, 99)
     os.makedirs(os.path.join(out, "assets", "fig"), exist_ok=True)
     for f in figs:
-        shutil.copy(os.path.join(ROOT, "data", "patents", c["appno"], f["file"]), os.path.join(out, "assets", "fig", f["file"]))
+        src, dst = os.path.join(ROOT, "data", "patents", c["appno"], f["file"]), os.path.join(out, "assets", "fig", f["file"])
+        box = f.get("crop")
+        if not box or subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-vf", "crop={2}:{3}:{0}:{1}".format(*box), "-frames:v", "1", "-q:v", "2", dst]).returncode:
+            shutil.copy(src, dst)
     return figs
 
 

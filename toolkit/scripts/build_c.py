@@ -12,9 +12,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
+from figtext import caption  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
-from visuals import proof_icon, tile_icons, ITEM_CSS, spotlight, call_ring, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, process_icons  # noqa: E402
+from visuals import proof_icon, tile_icons, ITEM_CSS, spotlight, call_ring, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, in_order, pick_figures, process_icon, process_icons  # noqa: E402
 
 W, H = 1080, 1920
 DARK, PAPER = "#0d0d12", "#f3efe6"
@@ -270,22 +271,25 @@ def steps_list(c, pal, d):
 def cf(c, pal, d):
     """Spec-figure montage: one figure per beat on alternating fields; without figures, the whole process on one field."""
     fl = fields(pal)
-    items = pick_figures(c, 3)
+    items = in_order(pick_figures(c, 3))
     if not items:
         return steps_list(c, pal, d)
     divs = []
     for i, it in enumerate(items):
         bg = fl[(i + 2) % len(fl)]
         fg = ink(bg)
+        no, name = caption(it, i, 18)
+        if not it.get("no") or name.startswith("명세서"):
+            no, name = no if it.get("no") else f"{it['page']}쪽", "명세서 도면"
         divs.append(f"""
       <div class="beat" id="cf-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
         <div class="ghost" style="color: {fg}" data-layout-ignore>FIG</div>
-        <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.12em">FIG {i + 1:02d} / {len(items):02d} · {it["page"]}쪽</div>
-        <div class="k pop" style="top: 320px; font-size: 92px">명세서 도면</div>
+        <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.12em">FIG {i + 1:02d} / {len(items):02d} · {E(no)}</div>
+        <div class="k pop" style="top: 320px; font-size: {fit(name, 92, 936)}px">{E(name)}</div>
         <div class="pop" style="position: absolute; left: 72px; right: 72px; top: 450px; height: 880px; background: #fff; border-radius: 12px; overflow: hidden"><img src="assets/fig/{E(it["file"])}" alt="명세서 도면 {i + 1}" style="position: absolute; inset: 24px; width: calc(100% - 48px); height: calc(100% - 48px); object-fit: contain" /></div>
       </div>""")
     T, js = beats("cf", items, d - 0.4)
-    js += [f'    tl.fromTo("#cf-b{i} img", {{ scale: 1.15 }}, {{ scale: 1, duration: 1.6, ease: "power2.out" }}, {t:.2f});' for i, t in enumerate(T)]
+    js += [f'    tl.fromTo("#cf-b{i} img", {{ scale: 0.94 }}, {{ scale: 1, duration: 1.6, ease: "power2.out" }}, {t:.2f});' for i, t in enumerate(T)]
     return page("cf", "".join(divs), "\n".join(js), fl[2])
 
 

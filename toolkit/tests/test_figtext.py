@@ -1,0 +1,80 @@
+"""The gazette's own numbers and titles for the drawing files (figtext), and which drawings a film shows."""
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+import figtext  # noqa: E402
+
+FRONT = "(54) 선별장치\n대 표 도 - 도4\n등록특허 10-1234567\n- 1 -"
+SPEC = """도면의 간단한 설명
+도 1은 본 발명의 일 실시예에 따른 선별장치의 개략적인 사시도이다.[0019]
+도 2는 선별기의 당도 측정 결과를 보인 그래
+프이다.
+등록특허 10-1234567
+- 2 -
+=====PAGE=====
+도 3은 액화과정을 포함한 기존의 쌀맥주 제조공정의 흐름도이다.
+도 4는 광검출기의 확대사시도이다.
+발명을 실시하기 위한 구체적인 내용
+도 1은 이하에서 설명하는 그래프이다.
+"""
+
+
+class Names(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = os.path.join(self.tmp.name, "data", "patents", "1020200000001")
+        os.makedirs(self.dir)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, pages, files):
+        with open(os.path.join(self.dir, "fulltext.txt"), "w", encoding="utf-8") as f:
+            f.write("\n=====PAGE=====\n".join(pages))
+        for name, data in files.items():
+            with open(os.path.join(self.dir, name), "wb") as f:
+                f.write(data)
+
+    def test_front_page_drawing_finds_its_place(self):
+        """IM6 is the front page's name of 도 4: it sorts first on its page but is the last drawing there."""
+        self.write([FRONT, SPEC, "도면\n    도면1\n    도면2\n- 4 -", "    도면3\n    도면4\n- 5 -"],
+                   {"fig-p1-IM6.jpg": b"d", "fig-p4-IM30.jpg": b"a", "fig-p4-IM31.jpg": b"b", "fig-p5-IM6.jpg": b"d", "fig-p5-IM40.jpg": b"c"})
+        got = {f: v["no"] for f, v in figtext.names("1020200000001", self.tmp.name).items()}
+        self.assertEqual(got, {"fig-p4-IM30.jpg": "1", "fig-p4-IM31.jpg": "2", "fig-p5-IM40.jpg": "3", "fig-p5-IM6.jpg": "4", "fig-p1-IM6.jpg": "4"})
+
+    def test_no_number_when_a_drawing_is_missing(self):
+        self.write([FRONT, SPEC, "    도면1\n    도면2\n"], {"fig-p4-IM30.jpg": b"a"})
+        self.assertEqual(figtext.names("1020200000001", self.tmp.name), {})
+        self.assertEqual(figtext.caption({"page": 9}, 1), ("도면 2", "명세서 9쪽"))
+
+    def test_descriptions(self):
+        d = figtext.descriptions(FRONT + "\n=====PAGE=====\n" + SPEC)
+        self.assertEqual(sorted(d), ["1", "2", "3", "4"])
+        self.assertIn("사시도", d["1"])
+        self.assertIn("그래프", d["2"])
+        self.assertEqual([figtext.rank(d[n]) for n in "1234"], [3, 1, 2, 3])
+
+
+class Titles(unittest.TestCase):
+    def test_short_and_true(self):
+        for desc, room, want in (
+                ("본 발명의 일 실시예에 따른 공기정화용 실내정원 시스템의 개략적인 구성도이다.", 22, "공기정화용 실내정원 시스템 구성도"),
+                ("본 발명의 방법에 의해 제조된 떡을 보여주는 사진으로, 3일이 경과된 후에도 굳지 않음을 보여준다.", 22, "떡 사진"),
+                ("실험동물의 혈청 중에 포함된 AST(aspartate) 수준을 각각 4주, 6주에 측정한 결과를 나타내는 그래프이다.", 22, "실험동물의 혈청 중에 포함된 AST 수준 그래프"),
+                ("광검출기를 이루는 수,발광센서의 설치상태도,", 14, "수,발광센서의 설치상태도"),
+                ("본 발명에 의한 포도 비파괴 당도 선별장치의 사시도,", 13, "당도 선별장치의 사시도"),
+                ("도 1에서의 공기 유도관을 생략 도시한 평면도이다.", 12, "평면도"),
+                ("액화과정을 포함한 기존의 쌀맥즙 및 쌀맥주 제조공정의 흐름도이다.", 12, "기존 제조공정의 흐름도"),
+                ("StMyb(C)이다((A) RB: 우측면; (B) V: 벡터)", 22, "StMyb")):
+            self.assertEqual(figtext.title(desc, room), want, desc)
+
+    def test_no_broken_phrase(self):
+        for desc in ("판형 냉각부의 면적을 가변되는 실시예를 설명하기 위한 도면이다.", "세포 생존율 감소가 회복됨을 확인한 결과이다."):
+            self.assertEqual(figtext.title(desc), "", desc)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -73,6 +73,7 @@ _INSECT = [(re.compile(k), v) for k, v in (
     ("나방 ?유충(?= ?(?:대량 ?)?사육)|동애등에|굼벵이|꽃벵이|밀웜|갈색거저리|귀뚜라미|식용 ?곤충|유충", ("farm", "larva", "farmer")),
     ("해충|나방|노린재|멸구|총채벌레|진딧물|초파리|트랩|유인제|곤충", ("field", "trap", "farmer")))]
 _PEST_WATCH = re.compile("해충.{0,12}(?:예찰|포집|포획|감시|모니터링|트랩)|(?:곤충|유인) ?트랩")
+_MUSHROOM = re.compile("버섯|균상")
 _GAME = re.compile("멧돼지|고라니|야생 ?동물|유해 ?조수|포획(?=장|틀|트랩| 장치)")
 _BARN = re.compile("축사|우사(?=[ ,·의용]|$)|돈사|계사(?=[ ,·의용]|$)|양돈장|양계장|가축 ?분뇨|축분|목장|발정|승가|착유|포유기")
 ANIMAL_HEROES = ("animal", "bee", "pig", "milk", "egg", "feather", "meat")
@@ -136,7 +137,12 @@ def cast(c):
         if (k := first(_CROP)) and s == "fruit" and not _FRUIT[0][0].search(text):  # a fruit that grows on the ground, not on a tree
             w, s = "greenhouse", k
     elif s == "plant" and w in ("greenhouse", "smartfarm") or s == "rice" and hero != "rice":
-        s = first(_CROP) or s
+        if (k := first(_CROP)) or w != "smartfarm":
+            s = k or s
+        elif k := first(_FRUIT):  # a sensor or a sorter for grapes: the vine it stands for, outdoors
+            w, s = "field", k
+    if w in ("smartfarm", "factory") and s in ("plant", "box") and _MUSHROOM.search(text):  # a grower's or a cleaner's machine for mushrooms
+        w, s = "forest", "mushroom"
     if w in ("smartfarm", "factory") and _BARN.search(text):  # a barn's fan, filter or sensor belongs in the barn, not among lettuce
         w, s, p = species(c) or ("farm", "cow", "farmer")
     elif w == "smartfarm" and _PEST_WATCH.search(text):  # a camera or a sensor that counts insects hangs on the trap

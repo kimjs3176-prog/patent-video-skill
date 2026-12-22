@@ -109,7 +109,7 @@ def strings(x, at="", nums=False):
 
 
 SKIP_KEYS = ("appno", "regno", "order", "source", "notes", "institute", "palette", "hero", "icon", "figure", "key", "patlabel",
-             "branding", "say", "illust", "seq", "ref", "max")
+             "branding", "say", "illust", "seq", "ref", "max", "pts", "drip")
 
 
 def shown(c):
