@@ -665,7 +665,7 @@ def pick_figures(c, n=4):
     tiers, keep = {}, []
     for f in out:
         r = f.get("rank", 2)
-        tiers.setdefault(1.5 if r == 1 and f.get("no") in cited else r, []).append(f)
+        tiers.setdefault(1.5 if r == 1 and f.get("no") in cited else 2.5 if r == 3 and figtext.diagram(f.get("desc")) else r, []).append(f)
     for r in sorted(tiers, reverse=True):
         tier, k = tiers[r], n - len(keep)
         if len(tier) > k:
@@ -677,6 +677,12 @@ def pick_figures(c, n=4):
         if len(keep) >= n:
             break
     return [f for f in out if f in keep]
+
+
+def lead_first(c, n=4):
+    """pick_figures with the one for a cover in front: the thing itself, not the block diagram some front pages carry."""
+    figs, lead = pick_figures(c, n), pick_figures(c, 1)
+    return [f for f in figs if f in lead] + [f for f in figs if f not in lead]
 
 
 def in_order(figs):

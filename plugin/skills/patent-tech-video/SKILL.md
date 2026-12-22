@@ -192,7 +192,7 @@ python -I tools/extract_figs.py --all                           # 평소에는 �
   단계 그림이 모두 같거나, 흐르는 매질이 없거나, 도면 좌표가 0~1 밖이거나, 서열이 염기가 아니면 오류). 만들 템플릿을
   `--template A`처럼 주면 S만 읽는 signature 블록의 문제는 경고(`~`)로 바뀐다(파일명·마크업 검사는 그대로 오류). `produce.py`도 같은 규칙이다:
   시그니처 문제로 SKIP하지 않고 `produce.log`에 `<slug> note (not blocking A): signature: …`로 남긴다. A(=S)는 그때 `signature scenes left out`을 적고 A의 8장면으로 만든다.
-- **이야기·대본 점검**: `python -I tools/storycheck.py data/content/<파일>.json`. 명세서 글과 대조해 명세서에 없는 수치·배수·과장 표현을 찾고,
+- **이야기·대본 점검**: `python -I tools/storycheck.py data/content/<파일>.json`. 특허번호와 등록·공개 표시를 공보와 맞춰 보고(거절·소멸된 특허면 '확인'으로 알림 — 사용자에게 전할 것), 명세서 글과 대조해 명세서에 없는 수치·배수·과장 표현을 찾고,
   대본이 읽는 문장인지·그 장면 화면을 말하는지·장면끼리 겹치지 않는지 본다. **오류**는 고쳐야 한다(`produce.py`가 그 건을 `SKIP story`로 건너뛴다.
   명세서에 실제로 있는 표현인데 글 추출이 달라 걸린 경우에만 `--no-story`로 기록만 남기고 진행). **확인**은 명세서를 다시 열어 값을 대조하고, **주의**는 0건이 되게 고친다.
 - 여러 건이면 `python -I tools/sigcheck.py data/content/*.json`으로 영상끼리 구성이 겹치지 않는지 본다. "같은 구성으로 보일 수 있음" 묶음은

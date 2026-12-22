@@ -19,7 +19,7 @@ import figtext  # noqa: E402
 from build import beat_mark, step_mark, line_count, name_size, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
+from visuals import tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, lead_first, particle_text, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
 
 
 def oneline(s):
@@ -838,10 +838,10 @@ def iscene(sid, css, body, js, enter=True):
 def i1(c, pal, d):
     fr, fjs = i_frame("i1", c, "기술 소개")
     hl = plain(c["headline"])
-    figs = pick_figures(c, 4)
+    figs = lead_first(c)
     plate = (f'<img src="assets/fig/{E(figs[0]["file"])}" alt="대표 도면" style="position: absolute; inset: 24px; width: 490px; height: 610px; object-fit: contain" />'
              if figs else icon(c["hero"], 360, "#121212", 2.6))
-    capt = f"{E(c['sub'])} — 명세서 대표 도면 ({'도 ' + figs[0]['no'] if figs[0].get('no') else str(figs[0]['page']) + '쪽'})" if figs else f"{E(c['sub'])}"
+    capt = f"{E(c['sub'])} — 명세서 {'대표 도면' if figs[0]['page'] == 1 else '도면'} ({'도 ' + figs[0]['no'] if figs[0].get('no') else str(figs[0]['page']) + '쪽'})" if figs else f"{E(c['sub'])}"
     body = f"""{fr}
       <div style="position: absolute; left: 120px; top: 170px; width: 1020px">
         <div class="kick" id="i1-k">AGRI-TECH · {E(c["institute"])}</div>
@@ -1004,7 +1004,7 @@ def i_cap(f, w):
 
 
 def i_fig(c, pal, d):
-    figs = pick_figures(c, 4)
+    figs = lead_first(c)
     fr, fjs = i_frame("if", c, "명세서 도면" if figs else "공정 한눈에")
     figs = figs[1:] if len(figs) > 1 else figs
     css = i_css() + """

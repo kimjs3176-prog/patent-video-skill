@@ -20,7 +20,7 @@ WORLDS = ("farm", "field", "greenhouse", "forest", "sea", "home", "smartfarm", "
 ANIMALS = ("cow", "dairy", "pig", "chicken", "duck", "goat", "horse", "dog", "cat", "bee", "silkworm", "larva", "boar")
 SUBJECTS = ANIMALS + ("rice", "plant", "tree", "fruit", "drone", "tractor", "mushroom", "fish", "beer", "box", "bowl", "tteok", "flask",
                       "kimchi", "jar", "tea", "juice", "bread", "strawberry", "tomato", "pepper", "cabbage",
-                      "citrus", "pear", "peach", "persimmon", "plum", "grape", "melon", "watermelon", "ginseng", "potato", "trap")
+                      "citrus", "pear", "peach", "persimmon", "plum", "grape", "melon", "watermelon", "ginseng", "potato", "trap", "meter")
 PEOPLE = ("farmer", "researcher")
 INDOOR = ("home", "smartfarm", "brewery", "factory", "kitchen", "lab")
 GROUND = 780  # stage y where the floor / ground starts
@@ -73,6 +73,8 @@ _INSECT = [(re.compile(k), v) for k, v in (
     ("나방 ?유충(?= ?(?:대량 ?)?사육)|동애등에|굼벵이|꽃벵이|밀웜|갈색거저리|귀뚜라미|식용 ?곤충|유충", ("farm", "larva", "farmer")),
     ("해충|나방|노린재|멸구|총채벌레|진딧물|초파리|트랩|유인제|곤충", ("field", "trap", "farmer")))]
 _PEST_WATCH = re.compile("해충.{0,12}(?:예찰|포집|포획|감시|모니터링|트랩)|(?:곤충|유인) ?트랩")
+_METER = re.compile("(?:측정|계측|분석|진단|검출|판별|검사|탐지|감지)(?:기기|기구|기(?![가-힣])|(?:용 ?)?(?: ?장치| ?키트| ?센서))|수분계|당도계|염도계|경도계|조도계|온습도계|토양 ?센서")
+_FIELD_WORK = re.compile("휴대|현장|포장|노지|논|밭|토양|작물|곡물|종자|유채|벼|콩|옥수수|밀(?=[ ,·의]|$)|보리|농경지")
 _MUSHROOM = re.compile("버섯|균상")
 _GAME = re.compile("멧돼지|고라니|야생 ?동물|유해 ?조수|포획(?=장|틀|트랩| 장치)")
 _BARN = re.compile("축사|우사(?=[ ,·의용]|$)|돈사|계사(?=[ ,·의용]|$)|양돈장|양계장|가축 ?분뇨|축분|목장|발정|승가|착유|포유기")
@@ -143,6 +145,8 @@ def cast(c):
             w, s = "field", k
     if w in ("smartfarm", "factory") and s in ("plant", "box") and _MUSHROOM.search(text):  # a grower's or a cleaner's machine for mushrooms
         w, s = "forest", "mushroom"
+    if s in ("flask", "plant", "box") and w in ("lab", "smartfarm", "factory") and _METER.search(text):  # the instrument itself, out where it is used
+        w, s = "field" if _FIELD_WORK.search(text) else "lab" if w == "factory" else w, "meter"
     if w in ("smartfarm", "factory") and _BARN.search(text):  # a barn's fan, filter or sensor belongs in the barn, not among lettuce
         w, s, p = species(c) or ("farm", "cow", "farmer")
     elif w == "smartfarm" and _PEST_WATCH.search(text):  # a camera or a sensor that counts insects hangs on the trap
@@ -1249,6 +1253,32 @@ def _ginseng(p, pal):
     return _root(p, pal, True)
 
 
+def _meter(p, pal):
+    """A hand-held meter with its probe in a dish of samples: the bars on its screen settle, the reading is ticked off."""
+    a1, a2, _ = pal
+    bars = [(118 + 30 * i, h) for i, h in enumerate((34, 58, 46, 78, 64))]
+    svg = ('<ellipse cx="236" cy="408" rx="216" ry="13" fill="#000" opacity="0.12"/>'
+           '<path d="M262 96 C 330 40, 408 92, 392 176 C 384 220, 372 236, 372 262" fill="none" stroke="#3f4d57" stroke-width="10" stroke-linecap="round"/>'
+           # the dish, the samples in it, the probe that dips into them
+           '<ellipse cx="372" cy="386" rx="84" ry="22" fill="#cfdde3"/><ellipse cx="372" cy="378" rx="84" ry="22" fill="#eef6f9" stroke="#9fb4bf" stroke-width="4"/>'
+           + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}"/>' for x, y, r, c in ((322, 378, 11, a2), (344, 386, 12, a1), (398, 387, 12, a2), (420, 379, 11, a1), (346, 370, 10, a1), (400, 370, 10, a1), (372, 390, 11, a2)))
+           + f'<g id="{p}-pb"><rect x="358" y="252" width="28" height="70" rx="11" fill="#4c5c67"/><rect x="358" y="274" width="28" height="9" fill="{a1}"/><path d="M364 322 H380 L375 374 H369 Z" fill="#aebdc6"/></g>'
+           # the body: case, face, screen, knob and keys
+           '<rect x="66" y="52" width="224" height="354" rx="40" fill="#3f4d57"/><rect x="76" y="58" width="204" height="336" rx="33" fill="#f7f4ec"/>'
+           '<rect x="96" y="82" width="164" height="136" rx="16" fill="#22333d"/><path d="M106 200 H250" stroke="#4b626f" stroke-width="3"/>'
+           + "".join(f'<rect id="{p}-br{i}" x="{x}" y="{198 - h}" width="18" height="{h}" rx="5" fill="{a1 if i != 3 else "#8fe0a8"}"/>' for i, (x, h) in enumerate(bars))
+           + f'<circle cx="178" cy="286" r="42" fill="#dcd6c8"/><g id="{p}-kn"><circle cx="178" cy="284" r="36" fill="{a1}"/><rect x="172" y="252" width="12" height="34" rx="6" fill="#fff"/></g>'
+           '<rect x="104" y="348" width="42" height="22" rx="11" fill="#c9c2b2"/><rect x="157" y="348" width="42" height="22" rx="11" fill="#c9c2b2"/>'
+           f'<rect id="{p}-ky" x="210" y="348" width="42" height="22" rx="11" fill="{a2}"/>'
+           f'<g id="{p}-ok"><circle cx="284" cy="66" r="34" fill="#3aa66a" stroke="#fff" stroke-width="6"/><path d="M269 67 L280 78 L300 55" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>')
+
+    def rig(t0, d):
+        js = [loop(f"#{p}-br{i}", f"scaleY: {k}", f"{x + 9} 198", 0.42 + 0.07 * i, t0 + 0.05 * i, d) for i, ((x, _), k) in enumerate(zip(bars, (1.5, 0.55, 1.4, 0.72, 0.6)))]
+        js += [loop(f"#{p}-kn", "rotation: 64", "178 284", 1.3, t0, d), loop(f"#{p}-pb", "y: 9", "", 0.9, t0, d), loop(f"#{p}-ky", "opacity: 0.5", "", 0.6, t0, d)]
+        return js + [loop(f"#{p}-ok", "scale: 1.1", "284 66", 0.7, t0, d)]
+    return svg, (236, 408), 376, rig
+
+
 def _trap(p, pal):
     """An insect trap on its pole among the leaves, moths circling it."""
     def moth(i, x, y, k, flip=1):
@@ -1412,7 +1442,7 @@ FOCUS = {"cow": (600, 150), "dairy": (600, 150), "pig": (440, 160), "chicken": (
          "bee": (220, 210), "silkworm": (330, 160), "rice": (160, 190), "plant": (150, 130), "tree": (190, 120), "fruit": (232, 160), "drone": (230, 120), "tractor": (160, 200), "beer": (115, 250), "bowl": (180, 130), "tteok": (200, 128), "flask": (175, 300),
          "mushroom": (200, 200), "fish": (150, 200), "box": (210, 170), "kimchi": (300, 310), "jar": (180, 190), "tea": (190, 170), "juice": (175, 230), "bread": (200, 170), "strawberry": (228, 320), "tomato": (222, 200),
          "pepper": (214, 180), "cabbage": (230, 170), "larva": (330, 160), "boar": (440, 160), **{k: (232, 160) for k in ("citrus", "pear", "peach", "persimmon", "plum")},
-         "grape": (216, 190), "melon": (240, 270), "watermelon": (240, 240), "ginseng": (220, 270), "potato": (290, 268), "trap": (200, 190)}
+         "grape": (216, 190), "melon": (240, 270), "watermelon": (240, 240), "ginseng": (220, 270), "potato": (290, 268), "trap": (200, 190), "meter": (178, 150)}
 
 
 def focus(kind, x, y, height):
@@ -1425,7 +1455,7 @@ def focus(kind, x, y, height):
 
 # drawn width of each animal in its local units: long bodies are limited by width, not height (see fit_height)
 WIDTH = {"cow": 690, "dairy": 690, "pig": 510, "chicken": 410, "duck": 380, "goat": 460, "horse": 590, "dog": 410, "cat": 410, "bee": 430, "silkworm": 512, "tree": 340, "fruit": 370, "drone": 480, "tractor": 510, "kimchi": 420, "jar": 420, "tea": 390, "juice": 280, "bread": 420, "strawberry": 400, "tomato": 310, "pepper": 310, "cabbage": 420,
-         "larva": 512, "boar": 510, "citrus": 370, "pear": 370, "peach": 370, "persimmon": 370, "plum": 370, "grape": 400, "melon": 424, "watermelon": 424, "ginseng": 408, "potato": 408, "trap": 400}
+         "larva": 512, "boar": 510, "citrus": 370, "pear": 370, "peach": 370, "persimmon": 370, "plum": 370, "grape": 400, "melon": 424, "watermelon": 424, "ginseng": 408, "potato": 408, "trap": 400, "meter": 396}
 
 
 def fit_height(kind, want, room):
@@ -1439,7 +1469,7 @@ SUBJECT_FN = {"cow": _cow, "dairy": _dairy, "pig": _pig, "chicken": _chicken, "d
               "bee": _bee, "silkworm": _silkworm, "rice": _rice, "plant": _plant, "tree": _grown_tree, "fruit": _fruit("fruit"), "drone": _drone, "tractor": _tractor, "mushroom": _mushroom, "fish": _fish, "beer": _beer, "box": _box,
               "bowl": _bowl, "tteok": _tteok, "flask": _flask, "kimchi": _kimchi, "jar": _jar, "tea": _tea, "juice": _juice, "bread": _bread,
               "strawberry": _strawberry, "tomato": _tomato, "pepper": _pepper, "cabbage": _cabbage,
-              **{k: _fruit(k) for k in ("citrus", "pear", "peach", "persimmon", "plum")}, "grape": _grape, "melon": _melon, "watermelon": _watermelon, "ginseng": _ginseng, "potato": _root, "trap": _trap, "larva": _larva, "boar": _boar}
+              **{k: _fruit(k) for k in ("citrus", "pear", "peach", "persimmon", "plum")}, "grape": _grape, "melon": _melon, "watermelon": _watermelon, "ginseng": _ginseng, "potato": _root, "trap": _trap, "meter": _meter, "larva": _larva, "boar": _boar}
 
 
 def subject(kind, p, pal, x, y, height):

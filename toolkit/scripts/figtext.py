@@ -114,6 +114,11 @@ def title(desc, room=22):
     return s if em(s) <= room else ""
 
 
+def diagram(desc):
+    """A drawing of steps or signals (a block diagram, a flow chart): true to the invention, but no picture of it."""
+    return bool(re.search(r"블[록럭]도|흐름도|순서도|공정도|회로도|계통도|플로우|플로 ?차트", desc or ""))
+
+
 def rank(desc):
     """3 a drawing or a photo of the thing itself, 2 not said or the older way, 1 a chart or a gel of its tests."""
     if not desc or re.search(r"종래|기존", desc):
