@@ -42,7 +42,8 @@ class CastTest(unittest.TestCase):
         # words that only contain a species' name keep the default
         for title in ("오리피스를 갖는 급수기", "한 개의 급이 통", "분말 사료", "산소 공급 장치", "사료 배합기를 고치는 방법", None):
             self.assertEqual(illust.cast({"hero": "animal", "title": title})[1], "cow", title)
-        self.assertEqual(illust.cast({"hero": "bee", "title": "해충 포획 장치"})[1], "plant")
+        self.assertEqual(illust.cast({"hero": "bee", "title": "해충 포획 장치"})[1], "trap")
+        self.assertEqual(illust.cast({"hero": "bee", "title": "수분용 화분 매개 기술"})[1], "plant")
 
     def test_the_product_or_the_crop_the_title_names(self):
         for hero, title, want in (("bowl", "유산균을 이용한 저염 김치의 제조방법", ("kitchen", "kimchi")), ("cookpot", "저염 된장 제조방법", ("kitchen", "jar")),
@@ -52,6 +53,13 @@ class CastTest(unittest.TestCase):
                                   ("leaf", "고추 탄저병 저항성 품종", ("greenhouse", "pepper")), ("sprout", "절임배추용 배추 품종", ("greenhouse", "cabbage")),
                                   ("fan", "축사 악취 저감 장치", ("farm", "cow")), ("fan", "돈사 환기 장치", ("farm", "pig")), ("sensor", "상추 재배 장치", ("smartfarm", "plant")),
                                   ("phone", "자동차 정비 앱", ("smartfarm", "plant")), ("flask", "배추 뿌리혹병 진단 방법", ("lab", "flask"))):
+            self.assertEqual(illust.cast({"hero": hero, "title": title})[:2], want, title)
+        for hero, title, want in (("apple", "포도 비파괴 당도 선별장치", ("field", "grape")), ("apple", "감귤로부터 플라보노이드 성분의 추출방법", ("field", "citrus")), ("apple", "후지 사과의 숙도 판정 방법", ("field", "fruit")),
+                                  ("apple", "참외 포장 필름", ("greenhouse", "melon")), ("apple", "딸기 저장 방법", ("greenhouse", "strawberry")), ("apple", "배 저장 방법", ("field", "pear")), ("apple", "배지 조성물", ("field", "fruit")),
+                                  ("apple", "과일용 공기세척장치", ("field", "fruit")), ("sprout", "청정수삼 및 인삼 엽 생산방법", ("greenhouse", "ginseng")), ("leaf", "씨감자 생산 방법", ("greenhouse", "potato")),
+                                  ("bee", "동애등에 유충을 이용한 유기성 폐기물 처리 장치", ("farm", "larva")), ("bee", "복숭아순나방 유인용 유인제", ("field", "trap")), ("bee", "네눈쑥가지나방 유충 사육용 인공사료", ("farm", "larva")),
+                                  ("bee", "봉독을 포함하는 약학 조성물", ("forest", "bee")), ("camera", "과수 해충의 예찰 관리 방법", ("field", "trap")), ("animal", "동물 포획장의 개폐문 개폐장치", ("forest", "boar")),
+                                  ("animal", "소 해충 퇴치 장치", ("farm", "cow")), ("sensor", "발정 개시 표시기", ("farm", "cow")), ("seed", "자두 과원 관리기", ("field", "plum"))):
             self.assertEqual(illust.cast({"hero": hero, "title": title})[:2], want, title)
         self.assertEqual(illust.cast({"hero": "bowl", "title": "닭 가슴살 가공품"})[1], "bowl")  # food: only a livestock hero asks
         self.assertEqual(illust.cast({"hero": "animal", "title": "육계 사료", "illust": {"subject": "duck"}})[1], "duck")
