@@ -240,6 +240,7 @@ def speak(text):
     t = re.sub(r"(?<![A-Za-z])((?:m|μ|µ|n)?g)\s+([A-Z]{1,3}E)\s*/\s*(100\s*g|kg|g|mL|L)(?![A-Za-z])", r"\1/\3 \2", t)
     t = re.sub(r"[φΦ⌀∅]\s*(?=\d)", "지름 ", t)  # φ20 mm
     t = re.sub(r"(\d\s*k?V)\s*/\s*(\d+(?:\.\d+)?)\s*(m?)A(?![A-Za-z])", lambda m: f"{m[1]}, {m[2]} {'밀리' if m[3] else ''}암페어", t)  # 12V/5A
+    t = re.sub(r"(?<![A-Za-z])(?:dna|rna|mrna|pcr|rt-pcr|led)(?![A-Za-z])", lambda m: m[0].upper().replace("MRNA", "mRNA"), t)  # small letters are not spelled out
     t = re.sub(r"(?<![A-Za-z])Wi-?Fi(?![A-Za-z])", "와이파이", t, flags=re.I)
     t = re.sub(r"(?<=\d)\s*a(?=당)", "아르", t)  # 10 a당 → 10아르당 (the farm-area unit, read as a letter)
     t = re.sub(r"(?<![\d.])([35])\s?['’′]\s?-?\s?(?=말단|UTR|쪽|방향)", r"\1 프라임 ", t)  # the ends of a DNA strand: 5'-말단 → 5 프라임 말단
@@ -352,6 +353,7 @@ def speak(text):
     t = re.sub(r"(\d)\s*w/v\s*%", r"\1 중량 대 부피 퍼센트", t)  # 0.1 w/v%
     t = re.sub(r"(\d)\s*(?:vol|v/v)\s*\.?\s*%", r"\1부피퍼센트", t)
     t = re.sub(r"(\d)\s*%", r"\1퍼센트", t)
+    t = re.sub(r"(중량|부피|용량|질량|몰)\s*%", r"\1퍼센트", t)  # 55~80 중량%, as claims write it: the bare sign went to the voice
     t = re.sub(r"(\d)\s*[×x]\s*g(?![A-Za-z])", r"\1 지", t)  # 1,500×g: a centrifugal force, not a product
     t = re.sub(r"(\d)\s*(rpm|지)\s*/\s*(\d[\d,]*\s*(?:초|분|시간))",  # 12,000 rpm/10분 → 12,000 알피엠으로 10분
                lambda m: f"{m.group(1)} {m.group(2)}{'로' if m.group(2) == '지' else '으로'} {m.group(3)}", t)
@@ -394,10 +396,10 @@ def speak(text):
     t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?))\s*S\s*/\s*(cm|m)(?![A-Za-z])",
                lambda m: f"{PER.get(m.group(2), '미터')}당 {m.group(1)} 지멘스", t)
     # a rate after a spoken unit: 3,250 킬로그램/10a → 10아르당 3,250 킬로그램, 2 밀리그램/L → 리터당 2 밀리그램
-    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|a|mL|dL|L|kg|g|t|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z가-힣])",
+    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|a|mL|dL|L|kg|g|t|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z])(?!(?<=[가-힣])[가-힣])",
                lambda m: _say(("하루 " if m.group(2) in ("일", "day") else f"{PER.get(m.group(2), m.group(2))}당 ") + m.group(1), m.group(3)), t)
     # 2.5 g/L을 → 리터당 2.5 그램을, 2 L/분 → 분당 2 리터, 3 kg/일 → 하루 3 킬로그램
-    t = re.sub(r"([가-힣]+당 \d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*[가-힣]+)\s*/\s*(day|d|일|year|yr|년|h|hr|min|kg|g|L|mL)(?![A-Za-z가-힣])",
+    t = re.sub(r"([가-힣]+당 \d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*[가-힣]+)\s*/\s*(day|d|일|year|yr|년|h|hr|min|kg|g|L|mL)(?![A-Za-z])(?!(?<=[가-힣])[가-힣])",
                lambda m: {"day": "하루 ", "d": "하루 ", "일": "하루 ", "h": "시간당 ", "hr": "시간당 ", "min": "분당 ", "kg": "킬로그램당 ",
                           "g": "그램당 ", "L": "리터당 ", "mL": "밀리리터당 "}.get(m.group(2), "연간 ")
                + m.group(1), t)  # 0.3 g/L/day, 10 kg/ha/년, 10 g/L/h
@@ -428,6 +430,10 @@ def speak(text):
     t = re.sub(r"\(([^()\s]{1,4})\)\s*[~∼〜]\s*\(([^()\s]{1,4})\)", r"\1에서 \2", t)
     # a ratio written with a slash between words: 나트륨 이온/칼륨 이온 비율 → 나트륨 이온 대 칼륨 이온 비율
     t = re.sub(r"(?<=[가-힣])\s*/\s*(?=[가-힣][^/]{0,12}?\s*(?:비율|비(?![가-힣])))", " 대 ", t)
+    t = re.sub(r"및\s*/\s*또는", "및 또는", t)
+    t = re.sub(r"(?<=[가-힣])\s*/\s*(?=[가-힣])", ", ", t)  # 흡착/탈착: two words, a breath between them
+    # the English of a word just said in Korean is not said again: 훼이 파우더(Whey powder)를 → 훼이 파우더를 (an abbreviation stays)
+    t = re.sub(r"(?<=[가-힣A-Z])\s*\(\s*(?=[^()]*[a-z]{3})[A-Za-z][A-Za-z .,'–-]*\)", "", t)
     t = re.sub(r"(?<![\d./])(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)(?=\s*(?:흡광도\s*)?(?:비율|비(?![가-힣])))", r"\1 대 \2", t)  # A260/280 비율 → 260 대 280 비율
     # an aside first on the line with a particle after it: (KIST)가 → KIST가
     t = re.sub(rf"(?:^|(?<=\s))\(([^()]*)\){_PART}", lambda m: _say(m.group(1), m.group(2)), t)

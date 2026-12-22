@@ -65,7 +65,7 @@ def scores(c):
     if c.get("hero") == "pig" or c.get("hero") in illust.ANIMAL_HEROES and illust.species(c):  # as illust.cast: silk or lard as a material is no animal film
         add("J", 5, "동물이 주인공")
     elif c.get("hero") in FAMILIAR:
-        add("J", 5 if c["hero"] in ("mushroom", "fish") else 4, f"그림으로 보이는 소재({FAMILIAR[c['hero']]})")
+        add("J", 5 if c["hero"] in ("mushroom", "fish") else 4, f"그림으로 보이는 소재({'곤충' if c['hero'] == 'bee' else FAMILIAR[c['hero']]})")
     if isinstance(c.get("illust"), dict) and c["illust"]:
         add("J", 6, "illust 지정")
     if valued >= 3:
