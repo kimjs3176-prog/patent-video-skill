@@ -27,6 +27,18 @@ CALC = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(배|%\s*(?:감소|증가|향상|절�
 SENT = re.compile(r"(?<=[.?!])\s+")
 
 
+_DOWN, _UP = "감소|절감|저감|단축|하락|줄|낮", "증가|향상|상승|개선|늘|높"
+
+
+def _same_change(claim, src):
+    """'86% 절감' where the specification says "60~86% 줄여" or "절감율은 86%": the same figure and direction in other words."""
+    if not (m := re.match(r"([\d.]+)(?:%|퍼센트)(\D+)$", claim)):
+        return False
+    n = r"(?<![\d.])" + re.escape(m[1]) + r"(?:%|퍼센트)"
+    words = next((w for w in (_DOWN, _UP) if re.match(w, m[2])), "")
+    return bool(words) and bool(re.search(rf"{n}(?:나|정도|가량|를|까지|이상|만큼)?(?:{words})|(?:{words})(?:율|률|효과)?[은는이가]?(?:각각|약|최대)?(?:[\d.]+%,)*{n}", src))
+
+
 def _norm(text):
     """One comparable form: NFKC (full-width digits, ㎎ → mg), no thousands commas, no spaces."""
     t = unicodedata.normalize("NFKC", text or "")
@@ -227,7 +239,7 @@ def _check(c, root):
         t = unicodedata.normalize("NFKC", v)
         for m in CALC.finditer(t):
             claim = _norm(m.group(0))
-            if src and re.search(r"(?<![\d.])" + re.escape(claim), src):  # whole figure: '5%감소' is not in '25%감소'
+            if src and re.search(r"(?<![\d.])" + re.escape(claim), src) or src and _same_change(claim, src):  # whole figure: '5%감소' is not in '25%감소'
                 continue
             n = m.group(1).replace(",", "")
             if src:

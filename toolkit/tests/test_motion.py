@@ -123,6 +123,13 @@ class Focus(unittest.TestCase):
 
 
 class StepCaptions(unittest.TestCase):
+    def test_a_bar_gets_its_figure(self):
+        c = {"proof": {"items": [{"big": "86", "u": "%", "bars": [{"l": "7", "v": 86}, {"l": "14", "v": 72.5}, {"l": "20", "v": 60, "t": "60 %"}]}]}}
+        b = v.clean_steps(c)["proof"]["items"][0]["bars"]
+        self.assertEqual([x["t"] for x in b], ["86%", "72.5%", "60 %"])
+        self.assertEqual([bool(x.get("hi")) for x in b], [True, False, False])
+        v.clean_steps({"proof": {"kind": "anatomy"}})
+
     def test_a_step_is_named_when_it_is_reached(self):
         """Every process scene leaves its step times in its HTML, and the parts of the line come with the steps they name."""
         with open(EXAMPLE, encoding="utf-8") as f:

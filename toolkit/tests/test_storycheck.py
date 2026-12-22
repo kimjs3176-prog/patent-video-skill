@@ -76,6 +76,13 @@ class StoryTest(unittest.TestCase):
                        ("백도 복숭아를 씁니다.", False), ("천연 소재를 이용합니다.", False), ("이 도면은 구조입니다.", False), ("48시간 추출합니다.", False), ("일정한 온도를 유지합니다.", False), ("백 년 가게입니다.", False)):
             self.assertEqual(bool(storycheck._SPELLED.search(s)), hit, s)
 
+    def test_the_same_change_in_other_words(self):
+        """The specification's "60~86% 줄여" is not a figure made up for "86% 절감"."""
+        n = storycheck._norm
+        for claim, src, ok in (("86% 절감", "전기요금을 종래에 비해 60~86% 줄여 생산비를", True), ("92% 절감", "소비전력 절감율은 각각 92%, 83%, 76%이다", True), ("83% 감소", "소비전력 절감율은 각각 92%, 83%, 76%이다", True),
+                               ("86% 증가", "전기요금을 60~86% 줄여", False), ("6% 절감", "전기요금을 60~86% 줄여", False), ("40% 절감", "수분 함량 40%에서 건조", False)):
+            self.assertEqual(storycheck._same_change(n(claim), n(src)), ok, claim)
+
     def test_storyboard_repeats(self):
         c = load("146-1020210079188.json")
         c2 = copy.deepcopy(c)

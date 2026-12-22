@@ -36,7 +36,7 @@ J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "
 SPK = ((-160, 20), (170, -10), (60, -70))  # sparkles around the subject's top in j1
 HERO_H = {"cow": 400, "dairy": 400, "pig": 370, "chicken": 430, "duck": 390, "goat": 460, "horse": 520, "dog": 440, "cat": 430, "bee": 470, "silkworm": 280, "rice": 430, "plant": 450, "tree": 500, "fruit": 500, "drone": 470, "tractor": 390, "beer": 450, "bowl": 300, "tteok": 360, "flask": 380, "mushroom": 340, "fish": 400, "box": 380,
           "kimchi": 400, "jar": 410, "tea": 330, "juice": 450, "bread": 330, "strawberry": 380, "tomato": 500, "pepper": 480, "cabbage": 340,
-          "larva": 280, "boar": 370, "citrus": 500, "pear": 500, "peach": 500, "persimmon": 500, "plum": 500, "grape": 460, "melon": 340, "watermelon": 340, "ginseng": 440, "potato": 420, "trap": 480, "meter": 430, "tunnel": 390, "snowtunnel": 370, "cream": 430, "pills": 430, "sack": 430, "machine": 410, "dna": 460, "petri": 420, "sprayer": 440}
+          "larva": 280, "boar": 370, "citrus": 500, "pear": 500, "peach": 500, "persimmon": 500, "plum": 500, "grape": 460, "melon": 340, "watermelon": 340, "ginseng": 440, "potato": 420, "trap": 480, "meter": 430, "tunnel": 390, "snowtunnel": 370, "cream": 430, "pills": 430, "sack": 430, "machine": 410, "dna": 460, "petri": 420, "sprayer": 440, "truck": 370, "flower": 480}
 
 
 def acc(pal):
@@ -281,8 +281,8 @@ def j4(c, pal, d):
     .pl .n {{ font-size: 34px; font-weight: 700; color: {INK}; white-space: nowrap; }}"""
     over = ""
     js = [cam(p, d, 1.0, 1.03)] + amb(0, d)
-    js += [illust.pop(f"#{p}-per", act.origin, 0.2, 0.7, "back.out(1.6)", 0.4)] + act.idle(0.9, d - 0.9) + act.point(0.8)
-    js.append('    tl.fromTo(".bd", { opacity: 0, scale: 0.85, x: 60 }, { opacity: 1, scale: 1, x: 0, duration: 0.8, ease: "back.out(1.4)" }, 0.35);')
+    js += [illust.pop(f"#{p}-per", act.origin, 0.05, 0.7, "back.out(1.6)", 0.4)] + act.idle(0.9, d - 0.9) + act.point(0.8)
+    js.append('    tl.fromTo(".bd", { opacity: 0, scale: 0.85, x: 60 }, { opacity: 1, scale: 1, x: 0, duration: 0.8, ease: "back.out(1.4)" }, 0.12);')
     if pr.get("kind") == "anatomy":
         fm_html, fm_js = fig_markers(c, pr, p, (30, 130, 520, 560), 1.6, 0.7)
         parts = "".join(f'<div class="pl" id="{p}-p{i}">' + (f'<b>{E(str(q["ref"]))}</b>' if q.get("ref") else '<b class="dot"></b>')

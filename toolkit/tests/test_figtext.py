@@ -87,6 +87,14 @@ class Titles(unittest.TestCase):
         self.assertTrue(d["3a"] == d["3b"] == d["3c"] and figtext.rank(d["3b"]) == 1)
         self.assertEqual(figtext._of(d, "4b"), "제설수단의 평면도")
 
+    def test_whole_numbers_share_a_text(self):
+        d = figtext.descriptions("도면의 간단한 설명\n도 6은 설치예를 도시한 도면이다.도 7 내지 도 9는 잎들깨의 광가역성을 실험하기 위한 시설 및 생육 상황을 도시한 사진 및 그래프이다.\n도 10은 화면 예시도.도 11 및 도 12는 번역 흐름도이다.\n도면\n")
+        self.assertEqual([d["6"], d["10"], d["11"]], ["설치예를 도시한 도면이다.", "화면 예시도.", "번역 흐름도이다."])
+        self.assertTrue(d["7"] == d["8"] == d["9"] and d["11"] == d["12"])
+        self.assertEqual(figtext.title(d["8"]), "시설 및 생육 상황 사진 및 그래프")
+        self.assertEqual(figtext.title("본 발명에 따른 곤충트랩의 사시도를 도시하고 있다."), "곤충트랩의 사시도")
+        self.assertEqual(figtext.title("본 발명에 따른 광질제어장치의 또 다른 실시예를 도시한 도면이다."), "광질제어장치")
+
     def test_no_broken_phrase(self):
         for desc in ("판형 냉각부의 면적을 가변되는 실시예를 설명하기 위한 도면이다.", "세포 생존율 감소가 회복됨을 확인한 결과이다."):
             self.assertEqual(figtext.title(desc), "", desc)
