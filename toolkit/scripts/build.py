@@ -140,12 +140,14 @@ def E(s, quote=True):
     """Escaped text for HTML. A number (a year, a drawing numeral, a bar's printed value written as a JSON number) prints
     as written instead of crashing the build; None prints nothing. A hyphen between letters or digits keeps its two
     sides on one line (2,4-D, GC-MS, Wi-Fi): a word joiner after it stops the browser breaking there ('2,4-' / 'D').
+    A separating dot stays at the end of its line: '팽화미 + 맥아 · 50~90분' never breaks into a line that begins with it.
     A file name (fig-p9-IM1.jpg, written into src="assets/fig/…") is left as it is: the joiner would break the path."""
     t = html.escape("" if s is None else str(s), quote)
-    return t if _FILE.fullmatch(t) else _HYPHEN.sub("-\u2060", t)
+    return t if _FILE.fullmatch(t) else _DOT.sub("\u00a0·", _HYPHEN.sub("-\u2060", t))
 
 
 _HYPHEN = re.compile(r"(?<=[0-9A-Za-z,.])-(?=[0-9A-Za-z])")
+_DOT = re.compile(r"(?<=\S) ·(?= )")
 _FILE = re.compile(r"\S+\.[A-Za-z0-9]{2,5}")
 
 
@@ -229,26 +231,35 @@ def fit(text, max_px, width, k=None):
     return int(max_px if w <= 0 else min(max_px, width / w))
 
 
+def name_size(text, max_px, width):
+    """CSS for a step's name in its card: one line at the size that fits, or two lines at 28 px where that would be smaller."""
+    px = fit(text, max_px, width)
+    return f"font-size: {px}px" if px >= 28 else "font-size: 28px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2"
+
+
 def fit_lines(html, max_px, width):
     """fit() for a text whose lines are written with <br />: the size at which its longest line fits width."""
     return min(fit(re.sub(r"<[^>]+>", "", ln), max_px, width) for ln in re.split(r"<br\s*/?>", str(html or "")))
 
 
+def line_count(text, px, width):
+    """How many lines text takes at px, broken at its spaces in lines of width px (a word wider than the line: 99)."""
+    n, cur = 1, 0.0
+    for w in str(text or "").split():
+        ww = em_width(w) * px
+        if ww > width:
+            return 99
+        if cur and cur + 0.28 * px + ww > width:
+            n, cur = n + 1, ww
+        else:
+            cur += ww + (0.28 * px if cur else 0)
+    return n
+
+
 def wrap_fit(text, max_px, width, lines, min_px=48):
     """The largest size up to max_px at which text, broken at its spaces, takes at most `lines` lines of width px."""
-    words = str(text or "").split()
     for px in range(int(max_px), min_px, -2):
-        n, cur = 1, 0.0
-        for w in words:
-            ww = em_width(w) * px
-            if ww > width:
-                n = lines + 1
-                break
-            if cur and cur + 0.28 * px + ww > width:
-                n, cur = n + 1, ww
-            else:
-                cur += ww + (0.28 * px if cur else 0)
-        if n <= lines:
+        if line_count(text, px, width) <= lines:
             return px
     return min_px
 
@@ -340,7 +351,7 @@ def s1(c, pal):
 
 
 def s2(c, pal):
-    from visuals import cover_figure
+    from visuals import cover_figure, spotlight
     a, b, cc = pal
     cover = cover_figure(c, 540)
     chips = c["chips"][:4]
@@ -357,6 +368,7 @@ def s2(c, pal):
         chip_html.append(
             f'<div class="s2-chip glass" id="s2-c{i}" style="left: {x}px; top: {y}px"><div class="k">{E(ch["k"])}</div>'
             f'<div class="v{" grad" if i % 2 == 1 else ""}" style="font-size: {vs}px">{E(ch["v"])}<small>{E(ch.get("u", ""))}</small></div></div>')
+    walk = "\n".join(spotlight("#s2-c{i}", chips, 3.7, DUR["s2"] - 0.6, f'outlineColor: "{b}", y: -8', 'outlineColor: "rgba(255, 255, 255, 0)", y: 0'))
     return head("s2", pal) + f"""
     #s2-glow {{ left: 410px; top: -70px; background: radial-gradient(circle, {rgba(b, 0.42)} 0%, {rgba(cc, 0.16)} 42%, rgba(0,0,0,0) 66%); }}
     #s2-ring {{ position: absolute; left: 640px; top: 190px; width: 640px; height: 640px; border-radius: 50%;
@@ -366,7 +378,7 @@ def s2(c, pal):
     #s2-hero {{ position: absolute; left: 750px; top: 300px; }}
     #s2-lines {{ position: absolute; left: 0; top: 0; }}
     .s2-line {{ fill: none; stroke: url(#s2-lg); stroke-width: 2.5; }}
-    .s2-chip {{ position: absolute; width: 380px; padding: 24px 30px 26px; border-radius: 28px; }}
+    .s2-chip {{ outline: 4px solid rgba(255, 255, 255, 0); position: absolute; width: 380px; padding: 24px 30px 26px; border-radius: 28px; }}
     .s2-chip .k {{ font-size: 28px; font-weight: 600; color: #a8a8bc; white-space: nowrap; }}
     .s2-chip .v {{ margin-top: 4px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }}
     .s2-chip .v small {{ font-size: 28px; font-weight: 600; margin-left: 4px; }}
@@ -397,6 +409,7 @@ def s2(c, pal):
       tl.fromTo("#s2-c" + n, {{ opacity: 0, scale: 0.9, filter: "blur(10px)" }}, {{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.6, ease: "expo.out" }}, t + 0.1);
     }});
     tl.fromTo("#s2-title", {{ opacity: 0, filter: "blur(14px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }}, 3.6);
+{walk}
     window.__timelines["s2"] = tl;
   </script>
 </template>
@@ -408,13 +421,16 @@ def s3(c, pal):
     p = c["process"]
     steps = p["steps"][:6]
     n = len(steps)
-    row_h = 84
-    top = 560 - (n * row_h) // 2 + 40
+    # a description that would shrink below 28 px beside its step's name goes under it, for all rows alike
+    beside = [fit(st["d"], 28, (702 - em_width(st["n"]) * 34) * 0.96) for st in steps]  # the room the name leaves in the 784px row
+    under = min(beside) < 28
+    row_h = 104 if under else 84
+    top = min(560 - (n * row_h) // 2 + 40, 864 - n * row_h)
     rows = []
     from visuals import process_icon
     for i, st in enumerate(steps):
         rows.append(f'<div class="s3-row" id="s3-r{i}" style="top: {i * row_h}px"><span class="n">{icon(process_icon(c, st), 44, "url(#s3-lg)", 6)}{E(st["n"])}</span>'
-                    f'<span class="d" style="font-size: {fit(st["d"], 28, (702 - em_width(st["n"]) * 34) * 0.96)}px">{E(st["d"])}</span></div>')  # the room the name leaves in the 784px row
+                    f'<span class="d" style="font-size: {max(28, fit(st["d"], 28, 702)) if under else beside[i]}px">{E(st["d"])}</span></div>')
     bigs = []
     for i, st in enumerate(steps):
         txt = st["big"] + st.get("u", "")
@@ -438,11 +454,11 @@ def s3(c, pal):
     .s3-big .v small {{ margin-left: 6px; letter-spacing: -0.01em; }}
     .s3-big .k {{ position: absolute; left: 0; right: 0; top: 140px; font-size: 28px; font-weight: 600; letter-spacing: 0.3em; color: #a8a8bc; }}
     #s3-list {{ position: absolute; left: 960px; top: {top}px; width: 840px; height: {n * row_h}px; }}
-    #s3-sel {{ position: absolute; left: 0; top: 0; width: 840px; height: 76px; border-radius: 20px;
+    #s3-sel {{ position: absolute; left: 0; top: 0; width: 840px; height: {row_h - 8}px; border-radius: 20px;
       background: linear-gradient(100deg, {rgba(a, 0.26)}, {rgba(b, 0.22)}, {rgba(cc, 0.2)}); border: 1px solid {rgba(b, 0.6)}; }}
-    .s3-row {{ position: absolute; left: 0; width: 840px; height: 76px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; gap: 20px; color: #5e5e72; }}
+    .s3-row {{ position: absolute; left: 0; width: 840px; height: {row_h - 8}px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; gap: 20px; color: #5e5e72; }}
     .s3-row .n {{ font-size: 34px; font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 18px; }}
-    .s3-row .d {{ font-size: 28px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .s3-row .d {{ font-size: 28px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}{" .s3-row { flex-direction: column; align-items: flex-start !important; justify-content: center !important; gap: 0 !important; line-height: 1.25; } .s3-row .d { padding-left: 62px; }" if under else ""}
     #s3-note {{ position: absolute; left: 140px; top: 930px; font-size: 28px; font-weight: 500; color: #9a9aae; }}
   </style>
   <div id="root" data-composition-id="s3" data-width="1920" data-height="1080">
@@ -462,6 +478,7 @@ def s3(c, pal):
       {prof_html}
     </div>
   </div>
+  <!-- process-beats: {" ".join(f"{t:.2f}" for t in T)} -->
   <script>
     const tl = gsap.timeline({{ paused: true }});
     {enter("s3")}
@@ -510,6 +527,12 @@ def beat_mark(times):
     """The scene times at which the proof scene shows each result, left in its HTML: the captions change with them
     (narration.on_beats)."""
     return f'<!-- proof-beats: {" ".join(f"{t:.2f}" for t in times)} -->'
+
+
+def step_mark(html, times):
+    """html with the scene times at which the process scene reaches each step: a caption part that names a step then comes with
+    it (narration.on_steps)."""
+    return html.replace("  <script>", f'  <!-- process-beats: {" ".join(f"{t:.2f}" for t in times)} -->\n  <script>', 1)
 
 
 def s4_stats(c, pal, recap=False):
@@ -756,10 +779,10 @@ def sf(c, pal):
                         f'<div class="cp"><b class="grad">FIG {i + 1:02d}</b> 명세서 도면 · {f["page"]}쪽</div></div>'
                         for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
     else:  # no usable figure: the process steps as pictogram plates
-        steps = c["process"]["steps"][:5]
+        steps = c["process"]["steps"][:6]
         boxes = fig_boxes(len(steps), 140, 300, 1640, 640, 28)
         cells = "".join(f'<div class="sf-c" id="sf-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
-                        f'<div class="pl dark">{icon(process_icon(c, st), min(220, w * 0.55), "url(#sf-lg)", 3)}</div>'
+                        f'<div class="pl dark">{icon(process_icon(c, st), min(220, w * 0.55, h * 0.55), "url(#sf-lg)", 3)}</div>'
                         f'<div class="cp"><b class="grad">0{i + 1}</b> {E(st["n"])}</div></div>'
                         for i, (st, (x, y, w, h)) in enumerate(zip(steps, boxes)))
     k = len(boxes)

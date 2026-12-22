@@ -36,7 +36,8 @@ WORDS = [(t, n, why, re.compile(rx)) for t, n, why, rx in (
     ("G", 2, "제조·가공 공정", r"제조|가공|생산|추출|건조방법|공정"),
     ("I", 5, "신품종·시험 결과", r"신품종|품종|육종|교배|계통"),
     ("I", 3, "평가·분석 방법", r"평가|분석|검정|측정\s?방법|정량"))]
-FAMILIAR = {"rice": "쌀·곡물", "bowl": "음식", "beer": "술", "cup": "음료", "mushroom": "버섯", "fish": "수산물", "animal": "가축", "bee": "꿀벌"}
+FAMILIAR = {"rice": "쌀·곡물", "bowl": "음식", "beer": "술", "cup": "음료", "mushroom": "버섯", "fish": "수산물", "animal": "가축", "bee": "꿀벌",
+            "bread": "빵", "milk": "우유", "egg": "달걀", "meat": "고기", "apple": "과일", "carrot": "채소"}
 
 
 def facts(c):
@@ -61,7 +62,7 @@ def scores(c):
     parts, valued, _, bars = facts(c)
     if parts:
         add("A", 4, "부품 도면")
-    if c.get("hero") in ("animal", "bee") and illust.species(c):  # as illust.cast: silk or lard as a material is no animal film
+    if c.get("hero") == "pig" or c.get("hero") in illust.ANIMAL_HEROES and illust.species(c):  # as illust.cast: silk or lard as a material is no animal film
         add("J", 5, "동물이 주인공")
     elif c.get("hero") in FAMILIAR:
         add("J", 5 if c["hero"] in ("mushroom", "fish") else 4, f"그림으로 보이는 소재({FAMILIAR[c['hero']]})")
@@ -76,9 +77,9 @@ def scores(c):
         add("H", 4, "바이오·기능성 분야")
     if hero in ("cell", "capsule"):
         add("H", 2, "세포·기능성 소재")
-    if hero in ("chip", "sensor"):
+    if hero in ("chip", "sensor", "drone", "phone", "camera", "wifi"):
         add("E", 2, "센서·소프트웨어")
-    if pal == "green" or hero in ("leaf", "sprout", "seed"):
+    if pal == "green" or hero in ("leaf", "sprout", "seed", "apple", "carrot", "flower", "tree"):
         add("D", 2, "작물·재배 분야")
     return {t: (n, [w for _, w in sorted(why, key=lambda x: -x[0])]) for t, (n, why) in out.items()}
 

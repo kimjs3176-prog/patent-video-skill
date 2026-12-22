@@ -28,18 +28,23 @@ FLOOR = 1210  # the drawings run on below the 1080 px frame: with captions on, t
 # (the patent's field: livestock, rice and field crops, horticulture, forest products, fisheries, home devices, smart
 # farming, brewing, food processing, cooking, bio/lab)
 _CAST = [
-    (("animal",), ("farm", "cow", "farmer")),
-    (("rice", "seed", "tractor", "sun", "water"), ("field", "rice", "farmer")),
-    (("sprout", "leaf", "bee"), ("greenhouse", "plant", "farmer")),
+    (("animal", "meat"), ("farm", "cow", "farmer")),
+    (("pig",), ("farm", "pig", "farmer")),
+    (("milk",), ("farm", "dairy", "farmer")),
+    (("egg", "feather"), ("farm", "chicken", "farmer")),
+    (("rice", "seed", "tractor", "sun", "water", "drone", "spray", "map"), ("field", "rice", "farmer")),
+    (("sprout", "leaf", "bee", "apple", "carrot", "flower"), ("greenhouse", "plant", "farmer")),
     (("mushroom",), ("forest", "mushroom", "farmer")),
+    (("tree",), ("forest", "plant", "farmer")),
     (("fish",), ("sea", "fish", "farmer")),
     (("pot", "home"), ("home", "plant", "researcher")),
-    (("sensor", "chip", "fan", "snow", "drop"), ("smartfarm", "plant", "researcher")),
+    (("sensor", "chip", "fan", "snow", "drop", "phone", "camera", "wifi", "solar", "bulb"), ("smartfarm", "plant", "researcher")),
     (("beer", "cup"), ("brewery", "beer", "researcher")),
-    (("factory", "box", "gear", "bottle", "coins"), ("factory", "box", "researcher")),
-    (("bowl", "cookpot", "fork"), ("kitchen", "bowl", "researcher")),
+    (("factory", "box", "gear", "bottle", "coins", "truck", "recycle", "filter"), ("factory", "box", "researcher")),
+    (("bowl", "cookpot", "fork", "bread"), ("kitchen", "bowl", "researcher")),
 ]
-# hero "animal" or "bee" says livestock or insect, not which: the species named first in the title (then in the subtitle, the
+ANIMAL_HEROES = ("animal", "bee", "pig", "milk", "egg", "feather", "meat")
+# such a hero says livestock or insect, not always which: the species named first in the title (then in the subtitle, the
 # headline) decides. Short names that hide in other words (말랑, 한 개의, 벌크, 오리피스) are matched with what may follow or precede them
 _SPECIES = [(re.compile(k), v) for k, v in (
     ("젖소|낙농|착유|유우|원유", ("farm", "dairy", "farmer")),
@@ -80,7 +85,7 @@ def cast(c):
     hero = c.get("hero", "")
     typ = (c.get("signature") or {}).get("type", "") if isinstance(c.get("signature"), dict) else ""
     w, s, p = next((v for keys, v in _CAST if hero in keys), _BY_TYPE.get(typ, ("lab", "flask", "researcher")))
-    if hero in ("animal", "bee"):
+    if hero in ANIMAL_HEROES:
         w, s, p = species(c) or (w, s, p)
     o = c.get("illust") if isinstance(c.get("illust"), dict) else {}
     w = o.get("world", w) if o.get("world") in WORLDS else w

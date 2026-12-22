@@ -14,9 +14,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
+from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
+from visuals import ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
 FONT = """    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
@@ -43,10 +43,12 @@ def step_ring(ids, starts, carrier, border, tag_bg, pad, radius, lift=0, panel="
     starts[i] when it leaves step i-1 for step i. pad is how far the frame stands off the step (its border width, so the
     border sits on a card's edge). The frame is placed from a measure taken on every render, not once: a measure taken
     before the web fonts load put it off a card by the width the text later took, and one taken while the scene is hidden
-    (a seek past its end) reads every card as 0 x 0 and, cached, kept the frame there."""
+    (a seek past its end) reads every card as 0 x 0 and, cached, kept the frame there. A seek straight into the scene (a
+    still, or a render worker starting there) runs the timeline while the scene is still display: none: it is shown for
+    the length of the measure, or the frame stayed on the first step until the next move."""
     sel = json.dumps(ids)
     tag = (f'const tg = document.createElement("div"); tg.textContent = {json.dumps(carrier, ensure_ascii=False).replace("<", chr(92) + "u003c")}; '
-           'tg.style.cssText = "position:absolute;left:50%;top:0;transform:translate(-50%,-55%);padding:6px 20px;border-radius:999px;'
+           'tg.style.cssText = "position:absolute;left:50%;top:0;transform:translate(-50%,-78%);padding:6px 20px;border-radius:999px;'
            f'background:{tag_solid or border} {tag_bg if "gradient" in tag_bg else ""};color:{tag_fg};font-size:28px;font-weight:700;white-space:nowrap;letter-spacing:-0.01em"; rg.appendChild(tg);') if carrier else ""
     js = [f"""    {{
       const st = {sel}.map((id) => document.getElementById(id));
@@ -58,8 +60,12 @@ def step_ring(ids, starts, carrier, border, tag_bg, pad, radius, lift=0, panel="
       const pos = {{ p: 0 }};
       const draw = () => {{
         const i = Math.floor(pos.p), j = Math.min(st.length - 1, i + 1), f = pos.p - i;
-        const a = bx(st[i]), b = bx(st[j]);
-        if (!st[i].offsetWidth) return;
+        const hid = [];
+        if (!st[i].offsetWidth) for (let n = st[0]; n; n = n.parentElement) if (getComputedStyle(n).display === "none") {{
+          hid.push([n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]); n.style.setProperty("display", "block", "important"); }}
+        const seen = st[i].offsetWidth > 0, a = bx(st[i]), b = bx(st[j]);
+        hid.forEach(([n, v, pr]) => {{ if (v) n.style.setProperty("display", v, pr); else n.style.removeProperty("display"); }});
+        if (!seen) return;
         gsap.set(rg, {{ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, width: a.width + (b.width - a.width) * f, height: a.height + (b.height - a.height) * f }});
       }};
       tl.set(pos, {{ p: 0, onComplete: draw }}, {starts[0] - 0.05:.2f});
@@ -197,7 +203,8 @@ def d1(c, pal, d):
 
 
 def d2(c, pal, d):
-    rows = "".join(f'<div class="row" id="d2-r{i}"><div class="ic" style="width: 72px; height: 72px; border-radius: 22px">{icon(step_icon(ch["k"], "chart"), 44, "url(#d2-lg)", 6)}</div>'
+    ics = chip_icons(c["chips"][:4])
+    rows = "".join(f'<div class="row" id="d2-r{i}"><div class="ic" style="width: 72px; height: 72px; border-radius: 22px">{icon(ics[i], 44, "url(#d2-lg)", 6)}</div>'
                    f'<div><b>{E(ch["v"])}<em>{E(ch.get("u", ""))}</em></b><small>{E(ch["k"])}</small></div></div>' for i, ch in enumerate(c["chips"][:4]))
     a1, a2, a3 = pal
     body = f"""{grad_defs("d2-lg", darken(a1, 0.3), darken(a3, 0.2))}
@@ -214,7 +221,9 @@ def d2(c, pal, d):
     .row b { display: block; font-size: 46px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
     .row b em { font-style: normal; font-size: 28px; font-weight: 600; margin-left: 6px; color: #5d6862; }
     .row small { display: block; font-size: 28px; color: #5d6862; font-weight: 600; margin-top: 2px; }"""
-    js = "\n".join([up("#d2-e", 0.3), up("#d2-t", 0.45), up("#d2-b", 1.1), pop("#d2-card", 0.6), up(".row", 1.1, 0.3, 0.7, 24), '    tl.to("#d2-in", { scale: 1.025, duration: 6.5, ease: "none" }, 1);'])
+    js = "\n".join([up("#d2-e", 0.3), up("#d2-t", 0.45), up("#d2-b", 1.1), pop("#d2-card", 0.6), up(".row", 1.1, 0.3, 0.7, 24), '    tl.to("#d2-in", { scale: 1.025, duration: 6.5, ease: "none" }, 1);',
+                    *spotlight("#d2-r{i} .ic", c["chips"][:4], 2.9, d - 0.6, f'scale: 1.14, backgroundColor: "{rgba(a2, 0.5)}"', f'scale: 1, backgroundColor: "{rgba(a2, 0.16)}"'),
+                    *spotlight("#d2-r{i}", c["chips"][:4], 2.9, d - 0.6, "x: 16", "x: 0")])
     return scene("d2", 1920, 1080, css, body, js, "light")
 
 
@@ -225,17 +234,18 @@ def d3(c, pal, d):
     # step names share one size, fitted to the widest so a space-free 9em name stays on one line at six steps; at the
     # 28px type floor a name a few px too wide splits evenly (even_wrap) instead of leaving its last syllable alone
     tt = max(28, min(fit(st["n"], 34, span - 24) for st in steps))
-    nodes = "".join(f'<div class="tn{" k" if i == n - 1 else ""}" id="d3-n{i}" style="left: {span * (i + 0.5):.0f}px; width: {span - 20:.0f}px; margin-left: -{(span - 20) / 2:.0f}px">'
+    nodes = "".join(f'<div class="tn{" k" if i == n - 1 else ""}{"" if st["big"] else " nv"}" id="d3-n{i}" style="left: {span * (i + 0.5):.0f}px; width: {span - 20:.0f}px; margin-left: -{(span - 20) / 2:.0f}px">'
                     f'<div class="y">{E(st["big"])}<small>{E(st.get("u", ""))}</small></div><div class="dt">{icon(process_icon(c, st), 40, "currentColor", 6)}</div>'
                     f'<div class="tt">{even_wrap(st["n"], tt, span - 24)}</div><div class="dd">{E(st["d"])}</div></div>'
                     for i, st in enumerate(steps))
     a1, a2, _ = pal
     xs = [140 + span * (i + 0.5) for i in range(n)]
-    zoom = walk_zoom(n, 440, 790)
+    lines = min(4, max(line_count(st["d"], 28, span - 20) for st in steps))
+    dy = 0 if sum(bool(temp_range(st)) for st in steps) > 1 else 110  # no profile below the steps: title and steps sit around the frame's middle
+    zoom = walk_zoom(n, 440 + dy, 750 + 41 * lines + dy)
     T = [0.9 + i * (4.3 / (n - 1) if zoom > 1 else 6.6 / n) for i in range(n)]
     back = T[-1] + 0.95  # the camera pulls back once the last step is told; the temperature line is drawn then, under all of them
     prof_html, prof_js = temp_profile("d3", steps, xs, 820, 140, [back + 0.5 + i * (1.6 / n) for i in range(n)] if zoom > 1 else T, a1, "rgba(255,255,255,0.18)", caption="#a9b8ad", glide=min(0.7, 1.5 / n) if zoom > 1 else 0.7)
-    dy = 0 if prof_html else 110  # no profile below the steps: title and steps sit around the frame's middle
     body = f"""
       <div style="position: absolute; left: 0; right: 0; top: {150 + dy}px; text-align: center">
         <div class="eye" id="d3-e">기술 핵심</div>
@@ -250,6 +260,8 @@ def d3(c, pal, d):
     .tn {{ position: absolute; top: 0; text-align: center; }}
     .tn .y {{ height: 80px; font-family: Outfit, Pretendard; font-size: {fit(max((s["big"] for s in steps), key=len), 46, max(160, span - 40))}px; font-weight: 800; color: {a1}; white-space: nowrap; }}
     .tn .y small {{ font-size: 28px; margin-left: 4px; }}
+    .tn.nv {{ top: 64px; }}  /* no figure over the icon: the panel starts at the icon instead of wrapping an empty line */
+    .tn.nv .y {{ height: 16px; }}
     .tn .dt {{ width: 76px; height: 76px; border-radius: 50%; margin: 8px auto 0; background: #0c2216; border: 4px solid {a1}; color: {a1}; display: flex; align-items: center; justify-content: center; }}
     .tn.k .dt {{ background: {a1}; color: #08190f; box-shadow: 0 0 30px {a1}; }}
     .tn .tt {{ font-size: {tt}px; font-weight: 700; margin-top: 22px; letter-spacing: -0.03em; color: #fff; }}
@@ -266,7 +278,7 @@ def d3(c, pal, d):
     js.append(step_ring([f"d3-n{i}" for i in range(n)], [T[0] + 0.3] + [t + 0.05 for t in T[1:]], c["process"].get("carrier", ""), a1,
                         f"linear-gradient(100deg, {a1}, {a2})", 18, 28, panel=f"background:linear-gradient({rgba(a1, 0.08)},{rgba(a1, 0.08)}),#0c2216;box-shadow:0 0 40px {rgba(a1, 0.18)}",
                         behind=True, tag_fg="#08190f"))
-    return scene("d3", 1920, 1080, css, body, "\n".join(js), "dark")
+    return step_mark(scene("d3", 1920, 1080, css, body, "\n".join(js), "dark"), T)
 
 
 def d4(c, pal, d):
@@ -356,14 +368,14 @@ def df(c, pal, d):
     """Spec figures on mint glass cards; the card in focus lifts, the rest stay quiet. Steps as pictogram cards without figures."""
     a1, a2, a3 = pal
     figs = pick_figures(c, 4)
-    boxes = fig_boxes(len(figs) or min(4, len(c["process"]["steps"])), 150, 340, 1620, 600, 26)
+    boxes = fig_boxes(len(figs) or min(6, len(c["process"]["steps"])), 150, 340, 1620, 600, 26)
     if figs:
         cells = "".join(f'<div class="fg card" id="df-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
                         f'<div class="im"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div><div class="cp"><b>도면 {i + 1}</b> · 명세서 {f["page"]}쪽</div></div>'
                         for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
     else:
         cells = "".join(f'<div class="fg card" id="df-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
-                        f'<div class="im" style="display: flex; align-items: center; justify-content: center">{icon(process_icon(c, st), min(200, w * 0.5), "url(#df-lg)", 3)}</div>'
+                        f'<div class="im" style="display: flex; align-items: center; justify-content: center">{icon(process_icon(c, st), min(200, w * 0.5, h * 0.55), "url(#df-lg)", 3)}</div>'
                         f'<div class="cp"><b>0{i + 1}</b> · {E(st["n"])}</div></div>' for i, (st, (x, y, w, h)) in enumerate(zip(c["process"]["steps"], boxes)))
     body = f"""{grad_defs("df-lg", darken(a1, 0.3), darken(a3, 0.2))}
       <div style="position: absolute; left: 0; right: 0; top: 140px; text-align: center">
@@ -376,12 +388,13 @@ def df(c, pal, d):
     .fg .cp { position: absolute; left: 28px; bottom: 18px; font-size: 28px; font-weight: 600; color: #4f5b55; white-space: nowrap; }
     .fg .cp b { color: #13261c; }"""
     k = len(boxes)
-    step = (d - 2.6) / k
+    first = max(1.9, 1.75 + 0.18 * (k - 1))  # every card has landed before the first one lifts
+    step = (d - 0.7 - first) / k
     js = [up("#df-e", 0.3), up("#df-t", 0.45), up(".fg", 0.8, 0.18, 0.9, 40),
-          f'    tl.fromTo(".fg img", {{ scale: 1.1 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.8);',
+          f'    tl.fromTo(".fg .im > *", {{ scale: 1.1 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.8);',
           '    tl.fromTo(".fg .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.04 }, 1.0);']
     for i in range(k):
-        t = 1.9 + i * step
+        t = first + i * step
         js.append(f'    tl.to("#df-c{i}", {{ y: -16, boxShadow: "0 50px 110px rgba(20, 60, 30, 0.22)", duration: 0.5, ease: "expo.out" }}, {t:.2f});')
         if i < k - 1:
             js.append(f'    tl.to("#df-c{i}", {{ y: 0, boxShadow: "0 30px 80px rgba(20, 60, 30, 0.10)", duration: 0.5, ease: "expo.inOut" }}, {t + step - 0.05:.2f});')
@@ -510,6 +523,14 @@ def f2(c, pal, d):
     return scene("f2", 1080, 1920, f_css(pal), body, js, "nav")
 
 
+def f_title(tid, text, top, size=96, two=80):
+    """A scene title on one line; one that would shrink below 72 px for it takes two lines instead, starting a little higher."""
+    px = fit(plain(text), size, 920)
+    if px < 72:
+        px, top = max(px, wrap_fit(text.replace("|", ""), two, 920, 2)), top - 26
+    return f'<div class="t" id="{tid}" style="top: {top}px; font-size: {px}px">{grad_text(text, "acc")}</div>'
+
+
 def f3(c, pal, d):
     a, b, cc = pal
     steps = c["process"]["steps"][:6]
@@ -520,7 +541,7 @@ def f3(c, pal, d):
         rows += (f'<div class="ck" id="f3-r{i}" style="top: {i * rh}px"><i id="f3-b{i}">{icon(process_icon(c, st), 84, "#ffffff", 6)}</i>'
                  f'<div><b style="font-size: {fit(st["n"], 64, 710)}px">{E(st["n"])}</b><span style="font-size: {fit(line, 42, 710)}px">{E(line)}</span></div></div>')
     body = f"""
-      <div class="t" id="f3-t" style="top: 260px; font-size: {fit(plain(c["process"]["title"]), 96, 920)}px">{grad_text(c["process"]["title"], "acc")}</div>
+      {f_title("f3-t", c["process"]["title"], 260)}
       <div style="position: absolute; left: 100px; right: 80px; top: 460px; height: {rh * len(steps)}px">{rows}</div>"""
     css = f_css(pal) + """
     .ck { position: absolute; left: 0; right: 0; height: 150px; display: flex; align-items: center; gap: 36px; }
@@ -538,7 +559,7 @@ def f3(c, pal, d):
         js.append(up(f"#f3-r{i}", t, 0, 0.6, 30))
         js.append(f'    tl.to("#f3-b{i}", {{ backgroundColor: "{darken(b, 0.25)}", duration: 0.3 }}, {t + 0.45:.2f});')
         js.append(f'    tl.to("#f3-b{i} svg", {{ opacity: 1, duration: 0.2 }}, {t + 0.5:.2f});')
-    return scene("f3", 1080, 1920, css, body, "\n".join(js), "wht")
+    return step_mark(scene("f3", 1080, 1920, css, body, "\n".join(js), "wht"), [0.8 + i * gap for i in range(len(steps))])
 
 
 def f4(c, pal, d):
@@ -546,10 +567,10 @@ def f4(c, pal, d):
     pr = c["proof"]
     if pr.get("kind") == "anatomy":
         fm_html, fm_js = fig_markers(c, pr, "f4", (40, 40, 820, 740), 1.0, 0.45)
-        parts = "".join('<div class="pr">' + (f'<b>{E(str(p["ref"]))}</b>' if p.get("ref") else '<b>•</b>') + f'<span style="font-size: {fit(p["n"], 44, 300)}px">{E(p["n"])}</span></div>' for p in pr["parts"][:6])
+        parts = "".join('<div class="pr">' + (f'<b>{E(str(p["ref"]))}</b>' if p.get("ref") else '<b>•</b>') + f'<span style="font-size: {max(28, fit(p["n"], 44, 300))}px">{E(p["n"])}</span></div>' for p in pr["parts"][:6])
         pn = (len(pr["parts"][:6]) + 1) // 2
         body = f"""
-      <div class="t" id="f4-t" style="top: 230px; font-size: {fit(plain(pr.get("title", "핵심 |구성")), 84, 920)}px">{grad_text(pr.get("title", "핵심 |구성"), "acc")}</div>
+      {f_title("f4-t", pr.get("title", "핵심 |구성"), 230, 84, 68)}
       <div class="card" id="f4-c" style="top: 410px; height: {820 + pn * 104 + 50}px">
         <img id="f4-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 40px; top: 40px; width: 820px; height: 740px; object-fit: contain" />{fm_html}
         <div style="position: absolute; left: 50px; right: 40px; top: 820px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px">{parts}</div></div>"""
@@ -621,19 +642,23 @@ def ff(c, pal, d):
     """Two spec figures stacked as cards on the deep ground (pictogram cards when the spec has none)."""
     a, b, cc = pal
     figs = pick_figures(c, 2)
-    items = figs or [{"icon": process_icon(c, st), "n": st["n"]} for st in c["process"]["steps"][:2]]
+    items = figs or [{"icon": process_icon(c, st), "n": st["n"]} for st in c["process"]["steps"][:6]]
     cards = ""
+    rows = -(-len(items) // 2)
+    rh = 370 if rows > 2 else 570  # without figures: every step, two to a row
     for i, it in enumerate(items):
         top = 430 + i * 610
         inner = (f'<img src="assets/fig/{E(it["file"])}" alt="명세서 도면 {i + 1}" style="position: absolute; left: 30px; right: 30px; top: 28px; bottom: 88px; width: calc(100% - 60px); height: calc(100% - 116px); object-fit: contain" />'
-                 if figs else f'<div style="position: absolute; inset: 0 0 60px; display: flex; align-items: center; justify-content: center">{icon(it["icon"], 300, darken(b, 0.3), 4)}</div>')
-        cap = f"도면 {i + 1} · 명세서 {it['page']}쪽" if figs else f"STEP {i + 1} · {E(it['n'])}"
-        cards += f'<div class="card ffc" id="ff-c{i}" style="top: {top}px; height: {570 if len(items) > 1 else 1100}px">{inner}<div class="cp">{cap}</div></div>'
+                 if figs else f'<div style="position: absolute; inset: 0 0 60px; display: flex; align-items: center; justify-content: center">{icon(it["icon"], rh * 0.45, darken(b, 0.3), 4)}</div>')
+        cap = f"도면 {i + 1} · 명세서 {it['page']}쪽" if figs else f"{i + 1} · {E(it['n'])}"
+        at = (f"top: {top}px; height: {570 if len(items) > 1 else 1100}px" if figs else
+              f"top: {430 + (i // 2) * (rh + 30)}px; left: {90 + (i % 2) * 465}px; right: auto; width: 435px; height: {rh}px")
+        cards += f'<div class="card ffc" id="ff-c{i}" style="{at}">{inner}<div class="cp">{cap}</div></div>'
     body = f"""
       <div class="t" id="ff-t" style="top: 250px; font-size: 96px">{'명세서 <span class="acc">도면</span>' if figs else '공정 <span class="acc">한눈에</span>'}</div>{cards}"""
     css = f_css(pal) + """
     .ffc { overflow: hidden; }
-    .ffc .cp { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font-size: 38px; font-weight: 700; color: #55555a; }"""
+    .ffc .cp { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font-size: 36px; font-weight: 700; color: #55555a; white-space: nowrap; }"""
     js = "\n".join([up("#ff-t", 0.25), up(".ffc", 0.5, 0.3, 0.7, 50),
                     f'    tl.fromTo(".ffc img", {{ scale: 1.12 }}, {{ scale: 1, duration: {d - 0.5:.1f}, ease: "power1.out" }}, 0.5);' if figs else
                     '    tl.fromTo(".ffc .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.0, ease: "power2.out", stagger: 0.04 }, 0.7);'])
@@ -647,7 +672,7 @@ def f5(c, pal, d):
     chips = "".join(f'<div class="pt" id="f5-p{i}" style="left: {(i % 2) * 472}px; top: {(i // 2) * (th + 24)}px; height: {th}px"><b style="font-size: {fit(t["v"], 96, 370)}px">{E(t["v"])}</b><span style="font-size: {fit(t["l"], 48, 370)}px">{E(t["l"])}</span></div>'
                     for i, t in enumerate(tiles))
     body = f"""
-      <div class="t" id="f5-t" style="top: 260px; font-size: {fit(plain(c["features"].get("title", "핵심 |특장점")), 96, 920)}px">{grad_text(c["features"].get("title", "핵심 |특장점"), "acc")}</div>
+      {f_title("f5-t", c["features"].get("title", "핵심 |특장점"), 260)}
       <div style="position: absolute; left: 76px; top: 450px; width: 928px; height: 1190px">{chips}</div>"""
     css = f_css(pal) + f"""
     .pt {{ position: absolute; width: 456px; border-radius: 44px; display: flex; flex-direction: column; justify-content: center; background: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06); padding: 0 40px; outline: 6px solid rgba(255, 255, 255, 0); outline-offset: -6px; }}

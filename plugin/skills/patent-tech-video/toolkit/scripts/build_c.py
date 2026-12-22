@@ -14,13 +14,13 @@ import gsapjs  # noqa: E402
 from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
-from visuals import ITEM_CSS, spotlight, call_ring, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
+from visuals import ITEM_CSS, spotlight, call_ring, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, process_icons, step_icon  # noqa: E402
 
 W, H = 1080, 1920
 DARK, PAPER = "#0d0d12", "#f3efe6"
 SLOTS = [("c1", "c1-hook", 0.0, 5.0), ("c2", "c2-headline", 4.6, 4.4), ("c3", "c3-process", 8.6, 9.5),
-         ("c4", "c4-proof", 17.7, 10.0), ("cf", "cf-figures", 27.3, 4.9), ("c5", "c5-features", 31.8, 8.0),
-         ("c6", "c6-apps", 39.4, 4.8), ("c7", "c7-outro", 43.8, 5.7)]
+         ("c4", "c4-proof", 17.7, 10.0), ("cf", "cf-figures", 27.3, 4.9), ("c5", "c5-features", 31.8, 8.5),
+         ("c6", "c6-apps", 39.9, 4.8), ("c7", "c7-outro", 44.3, 5.2)]
 TOTAL = 49.5
 
 
@@ -77,10 +77,10 @@ def _later(i):
     return "visibility: hidden; " if i else ""
 
 
-def beats(sid, items, dur, start=0.35, ghost=True):
+def beats(sid, items, dur, start=0.35, ghost=True, T=None):
     """Hard-cut beats, each as long as its text needs; each beat div is shown from its start (later beats sit on top)."""
     n = len(items)
-    T = reading_starts(start, dur - start, items)
+    T = T or reading_starts(start, dur - start, items)
     js = []
     for i in range(n):
         t, span = T[i], (T[i + 1] if i + 1 < n else dur) - T[i]
@@ -240,41 +240,63 @@ def c4(c, pal, d):
     return page("c4", "".join(divs) + src, "\n".join(js + count_js), DARK, extra)
 
 
+def steps_list(c, pal, d):
+    """The figure scene of a patent without figures: every step on one field, number, pictogram and name, one after the other."""
+    steps, bg = c["process"]["steps"][:6], fields(pal)[2]
+    fg, n = ink(bg), len(steps)
+    pitch = min(210, 960 / n)
+    size = min(fit(st["n"], 84, 600) for st in steps)
+    icons = process_icons(c, steps)
+    rows = "".join(f"""
+        <div class="st" id="cf-s{i}" style="top: {450 + i * pitch:.0f}px; height: {pitch:.0f}px"><b>{i + 1}</b>{icon(icons[i], 116, fg, 5)}<span style="font-size: {size}px">{E(st["n"])}</span></div>"""
+                   for i, st in enumerate(steps))
+    body = f"""
+      <div class="beat" id="cf-b0" style="background: {bg}; color: {fg}">
+        <div class="ghost" style="color: {fg}" data-layout-ignore>STEP</div>
+        <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.12em">AT A GLANCE</div>
+        <div class="k pop" style="top: 310px; font-size: 92px">공정 한눈에</div>{rows}
+      </div>"""
+    css = """
+    .st { position: absolute; left: 72px; right: 72px; display: flex; align-items: center; gap: 44px; font-weight: 800; white-space: nowrap; letter-spacing: -0.03em; }
+    .st b { width: 60px; font-size: 64px; opacity: 0.55; }"""
+    _, js = beats("cf", [c], d - 0.4)
+    gap = (d - 2.2) / n
+    js += [f'    tl.fromTo("#cf-s{i}", {{ opacity: 0, x: 120 }}, {{ opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }}, {0.45 + i * gap:.2f});\n'
+           f'    tl.fromTo("#cf-s{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.7, ease: "power2.out" }}, {0.5 + i * gap:.2f});'
+           for i in range(n)]
+    return page("cf", body, "\n".join(js), bg, css)
+
+
 def cf(c, pal, d):
-    """Spec-figure montage: one figure per beat on alternating fields; without figures, step pictograms instead."""
+    """Spec-figure montage: one figure per beat on alternating fields; without figures, the whole process on one field."""
     fl = fields(pal)
-    figs = pick_figures(c, 3)
-    items = figs or [{"icon": process_icon(c, st), "n": st["n"]} for st in c["process"]["steps"][:3]]
+    items = pick_figures(c, 3)
+    if not items:
+        return steps_list(c, pal, d)
     divs = []
     for i, it in enumerate(items):
         bg = fl[(i + 2) % len(fl)]
         fg = ink(bg)
-        if figs:
-            art = (f'<div class="pop" style="position: absolute; left: 72px; right: 72px; top: 450px; height: 880px; background: #fff; border-radius: 12px; overflow: hidden">'
-                   f'<img src="assets/fig/{E(it["file"])}" alt="명세서 도면 {i + 1}" style="position: absolute; inset: 24px; width: calc(100% - 48px); height: calc(100% - 48px); object-fit: contain" /></div>')
-            cap, name = "", "명세서 도면"
-            tag = f" · {it['page']}쪽"
-        else:
-            art = f'<div class="pop" style="position: absolute; left: 0; right: 0; top: 500px; text-align: center">{icon(it["icon"], 620, fg, 4)}</div>'
-            cap = f'<div class="k pop" style="top: 1190px; font-size: {fit(it["n"], 88, 936)}px">{E(it["n"])}</div>'
-            name, tag = "공정 한눈에", ""
         divs.append(f"""
       <div class="beat" id="cf-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
-        <div class="ghost" style="color: {fg}" data-layout-ignore>{"FIG" if figs else f"{i + 1:02d}"}</div>
-        <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.12em">{"FIG" if figs else "STEP"} {i + 1:02d} / {len(items) if figs else len(c["process"]["steps"][:6]):02d}{tag}</div>
-        <div class="k pop" style="top: 320px; font-size: 92px">{name}</div>
-        {art}{cap}
+        <div class="ghost" style="color: {fg}" data-layout-ignore>FIG</div>
+        <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.12em">FIG {i + 1:02d} / {len(items):02d} · {it["page"]}쪽</div>
+        <div class="k pop" style="top: 320px; font-size: 92px">명세서 도면</div>
+        <div class="pop" style="position: absolute; left: 72px; right: 72px; top: 450px; height: 880px; background: #fff; border-radius: 12px; overflow: hidden"><img src="assets/fig/{E(it["file"])}" alt="명세서 도면 {i + 1}" style="position: absolute; inset: 24px; width: calc(100% - 48px); height: calc(100% - 48px); object-fit: contain" /></div>
       </div>""")
     T, js = beats("cf", items, d - 0.4)
-    js += [f'    tl.fromTo("#cf-b{i} img", {{ scale: 1.15 }}, {{ scale: 1, duration: 1.6, ease: "power2.out" }}, {t:.2f});' for i, t in enumerate(T)] if figs else []
-    js += [f'    tl.fromTo("#cf-b{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.9, ease: "power2.out", stagger: 0.04 }}, {t + 0.1:.2f});'
-           for i, t in enumerate(T)] if not figs else []
+    js += [f'    tl.fromTo("#cf-b{i} img", {{ scale: 1.15 }}, {{ scale: 1, duration: 1.6, ease: "power2.out" }}, {t:.2f});' for i, t in enumerate(T)]
     return page("cf", "".join(divs), "\n".join(js), fl[2])
 
 
 def c5(c, pal, d):
+    import narration
     fl = fields(pal)
     tiles = c["features"]["tiles"][:6]
+    story = narration.tile_story(c, tiles, d - 0.7)  # the tiles the caption names come first, while it names them
+    T = None
+    if story:
+        tiles, T = [tiles[i] for i in story[0]], [round(0.3 + t, 2) for t in story[1]]
     divs = []
     for i, t in enumerate(tiles):
         bg = fl[(i + 2) % len(fl)]
@@ -286,7 +308,9 @@ def c5(c, pal, d):
         <div class="k pop" style="top: 560px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(t["v"], 330, 940)}px; line-height: 1.05; white-space: nowrap">{E(t["v"])}</div>
         <div class="k pop" style="top: 1010px; font-size: {fit(t["l"], 112, 936)}px">{E(t["l"])}</div>
       </div>""")
-    _, js = beats("c5", tiles, d - 0.4, 0.3)
+    _, js = beats("c5", tiles, d - 0.4, 0.3, T=T)
+    if story:
+        divs.append(f'<!-- tile-beats: {" ".join(f"{t:.2f}" for t in T)} of {d - 0.4:.2f} -->')
     return page("c5", "".join(divs), "\n".join(js), fl[2])
 
 

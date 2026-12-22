@@ -21,10 +21,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
 import illust  # noqa: E402
-from build import beat_mark, reading_starts, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
+from build import beat_mark, step_mark, reading_starts, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import ITEM_CSS, call_ring, spotlight, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, STEP_ICONS, clean_steps  # noqa: E402
+from visuals import ITEM_CSS, call_ring, spotlight, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, chip_icons, clean_steps  # noqa: E402
 
 INK = "#2b2320"
 MUTED = "#6e6157"
@@ -137,12 +137,7 @@ def j2(c, pal, d):
     y0, bh, gap = 400, 118, 22
     lines, bub = "", ""
     fx, fy = illust.focus(S, sx, 930, H)
-    seen, ics = set(), []
-    for ch in chips:  # one pictogram per chip, never the same twice (four spec chips all came out as thermometers)
-        fits = [name for keys, name in STEP_ICONS if any(w in ch["k"] for w in keys)] or ["chart"]
-        ic = next((x for x in fits if x not in seen), "") or next(x for x in ("gear", "chart", "drop", "spark", "shield", "flask", "box") if x not in seen)
-        seen.add(ic)
-        ics.append(ic)
+    ics = chip_icons(chips)
     for i, ch in enumerate(chips):
         y = y0 + i * (bh + gap)
         lines += (f'<g id="{p}-l{i}" opacity="0"><path d="M{fx:.0f} {fy:.0f} C {fx + 200:.0f} {fy:.0f}, {1000} {y + bh / 2:.0f}, {1086} {y + bh / 2:.0f}" '
@@ -153,7 +148,7 @@ def j2(c, pal, d):
     note = c["process"].get("note", "")
     body = stage(p, wsvg + haze_svg(0.12) + glow(p, sx, 930 - H * 0.5, H * 0.95) + lines + ssvg) + title(p, "발명 개요", grad_text(c["headline"], "ac"), 58, note) + bub
     css = f"""
-    .cb {{ position: absolute; left: 1090px; width: 690px; height: {bh}px; display: flex; align-items: center; gap: 24px; padding: 0 30px; border-radius: 26px; }}
+    .cb {{ outline: 5px solid rgba(255, 255, 255, 0); position: absolute; left: 1090px; width: 690px; height: {bh}px; display: flex; align-items: center; gap: 24px; padding: 0 30px; border-radius: 26px; }}
     .cb .ic {{ flex: none; width: 80px; height: 80px; border-radius: 24px; background: {tint(pal[1], 0.82)}; display: flex; align-items: center; justify-content: center; }}
     .cb small {{ display: block; font-size: 28px; font-weight: 600; color: {MUTED}; white-space: nowrap; }}
     .cb b {{ display: block; font-weight: 800; letter-spacing: -0.03em; color: {INK}; white-space: nowrap; line-height: 1.15; }}
@@ -165,6 +160,7 @@ def j2(c, pal, d):
         js.append(f'    tl.fromTo("#{p}-l{i}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4, ease: "power1.out" }}, {t:.2f});')
         js.append(f'    tl.fromTo("#{p}-b{i}", {{ opacity: 0, scale: 0.6, x: -80 }}, {{ opacity: 1, scale: 1, x: 0, duration: 0.7, ease: "back.out(1.7)" }}, {t + 0.1:.2f});')
         js.append(f'    tl.fromTo("#{p}-b{i} .ic", {{ rotation: -20, scale: 0.4 }}, {{ rotation: 0, scale: 1, duration: 0.6, ease: "back.out(2.2)" }}, {t + 0.3:.2f});')
+    js += spotlight(f"#{p}-b{{i}}", chips, 1.0 + 0.45 * len(chips) + 0.4, d - 0.6, f'scale: 1.04, outlineColor: "{a}"', 'scale: 1, outlineColor: "rgba(255, 255, 255, 0)"')
     return jscene(p, pal, css, body, js)
 
 
@@ -238,7 +234,7 @@ def j3(c, pal, d):
         js.append(f'    tl.to("#{p}-w{i}", {{ opacity: 0, duration: 0.3 }}, {t - 0.05:.2f});')
         js.append(f'    tl.fromTo("#{p}-c{i} .ic", {{ scale: 0.3, rotation: -30 }}, {{ scale: 1, rotation: 0, duration: 0.6, ease: "back.out(2.4)" }}, {t + 0.1:.2f});')
         js.append(f'    tl.to("#{p}-tkb", {{ scaleY: 0.86, svgOrigin: "0 {ry + 4}", duration: 0.12, ease: "power1.out", yoyo: true, repeat: 1 }}, {t:.2f});')
-    return jscene(p, pal, css, body, js)
+    return step_mark(jscene(p, pal, css, body, js), T)
 
 
 # ------------------------------------------------------------------------------------------------------------------ j4
@@ -345,7 +341,7 @@ def j4(c, pal, d):
                 js.append(f'    tl.to("#{p}-ck{i - 1}", {{ opacity: 0, duration: 0.3, ease: "power2.in" }}, {T[i] - 0.4:.2f});')
             js += item_swap(p, i, T, keep)
             js.append(count(f"{p}-n{i}", big, T[i]))
-            tc = T[i] + min(2.4, (T[i + 1] if i + 1 < k else d) - T[i] - 0.8)
+            tc = T[i] + min(2.4, (T[i + 1] if i + 1 < k else d) - T[i] - 1.05)  # the pop (0.6 s) ends before the mark leaves (0.4 s ahead of the next)
             over += illust.check(f"{p}-ck{i}", hx, hy)
             over += "".join(illust.sparkle(f"{p}-sp{i}{q}", hx + dx, hy + dy, 0.8) for q, (dx, dy) in enumerate(((-84, 10), (80, -24), (46, 64))))
             js += [illust.pop(f"#{p}-ck{i}", f"{hx} {hy}", tc, 0.6, "back.out(2.2)")] + act.hop(tc)
@@ -366,7 +362,7 @@ def jf(c, pal, d):
     a = acc(pal)
     figs = pick_figures(c, 4)
     steps = c["process"]["steps"]
-    k = len(figs) or min(4, len(steps))
+    k = len(figs) or min(6, len(steps))
     boxes = fig_boxes(k, 170, 330, 1580, 570, 44)
     big = c["features"].get("big") or {}
     side = len(figs) == 1 and bool(big.get("l"))
@@ -395,7 +391,7 @@ def jf(c, pal, d):
             f = figs[i]
             inner = f'<div class="im"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div><div class="cp"><b>도면 {i + 1}</b> · 명세서 {f["page"]}쪽</div>'
         else:
-            inner = (f'<div class="im" style="display: flex; align-items: center; justify-content: center">{icon(icons[i], min(200, w * 0.45), a, 3)}</div>'
+            inner = (f'<div class="im" style="display: flex; align-items: center; justify-content: center">{icon(icons[i], min(200, w * 0.45, h * 0.5), a, 3)}</div>'
                      f'<div class="cp"><b>{i + 1:02d}</b> · {E(steps[i]["n"])}</div>')
         cells += (f'<div class="fg" id="{p}-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px; transform: rotate({rot}deg)">'
                   f'{inner}<i class="pin"></i></div>')
@@ -416,7 +412,7 @@ def jf(c, pal, d):
     if note:
         js.append(f'    tl.fromTo("#{p}-nt", {{ opacity: 0, x: -70, scale: 0.92 }}, {{ opacity: 1, x: 0, scale: 1, duration: 0.7, ease: "back.out(1.5)" }}, 1.3);')
         js.append(f'    tl.fromTo("#{p}-nt i", {{ scaleX: 0, transformOrigin: "0% 50%" }}, {{ scaleX: 1, duration: 0.6, ease: "power3.out" }}, 1.8);')
-    js.append(f'    tl.fromTo(".fg img", {{ scale: 1.08 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.8);')
+    js.append(f'    tl.fromTo(".fg .im > *", {{ scale: 1.08 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.8);')
     js.append('    tl.fromTo(".fg .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.04 }, 1.0);')
     step = (d - 2.8) / k
     for i in range(k):

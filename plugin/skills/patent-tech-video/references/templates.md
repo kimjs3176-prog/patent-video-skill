@@ -54,9 +54,9 @@
 ## J 일러스트 스토리 (tools/build_j.py) 16:9 · 60초
 외부 그림 없이 코드로 그린 평면 벡터 일러스트(`tools/illust.py`). 부위마다 따로 움직인다(꼬리·머리·잎·벼 이삭이 제 박자로 흔들림, 눈 깜박임, 팔 흔들기·가리키기, 등장은 살짝 튀어 오르는 팝).
 대표 아이콘(`hero`)이 특허 분야에 맞는 배경·주인공을 고른다(11가지):
-animal→농장·소, rice/seed/tractor/sun/water→논·벼, sprout/leaf/bee→온실·화분, mushroom→숲·버섯(통나무), fish→바다(부두)·수조,
-pot/home→집·화분, sensor/chip/fan/snow/drop→스마트팜(LED 재배 선반)·화분, beer/cup→양조장·맥주, factory/box/gear/bottle/coins→가공 공장·제품 상자,
-bowl/cookpot/fork→주방·그릇, 그 밖→실험실·플라스크(바깥 배경은 농부, 실내는 연구원). hero가 안 맞으면 `signature.type`으로 고른다
+animal/meat→농장·소, pig→농장·돼지, milk→농장·젖소, egg/feather→농장·닭, rice/seed/tractor/sun/water/drone/spray/map→논·벼, sprout/leaf/bee/apple/carrot/flower→온실·화분, mushroom→숲·버섯(통나무), tree→숲·화분, fish→바다(부두)·수조,
+pot/home→집·화분, sensor/chip/fan/snow/drop/phone/camera/wifi/solar/bulb→스마트팜(LED 재배 선반)·화분, beer/cup→양조장·맥주, factory/box/gear/bottle/coins/truck/recycle/filter→가공 공장·제품 상자,
+bowl/cookpot/fork/bread→주방·그릇, 그 밖→실험실·플라스크(바깥 배경은 농부, 실내는 연구원). hero가 안 맞으면 `signature.type`으로 고른다
 (lineage→온실, loop→스마트팜, journey→공장). hero가 `animal`·`bee`면 제목(없으면 부제·헤드라인)에 먼저 나온 축종이 주인공이 된다: 한우·소, 젖소·낙농, 돼지·양돈, 닭·육계·계란, 오리, 염소·산양, 경주마·말,
 반려견·강아지·펫, 고양이, 꿀벌·양봉, 누에·양잠(개·고양이는 집, 꿀벌은 숲, 나머지는 농장). 축종이 안 나오면 animal은 소, bee는 화분.
 같은 배경이라도 출원번호로 하늘색(낮·노을·맑음)·해·구름·나무 위치·벽 색·시계가 달라진다.

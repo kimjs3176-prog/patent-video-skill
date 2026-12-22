@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
-from build import beat_mark, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
+from build import beat_mark, step_mark, line_count, name_size, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
@@ -138,7 +138,8 @@ def g2(c, pal, d):
     js = gjs + [up("#g2-l", 0.3), up("#g2-t", 0.45), up("#g2-b", 1.2),
                 '    tl.fromTo("#g2-top", { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: "expo.out" }, 0.6);',
                 up(".sr", 0.9, 0.35, 0.7, 24), up("#g2-ft", 1.0),
-                '    tl.fromTo("#g2-in > div:not(.vr):not(.hr)", { x: 0 }, { x: -18, duration: 5, ease: "none" }, 1.5);']
+                '    tl.fromTo("#g2-in > div:not(.vr):not(.hr)", { x: 0 }, { x: -18, duration: 5, ease: "none" }, 1.5);',
+                *spotlight("#g2-r{i} b", c["chips"][:4], 2.8, d - 0.6, f'x: -14, color: "{RED}"', 'x: 0, color: "#0e0e0e"')]
     return scene("g2", 1920, 1080, css, body, "\n".join(js), "paper")
 
 
@@ -152,7 +153,7 @@ def g3(c, pal, d):
         cols += (f'<div class="col" id="g3-c{i}" style="left: {x:.0f}px; width: {cw:.0f}px">'
                  f'<div class="ix ar">0{i + 1}</div><div class="pg">{icon(process_icon(c, st), 84, "#0e0e0e", 4)}</div>'
                  f'<div class="bg ar" style="font-size: {fit(st["big"] + st.get("u", ""), 76, cw - 56)}px">{E(st["big"])}<small>{E(st.get("u", ""))}</small></div>'
-                 f'<div class="nm" style="font-size: {fit(st["n"], 38, cw - 56)}px">{E(st["n"])}</div><div class="ds">{E(st["d"])}</div></div>')
+                 f'<div class="nm" style="{name_size(st["n"], 38, cw - 56)}">{E(st["n"])}</div><div class="ds">{E(st["d"])}</div></div>')
     grid, gjs = g_grid("g3", (120,))
     body = f"""{grid}
       <div style="position: absolute; left: 160px; top: 160px; width: 1600px">
@@ -171,7 +172,7 @@ def g3(c, pal, d):
     .col .bg small { font-size: 30px; margin-left: 4px; color: #5c5c5c; }
     .col .nm { margin-top: 34px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
     .col .ds { margin-top: 14px; font-size: 28px; font-weight: 500; color: #5c5c5c; line-height: 1.45; }"""
-    zoom = walk_zoom(n, 409, 870)
+    zoom = walk_zoom(n, 409, 870 + 67 * any(fit(st["n"], 38, cw - 56) < 28 for st in steps))  # a name on two lines pushes its text down
     T = [1.0 + i * (4.1 / (n - 1) if zoom > 1 else 6.4 / n) for i in range(n)]
     js = gjs + camera_walk("#g3-cam", [120 + (i + 0.5) * cw for i in range(n)], T, zoom, 409, T[-1] + 0.9, 120, 1800) + [up("#g3-l", 0.3), up("#g3-t", 0.45),
                 '    tl.fromTo("#g3-line", { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: "expo.out" }, 0.6);',
@@ -182,7 +183,7 @@ def g3(c, pal, d):
         if i:
             js.append(f'    tl.to("#g3-mk", {{ x: {i * cw:.0f}, duration: 0.6, ease: "expo.inOut" }}, {t - 0.1:.2f});')
     js.append(up("#g3-ft", T[-1] + 1.4 if zoom > 1 else 1.0))  # the page line comes in with the whole row: close up, the steps reach into its place
-    return scene("g3", 1920, 1080, css, body, "\n".join(js), "paper")
+    return step_mark(scene("g3", 1920, 1080, css, body, "\n".join(js), "paper"), T)
 
 
 def g4(c, pal, d):
@@ -220,6 +221,9 @@ def g4(c, pal, d):
         js = js + fm_js
         return scene("g4", 1920, 1080, css, body, "\n".join(js), "paper")
     items, T = items_of(pr, d)
+    # a chart whose column labels take three or more lines stands higher: they end above the source line
+    lift = 38 * max([0] + [line_count(br["l"], 28, 760 / len(bs) - 12) - 2 for it in items if (bs := fit_bars(it.get("bars"), 4)) for br in bs])
+    lift = min(lift, 114)
     blocks, js = beat_mark(T), list(gjs)
     was = None
     for i, it in enumerate(items):
@@ -239,7 +243,7 @@ def g4(c, pal, d):
                 vis += (f'<div class="vb{" hi" if br.get("hi") else ""}" id="g4-b{i}-{j}" style="left: {cx - bw / 2:.0f}px; width: {bw:.0f}px; height: {h:.0f}px"></div>'
                         f'<div class="vv ar" id="g4-v{i}-{j}" style="left: {cx - slot / 2:.0f}px; width: {slot:.0f}px; bottom: {h + 14:.0f}px{"; color: " + RED if br.get("hi") else ""}">{E(br.get("t", ""))}</div>'
                         f'<div class="vl" style="left: {cx - slot / 2 + 6:.0f}px; width: {slot - 12:.0f}px">{E(br["l"])}</div>')
-            right = (f'<div style="position: absolute; left: 1020px; top: 300px; width: 760px; height: 560px">'
+            right = (f'<div style="position: absolute; left: 1020px; top: {300 - lift}px; width: 760px; height: 560px">'
                      f'<div style="position: absolute; left: 0; right: 0; top: 0; height: 560px">{vis}</div>'
                      f'<div style="position: absolute; left: 0; right: 0; top: 560px; height: 3px; background: #0e0e0e"></div></div>')
             for j, br in enumerate(bars):
@@ -270,6 +274,19 @@ def g4(c, pal, d):
     return scene("g4", 1920, 1080, css, body, "\n".join(x for x in js if x), "paper")
 
 
+def gf_focus(boxes, d):
+    """The red frame that goes from card to card, (html, js): figures or, without them, the steps in turn."""
+    sel = "".join(f'<div class="sel" id="gf-s{i}" style="left: {x - 10:.0f}px; top: {y - 10:.0f}px; width: {w + 20:.0f}px; height: {h + 20:.0f}px" data-layout-ignore></div>'
+                  for i, (x, y, w, h) in enumerate(boxes))
+    step, js = (d - 3.0) / max(1, len(boxes)), []
+    for i in range(len(boxes)):
+        t = 2.0 + i * step
+        js.append(f'    tl.fromTo("#gf-s{i}", {{ opacity: 0, scale: 1.04 }}, {{ opacity: 1, scale: 1, duration: {min(0.45, step * 0.6):.2f}, ease: "expo.out" }}, {t:.2f});')
+        if i < len(boxes) - 1:
+            js.append(f'    tl.to("#gf-s{i}", {{ opacity: 0, duration: {min(0.3, step * 0.4):.2f} }}, {t + step - 0.05:.2f});')
+    return sel, js
+
+
 def gf(c, pal, d):
     figs = pick_figures(c, 4)
     grid, gjs = g_grid("gf", (120,))
@@ -288,26 +305,22 @@ def gf(c, pal, d):
         steps = c["process"]["steps"][:6]
         boxes = fig_boxes(len(steps), 120, 340, 1680, 560)
         cells = "".join(f'<div class="fr" id="gf-f{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
-                        f'<div class="im" style="display: flex; align-items: center; justify-content: center">{icon(process_icon(c, st), min(220, w * 0.6), "#0e0e0e", 3)}</div>'
+                        f'<div class="im" style="display: flex; align-items: center; justify-content: center">{icon(process_icon(c, st), min(220, w * 0.6, h * 0.55), "#0e0e0e", 3)}</div>'
                         f'<div class="cp"><b class="ar">0{i + 1}</b>{E(st["n"])}</div></div>' for i, (st, (x, y, w, h)) in enumerate(zip(steps, boxes)))
-        js = gjs + [up("#gf-l", 0.3), up("#gf-t", 0.45), up(".fr", 0.8, 0.25, 0.8, 30), draw(".fr .ic", 1.0, 1.4, 0.04)]
-        return scene("gf", 1920, 1080, css, grid + head + cells + g_foot("gf", c, 5, "도면"), "\n".join(js), "paper")
+        js = gjs + [up("#gf-l", 0.3), up("#gf-t", 0.45), up(".fr", 0.8, 0.25, 0.8, 30), draw(".fr .ic", 1.0, 1.4, 0.04),
+                    f'    tl.fromTo(".fr svg", {{ scale: 1.14 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.7);']
+        sel, moves = gf_focus(boxes, d)
+        return scene("gf", 1920, 1080, css, grid + head + cells + sel + g_foot("gf", c, 5, "공정 한눈에"), "\n".join(js + moves), "paper")
     boxes = fig_boxes(len(figs), 120, 340, 1680, 600)
     cells = "".join(f'<div class="fr" id="gf-f{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
                     f'<div class="im"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div>'
                     f'<div class="cp"><b class="ar">FIG {i + 1:02d}</b>명세서 도면 · {f["page"]}쪽</div></div>' for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
-    sel = "".join(f'<div class="sel" id="gf-s{i}" style="left: {x - 10:.0f}px; top: {y - 10:.0f}px; width: {w + 20:.0f}px; height: {h + 20:.0f}px" data-layout-ignore></div>'
-                  for i, (x, y, w, h) in enumerate(boxes))
+    sel, moves = gf_focus(boxes, d)
     js = gjs + [up("#gf-l", 0.3), up("#gf-t", 0.45),
                 '    tl.fromTo(".fr", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "expo.inOut", stagger: 0.3 }, 0.7);',
                 f'    tl.fromTo(".fr img", {{ scale: 1.14 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.7);',
                 ]
-    step = (d - 3.0) / max(1, len(figs))
-    for i in range(len(boxes)):
-        t = 2.0 + i * step
-        js.append(f'    tl.fromTo("#gf-s{i}", {{ opacity: 0, scale: 1.04 }}, {{ opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }}, {t:.2f});')
-        if i < len(boxes) - 1:
-            js.append(f'    tl.to("#gf-s{i}", {{ opacity: 0, duration: 0.3 }}, {t + step - 0.05:.2f});')
+    js += moves
     js.append(up("#gf-ft", 1.0))
     return scene("gf", 1920, 1080, css, grid + head + cells + sel + g_foot("gf", c, 5, "도면"), "\n".join(js), "paper")
 
@@ -444,8 +457,10 @@ def h1(c, pal, d):
     pts, paths = radial(cx, cy, 250, 250, [i * 45 - 90 for i in range(8)], 80)
     links = "".join(f'<path class="lk" d="{p}" pathLength="1" />' for p in paths)
     dots = "".join(f'<div class="nd" style="left: {x - 20:.0f}px; top: {y - 20:.0f}px"></div>' for x, y in pts)
-    chips = "".join(f'<div class="cp pill"><b class="mr">{E(ch["v"])}<small>{E(ch.get("u", ""))}</small></b><span>{E(ch["k"])}</span></div>'
-                    for ch in c["chips"][:4])
+    wide = [em_width(ch["v"]) * 36 + em_width(ch.get("u", "")) * 28 + em_width(ch["k"]) * 28 + 84 for ch in c["chips"][:4]]
+    tight = max(wide[0::2], default=0) + max(wide[1::2], default=0) > 900  # side by side they would leave the frame: value over label
+    chips = "".join(f'<div class="cp pill" id="h1-c{i}"><b class="mr"{f""" style="font-size: {fit(ch["v"] + ch.get("u", ""), 36, 350)}px" """ if tight else ""}>{E(ch["v"])}<small>{E(ch.get("u", ""))}</small></b><span>{E(ch["k"])}</span></div>'
+                    for i, ch in enumerate(c["chips"][:4]))
     hl = c["headline"]
     body = f"""
       <svg width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore><g fill="none" stroke="{node}" stroke-width="3" stroke-linecap="round">{links}</g>
@@ -458,13 +473,15 @@ def h1(c, pal, d):
         <div class="h" id="h1-t" style="margin-top: 48px; font-size: 68px">{accent(hl, "ct")}<span style="color: {ct}">.</span></div>
         <div class="sub" id="h1-s" style="margin-top: 34px">{E(c["sub"])}</div>
         <div id="h1-n" class="mr ct" style="position: absolute; display: inline-block; left: 64px; bottom: 56px; font-size: {fit(plain(c["name"]), 52, 630)}px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap">{plain(c["name"])}</div></div>
-      <div style="position: absolute; left: 960px; top: 780px; width: 840px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px">{chips}</div>"""
+      <div style="position: absolute; left: 960px; top: 780px; width: 840px; display: grid; grid-template-columns: {"minmax(0, 1fr) minmax(0, 1fr)" if tight else "1fr 1fr"}; gap: 18px 20px">{chips}</div>"""
     css = h_css(c) + f"""
     .nd {{ position: absolute; width: 40px; height: 40px; border-radius: 50%; background: {node}; box-shadow: 0 8px 20px {rgba(node, 0.35)}; }}
-    .cp {{ height: 84px; display: flex; align-items: center; gap: 16px; padding: 0 30px; white-space: nowrap; }}
+    .cp {{ outline: 4px solid rgba(255, 255, 255, 0); height: 84px; display: flex; align-items: center; gap: 16px; padding: 0 30px; white-space: nowrap; }}
     .cp b {{ font-size: 36px; font-weight: 800; color: {ct}; }}
     .cp b small {{ font-size: 28px; margin-left: 4px; }}
     .cp span {{ font-size: 28px; font-weight: 600; color: #6c675d; }}"""
+    if tight:
+        css += "\n    .cp { height: 94px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 0 34px; line-height: 1.22; }"
     js = [pop("#h1-card", 0.1), up("#h1-e", 0.4), up("#h1-i", 0.55),
           '    tl.fromTo("#h1-t", { opacity: 0.3, y: 30 }, { opacity: 1, y: 0, duration: 1.1, ease: "expo.out" }, 0.3);',
           up("#h1-s", 1.4), particle_text("#h1-n", 1.6, 2.6, core),
@@ -474,7 +491,8 @@ def h1(c, pal, d):
           '    tl.fromTo(".nd", { scale: 0 }, { scale: 1, duration: 0.6, ease: "back.out(1.7)", stagger: 0.07 }, 1.5);',
           '    tl.to(".nd", { y: -10, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.15 }, 2.3);',
           '    tl.to("#h1-core", { scale: 1.06, duration: 2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 2.5);',
-          up(".cp", 2.6, 0.15, 0.7, 24)]
+          up(".cp", 2.6, 0.15, 0.7, 24),
+          *spotlight("#h1-c{i}", c["chips"][:4], 3.9, d - 0.6, f'outlineColor: "{core}"', 'outlineColor: "rgba(255, 255, 255, 0)"')]
     return hscene("h1", c, d, css, body, "\n".join(js), enter=False)
 
 
@@ -498,7 +516,7 @@ def h2(c, pal, d):
         nodes += (f'<div class="wn" id="h2-n{i}" style="left: {x - 48:.0f}px; top: {y - 48:.0f}px; border-color: {core if last else node}">{icon(process_icon(c, st), 56, ct, 5)}</div>'
                   f'<div class="wv mr" id="h2-v{i}" style="left: {x - span / 2:.0f}px; width: {span:.0f}px; top: {y - 150:.0f}px; font-size: {fit(st["big"] + st.get("u", ""), 46, span - 30)}px">{E(st["big"])}<small>{E(st.get("u", ""))}</small></div>')
         cards += (f'<div class="wc card" id="h2-c{i}" style="left: {x - cw / 2:.0f}px; width: {cw:.0f}px; top: 640px">'
-                  f'<div class="ix mr">STEP 0{i + 1}</div><b style="font-size: {fit(st["n"], 36, cw - 48)}px">{E(st["n"])}</b><span>{E(st["d"])}</span></div>')
+                  f'<div class="ix mr">STEP 0{i + 1}</div><b style="{name_size(st["n"], 36, cw - 48)}">{E(st["n"])}</b><span>{E(st["d"])}</span></div>')
     js_pts = ",".join(f"[{x:.0f},{y:.0f}]" for x, y in pts)
     body = f"""
       <div style="position: absolute; left: 0; right: 0; top: 130px; text-align: center">
@@ -520,6 +538,7 @@ def h2(c, pal, d):
     .wc b {{ display: block; margin-top: 12px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }}
     .wc span {{ display: block; margin-top: 10px; font-size: 28px; color: #6c675d; line-height: 1.45; }}"""
     lines = max(math.ceil(em_width(st["d"]) * 28 * 1.08 / (cw - 48)) for st in steps)
+    lines += any(fit(st["n"], 36, cw - 48) < 28 for st in steps)  # a name on two lines
     zoom = walk_zoom(n, 330, 802 + 41 * max(1, lines), 965)  # the tallest card stays clear of the caption
     D = 5.6 if zoom > 1 else 6.6
     T = [1.0 + D * (i + 0.5) / n for i in range(n)]
@@ -532,7 +551,7 @@ def h2(c, pal, d):
     for i, t in enumerate(T):
         js += [f'    tl.fromTo("#h2-n{i}", {{ scale: 0 }}, {{ scale: 1, duration: 0.6, ease: "back.out(1.7)" }}, {t - 0.15:.2f});',
                draw(f"#h2-n{i} .ic", t, 1.0, 0.05), up(f"#h2-v{i}", t, 0, 0.7, 20), up(f"#h2-c{i}", t + 0.1, 0, 0.8, 30)]
-    return hscene("h2", c, d, css, body, "\n".join(js))
+    return step_mark(hscene("h2", c, d, css, body, "\n".join(js)), T)
 
 
 def h3(c, pal, d):
@@ -551,6 +570,9 @@ def h3(c, pal, d):
     .two .hb .tr i {{ border-radius: 44px; }}
     .two .hb .nm {{ font-size: 36px; align-items: baseline; }}
     .two .hb .nm b {{ font-size: 52px; }}
+    .four .hb {{ margin-bottom: 34px; }}
+    .four .hb:last-child {{ margin: 0; }}
+    .four .hb .tr {{ height: 44px; margin-top: 10px; }}
     .hb .nm {{ font-size: 32px; font-weight: 700; display: flex; justify-content: space-between; white-space: nowrap; }}
     .hb .nm b {{ font-family: "Manrope", "Pretendard"; font-size: 38px; font-weight: 800; }}
     .hb .tr {{ margin-top: 14px; height: 60px; border-radius: 30px; background: #e2dbcd; overflow: hidden; }}
@@ -594,7 +616,7 @@ def h3(c, pal, d):
             js += gjs
             rows = "".join(f'<div class="hb{" hi" if br.get("hi") else ""}"><div class="nm"><span>{E(br["l"])}</span><b>{E(br.get("t", ""))}</b></div>'
                            f'<div class="tr"><i id="h3-f{i}-{j}"></i>{gap if j == gj else ""}</div></div>' for j, br in enumerate(bars))
-            right = f'<div class="card h3c{" two" if len(bars) <= 2 else ""}" style="left: 1000px; padding: 0 60px">{rows}</div>'
+            right = f'<div class="card h3c{" two" if len(bars) <= 2 else " four" if len(bars) == 4 else ""}" style="left: 1000px; padding: 0 60px">{rows}</div>'
             js += [bar_grow(f"#h3-f{i}-{j}", shares[j], was[j] if keep else None, bar_at(T[i] + 0.8, j, bars), T[i] + 0.05) for j in range(len(bars))]
             if keep:
                 js.append(f'    tl.fromTo("#h3-r{i} .nm b", {{ opacity: 0, y: 26 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out", stagger: 0.1 }}, {T[i] + 0.35:.2f});')
@@ -631,7 +653,7 @@ def hf(c, pal, d):
     .fc2 img { width: 100%; height: 100%; object-fit: contain; }
     .fc2 .cp { position: absolute; left: 28px; right: 28px; bottom: 18px; font-size: 28px; font-weight: 600; color: #6c675d; white-space: nowrap; }"""
     if not figs:
-        items = [(process_icon(c, st), st["n"]) for st in c["process"]["steps"][:5]]
+        items = [(process_icon(c, st), st["n"]) for st in c["process"]["steps"][:6]]
     else:
         items = None
     k = len(figs) if figs else len(items)
@@ -640,18 +662,21 @@ def hf(c, pal, d):
     gap = min(gap, w + 40)
     x0 = 960 - (gap * (k - 1) + w) / 2
     rots = [-4, 3, -2, 4, -3]
+    spots = [(x0 + i * gap, 330 + (18 if i % 2 else 0), w, h) for i in range(k)]
+    if k > 4:  # fanned out, five or six steps would hide each other's names: two rows
+        spots, rots = fig_boxes(k, 210, 320, 1500, 610, 40), [-1.6, 1.2, -1, 1.4, -1.2, 1.6]
     cards, js = "", [up("#hf-e", 0.25), up("#hf-t", 0.4)]
     for i in range(k):
-        x, y = x0 + i * gap, 330 + (18 if i % 2 else 0)
+        x, y, w, h = spots[i]
         if figs:
             inner = (f'<div class="im"><img src="assets/fig/{E(figs[i]["file"])}" alt="명세서 도면 {i + 1}" /></div>'
                      f'<div class="cp"><b class="ct mr">0{i + 1}</b>&nbsp; 명세서 도면 · {figs[i]["page"]}쪽</div>')
         else:
-            inner = (f'<div class="im" style="display: flex; align-items: center; justify-content: center">{icon(items[i][0], min(200, w * 0.45), ct, 4)}</div>'
+            inner = (f'<div class="im" style="display: flex; align-items: center; justify-content: center">{icon(items[i][0], min(200, w * 0.45, h * 0.5), ct, 4)}</div>'
                      f'<div class="cp"><b class="ct mr">0{i + 1}</b>&nbsp; {E(items[i][1])}</div>')
-        cards += f'<div class="fc2 card" id="hf-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w}px; height: {h}px; z-index: {i + 1}">{inner}</div>'
+        cards += f'<div class="fc2 card" id="hf-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px; z-index: {i + 1}">{inner}</div>'
         js.append(f'    tl.fromTo("#hf-c{i}", {{ opacity: 0, y: 260, rotation: 0 }}, {{ opacity: 1, y: 0, rotation: {rots[i]}, duration: 1.0, ease: "expo.out" }}, {0.7 + i * 0.22:.2f});')
-    js.append(f'    tl.fromTo(".fc2 img", {{ scale: 1.1 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.7);')
+    js.append(f'    tl.fromTo(".fc2 .im > *", {{ scale: 1.1 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.7);')
     if not figs:
         js.append(draw(".fc2 .ic", 1.0, 1.3, 0.03))
     step = (d - 2.9) / k
@@ -807,7 +832,7 @@ def i1(c, pal, d):
       <div style="position: absolute; left: 120px; top: 170px; width: 1020px">
         <div class="kick" id="i1-k">AGRI-TECH · {E(c["institute"])}</div>
         <div class="hd" id="i1-t" style="margin-top: 30px; font-size: {min(96, fit(hl, 96, 3000))}px">{accent(c["headline"], "acc")}</div>
-        <div class="dek" id="i1-s" style="margin-top: 34px"><b style="color: #121212">{E(c["sub"])}</b> — {E(c["process"].get("note", ""))}</div>
+        <div class="dek" id="i1-s" style="margin-top: 34px"><b style="color: #121212">{E(c["sub"])}</b>{" — " + E(c["process"]["note"]) if c["process"].get("note") else ""}</div>
         <div id="i1-by" class="mono" style="margin-top: 40px; padding-top: 18px; border-top: 1px solid #121212; width: 560px; font-size: 30px; color: #333; white-space: nowrap">{plain(c["name"])}</div></div>
       <div id="i1-vr" style="position: absolute; left: 1200px; top: 170px; width: 1px; height: 760px; background: #cfc9bb; transform-origin: 50% 0%"></div>
       <div id="i1-pl" style="position: absolute; left: 1260px; top: 170px; width: 540px; height: 660px; background: #efeadf; border: 1px solid #d8d3c7; display: flex; align-items: center; justify-content: center; overflow: hidden">{plate}</div>
@@ -859,7 +884,7 @@ def i2(c, pal, d):
         js.append(f'    tl.fromTo("#i2-r{i}", {{ opacity: 0, x: -24 }}, {{ opacity: 1, x: 0, duration: 0.7, ease: "expo.out" }}, {t:.2f});')
         js.append(draw(f"#i2-r{i} .ic", t + 0.1, 0.9, 0.05))
         js.append(f'    tl.to("#i2-hl", {{ opacity: 1, y: {i * rh:.0f}, duration: 0.5, ease: "expo.inOut" }}, {t - 0.05:.2f});')
-    return iscene("i2", css, body, "\n".join(js))
+    return step_mark(iscene("i2", css, body, "\n".join(js)), T)
 
 
 def _ticks(mx):
@@ -919,11 +944,14 @@ def i3(c, pal, d):
                            for f, t in zip((0, 0.5, 1), _ticks(mx)))
             pitch, bh = {1: (200, 88), 2: (200, 88), 3: (165, 68)}.get(len(bars), (130, 52))  # few bars: thicker, further apart
             rows = ""
+            gj, gap, gjs = bar_gap(f"i3-g{i}", it, bars, ws, T[i] + (1.5 if keep else 2.3), (T[i + 1] if i + 1 < len(items) else d) - 0.1, NEWS_RED, track=W)
+            js += gjs
             for j, br in enumerate(bars):
                 w = W * max(0.01, min(1, br["v"] / mx))
                 rows += (f'<div class="br{" hi" if br.get("hi") else ""}" style="top: {j * pitch + (pitch - 130) / 2:.0f}px; width: {W}px"><div class="lb"><div>{E(br["l"])}{'<span class="me">본 특허</span>' if br.get("hi") else ""}</div></div>'
                          f'<div class="fl" id="i3-f{i}-{j}" style="width: {w:.0f}px; top: {60 - bh / 2:.0f}px; height: {bh}px"></div>'
-                         f'<div class="vl mono" id="i3-v{i}-{j}" style="left: {w + 16:.0f}px">{E(br.get("t", ""))}</div></div>')
+                         + (f'<div style="position: absolute; left: 0; top: {60 - bh / 2:.0f}px; width: {W}px; height: {bh}px">{gap}</div>' if j == gj else "") +
+                         f'<div class="vl mono" id="i3-v{i}-{j}" style="left: {(W * max(ws) if j == gj else w) + 16:.0f}px">{E(br.get("t", ""))}</div></div>')
                 js.append(bar_grow(f"#i3-f{i}-{j}", 1, was[j] / ws[j] if keep else None, bar_at(T[i] + 0.8, j, bars), T[i] + 0.05, dur=1.3))
                 js.append(f'    tl.fromTo("#i3-v{i}-{j}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5 }}, {T[i] + (0.9 if keep else 1.4) + j * 0.2:.2f});')
             was = ws
@@ -951,8 +979,8 @@ def i3(c, pal, d):
 
 
 def i_fig(c, pal, d):
-    fr, fjs = i_frame("if", c, "명세서 도면")
     figs = pick_figures(c, 4)
+    fr, fjs = i_frame("if", c, "명세서 도면" if figs else "공정 한눈에")
     figs = figs[1:] if len(figs) > 1 else figs
     css = i_css() + """
     .pl { position: absolute; background: #fff; border: 1px solid #d8d3c7; overflow: hidden; }
@@ -963,12 +991,15 @@ def i_fig(c, pal, d):
         <div class="kick" id="if-k">{"FROM THE SPECIFICATION" if figs else "AT A GLANCE"}</div>
         <div class="hd" id="if-t" style="margin-top: 16px; font-size: 60px">{'명세서 <span class="acc">도면</span>으로 본 기술' if figs else '공정 <span class="acc">한눈에</span> 보기'}</div></div>"""
     if not figs:
-        steps = c["process"]["steps"][:5]
+        steps = c["process"]["steps"][:6]
         boxes = [(120 + i * (1680 / len(steps)), 330, 1680 / len(steps) - 24, 520) for i in range(len(steps))]
+        walk = (d - 3.4) / len(steps)  # a red rule is drawn under each plate in turn, so the page keeps moving to its end
         plates = "".join(f'<div class="pl" id="if-p{i}" style="left: {x:.0f}px; top: {y}px; width: {w:.0f}px; height: {h}px; display: flex; align-items: center; justify-content: center">'
-                         f'{icon(process_icon(c, st), min(220, w * 0.6), "#121212", 3)}</div>'
+                         f'{icon(process_icon(c, st), min(220, w * 0.6), "#121212", 3)}<i class="rl" id="if-r{i}"></i></div>'
                          f'<div class="cap serif" style="left: {x:.0f}px; top: {y + h + 14}px"><b class="acc">{i + 1}.</b> {E(st["n"])}</div>' for i, (st, (x, y, w, h)) in enumerate(zip(steps, boxes)))
         js = fjs + [up("#if-k", 0.3), up("#if-t", 0.45), up(".pl", 0.8, 0.2, 0.8, 30), draw(".pl .ic", 1.0, 1.3, 0.03), up(".cap", 1.4, 0.2, 0.6, 14)]
+        js += [f'    tl.fromTo("#if-r{i}", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {walk:.2f}, ease: "power1.inOut" }}, {2.4 + i * walk:.2f});' for i in range(len(steps))]
+        css += f"\n    .rl {{ position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: {NEWS_RED}; transform-origin: 0% 50%; transform: scaleX(0); }}"
         return iscene("if", css, fr + head + plates + i_foot("if", c), "\n".join(js))
     k = len(figs)
     if k == 1:

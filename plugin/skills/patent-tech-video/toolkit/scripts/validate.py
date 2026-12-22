@@ -4,11 +4,13 @@ Usage: python -I tools/validate.py [--template auto|A..J|S] data/content/*.json
 Errors (-) block the video; warnings (~) do not. Without --template every check is an error, signature included (authoring);
 with --template A..J the signature block's problems (template S only) are warnings. Exit code 1 when any file has an error.
 """
+import difflib
 import json
 import math
 import os
 import re
 import sys
+import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from icons import ICONS  # noqa: E402
@@ -47,6 +49,14 @@ def _show(v, n=24):  # a value echoed in a message: a 400-digit number or a long
     return s if len(s) <= n else s[:n] + "…"
 
 
+def _where(e):
+    """The section the failing line of _check reads: "KeyError 'big'" alone did not say whose big is missing."""
+    line = next((f.line or "" for f in reversed(traceback.extract_tb(e.__traceback__)) if f.name == "_check"), "")
+    at = [k for k, rx in (("features", r'\bf\["|c\["features'), ("features.tiles[]", r'\bt\["'), ("chips[]", r'\bch\["|c\["chips'), ("process.steps[]", r'\bst?\["'),
+                          ("proof", r'\bpr\["|c\["proof'), ("proof.items[]", r'\bit\["'), ("apps[]", r'\ba\["|c\["apps')) if re.search(rx, line)]
+    return f" - {', '.join(at)} 확인" if at else ""
+
+
 def check(path, template=None, warns=None):
     """Problems in one content JSON (empty list when it is ready to build); never raises on malformed content.
     template: the template being made (A-J, S). None checks everything as for S (content authoring); for A-J the
@@ -55,7 +65,7 @@ def check(path, template=None, warns=None):
     try:
         return _check(path, (template or "S").upper(), w)
     except (KeyError, TypeError, AttributeError, IndexError, ValueError, OverflowError) as e:  # Overflow: a huge int as float
-        return [f"구조 오류(필드 형식·누락): {type(e).__name__} {e}"]
+        return [f"구조 오류(필드 형식·누락): {type(e).__name__} {e}" + _where(e)]
 
 
 def _check(path, template, warn):
@@ -113,7 +123,7 @@ def _check(path, template, warn):
     icons = [c["hero"]] + [a["icon"] for a in c["apps"]] + [i.get("icon") for i in c["proof"].get("items", []) if i.get("icon")]
     for ic in icons:
         if ic not in ICONS:
-            errs.append(f"없는 아이콘: {ic}")
+            errs.append(f"없는 아이콘: {ic}" + (f' (비슷한 이름: {", ".join(near)})' if (near := difflib.get_close_matches(str(ic), ICONS, 3, 0.6)) else " (쓸 수 있는 이름은 CONTENT_SPEC.md '디자인 필드')"))
     lim("name", c["name"], 8.6)
     lim("sub", c["sub"], 20)
     lim("headline", c["headline"], 26)
