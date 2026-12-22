@@ -108,6 +108,24 @@ def _pine(x, y, k, a="#4f8a5b", b="#3f7a4d"):
             f'<path d="M0 -250 L-70 -130 L-40 -130 L-90 -40 L0 -40 Z" fill="{b}"/></g>')
 
 
+VAN = 700  # y of the vanishing point of rows that run away from us (x = 960)
+
+
+def _bed(q, half, col, top, step=400):
+    """Row q of a planted field, seen from its end: a wedge from the horizon to the foot of the picture."""
+    f = lambda y, o: 960 + (q + o) * step * (y - VAN) / (FLOOR - VAN) * 1.9
+    y0, y1 = GROUND + 8, FLOOR
+    return (f'<path d="M{f(y0, -half):.0f} {y0} L{f(y0, half):.0f} {y0} L{f(y1, half):.0f} {y1} L{f(y1, -half):.0f} {y1} Z" fill="{col}"/>'
+            f'<path d="M{f(y0, -half * 0.6):.0f} {y0} L{f(y0, half * 0.6):.0f} {y0} L{f(y1, half * 0.6):.0f} {y1} L{f(y1, -half * 0.6):.0f} {y1} Z" fill="{top}"/>')
+
+
+def _seedling(x, y, k):
+    if not -80 < x < 2000:
+        return ""
+    return (f'<g transform="translate({x:.0f} {y}) scale({k})"><ellipse cx="0" cy="2" rx="34" ry="7" fill="#5a3a24" opacity="0.35"/><path d="M0 0 C -8 -30, -46 -42, -58 -34 C -44 -10, -20 0, 0 0 Z" fill="#6fae5a"/>'
+            '<path d="M0 0 C 8 -30, 46 -42, 58 -34 C 44 -10, 20 0, 0 0 Z" fill="#82c06a"/><path d="M0 0 C -20 -26, -12 -58, 2 -66 C 18 -52, 18 -22, 0 0 Z" fill="#93cc74"/></g>')
+
+
 def _outdoor(p, kind, rnd, sun):
     s0, s1, s2 = rnd.choice(SKIES)
     sx, sy = sun
@@ -163,27 +181,77 @@ def _outdoor(p, kind, rnd, sun):
                 '<rect x="60" y="-30" width="14" height="34" fill="#f3e3c6"/><path d="M40 -26 C 40 -60, 94 -60, 94 -26 Z" fill="#d9643f"/>'
                 '<rect x="150" y="-22" width="12" height="26" fill="#f3e3c6"/><path d="M134 -18 C 134 -44, 178 -44, 178 -18 Z" fill="#e0784f"/></g>')
     if kind == "greenhouse":
-        for r, y in enumerate((830, 920, 1010)):
-            art += f'<rect x="0" y="{y}" width="1920" height="44" rx="10" fill="#8a5a3a"/>'
-            art += "".join(f'<path d="M{x} {y + 6} c -14 -30, -4 -40, 0 -44 c 4 4, 14 14, 0 44 Z" fill="#7fbf5a"/>' for x in range(40 + 40 * (r % 2), 1920, 90))
-        art += "".join(f'<path d="M{x} 0 V{GROUND}" stroke="#ffffff" stroke-width="10" opacity="0.6"/>' for x in range(0, 1921, 240))
-        art += '<path d="M0 230 C 480 120, 1440 120, 1920 230" stroke="#ffffff" stroke-width="12" fill="none" opacity="0.6"/>'
-        art += '<path d="M0 470 H1920" stroke="#ffffff" stroke-width="8" opacity="0.5"/><path d="M0 120 H1920" stroke="#9fb7c4" stroke-width="8"/>'
-        art += "".join(f'<path d="M{x} 120 v 22" stroke="#9fb7c4" stroke-width="5"/><circle cx="{x}" cy="146" r="5" fill="#8fd0ea"/>' for x in range(100, 1920, 200))
+        for q in range(-5, 6):  # planting beds running to the far end of the house
+            art += _bed(q, 0.30, "#8a5a3a", "#a06c48")
+            for y, k in ((805, 0.36), (838, 0.52), (884, 0.74), (950, 1.05), (1050, 1.5)):
+                art += _seedling(960 + q * 400 * (y - VAN) / (FLOOR - VAN) * 1.9, y, k)
+        # the house itself: arched ribs one behind the other, purlins between them, a gable at the end
+        rib = lambda k: f'M{960 - 1000 * k:.0f} {VAN + (FLOOR - VAN) * k:.0f} V{VAN - 250 * k:.0f} C {960 - 960 * k:.0f} {VAN - 800 * k:.0f}, {960 + 960 * k:.0f} {VAN - 800 * k:.0f}, {960 + 1000 * k:.0f} {VAN - 250 * k:.0f} V{VAN + (FLOOR - VAN) * k:.0f}'
+        art += f'<path d="{rib(0.36)}" fill="#ffffff" fill-opacity="0.2" stroke="none"/>'
+        art += "".join(f'<path d="{rib(k)}" stroke="#ffffff" stroke-width="{26 * k:.0f}" fill="none" opacity="0.85"/><path d="{rib(k)}" stroke="#a9c3cf" stroke-width="{7 * k:.0f}" fill="none"/>' for k in (0.36, 0.5, 0.72, 1.06))
+        art += "".join(f'<path d="M{960 + a * 0.36:.0f} {VAN + b * 0.36:.0f} L{960 + a * 1.06:.0f} {VAN + b * 1.06:.0f}" stroke="#ffffff" stroke-width="8" opacity="0.75"/>' for a, b in ((-1000, -250), (1000, -250), (-600, -585), (600, -585), (0, -662), (-1000, 60), (1000, 60)))
     if kind == "field":
-        for r, (y, h, col) in enumerate([(820, 40, "#8fc36a"), (880, 50, "#a5cf78"), (950, 60, "#8fc36a"), (1030, 50, "#a5cf78")]):
-            art += f'<rect x="0" y="{y}" width="1920" height="{h}" fill="{col}"/>'
-            art += "".join(f'<path d="M{x} {y + h - 6} l -6 -{14 + 4 * r} M{x} {y + h - 6} l 6 -{12 + 4 * r}" stroke="#6d9f4b" stroke-width="4" stroke-linecap="round"/>'
-                           for x in range(20 + 30 * (r % 2), 1920, 64))
+        for q in range(-9, 10):  # rows of rice running to the horizon, water shining between them
+            art += _bed(q, 0.30, "#7fb75c", "#9bcf74", 220)
+        for q in range(-9, 10):
+            for y, k in ((800, 0.5), (822, 0.62), (852, 0.8), (892, 1.02), (946, 1.3), (1018, 1.7), (1110, 2.2)):
+                x = 960 + q * 220 * (y - VAN) / (FLOOR - VAN) * 1.9
+                if -40 < x < 1960:
+                    art += f'<path d="M{x:.0f} {y} l {-9 * k:.0f} {-20 * k:.0f} M{x:.0f} {y} l {1 * k:.0f} {-26 * k:.0f} M{x:.0f} {y} l {10 * k:.0f} {-19 * k:.0f}" stroke="#5f9444" stroke-width="{4 * k:.1f}" stroke-linecap="round"/>'
     return sky, art
 
 
-def _window(p, x=1320, y=170, w=400, h=340):
-    return (f'<rect x="{x - 14}" y="{y - 14}" width="{w + 28}" height="{h + 28}" rx="14" fill="#fffaf2"/>'
-            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#{p}-win)"/>'
-            f'<g clip-path="url(#{p}-wclip)">' + _clouds(p, [(x + 120, y + 120, 0.55), (x + 300, y + 220, 0.4)]) + '</g>'
-            f'<path d="M{x + w / 2} {y} V{y + h} M{x} {y + h / 2} H{x + w}" stroke="#fffaf2" stroke-width="14"/>'
-            f'<rect x="{x - 40}" y="{y - 30}" width="60" height="{h + 70}" rx="20" fill="#e9b98f"/><rect x="{x + w - 20}" y="{y - 30}" width="60" height="{h + 70}" rx="20" fill="#e9b98f"/>')
+# each room's own window: (x, y, w, h)
+WIN = {"home": (1320, 170, 400, 340), "kitchen": (1320, 150, 400, 300), "brewery": (1330, 190, 380, 420), "lab": (1210, 170, 620, 330),
+       "factory": (1010, 180, 860, 190), "smartfarm": (1250, 220, 560, 330)}
+
+
+def _view(p, x, y, w, h):
+    """What a window shows: sky, two clouds, soft hills."""
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#{p}-win)"/><g clip-path="url(#{p}-wclip)">'
+            f'<path d="M{x} {y + h * 0.8:.0f} C {x + w * 0.25:.0f} {y + h * 0.62:.0f}, {x + w * 0.5:.0f} {y + h * 0.86:.0f}, {x + w} {y + h * 0.68:.0f} V{y + h} H{x} Z" fill="#b9dba6"/>'
+            f'<path d="M{x} {y + h * 0.92:.0f} C {x + w * 0.3:.0f} {y + h * 0.8:.0f}, {x + w * 0.7:.0f} {y + h * 0.98:.0f}, {x + w} {y + h * 0.84:.0f} V{y + h} H{x} Z" fill="#93c47d"/>'
+            + _clouds(p, [(x + w * 0.3, y + h * 0.34, 0.55), (x + w * 0.74, y + h * 0.52, 0.4)]) + '</g>')
+
+
+def _window(p, kind):
+    x, y, w, h = WIN[kind]
+    mx, my = x + w / 2, y + h / 2
+    if kind == "smartfarm":  # no window among the racks: the control screen, a growth curve on it
+        return (f'<rect x="{x - 16}" y="{y - 16}" width="{w + 32}" height="{h + 32}" rx="22" fill="#4d6470"/><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="#1f3a44"/>'
+                + "".join(f'<path d="M{x + 30} {y + 80 + 56 * q} H{x + w - 30}" stroke="#35606c" stroke-width="3"/>' for q in range(4))
+                + f'<path d="M{x + 40} {y + 250} C {x + 150} {y + 240}, {x + 190} {y + 150}, {x + 290} {y + 150} S {x + 430} {y + 80}, {x + w - 50} {y + 70}" stroke="#7fe0a8" stroke-width="9" fill="none" stroke-linecap="round"/>'
+                f'<circle cx="{x + w - 50}" cy="{y + 70}" r="13" fill="#d8ffe6"/>'
+                + "".join(f'<rect x="{x + 44 + 74 * q}" y="{y + 292 - v}" width="34" height="{v}" rx="6" fill="#5fb6dc" opacity="0.75"/>' for q, v in enumerate((26, 38, 34, 54, 66, 62, 84)))
+                + f'<rect x="{mx - 20}" y="{y + h + 16}" width="40" height="50" fill="#6f8a98"/>')
+    if kind == "brewery":  # an arched cellar window in a stone surround
+        arch = lambda g: f'M{x - g} {y + h + g} V{y + 150} C {x - g} {y - 40 - g}, {x + w + g} {y - 40 - g}, {x + w + g} {y + 150} V{y + h + g} Z'
+        return (f'<path d="{arch(30)}" fill="#e9d8bd"/><g clip-path="url(#{p}-wclip)">{_view(p, x, y, w, h)}</g>'
+                f'<path d="{arch(0)} M{mx} {y + 10} V{y + h} M{x} {y + 170} H{x + w} M{x} {y + 295} H{x + w}" stroke="#5d4631" stroke-width="12" fill="none"/>'
+                f'<rect x="{x - 44}" y="{y + h + 14}" width="{w + 88}" height="26" rx="8" fill="#d8c3a2"/>')
+    if kind == "factory":  # a band of steel windows high on the wall
+        return (f'<rect x="{x - 12}" y="{y - 12}" width="{w + 24}" height="{h + 24}" rx="6" fill="#7d8b96"/>{_view(p, x, y, w, h)}'
+                f'<path d="' + " ".join(f"M{x + w * q / 6:.0f} {y} V{y + h}" for q in range(1, 6)) + f' M{x} {my} H{x + w}" stroke="#7d8b96" stroke-width="9"/>')
+    if kind == "lab":  # a wide aluminium window, its roller blind half down
+        return (f'<rect x="{x - 14}" y="{y - 14}" width="{w + 28}" height="{h + 28}" rx="8" fill="#f7fbfc"/>{_view(p, x, y, w, h)}'
+                f'<path d="M{x + w / 3:.0f} {y} V{y + h} M{x + w * 2 / 3:.0f} {y} V{y + h}" stroke="#f7fbfc" stroke-width="14"/>'
+                f'<rect x="{x - 6}" y="{y - 8}" width="{w + 12}" height="92" fill="#dbe8ed"/>'
+                + "".join(f'<path d="M{x - 6} {y + 14 + 22 * q} H{x + w + 6}" stroke="#c3d6de" stroke-width="3"/>' for q in range(4))
+                + f'<rect x="{x - 20}" y="{y - 26}" width="{w + 40}" height="24" rx="12" fill="#a9bcc6"/><path d="M{x + w - 40} {y + 84} V{y + 140}" stroke="#a9bcc6" stroke-width="4"/>'
+                f'<circle cx="{x + w - 40}" cy="{y + 146}" r="8" fill="#a9bcc6"/><rect x="{x - 30}" y="{y + h + 12}" width="{w + 60}" height="20" rx="6" fill="#f7fbfc"/>')
+    c0, c1 = ("#e9b98f", "#d9a274") if kind == "home" else ("#cfe0c8", "#b3cdaa")
+    b = y + h + (56 if kind == "home" else 20)
+
+    def drape(side):  # gathered at a tie, folds in a darker tone
+        o = x - 60 if side < 0 else x + w + 60
+        q = -side
+        return (f'<path d="M{o} {y - 34} H{o + q * 128} C {o + q * 122} {y + h * 0.35:.0f}, {o + q * 92} {y + h * 0.5:.0f}, {o + q * 58} {y + h * 0.64:.0f} C {o + q * 74} {y + h * 0.8:.0f}, {o + q * 80} {b - 40}, {o + q * 82} {b} H{o} Z" fill="{c0}"/>'
+                f'<path d="M{o + q * 34} {y - 30} C {o + q * 36} {y + h * 0.3:.0f}, {o + q * 30} {y + h * 0.5:.0f}, {o + q * 26} {y + h * 0.62:.0f} M{o + q * 82} {y - 30} C {o + q * 80} {y + h * 0.3:.0f}, {o + q * 62} {y + h * 0.5:.0f}, {o + q * 44} {y + h * 0.62:.0f} '
+                f'M{o + q * 30} {y + h * 0.7:.0f} V{b - 8} M{o + q * 54} {y + h * 0.72:.0f} V{b - 8}" stroke="{c1}" stroke-width="7" fill="none" stroke-linecap="round"/>'
+                f'<path d="M{o} {y + h * 0.64:.0f} H{o + q * 60}" stroke="{c1}" stroke-width="16" stroke-linecap="round"/>')
+    return (f'<rect x="{x - 14}" y="{y - 14}" width="{w + 28}" height="{h + 28}" rx="10" fill="#fffaf2"/>{_view(p, x, y, w, h)}'
+            f'<path d="M{mx} {y} V{y + h} M{x} {my} H{x + w}" stroke="#fffaf2" stroke-width="14"/><rect x="{x - 34}" y="{y + h + 10}" width="{w + 68}" height="20" rx="8" fill="#f1e2cc"/>'
+            + drape(-1) + drape(1) + f'<rect x="{x - 84}" y="{y - 48}" width="{w + 168}" height="14" rx="7" fill="#a8744c"/><circle cx="{x - 84}" cy="{y - 41}" r="13" fill="#a8744c"/><circle cx="{x + w + 84}" cy="{y - 41}" r="13" fill="#a8744c"/>')
 
 
 def _indoor(p, kind, rnd):
@@ -191,15 +259,27 @@ def _indoor(p, kind, rnd):
                          "kitchen": ("#f6ecdd", "#cfa77f", "#b88f68"), "lab": ("#e5eff3", "#c2d3db", "#a9bcc6"),
                          "factory": ("#e3e8ec", "#b9c0c6", "#9aa3ab"), "smartfarm": ("#e2ece8", "#c4d2cd", "#a7b8b2")}[kind]
     wall = rnd.choice((wall, _mix(wall, "#ffffff", 0.35), _mix(wall, "#e9d8c4", 0.3)))
+    wx, wy, ww, wh = WIN[kind]
     defs = (f'<linearGradient id="{p}-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcde4"/><stop offset="1" stop-color="#e6f4f1"/></linearGradient>'
-            f'<clipPath id="{p}-wclip"><rect x="1320" y="170" width="400" height="340"/></clipPath>')
+            + (f'<clipPath id="{p}-wclip"><path d="M{wx} {wy + wh} V{wy + 150} C {wx} {wy - 40}, {wx + ww} {wy - 40}, {wx + ww} {wy + 150} V{wy + wh} Z"/></clipPath>' if kind == "brewery" else
+               f'<clipPath id="{p}-wclip"><rect x="{wx}" y="{wy}" width="{ww}" height="{wh}"/></clipPath>'))
     art = f'<rect width="1920" height="{FLOOR}" fill="{wall}"/>'
     if kind == "kitchen":  # the tiles run the whole wall, behind the window
         art += '<rect x="0" y="470" width="1920" height="170" fill="#fffaf2"/>'
         art += "".join(f'<path d="M{x} 470 V640" stroke="#e6d6c0" stroke-width="3"/>' for x in range(60, 1920, 80))
         art += '<path d="M0 555 H1920" stroke="#e6d6c0" stroke-width="3"/>'
-    art += _window(p)
-    art += f'<polygon points="1320,510 1720,510 1880,{GROUND} 1160,{GROUND}" fill="#fff6dc" opacity="0.35"/>'
+    if kind == "brewery":  # brickwork: a few courses showing through the plaster, not a full grid
+        art += "".join(f'<rect x="{bx}" y="{by}" width="62" height="24" rx="4" fill="{rnd.choice(("#dcbf9d", "#d4b18b", "#e2c9aa"))}"/>'
+                       for gx, gy in ((1130, 250), (1800, 200), (900, 560), (1780, 620), (40, 210)) for r in range(4) for q in range(3)
+                       for bx, by in ((gx + 70 * q + 34 * (r % 2), gy + 32 * r),) if (q, r) not in ((0, 0), (2, 3)))
+    if kind == "lab":  # wall panels
+        art += "".join(f'<path d="M{x} 0 V{GROUND}" stroke="#cfdfe6" stroke-width="4"/>' for x in range(240, 1920, 480))
+    art += _window(p, kind)
+    if kind != "smartfarm":
+        art += f'<polygon points="{wx},{wy + wh + 40} {wx + ww},{wy + wh + 40} {wx + ww + 140},{GROUND} {wx - 160},{GROUND}" fill="#fff6dc" opacity="0.3"/>'
+        light = f'<polygon points="{wx - 160},{GROUND + 12} {wx + ww + 140},{GROUND + 12} {wx + ww + 20},{GROUND + 170} {wx - 420},{GROUND + 170}" fill="#fff3d0" opacity="0.28"/>'
+    else:
+        light = ""
     if kind == "factory":
         art += ('<g fill="#7d8b96"><rect x="0" y="90" width="1200" height="16"/><rect x="0" y="126" width="1200" height="10"/></g>'
                 '<g transform="translate(90 420)"><rect x="0" y="0" width="300" height="360" rx="16" fill="#8fa9b6"/><rect x="24" y="30" width="252" height="120" rx="10" fill="#56707e"/>'
@@ -251,7 +331,7 @@ def _indoor(p, kind, rnd):
                 '<rect x="130" y="340" width="26" height="60" rx="6" fill="#6fb3d9"/><rect x="170" y="350" width="26" height="50" rx="6" fill="#7fc6a4"/>'
                 '<rect x="210" y="330" width="26" height="70" rx="6" fill="#f0a35e"/><rect x="300" y="352" width="120" height="48" rx="10" fill="#fffaf2"/>'
                 f'<rect x="0" y="620" width="1180" height="34" rx="8" fill="#9fb7c4"/><rect x="0" y="654" width="1160" height="{GROUND - 654}" fill="#b6c9d2"/>'
-                '<g transform="translate(1040 470)"><rect x="0" y="130" width="120" height="20" rx="6" fill="#56707e"/><path d="M60 130 V60 L100 30" stroke="#56707e" stroke-width="22" stroke-linecap="round" fill="none"/>'
+                '<g transform="translate(760 470)"><rect x="0" y="130" width="120" height="20" rx="6" fill="#56707e"/><path d="M60 130 V60 L100 30" stroke="#56707e" stroke-width="22" stroke-linecap="round" fill="none"/>'
                 '<rect x="84" y="0" width="36" height="70" rx="10" fill="#7d97a6" transform="rotate(-35 100 30)"/><rect x="20" y="100" width="80" height="12" rx="6" fill="#7d97a6"/></g>')
     art += (f'<rect x="0" y="{GROUND}" width="1920" height="{FLOOR - GROUND}" fill="{floor}"/><rect x="0" y="{GROUND - 6}" width="1920" height="14" fill="{base}"/>')
     if kind == "factory":  # a yellow safety line along the wall
@@ -261,11 +341,24 @@ def _indoor(p, kind, rnd):
         art += "".join(f'<path d="M0 {y} H1920" stroke="{base}" stroke-width="3" opacity="0.6"/>' for y in (850, 940, 1040))
     else:  # wood boards
         art += "".join(f'<path d="M0 {y} H1920" stroke="{base}" stroke-width="3" opacity="0.5"/>' for y in (830, 890, 960, 1040))
-    if kind == "home":
-        art += '<ellipse cx="960" cy="960" rx="620" ry="70" fill="#e9c9a0" opacity="0.8"/>'
+    if kind == "home":  # a rug with a woven border
+        art += ('<ellipse cx="960" cy="960" rx="640" ry="78" fill="#dcae7e"/><ellipse cx="960" cy="957" rx="620" ry="70" fill="#f1dcbc"/>'
+                '<ellipse cx="960" cy="957" rx="560" ry="58" fill="none" stroke="#d9a274" stroke-width="7" stroke-dasharray="26 16"/>')
+    else:
+        art += f'<rect x="0" y="{GROUND - 26}" width="1920" height="22" fill="{_mix(base, "#ffffff", 0.35)}"/>'  # skirting
+    art += light
+    if kind in ("brewery", "factory", "home"):  # pendant lamps, their glow on the wall
+        for lx in ((960, 1180) if kind == "brewery" else (820,) if kind == "home" else (520, 900)):
+            art += (f'<circle cx="{lx}" cy="150" r="150" fill="url(#{p}-lamp)"/><path d="M{lx} 0 V104" stroke="#5d4631" stroke-width="5"/>'
+                    f'<path d="M{lx - 46} 146 C {lx - 42} 112, {lx - 20} 100, {lx} 100 C {lx + 20} 100, {lx + 42} 112, {lx + 46} 146 Z" fill="{("#5d4631", "#e0785a", "#56707e")[("brewery", "home", "factory").index(kind)]}"/>'
+                    f'<ellipse cx="{lx}" cy="147" rx="24" ry="9" fill="#fff1bf"/>')
+        defs += (f'<radialGradient id="{p}-lamp"><stop offset="0" stop-color="#ffeeb0" stop-opacity="0.75"/><stop offset="1" stop-color="#ffeeb0" stop-opacity="0"/></radialGradient>')
     return defs, art
 
 
+# how each scene of template J frames the one world: (zoom, x it zooms on, seen from the other side). Eight scenes in front of
+# the same picture read as one slide background; the zoom is about y 930, where the cast stands, so nobody loses the floor
+FRAMES = {"j2": (1.24, 120, False), "j3": (1.1, 1500, True), "j4": (1.3, 1560, True), "jf": (1.16, 700, False), "j5": (1.14, 960, False), "j6": (1.06, 960, True)}
 FG, FG_AT = {}, {}  # per scene prefix: the foreground svg (stage() lays it over the cast) and the two tufts' base x
 
 
@@ -306,6 +399,11 @@ def world(kind, p, seed=0):
                 f'<rect x="0" y="{GROUND + 8}" width="1920" height="70" fill="url(#{p}-sh)"/>')
     elif kind != "sea":
         art += f'<rect x="0" y="{GROUND - 190}" width="1920" height="190" fill="url(#{p}-hz)"/>'
+    k, fx, flip = FRAMES.get(p, (1, 960, False))
+    if flip and kind != "smartfarm":  # mirrored, the growth curve on its screen would fall
+        art = f'<g transform="translate({1920 - fx * (1 - k):.0f} {930 * (1 - k):.0f}) scale({-k} {k})">{art}</g>'
+    elif k != 1:
+        art = f'<g transform="translate({fx * (1 - k):.0f} {930 * (1 - k):.0f}) scale({k})">{art}</g>'
     art += f'<rect width="1920" height="{FLOOR}" fill="url(#{p}-vg)"/>'
     svg = f'<defs>{defs}</defs>{art}'
     # the foreground: out-of-focus leaves in the bottom corners, drawn over the cast and outside the camera group (build_j.stage),
@@ -318,10 +416,28 @@ def world(kind, p, seed=0):
         FG[p] = (f'<g filter="url(#{p}-bl)" opacity="0.95"><path d="M-70 1010 C -40 950, 130 950, 160 1010 Z" fill="#fffaf0"/>'
                  '<path d="M-90 1004 H184 C 180 1070, 130 1110, 90 1120 H0 C -50 1110, -86 1070, -90 1004 Z" fill="#8f6239"/><rect x="-96" y="998" width="286" height="18" rx="9" fill="#a97848"/>'
                  '<path d="M1800 1120 C 1770 1070, 1776 1010, 1824 990 H1960 V1180 H1812 Z" fill="#7a4a33"/><rect x="1812" y="962" width="160" height="32" rx="14" fill="#915c40"/></g>')
+    props = {
+        "brewery":  # a barrel end and a sack of malt
+            '<g><path d="M-90 1200 C -120 1080, -110 960, -60 900 H120 C 170 960, 180 1080, 150 1200 Z" fill="#a8693a"/><path d="M-104 990 H166 M-104 1090 H168" stroke="#5d4631" stroke-width="20"/>'
+            '<path d="M0 900 V1200 M70 900 V1200" stroke="#8a5429" stroke-width="6"/></g><path d="M1770 1200 C 1740 1090, 1760 1010, 1800 990 C 1840 960, 1960 960, 1990 990 V1200 Z" fill="#d9bd8c"/>'
+            '<path d="M1796 996 C 1840 950, 1940 940, 1990 980 C 1940 1010, 1850 1016, 1796 996 Z" fill="#e9c568"/>',
+        "lab":  # glassware on the near bench
+            '<g><path d="M-60 1200 V930 H60 V1200 Z" fill="#d5e8ef"/><path d="M-60 1200 V1030 H60 V1200 Z" fill="#7fc6a4"/><rect x="-70" y="918" width="140" height="22" rx="10" fill="#b6c9d2"/>'
+            '<path d="M90 1200 V1010 H160 V1200 Z" fill="#d5e8ef"/><path d="M90 1200 V1080 H160 V1200 Z" fill="#f0a35e"/></g>'
+            '<g><path d="M1850 930 V1010 L1770 1200 H1990 V930 Z" fill="#d5e8ef"/><path d="M1822 1080 L1770 1200 H1990 V1080 Z" fill="#a98bd9"/><rect x="1838" y="914" width="160" height="24" rx="10" fill="#b6c9d2"/></g>',
+        "factory":  # a crate and a pipe with a wheel
+            '<g><rect x="-110" y="980" width="280" height="240" rx="10" fill="#c99257"/><path d="M-110 1040 H170 M-110 1110 H170" stroke="#a06c38" stroke-width="10"/><rect x="130" y="980" width="40" height="240" fill="#b57f46"/></g>'
+            '<g><rect x="1850" y="860" width="70" height="360" fill="#8fa9b6"/><rect x="1836" y="980" width="98" height="34" rx="8" fill="#6f8a98"/><circle cx="1846" cy="930" r="52" fill="none" stroke="#e0574a" stroke-width="18"/></g>',
+        "sea":  # a mooring post with its rope, a float
+            '<g><rect x="-20" y="930" width="110" height="290" rx="20" fill="#7a5232"/><ellipse cx="35" cy="934" rx="55" ry="18" fill="#a87a4e"/><path d="M-24 1000 C 20 1030, 60 1030, 96 1000 M-24 1030 C 20 1060, 60 1060, 96 1030" stroke="#f0e2c4" stroke-width="18" fill="none"/></g>'
+            '<g><circle cx="1880" cy="1080" r="86" fill="none" stroke="#fffaf0" stroke-width="46"/><circle cx="1880" cy="1080" r="86" fill="none" stroke="#e0574a" stroke-width="46" stroke-dasharray="68 67"/></g>'}
+    if kind in props:
+        FG[p] = f'<g filter="url(#{p}-bl)" opacity="0.95">{props[kind]}</g>'
+    still = kind == "kitchen" or kind in props
 
     def ambient(t0, d):
         js = []
-        n = 3 if kind not in INDOOR else 2
+        n = 3 if kind not in INDOOR else 0 if kind == "smartfarm" else 2  # (no window among the racks)
         for i in range(n):
             js.append(f'    tl.fromTo("#{p}-cl{i}", {{ x: 0 }}, {{ x: {60 + 30 * i}, duration: {d:.2f}, ease: "none" }}, {t0:.2f});')
         if kind not in INDOOR:
@@ -334,7 +450,7 @@ def world(kind, p, seed=0):
             js.append(f'    tl.fromTo("#{p}-fan", {{ rotation: 0 }}, {{ rotation: {int(d * 240)}, svgOrigin: "300 100", duration: {d:.2f}, ease: "none" }}, {t0:.2f});')
         if kind == "smartfarm":
             js += [loop(f"#{p}-led{c}{r}", "opacity: 0.45", "", 0.9 + 0.12 * (c + r), t0 + 0.1 * (c * 3 + r), d) for c in range(3) for r in range(3)]
-        js += [loop(f"#{p}-fg{i}", f"rotation: {3 if i else -3}", f"{FG_AT[p][i]} 1110", 1.6 + 0.3 * i, t0 + 0.2 * i, d) for i in (0, 1) if kind != "kitchen"]
+        js += [loop(f"#{p}-fg{i}", f"rotation: {3 if i else -3}", f"{FG_AT[p][i]} 1110", 1.6 + 0.3 * i, t0 + 0.2 * i, d) for i in (0, 1) if not still]
         if kind == "brewery":
             js.append(loop(f"#{p}-gn0", "rotation: 50", "265 500", 0.9, t0, d))
             js.append(loop(f"#{p}-gn1", "rotation: -40", "575 500", 1.1, t0, d))
@@ -600,45 +716,72 @@ def blinks(sel, origin, t0, d, every=2.3):
 
 
 # ------------------------------------------------------------------------------------------------------------- people
-def person(kind, p, pal, x, y, height=520):
+def person(kind, p, pal, x, y, height=520, look=0):
     """A front-facing character standing at stage (x, y). Parts: #p-pp (whole, for hops), #p-up (breathing),
     #p-arm (front arm, pivot at the shoulder), #p-head, #p-eyes. Returns (svg, actions)."""
     a1, a2, a3 = pal
-    skin, pants = "#f5c7a1", "#3d4a6b"
-    if kind == "farmer":
-        sleeve, shirt = "#e2725b", "#e2725b"
-        torso = (f'<path d="M56 230 C 56 206, 76 196, 110 196 C 144 196, 164 206, 164 230 L170 372 C 170 382, 162 388, 152 388 L68 388 C 58 388, 50 382, 50 372 Z" fill="{shirt}"/>'
-                 '<rect x="76" y="262" width="68" height="126" rx="10" fill="#4a6fa5"/><path d="M80 266 L70 204 M140 266 L150 204" stroke="#4a6fa5" stroke-width="10" stroke-linecap="round"/>'
-                 '<rect x="96" y="286" width="28" height="22" rx="4" fill="#3b5a8a"/>')
-        top = ('<ellipse cx="110" cy="94" rx="94" ry="18" fill="#e8c56b"/><path d="M62 94 C 64 50, 156 50, 158 94 Z" fill="#f0d27e"/>'
-               f'<rect x="64" y="78" width="92" height="12" fill="{a2}"/>'
-               '<path d="M58 118 C 58 104, 66 100, 72 104 L70 140 Z M162 118 C 162 104, 154 100, 148 104 L150 140 Z" fill="#4a3226"/>')
-        face_extra = ""
+    skin, shade, hair, pants, pdark = "#f7cba6", "#e8ab82", "#3b2a22", "#44527a", "#364264"
+    farmer = kind == "farmer"
+    sleeve, fold = ("#e2725b", "#c95b46") if farmer else ("#fdfdfa", "#dfe5e9")
+    if farmer:  # a work shirt, dungarees, a towel at the neck
+        torso = (f'<path d="M58 226 C 64 204, 88 196, 110 196 C 132 196, 156 204, 162 226 L166 392 H54 Z" fill="{sleeve}"/>'
+                 '<path d="M72 268 H148 L152 330 L170 400 H50 L68 330 Z" fill="#4a6fa5"/><path d="M132 268 H148 L152 330 L170 400 H140 Z" fill="#3f6092"/>'
+                 '<path d="M76 272 L74 204 M144 272 L146 204" stroke="#4a6fa5" stroke-width="13"/><circle cx="77" cy="276" r="6" fill="#f0d27e"/><circle cx="143" cy="276" r="6" fill="#f0d27e"/>'
+                 '<path d="M92 292 H128 V312 C 128 322, 120 326, 110 326 C 100 326, 92 322, 92 312 Z" fill="#3b5a8a"/><path d="M50 398 H170" stroke="#3b5a8a" stroke-width="6"/>'
+                 '<path d="M80 200 C 92 220, 128 220, 140 200 L146 212 C 130 236, 90 236, 74 212 Z" fill="#fffaf0"/><path d="M96 224 L88 262 L104 262 L108 228 Z" fill="#fffaf0"/><path d="M90 254 H104" stroke="#8fc0dc" stroke-width="5"/>')
+    else:  # an open lab coat over a coloured top, a badge on its strap
+        torso = (f'<path d="M74 200 H146 V400 H74 Z" fill="{a2}"/><path d="M96 196 L110 218 L124 196 Z" fill="{shade}"/><path d="M74 330 H146 V400 H74 Z" fill="{pants}"/>'
+                 f'<path d="M58 226 C 62 206, 80 198, 94 196 L103 300 L98 424 H58 C 50 424, 45 418, 46 410 Z" fill="{sleeve}"/><path d="M162 226 C 158 206, 140 198, 126 196 L117 300 L122 424 H162 C 170 424, 175 418, 174 410 Z" fill="{sleeve}"/>'
+                 f'<path d="M148 208 C 156 212, 160 218, 162 226 L174 410 C 175 418, 170 424, 162 424 H146 Z" fill="{fold}" opacity="0.7"/>'
+                 f'<path d="M94 196 L82 232 L96 240 L103 300 M126 196 L138 232 L124 240 L117 300" fill="none" stroke="{fold}" stroke-width="5" stroke-linejoin="round"/>'
+                 f'<path d="M60 348 H88 M132 348 H160" stroke="{fold}" stroke-width="5" stroke-linecap="round"/><path d="M134 270 H156 V292 C 156 298, 134 298, 134 292 Z" fill="{fold}"/>'
+                 f'<rect x="139" y="256" width="6" height="22" rx="3" fill="{a1}"/><rect x="148" y="260" width="5" height="18" rx="2.5" fill="#56707e"/>'
+                 f'<path d="M98 204 L110 268 L122 204" fill="none" stroke="#56707e" stroke-width="3.5"/><rect x="96" y="266" width="28" height="36" rx="5" fill="#fff" stroke="#c7d2d9" stroke-width="2.5"/><circle cx="110" cy="279" r="6" fill="{a1}"/><path d="M102 293 H118" stroke="#9fb0ba" stroke-width="3.5"/>')
+    # hair: look 0 short, look 1 a bob (drawn in two parts, behind the head and over the brow)
+    behind = (f'<path d="M50 128 C 46 70, 174 70, 170 128 C 172 160, 176 186, 164 200 C 150 210, 70 210, 56 200 C 44 186, 48 160, 50 128 Z" fill="{hair}"/>' if look else "")
+    if farmer:
+        front = ('' if look else f'<path d="M57 122 C 57 104, 66 98, 74 102 L70 140 C 62 138, 57 132, 57 122 Z M163 122 C 163 104, 154 98, 146 102 L150 140 C 158 138, 163 132, 163 122 Z" fill="{hair}"/>')
+        front += ('<path d="M60 104 C 84 116, 136 116, 160 104 L158 112 C 136 124, 84 124, 62 112 Z" fill="#a8744c" opacity="0.35"/>'
+                  '<path d="M8 100 C 20 76, 60 78, 110 78 C 160 78, 200 76, 212 100 C 190 114, 150 110, 110 110 C 70 110, 30 114, 8 100 Z" fill="#e3bd62"/>'
+                  '<path d="M60 90 C 60 34, 160 34, 160 90 C 140 98, 80 98, 60 90 Z" fill="#f0d27e"/><path d="M60 80 C 84 90, 136 90, 160 80 V92 C 136 102, 84 102, 60 92 Z" fill="' + a2 + '"/>'
+                  '<path d="M84 52 C 92 46, 104 44, 112 44 M30 96 C 44 88, 56 86, 58 86" stroke="#fbe7ae" stroke-width="6" stroke-linecap="round" fill="none"/>')
+    elif look:
+        front = (f'<path d="M54 136 C 48 76, 92 64, 116 68 C 152 66, 174 90, 166 138 C 158 118, 146 106, 124 98 C 104 112, 72 112, 62 122 C 58 126, 56 130, 54 136 Z" fill="{hair}"/>'
+                 '<path d="M78 86 C 92 76, 116 74, 132 80" stroke="#6b4c3c" stroke-width="7" stroke-linecap="round" fill="none"/>')
     else:
-        sleeve, shirt = "#fbfbf7", "#fbfbf7"
-        torso = (f'<path d="M56 230 C 56 206, 76 196, 110 196 C 144 196, 164 206, 164 230 L170 392 C 170 402, 162 408, 152 408 L68 408 C 58 408, 50 402, 50 392 Z" fill="{shirt}" stroke="#d9dde0" stroke-width="3"/>'
-                 f'<path d="M90 198 L110 252 L130 198 Z" fill="{a2}"/><path d="M90 198 L104 270 M130 198 L116 270" stroke="#d9dde0" stroke-width="4"/>'
-                 '<rect x="124" y="300" width="28" height="22" rx="4" fill="none" stroke="#d9dde0" stroke-width="3"/>'
-                 f'<rect x="130" y="292" width="6" height="22" rx="3" fill="{a1}"/>')
-        top = '<path d="M56 130 C 48 70, 104 58, 128 72 C 158 66, 176 100, 164 132 C 152 104, 122 94, 96 100 C 76 104, 64 116, 56 130 Z" fill="#3b2a22"/>'
-        face_extra = ('<g fill="none" stroke="#2b2b2b" stroke-width="4"><circle cx="92" cy="138" r="15"/><circle cx="128" cy="138" r="15"/>'
-                      '<path d="M107 138 H113"/></g>')
-    arm = lambda xx, gid: (f'<g id="{gid}"><rect x="{xx}" y="212" width="28" height="150" rx="14" fill="{sleeve}" stroke="{"#d9dde0" if kind != "farmer" else sleeve}" stroke-width="3"/>'
-                           f'<circle cx="{xx + 14}" cy="368" r="16" fill="{skin}"/></g>')
-    inner = (f'<ellipse cx="110" cy="522" rx="84" ry="11" fill="#000" opacity="0.13"/><g id="{p}-pp">'
-             f'<rect x="72" y="370" width="32" height="140" rx="14" fill="{pants}"/><rect x="116" y="370" width="32" height="140" rx="14" fill="{pants}"/>'
-             '<ellipse cx="84" cy="514" rx="28" ry="12" fill="#3a2a22"/><ellipse cx="136" cy="514" rx="28" ry="12" fill="#3a2a22"/>'
-             f'<g id="{p}-up">{arm(40, p + "-armb")}{torso}'
-             f'<g id="{p}-head"><rect x="98" y="172" width="24" height="32" fill="{skin}"/>'
-             f'<circle cx="56" cy="138" r="11" fill="{skin}"/><circle cx="164" cy="138" r="11" fill="{skin}"/><circle cx="110" cy="132" r="54" fill="{skin}"/>'
-             f'<g id="{p}-eyes"><ellipse cx="92" cy="138" rx="6" ry="8" fill="#2b1d16"/><ellipse cx="128" cy="138" rx="6" ry="8" fill="#2b1d16"/></g>'
-             '<circle cx="80" cy="160" r="9" fill="#f29a8a" opacity="0.5"/><circle cx="140" cy="160" r="9" fill="#f29a8a" opacity="0.5"/>'
-             '<path d="M96 162 Q110 176 124 162" stroke="#8a4a3a" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
-             f'{face_extra}{top}</g>{arm(152, p + "-arm")}</g></g>')
+        front = (f'<path d="M55 134 C 44 74, 84 54, 112 62 C 136 50, 178 76, 165 134 C 160 116, 152 106, 140 100 C 122 108, 92 104, 78 98 C 66 106, 60 118, 55 134 Z" fill="{hair}"/>'
+                 '<path d="M80 82 C 92 72, 108 70, 122 74" stroke="#6b4c3c" stroke-width="7" stroke-linecap="round" fill="none"/>')
+    glasses = ('' if farmer or look else '<g fill="#ffffff" fill-opacity="0.25" stroke="#3a3f47" stroke-width="4"><rect x="74" y="124" width="33" height="29" rx="12"/><rect x="113" y="124" width="33" height="29" rx="12"/></g><path d="M107 136 H113" stroke="#3a3f47" stroke-width="4"/>')
+
+    def arm(xx, gid, extra=""):  # tapered sleeve, cuff, a hand with a thumb; the pointing finger shows only when point() asks
+        c = xx + 14
+        return (f'<g id="{gid}">{extra}<path d="M{c - 17} 228 C {c - 17} 204, {c + 17} 204, {c + 17} 228 L{c + 13} 346 C {c + 13} 354, {c - 13} 354, {c - 13} 346 Z" fill="{sleeve}" stroke="{fold}" stroke-width="2.5"/>'
+                f'<path d="M{c - 12} 336 H{c + 12}" stroke="{fold}" stroke-width="5"/><g id="{gid}-fin" opacity="0"><rect x="{c - 1}" y="368" width="11" height="34" rx="5.5" fill="{skin}"/></g>'
+                f'<path d="M{c - 11} 352 H{c + 11} C {c + 16} 366, {c + 14} 386, {c} 386 C {c - 14} 386, {c - 16} 366, {c - 11} 352 Z" fill="{skin}"/>'
+                f'<path d="M{c - 9} 360 C {c - 20} 364, {c - 20} 376, {c - 13} 380" stroke="{skin}" stroke-width="9" stroke-linecap="round" fill="none"/></g>')
+    clip = ('' if farmer else '<g transform="rotate(7 40 360)"><rect x="6" y="318" width="62" height="84" rx="7" fill="#b98557"/><rect x="12" y="328" width="50" height="68" rx="3" fill="#fff"/>'
+            f'<path d="M20 344 H54 M20 358 H48 M20 372 H52" stroke="#c7d2d9" stroke-width="5" stroke-linecap="round"/><rect x="24" y="312" width="26" height="13" rx="5" fill="{a1}"/></g>')
+    shoe = lambda c, q: (f'<path d="M{c - 17} 496 H{c + 17} L{c + 18} 520 H{c - 18 - 12 * q} C {c - 20 - 14 * q} 506, {c - 14} 502, {c - 17} 496 Z" fill="{"#5a7a4c" if farmer else "#3a2a22"}"/>'
+                         f'<path d="M{c - 20 - 12 * q} 519 H{c + 19}" stroke="{"#46603b" if farmer else "#d9cfc4"}" stroke-width="6" stroke-linecap="round"/>')
+    boots = '<rect x="70" y="446" width="36" height="58" rx="8" fill="#5a7a4c"/><rect x="114" y="446" width="36" height="58" rx="8" fill="#5a7a4c"/>' if farmer else ""
+    leg = "#4a6fa5" if farmer else pants
+    inner = (f'<ellipse cx="110" cy="522" rx="88" ry="11" fill="#000" opacity="0.13"/><g id="{p}-pp">'
+             f'<path d="M66 384 H154 L150 500 H117 L111 420 L104 500 H70 Z" fill="{leg}"/><path d="M118 400 L124 500 H150 L154 396 Z" fill="{"#3f6092" if farmer else pdark}" opacity="0.6"/>'
+             f'{boots}{shoe(88, 0.6)}{shoe(132, -0.2)}'
+             f'<g id="{p}-up">{arm(38, p + "-armb", clip)}{torso}'
+             f'<g id="{p}-head">{behind}<path d="M97 170 H123 V200 C 118 210, 102 210, 97 200 Z" fill="{shade}"/>'
+             f'<circle cx="57" cy="138" r="11" fill="{skin}"/><circle cx="163" cy="138" r="11" fill="{skin}"/><circle cx="57" cy="138" r="5" fill="{shade}"/><circle cx="163" cy="138" r="5" fill="{shade}"/>'
+             f'<path d="M57 126 C 57 86, 82 76, 110 76 C 138 76, 163 86, 163 126 C 163 164, 140 187, 110 187 C 80 187, 57 164, 57 126 Z" fill="{skin}"/>'
+             f'<g id="{p}-eyes"><ellipse cx="91" cy="138" rx="6.5" ry="8.5" fill="#2b1d16"/><ellipse cx="129" cy="138" rx="6.5" ry="8.5" fill="#2b1d16"/><circle cx="93" cy="135" r="2.4" fill="#fff"/><circle cx="131" cy="135" r="2.4" fill="#fff"/></g>'
+             '<path d="M82 120 Q91 114 99 119 M121 119 Q129 114 138 120" stroke="#3b2a22" stroke-width="4.5" stroke-linecap="round" fill="none"/>'
+             f'<path d="M108 146 Q113 152 107 154" stroke="{shade}" stroke-width="4" stroke-linecap="round" fill="none"/>'
+             '<ellipse cx="78" cy="157" rx="10" ry="7" fill="#f29a8a" opacity="0.5"/><ellipse cx="142" cy="157" rx="10" ry="7" fill="#f29a8a" opacity="0.5"/>'
+             '<path d="M97 163 Q110 180 123 163 Q110 167 97 163 Z" fill="#a8473a" stroke="#a8473a" stroke-width="3" stroke-linejoin="round"/>'
+             f'{glasses}{front}</g>{arm(154, p + "-arm")}</g></g>')
     s = height / 530
     svg = place(inner, (110, 524), x, y, s, f"{p}-per")
     o = f"{x} {y}"
-    sh = "166 226"
+    sh = "168 226"
 
     class Act:
         origin = o
@@ -657,7 +800,8 @@ def person(kind, p, pal, x, y, height=520):
 
         @staticmethod
         def point(t0, angle=-82):
-            return [f'    tl.to("#{p}-arm", {{ rotation: {angle}, svgOrigin: "{sh}", duration: 0.5, ease: "back.out(1.4)" }}, {t0:.2f});']
+            return [f'    tl.to("#{p}-arm", {{ rotation: {angle}, svgOrigin: "{sh}", duration: 0.5, ease: "back.out(1.4)" }}, {t0:.2f});',
+                    f'    tl.to("#{p}-arm-fin", {{ opacity: 1, duration: 0.15 }}, {t0 + 0.1:.2f});']
 
         @staticmethod
         def hop(t0):
