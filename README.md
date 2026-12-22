@@ -170,6 +170,10 @@ flowchart LR
     <td><b>H 오가닉 소프트테크</b> · 16:9 · 57.5초<br><sub>베이지 바탕의 둥근 카드와 방사형 노드, 물결 경로 위 공정</sub><br><img src="docs/previews/template-h.jpg" alt="템플릿 H"></td>
     <td><b>I 뉴스룸 에디토리얼</b> · 16:9 · 56초<br><sub>세리프 제목, 이중 괘선, 공정 표, 도면 포토 에세이</sub><br><img src="docs/previews/template-i.jpg" alt="템플릿 I"></td>
   </tr>
+  <tr>
+    <td><b>J 일러스트</b> · 16:9 · 60초<br><sub>특허 분야에 맞춘 배경과 직접 그린 캐릭터·대상물이 움직이는 그림형. 쉬운 설명·일반인 대상</sub><br><img src="docs/previews/template-j.jpg" alt="템플릿 J"></td>
+    <td></td>
+  </tr>
 </table>
 
 **세로형 숏폼 (9:16)**

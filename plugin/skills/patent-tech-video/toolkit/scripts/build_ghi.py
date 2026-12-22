@@ -303,7 +303,7 @@ def gf(c, pal, d):
     head = f"""
       <div style="position: absolute; left: 160px; top: 150px; width: 1600px">
         <div class="lab" id="gf-l"><span class="ar">04</span> — {"명세서 도면" if figs else "공정 한눈에"}</div>
-        <div class="h" id="gf-t" style="margin-top: 22px; font-size: 60px">{"도면으로 보는" if figs else "한눈에 보는"} <span class="red">{E(c["sub"])}</span></div></div>"""
+        <div class="h" id="gf-t" style="margin-top: 22px; font-size: 60px">{'도면으로 보는 <span class="red">' + E(c["sub"]) if figs else '전체 공정 <span class="red">한눈에 보기'}</span></div></div>"""
     css = g_css() + f"""
     .fr {{ position: absolute; background: #fff; border: 2px solid #0e0e0e; overflow: hidden; }}
     .fr .im {{ position: absolute; left: 0; right: 0; top: 0; bottom: 56px; overflow: hidden; }}
