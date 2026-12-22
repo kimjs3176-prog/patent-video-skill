@@ -5,6 +5,7 @@ import re
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import build  # noqa: E402
@@ -209,6 +210,23 @@ class StepCards(unittest.TestCase):
         line_box = body[body.index('<div class="ln">'):body.index('id="d3-n0"')]
         self.assertIn("</div></div>", line_box)  # the line sits in a layer of its own, below the cards' layer
         self.assertIn("#0c2216;box-shadow", script)  # the card is opaque
+
+
+class Engine(unittest.TestCase):
+    def test_node_minor_version_counts(self):  # hyperframes 0.10 needs 22.19, so "22" alone does not pass
+        import hfpin
+        for out, ok in (("v22.18.0\n", False), ("v22.19.0\n", True), ("v24.1.0\n", True), ("v20.19.5\n", False)):
+            r = hfpin.subprocess.CompletedProcess([], 0, out, "")
+            with unittest.mock.patch.object(hfpin.subprocess, "run", return_value=r):
+                self.assertEqual(hfpin.node_version() >= hfpin.NODE_MIN, ok, out)
+
+    def test_template_c_hides_a_covered_beat(self):
+        import build_c
+        _, js = build_c.beats("c3", [{}, {}, {}], 9.0)
+        js = "\n".join(js)
+        for i in (0, 1):
+            self.assertIn(f'tl.set("#c3-b{i}", {{ visibility: "hidden" }}', js)
+        self.assertNotIn('tl.set("#c3-b2"', js)  # the last one stays to the end
 
 
 if __name__ == "__main__":

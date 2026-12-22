@@ -8,9 +8,9 @@
 
 <p align="center">
   <img alt="Claude Code skill" src="https://img.shields.io/badge/Claude_Code-skill-d97757">
-  <img alt="HyperFrames 0.9.107" src="https://img.shields.io/badge/HyperFrames-0.9.107-111111">
+  <img alt="HyperFrames 0.10.58" src="https://img.shields.io/badge/HyperFrames-0.10.58-111111">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776ab">
-  <img alt="Node.js 22+" src="https://img.shields.io/badge/Node.js-22%2B-5fa04e">
+  <img alt="Node.js 22.19+" src="https://img.shields.io/badge/Node.js-22.19%2B-5fa04e">
   <img alt="Templates" src="https://img.shields.io/badge/templates-10-ff9f43">
   <img alt="Formats" src="https://img.shields.io/badge/16%3A9_%C2%B7_9%3A16-mp4-7c5cff">
   <img alt="Captions" src="https://img.shields.io/badge/captions-%ED%95%9C%EA%B5%AD%EC%96%B4-2ea44f">
@@ -36,7 +36,7 @@
 > already downloaded), reads each specification to choose the motion that fits that invention, writes the content and the
 > caption script, and renders a captioned 16:9 or 9:16 MP4 with HyperFrames in one of ten templates. By default a video has
 > no voice: the script is burned in as captions timed over each scene (plus an .srt), and a frame check flags only the scenes
-> a person should watch. Needs Node.js 22+, ffmpeg and Python 3.10+. Patent data goes to kipris.or.kr only; the script
+> a person should watch. Needs Node.js 22.19+, ffmpeg and Python 3.10+. Patent data goes to kipris.or.kr only; the script
 > never leaves the machine. An optional voice-over (`--narrate`) is available in the toolkit only.
 > Code MIT; third-party notices in [NOTICE.md](NOTICE.md).
 
@@ -101,7 +101,7 @@ Team·Enterprise 요금제는 조직 관리자의 설정에 따라 플러그인 
 > **"커스텀 커넥터 추가"와는 다릅니다.** 커스텀 커넥터(Add custom connector)는 원격 MCP 서버의 주소(URL)를 넣는 기능입니다.
 > 이 저장소는 MCP 서버가 아니라 플러그인이므로, 커넥터 화면에 저장소 주소를 넣지 말고 위의 **플러그인** 화면에서 추가하세요.
 
-**2. 실행 환경 준비** — 파이썬 패키지와 Node.js 22+·ffmpeg를 준비합니다(처음 한 번, [툴킷 설치](#툴킷-설치)의 표).
+**2. 실행 환경 준비** — 파이썬 패키지와 Node.js 22.19+·ffmpeg를 준비합니다(처음 한 번, [툴킷 설치](#툴킷-설치)의 표).
 
 **3. Claude Code에 맡기기** — "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 플러그인 안의 툴킷으로 프로젝트를 만든 뒤 기본값(S 템플릿, 자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
 
@@ -247,14 +247,14 @@ python -m pip install -r ~/patent-video-skill/toolkit/requirements.txt
 
 | 필요한 것 | 용도 |
 |---|---|
-| **Node.js 22+**, npx | HyperFrames 검사·렌더(`hyperframes@0.9.107`이 Node 22 이상을 요구) |
+| **Node.js 22.19+**, npx | HyperFrames 검사·렌더(`hyperframes@0.10.58`이 Node 22.19 이상을 요구) |
 | **ffmpeg** (`ffprobe` 포함) | 영상 길이 측정, 썸네일, 내보내기 |
 | **Python 3.10+** · `openpyxl` `pypdf` `fonttools` `brotli` `numpy` | 수집·빌드·검사 스크립트 (`requirements.txt`) |
 
-- `setup_project.py`가 끝나면 빠진 도구를 알려 주고, `produce.py`도 시작할 때 Node 22+·numpy를 검사해 빌드 전에 멈춥니다.
+- `setup_project.py`가 끝나면 빠진 도구를 알려 주고, `produce.py`도 시작할 때 Node 22.19+·numpy를 검사해 빌드 전에 멈춥니다.
 - **한글 폰트는 저장소에 없습니다.** 두 가변 폰트(Noto Sans KR·Noto Serif KR, 합 34MB)는 크기가 커서 저장소에 넣지 않고, `setup_project.py`가 프로젝트로 처음 한 번만 내려받습니다(`toolkit/scripts/fetch_fonts.py`, Google Fonts 고정 커밋, SHA-256 확인, SIL OFL).
   내려받지 못한 곳(오프라인)에서는 `python -I tools/fetch_fonts.py .`로 다시 받고, 폰트가 없으면 `produce.py`가 렌더 전에 멈춥니다.
-- 첫 검사 때 hyperframes(약 120MB)와 렌더용 Chrome(약 330MB)을 받습니다. 미리 받으려면 `npx --yes hyperframes@0.9.107 browser ensure`.
+- 첫 검사 때 hyperframes(약 120MB)와 렌더용 Chrome(약 330MB)을 받습니다. 미리 받으려면 `npx --yes hyperframes@0.10.58 browser ensure`.
 - Windows에서 출력을 파이프나 파일로 받을 때는 `python -I -X utf8 ...`으로 실행합니다(`PYTHONIOENCODING`은 `-I`가 무시합니다).
 
 ### KIPRIS 키 설정
@@ -317,7 +317,7 @@ mklink /J "%USERPROFILE%\.claude\skills\patent-tech-video-narration" "%USERPROFI
 ## 보안
 
 - KIPRIS 호출은 HTTPS만 사용하고, 공보 PDF는 KIPRIS 도메인에서만 받습니다.
-- 실행할 때 내려받는 것은 모두 버전이 고정되어 있습니다: 한글 폰트 2종(Google Fonts 고정 커밋, SHA-256 대조, `toolkit/scripts/fetch_fonts.py`), `hyperframes@0.9.107`, (선택 기능 음성 나레이션을 켤 때만) `supertonic==1.3.1`(모델 커밋도 고정)·`edge-tts==7.4.2`·`pip-system-certs==5.3`.
+- 실행할 때 내려받는 것은 모두 버전이 고정되어 있습니다: 한글 폰트 2종(Google Fonts 고정 커밋, SHA-256 대조, `toolkit/scripts/fetch_fonts.py`), `hyperframes@0.10.58`, (선택 기능 음성 나레이션을 켤 때만) `supertonic==1.3.1`(모델 커밋도 고정)·`edge-tts==7.4.2`·`pip-system-certs==5.3`.
   폰트는 `raw.githubusercontent.com/google/fonts`의 고정 커밋 주소에서만 받고, 바이트가 고정 SHA-256과 다르면 쓰지 않습니다. 그 밖에 영상 렌더를 위해 HyperFrames(약 120MB)와 Chrome(약 330MB)을 npx로 받습니다.
 - 콘텐츠 JSON은 모델이 제3자 문서(명세서)에서 쓴 것이므로 `validate.py`가 `<br />` 외 HTML 태그, 경로가 섞인 도면 파일명,
   형식이 맞지 않는 시그니처 데이터(좌표·서열·도면 파일)를 거부합니다.

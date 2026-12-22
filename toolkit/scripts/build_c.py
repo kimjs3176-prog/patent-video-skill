@@ -72,6 +72,11 @@ def slam(sel, t, stagger=0.09):
             f'{{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.32, ease: "expo.out", stagger: {stagger} }}, {t:.2f});')
 
 
+def _later(i):
+    """Start state of beat i: hidden until beats() cuts to it (the first one is on screen from the start)."""
+    return "visibility: hidden; " if i else ""
+
+
 def beats(sid, items, dur, start=0.35, ghost=True):
     """Evenly spaced hard-cut beats; each beat div is shown from its start (later beats sit on top)."""
     n = len(items)
@@ -80,6 +85,10 @@ def beats(sid, items, dur, start=0.35, ghost=True):
     for i in range(n):
         t = start + i * span
         if i > 0:
+            # a beat is out of the page before its cut and once the next one covers it: text left under a later beat
+            # is unseen, but it is still there, and hyperframes 0.10 counts the pair as overlapping text
+            js.append(f'    tl.fromTo("#{sid}-b{i}", {{ visibility: "hidden" }}, {{ visibility: "visible", duration: 0.001 }}, {t:.2f});')
+            js.append(f'    tl.set("#{sid}-b{i - 1}", {{ visibility: "hidden" }}, {t + 0.3:.2f});')
             js.append(f'    tl.fromTo("#{sid}-b{i}", {{ clipPath: "inset(0% 0% 100% 0%)" }}, {{ clipPath: "inset(0% 0% 0% 0%)", duration: 0.28, ease: "power4.inOut" }}, {t:.2f});')
         js.append(f'    tl.fromTo("#{sid}-b{i} .pop", {{ opacity: 0, scale: 1.35 }}, {{ opacity: 1, scale: 1, duration: 0.34, ease: "expo.out", stagger: 0.08 }}, {t + 0.12:.2f});')
         if ghost:
@@ -147,7 +156,7 @@ def c3(c, pal, d):
                f'{E(st["big"])}<span style="font-size: 0.42em">{E(st.get("u", ""))}</span></div>' if big else
                f'<div class="pop" style="position: absolute; left: 60px; top: 580px">{icon(process_icon(c, st), 460, fg, 5)}</div>')
         divs.append(f"""
-      <div class="beat" id="c3-b{i}" style="background: {bg}; color: {fg}">
+      <div class="beat" id="c3-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
         <div class="ghost" style="color: {fg}" data-layout-ignore>{i + 1:02d}</div>
         <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.16em">STEP {i + 1:02d} / {len(steps):02d}</div>
         <div class="k pop" style="top: 330px; right: {380 if big else 72}px; font-size: {wrap_fit(st["n"], 112, 628 if big else 936, 2)}px">{E(st["n"])}</div>
@@ -205,7 +214,7 @@ def c4(c, pal, d):
                 js.append(f'    tl.fromTo("#c4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 0.6, ease: "expo.out" }}, {bar_at(T[i] + 0.5, j, bars):.2f});')
         num = re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", it["big"].replace(",", ""))
         divs.append(f"""
-      <div class="beat" id="c4-b{i}" style="background: {bg}; color: {fg}">
+      <div class="beat" id="c4-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
         <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.16em">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
         <div class="k pop" style="top: 330px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 330, 940)}px; line-height: 1; white-space: nowrap"><span id="c4-n{i}">{E(it["big"])}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
         <div class="k pop" style="top: 710px; font-size: {fit(it["l"], 88, 936)}px">{E(it["l"])}</div>
@@ -245,7 +254,7 @@ def cf(c, pal, d):
             cap = f'<div class="k pop" style="top: 1190px; font-size: {fit(it["n"], 88, 936)}px">{E(it["n"])}</div>'
             name, tag = "공정 한눈에", ""
         divs.append(f"""
-      <div class="beat" id="cf-b{i}" style="background: {bg}; color: {fg}">
+      <div class="beat" id="cf-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
         <div class="ghost" style="color: {fg}" data-layout-ignore>{"FIG" if figs else f"{i + 1:02d}"}</div>
         <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.12em">{"FIG" if figs else "STEP"} {i + 1:02d} / {len(items) if figs else len(c["process"]["steps"][:6]):02d}{tag}</div>
         <div class="k pop" style="top: 320px; font-size: 92px">{name}</div>
@@ -266,7 +275,7 @@ def c5(c, pal, d):
         bg = fl[(i + 2) % len(fl)]
         fg = ink(bg)
         divs.append(f"""
-      <div class="beat" id="c5-b{i}" style="background: {bg}; color: {fg}">
+      <div class="beat" id="c5-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
         <div class="ghost" style="color: {fg}" data-layout-ignore>{i + 1:02d}</div>
         <div class="k pop" style="top: 330px; font-size: 44px; font-weight: 800; letter-spacing: 0.16em">HIGHLIGHT {i + 1:02d}</div>
         <div class="k pop" style="top: 560px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(t["v"], 330, 940)}px; line-height: 1.05; white-space: nowrap">{E(t["v"])}</div>
