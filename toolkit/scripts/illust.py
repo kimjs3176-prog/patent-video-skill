@@ -21,7 +21,7 @@ ANIMALS = ("cow", "dairy", "pig", "chicken", "duck", "goat", "horse", "dog", "ca
 SUBJECTS = ANIMALS + ("rice", "plant", "tree", "fruit", "drone", "tractor", "mushroom", "fish", "beer", "box", "bowl", "tteok", "flask",
                       "kimchi", "jar", "tea", "juice", "bread", "strawberry", "tomato", "pepper", "cabbage",
                       "citrus", "pear", "peach", "persimmon", "plum", "grape", "melon", "watermelon", "ginseng", "potato", "trap", "meter",
-                      "tunnel", "snowtunnel", "cream", "pills", "sack", "machine", "dna", "petri", "sprayer", "truck", "flower")
+                      "tunnel", "snowtunnel", "cream", "pills", "sack", "machine", "dna", "petri", "sprayer", "truck", "flower", "meat", "sausage")
 PEOPLE = ("farmer", "researcher")
 INDOOR = ("home", "smartfarm", "brewery", "factory", "kitchen", "lab")
 GROUND = 780  # stage y where the floor / ground starts
@@ -60,9 +60,11 @@ _FOOD = [(re.compile(k), v) for k, v in (
     ("막걸리|탁주|약주|청주(?!시)|증류식 ?소주|전통주|누룩", ("brewery", "jar", "researcher")),
     ("(?<![가-힣])떡(?!갈|잎)|가래떡|찰떡|설기|인절미|절편|송편", ("kitchen", "tteok", "researcher")),
     ("녹차|홍차|커피|꽃차|잎차|허브차|침출차|전통차|발효차|티백", ("kitchen", "tea", "researcher")),
+    ("소시지|소세지|콩 ?고기|식물성 ?고기|대체육", ("kitchen", "sausage", "researcher")),  # often made without meat: no cut of meat beside it
+    ("(?<![가-힣])햄(?![가-힣]*버거|스터)|베이컨|육포|육가공|육제품|(?:(?<![가-힣])소|돼지|닭|오리|양념|건조) ?고기|배양육|돈육|우육|(?<![가-힣])(?:한우|돈)(?:육|고기)|식육|숙성육|돈가스|떡갈비|스테이크|패티", ("kitchen", "meat", "researcher")),
     ("음료|주스|스무디|두유|식혜|에이드|착즙", ("kitchen", "juice", "researcher")),
     ("식빵|제빵|베이커리|(?<![가-힣])빵|쌀빵|케이크|카스텔라", ("kitchen", "bread", "researcher")))]
-_FOOD_HEROES = ("bowl", "cookpot", "fork", "bread", "cup", "beer", "bottle")
+_FOOD_HEROES = ("bowl", "cookpot", "fork", "bread", "cup", "beer", "bottle", "meat")
 _CROP = [(re.compile(k), v) for k, v in (("딸기", "strawberry"), ("토마토", "tomato"), ("(?<!후)고추(?!장|냉이|잠자리)|파프리카|피망", "pepper"), ("배추|양배추|김장채소", "cabbage"),
     ("(?<![가-힣])(?:참외|멜론)", "melon"), ("수박", "watermelon"), ("인삼|수삼|새싹삼|홍삼|산양삼|묘삼|도라지|더덕", "ginseng"), ("감자(?!탕|칩)|고구마", "potato"),
     ("국화|장미|백합|카네이션|거베라|튤립|프리지아|호접란|심비디움|화훼|절화(?!제)|분화(?=[ ,·의용]|$)", "flower"))]
@@ -95,7 +97,7 @@ _STRAIN = re.compile("균주|미생물|유산균|바실러스|락토바실러스
 _WORKS = re.compile("장치|시스템|기계|설비|로봇|급이기|살포기|건조기|분쇄기|수확기|선별기|파쇄기|제조기|탈곡기|세척기|포장기|가공기|이송기")
 _MUSHROOM = re.compile("버섯|균상")
 _GAME = re.compile("멧돼지|고라니|야생 ?동물|유해 ?조수|포획(?=장|틀|트랩| 장치)")
-_BARN = re.compile("축사|우사(?=[ ,·의용]|$)|돈사|계사(?=[ ,·의용]|$)|양돈장|양계장|가축 ?분뇨|축분|목장|발정|승가|착유|포유기")
+_BARN = re.compile("축사|우사(?=[ ,·의용]|$)|돈사|계사(?=[ ,·의용]|$)|양돈장|양계장|가축 ?분뇨|축분|목장|발정|승가|착유|포유기|(?:한우|젖소|육우|송아지|모돈|자돈|육계|산란계)(?! ?(?:고기|육|뼈|사골|곰탕|사료))")
 ANIMAL_HEROES = ("animal", "bee", "pig", "milk", "egg", "feather", "meat")
 # such a hero says livestock or insect, not always which: the species named first in the title (then in the subtitle, the
 # headline) decides. Short names that hide in other words (말랑, 한 개의, 벌크, 오리피스) are matched with what may follow or precede them
@@ -150,7 +152,7 @@ def cast(c):
         w, s, p = "forest", "boar", "farmer"
     elif hero in ("animal", "bee") and not named:
         w, s, p = first(_INSECT) or (w, s, p)
-    if hero in _FOOD_HEROES:
+    if hero in _FOOD_HEROES and not (hero == "meat" and re.search("사료|급여|사육|품종|판별|진단", text)):  # meat made better by the feed: the animal
         w, s, p = first(_FOOD) or (w, s, p)
     elif s == "fruit":
         s = first(_FRUIT) or s
@@ -969,6 +971,49 @@ def _tteok(p, pal):
     return svg, (200, 262), 270, rig
 
 
+def _meat(p, pal):
+    """Meat and what is made of it: a marbled cut and a string of sausages on a board, a sprig of herbs."""
+    def link(i, x, y, r):
+        return (f'<g id="{p}-sg{i}"><g transform="translate({x} {y}) rotate({r})"><rect x="-64" y="-27" width="128" height="54" rx="27" fill="#b4523c"/><path d="M-50 12 C -20 26, 26 26, 52 10 C 46 22, 38 27, 30 27 H-36 C -44 27, -48 20, -50 12 Z" fill="#8f3a2a"/>'
+                '<path d="M-40 -14 H14 M28 -14 H36" stroke="#e39a80" stroke-width="8" stroke-linecap="round"/><path d="M-24 4 l14 12 M6 2 l14 12" stroke="#7f3023" stroke-width="5" stroke-linecap="round"/></g></g>')
+    svg = ('<ellipse cx="210" cy="286" rx="214" ry="13" fill="#000" opacity="0.12"/>'
+           + "".join(f'<path id="{p}-st{i}" d="M{150 + 62 * i} 52 q 16 -20 0 -40 q -16 -20 0 -40" stroke="#c9bdb0" stroke-width="9" fill="none" stroke-linecap="round" opacity="0"/>' for i in range(3))
+           + '<rect x="6" y="244" width="408" height="32" rx="13" fill="#b88454"/><rect x="6" y="244" width="408" height="13" rx="6.5" fill="#cf9b68"/><path d="M40 265 H150 M200 268 H372" stroke="#a87549" stroke-width="2" stroke-linecap="round" opacity="0.6"/>'
+           '<ellipse cx="206" cy="246" rx="186" ry="5" fill="#6b431f" opacity="0.28"/>'
+           # the cut: fat rim, lean, marbling
+           f'<g id="{p}-ct"><path d="M34 244 C 14 206, 22 140, 70 110 C 122 78, 196 92, 214 142 C 226 178, 214 222, 196 244 Z" fill="#f6e3d3"/><path d="M52 236 C 38 204, 44 152, 84 128 C 126 104, 184 114, 196 152 C 204 184, 194 218, 182 236 Z" fill="#c8453f"/>'
+           '<path d="M52 236 C 48 224, 46 212, 47 198 C 74 222, 140 226, 194 204 C 191 217, 187 228, 182 236 Z" fill="#a93631" opacity="0.7"/>'
+           '<path d="M72 168 C 94 152, 104 176, 128 160 M112 138 C 128 130, 140 142, 160 134 M84 204 C 104 190, 122 208, 146 192 M150 172 C 164 162, 172 174, 184 168 M66 188 C 74 184, 78 190, 84 186" stroke="#f3c9b8" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M42 150 C 50 130, 64 118, 82 110" stroke="#fffaf2" stroke-width="7" fill="none" stroke-linecap="round"/></g>'
+           # sausages, two behind and two in front, joined by their twisted ends
+           + '<path d="M296 164 C 304 150, 316 150, 322 164 M262 216 C 250 206, 244 208, 236 214" stroke="#8f3a2a" stroke-width="6" fill="none" stroke-linecap="round"/>'
+           + link(0, 252, 172, -8) + link(1, 352, 168, 10) + link(2, 338, 218, 0) + link(3, 214, 218, 0)
+           + f'<g id="{p}-hb"><path d="M388 238 C 396 200, 398 170, 392 134" stroke="#4d8640" stroke-width="5" fill="none" stroke-linecap="round"/>'
+           + "".join(f'<path d="M{x} {y} q {18 * k} -20 {34 * k} -14 q {-8 * k} 20 {-34 * k} 14 Z" fill="{f}"/>' for x, y, k, f in ((394, 216, 1, "#6fae5a"), (396, 196, -1, "#5a9444"), (397, 176, 1, "#7fbb5c"), (396, 158, -1, "#6fae5a"), (393, 142, 1, "#5a9444"))) + '</g>')
+
+    def rig(t0, d):
+        n = max(0, int((d - 3.0) / 2.0))
+        js = [f'    tl.fromTo("#{p}-st{i}", {{ y: 10, opacity: 0 }}, {{ y: -40, opacity: 0.9, duration: 1.0, ease: "sine.out", yoyo: true, repeat: {2 * n + 1}, repeatDelay: 0 }}, {t0 + 0.5 * i:.2f});' for i in range(3)]
+        return js + [loop(f"#{p}-ct", "scaleY: 0.96, scaleX: 1.015", "120 244", 1.0, t0 + 0.2, d - 0.2), loop(f"#{p}-hb", "rotation: 5", "388 238", 1.2, t0, d)] + \
+            [loop(f"#{p}-sg{i}", "y: -7", o, 0.8, t0 + 0.2 + 0.15 * i, d - 0.7) for i, o in ((0, "252 172"), (1, "352 168"))]
+    return svg, (210, 286), 290, rig
+
+
+def _sausage(p, pal):
+    """Sausages alone, piled on the board of _meat."""
+    svg, _, nat, rig0 = _meat(p, pal)
+    a, b = svg.index(f'<g id="{p}-ct">'), svg.index(f'<g id="{p}-hb">')
+    def link(i, x, y, r):
+        old = svg[svg.index(f'<g id="{p}-sg{i % 4}">'):]
+        old = old[:old.index("</g></g>") + 8].replace(f'{p}-sg{i % 4}"', f'{p}-sg{i}"')
+        return re.sub(r"translate\([^)]*\) rotate\([^)]*\)", f"translate({x} {y}) rotate({r})", old, count=1)
+    at = ((1, 208, 122, -5), (0, 142, 171, 4), (2, 276, 171, -3), (3, 80, 218, 0), (4, 208, 218, 0), (5, 330, 218, 0))
+    pile = "".join(link(*q) for q in at)
+
+    def rig(t0, d):
+        return [j for j in rig0(t0, d) if f"{p}-ct" not in j and f"{p}-sg" not in j] + [loop(f"#{p}-sg1", "y: -8, rotation: 1.5", "208 122", 0.8, t0 + 0.2, d - 0.2)]
+    return svg[:a] + pile + svg[b:], (210, 286), nat, rig
+
+
 def _onggi(gid, x, y, k):
     """An earthenware jar standing at (x, y); its lid is the group gid."""
     return (f'<g transform="translate({x} {y}) scale({k})"><path d="M-78 -262 C -150 -214, -158 -104, -92 0 L92 0 C 158 -104, 150 -214, 78 -262 Z" fill="#7a4327"/>'
@@ -1752,7 +1797,7 @@ FOCUS = {"cow": (600, 150), "dairy": (600, 150), "pig": (440, 160), "chicken": (
          "mushroom": (200, 200), "fish": (150, 200), "box": (210, 170), "kimchi": (300, 310), "jar": (180, 190), "tea": (190, 170), "juice": (175, 230), "bread": (200, 170), "strawberry": (228, 320), "tomato": (222, 200),
          "pepper": (214, 180), "cabbage": (230, 170), "larva": (330, 160), "boar": (440, 160), **{k: (232, 160) for k in ("citrus", "pear", "peach", "persimmon", "plum")},
          "grape": (216, 190), "melon": (240, 270), "watermelon": (240, 240), "ginseng": (220, 270), "potato": (290, 268), "trap": (200, 190), "meter": (178, 150),
-         "tunnel": (330, 130), "snowtunnel": (300, 90), "cream": (150, 230), "pills": (180, 160), "sack": (170, 170), "machine": (180, 160), "dna": (220, 130), "petri": (334, 98), "sprayer": (300, 200), "truck": (330, 150), "flower": (200, 130)}
+         "tunnel": (330, 130), "snowtunnel": (300, 90), "cream": (150, 230), "pills": (180, 160), "sack": (170, 170), "machine": (180, 160), "dna": (220, 130), "petri": (334, 98), "sprayer": (300, 200), "truck": (330, 150), "flower": (200, 130), "meat": (130, 150), "sausage": (208, 122)}
 
 
 def focus(kind, x, y, height):
@@ -1766,7 +1811,7 @@ def focus(kind, x, y, height):
 # drawn width of each animal in its local units: long bodies are limited by width, not height (see fit_height)
 WIDTH = {"cow": 690, "dairy": 690, "pig": 510, "chicken": 410, "duck": 380, "goat": 460, "horse": 590, "dog": 410, "cat": 410, "bee": 430, "silkworm": 512, "tree": 340, "fruit": 370, "drone": 480, "tractor": 510, "kimchi": 420, "jar": 420, "tea": 390, "juice": 280, "bread": 420, "strawberry": 400, "tomato": 310, "pepper": 310, "cabbage": 420,
          "larva": 512, "boar": 510, "citrus": 370, "pear": 370, "peach": 370, "persimmon": 370, "plum": 370, "grape": 400, "melon": 424, "watermelon": 424, "ginseng": 408, "potato": 408, "trap": 400, "meter": 396,
-         "tunnel": 580, "snowtunnel": 600, "cream": 410, "pills": 400, "sack": 410, "machine": 530, "dna": 340, "petri": 430, "sprayer": 390, "truck": 560, "flower": 350}
+         "tunnel": 580, "snowtunnel": 600, "cream": 410, "pills": 400, "sack": 410, "machine": 530, "dna": 340, "petri": 430, "sprayer": 390, "truck": 560, "flower": 350, "meat": 430, "sausage": 430}
 
 
 def fit_height(kind, want, room):
@@ -1782,7 +1827,7 @@ SUBJECT_FN = {"cow": _cow, "dairy": _dairy, "pig": _pig, "chicken": _chicken, "d
               "strawberry": _strawberry, "tomato": _tomato, "pepper": _pepper, "cabbage": _cabbage,
               **{k: _fruit(k) for k in ("citrus", "pear", "peach", "persimmon", "plum")}, "grape": _grape, "melon": _melon, "watermelon": _watermelon, "ginseng": _ginseng, "potato": _root, "trap": _trap, "meter": _meter, "larva": _larva, "boar": _boar,
               "tunnel": _tunnel_house(False), "snowtunnel": _tunnel_house(True), "cream": _cream, "pills": _pills, "sack": _sack,
-              "machine": _machine, "dna": _dna, "petri": _petri, "sprayer": _sprayer, "truck": _truck, "flower": _flower}
+              "machine": _machine, "dna": _dna, "petri": _petri, "sprayer": _sprayer, "truck": _truck, "flower": _flower, "meat": _meat, "sausage": _sausage}
 
 
 def subject(kind, p, pal, x, y, height):

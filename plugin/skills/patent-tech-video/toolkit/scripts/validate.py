@@ -137,6 +137,9 @@ def _check(path, template, warn):
             for i, it in enumerate(rows if isinstance(rows, list) else []):
                 if isinstance(it, dict) and (gone := [k for k in need if k not in it]):
                     errs.append(f"proof.{key}[{i}]에 {', '.join(gone)} 없음")
+                for k, b in enumerate(it.get("bars") or [] if isinstance(it, dict) and isinstance(it.get("bars"), list) else []):
+                    if isinstance(b, dict) and (gone := [x for x in ("l", "v") if x not in b]):
+                        errs.append(f"proof.{key}[{i}].bars[{k}]에 {', '.join(gone)} 없음")
             if not isinstance(rows, list) or not rows:
                 errs.append(f"proof.{key} 없음({kind})")
         if errs:

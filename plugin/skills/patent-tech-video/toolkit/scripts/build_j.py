@@ -25,7 +25,7 @@ from build import beat_mark, step_mark, reading_starts, contact, contact_label, 
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import draw, tile_art, ITEM_CSS, call_ring, spotlight, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, row_figures, process_icons, chip_icons, clean_steps  # noqa: E402
+from visuals import ROOT, _dims, draw, tile_art, ITEM_CSS, call_ring, spotlight, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, row_figures, process_icons, chip_icons, clean_steps  # noqa: E402
 
 INK = "#2b2320"
 MUTED = "#6e6157"
@@ -36,7 +36,7 @@ J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "
 SPK = ((-160, 20), (170, -10), (60, -70))  # sparkles around the subject's top in j1
 HERO_H = {"cow": 400, "dairy": 400, "pig": 370, "chicken": 430, "duck": 390, "goat": 460, "horse": 520, "dog": 440, "cat": 430, "bee": 470, "silkworm": 280, "rice": 430, "plant": 450, "tree": 500, "fruit": 500, "drone": 470, "tractor": 390, "beer": 450, "bowl": 300, "tteok": 360, "flask": 380, "mushroom": 340, "fish": 400, "box": 380,
           "kimchi": 400, "jar": 410, "tea": 330, "juice": 450, "bread": 330, "strawberry": 380, "tomato": 500, "pepper": 480, "cabbage": 340,
-          "larva": 280, "boar": 370, "citrus": 500, "pear": 500, "peach": 500, "persimmon": 500, "plum": 500, "grape": 460, "melon": 340, "watermelon": 340, "ginseng": 440, "potato": 420, "trap": 480, "meter": 430, "tunnel": 390, "snowtunnel": 370, "cream": 430, "pills": 430, "sack": 430, "machine": 410, "dna": 460, "petri": 420, "sprayer": 440, "truck": 370, "flower": 480}
+          "larva": 280, "boar": 370, "citrus": 500, "pear": 500, "peach": 500, "persimmon": 500, "plum": 500, "grape": 460, "melon": 340, "watermelon": 340, "ginseng": 440, "potato": 420, "trap": 480, "meter": 430, "tunnel": 390, "snowtunnel": 370, "cream": 430, "pills": 430, "sack": 430, "machine": 410, "dna": 460, "petri": 420, "sprayer": 440, "truck": 370, "flower": 480, "meat": 350, "sausage": 350}
 
 
 def acc(pal):
@@ -284,15 +284,19 @@ def j4(c, pal, d):
     js += [illust.pop(f"#{p}-per", act.origin, 0.05, 0.7, "back.out(1.6)", 0.4)] + act.idle(0.9, d - 0.9) + act.point(0.8)
     js.append('    tl.fromTo(".bd", { opacity: 0, scale: 0.85, x: 60 }, { opacity: 1, scale: 1, x: 0, duration: 0.8, ease: "back.out(1.4)" }, 0.12);')
     if pr.get("kind") == "anatomy":
-        fm_html, fm_js = fig_markers(c, pr, p, (30, 130, 520, 560), 1.6, 0.7)
+        wh = _dims(os.path.join(ROOT, "data", "patents", c["appno"], pr["figure"]))
+        wide = bool(wh) and wh[0] / wh[1] > 1.7  # a long machine: across the whole board, its parts beneath
+        bx, by, bw, bh = (30, 128, 1020, 400) if wide else (30, 130, 520, 560)
+        lay = "left: 40px; top: 548px; width: 1000px; height: 168px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 26px" if wide else "left: 590px; top: 130px; width: 460px; height: 560px; display: flex; flex-direction: column; justify-content: center"
+        fm_html, fm_js = fig_markers(c, pr, p, (bx, by, bw, bh), 1.6, 0.7)
         parts = "".join(f'<div class="pl" id="{p}-p{i}">' + (f'<b>{E(str(q["ref"]))}</b>' if q.get("ref") else '<b class="dot"></b>')
                         + f'<div><div class="n">{E(q["n"])}</div></div></div>' for i, q in enumerate(pr["parts"][:6]))  # names only (CONTENT_SPEC: B·C·F·J)
         board = f"""
       <div class="bd cd">
         <div style="position: absolute; left: 30px; top: 30px"><span class="eyb">{E(pr.get("eyebrow", "ANATOMY"))}</span>
           <div class="h" style="font-size: 48px; margin-top: 4px">{grad_text(pr.get("title", "핵심 |구성"), "ac")}</div></div>
-        <img id="{p}-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 30px; top: 130px; width: 520px; height: 560px; object-fit: contain" />{fm_html}
-        <div style="position: absolute; left: 590px; top: 130px; width: 460px; height: 560px; display: flex; flex-direction: column; justify-content: center">{parts}</div></div>"""
+        <img id="{p}-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: {bx}px; top: {by}px; width: {bw}px; height: {bh}px; object-fit: contain" />{fm_html}
+        <div style="position: absolute; {lay}">{parts}</div></div>"""
         over = illust.check(f"{p}-ck0", hx, hy) + "".join(illust.sparkle(f"{p}-sp{k}", hx + dx, hy + dy, 0.8) for k, (dx, dy) in enumerate(((-80, 10), (76, -20), (40, 60))))
         k = len(pr["parts"][:6])
         js += [up(".pl", 1.6, 0.7, 0.7, 24)] + fm_js
@@ -521,7 +525,7 @@ def j7(c, pal, d):
     W, S, P = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     psvg, act = illust.person(P, p, pal, 236, 986, 600, illust.seed(c) % 2)
-    sh = illust.fit_height(S, 290, 390) if S in illust.ANIMALS else {"bowl": 240, "tteok": 250, "mushroom": 260, "box": 270, "fish": 280, "drone": 290, "tractor": 270, "kimchi": 270, "jar": 280, "tea": 230, "bread": 230, "strawberry": 280, "cabbage": 230, "grape": 330, "melon": 230, "watermelon": 230, "ginseng": 300, "potato": 290}.get(S, 360)
+    sh = illust.fit_height(S, 290, 390) if S in illust.ANIMALS else {"bowl": 240, "tteok": 250, "meat": 250, "sausage": 250, "mushroom": 260, "box": 270, "fish": 280, "drone": 290, "tractor": 270, "kimchi": 270, "jar": 280, "tea": 230, "bread": 230, "strawberry": 280, "cabbage": 230, "grape": 330, "melon": 230, "watermelon": 230, "ginseng": 300, "potato": 290}.get(S, 360)
     sh = illust.fit_height(S, sh, 440)  # clear of the card
     ssvg, srig, so = illust.subject(S, p, pal, 1636, 950 if S == "tteok" else 980, sh)
     chips = [(contact_label(c), contact(c)), (c.get("patlabel", "등록특허"), c["regno"])]

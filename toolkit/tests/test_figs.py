@@ -133,5 +133,35 @@ class Extract(unittest.TestCase):
         self.assertGreater(extract_figs._alike(joined, whole), 0.99)
 
 
+class StandUpTest(unittest.TestCase):
+    """A drawing whose reference numerals lie on their side is turned by them; one that stands stays."""
+    def picture(self, path, turn):
+        import numpy as np
+        g = np.full((600, 900), 255, np.uint8)
+        for i, d in enumerate("2345723457"):
+            bits = np.array([int(c) for c in f"{int(extract_figs._DIGITS[d][1], 16):096b}"]).reshape(12, 8)
+            y, x = 60 + 90 * (i // 5), 80 + 150 * (i % 5)
+            g[y:y + 36, x:x + 24][np.kron(bits, np.ones((3, 3))) > 0] = 0
+        g[400:408, 100:800] = 0
+        g = np.rot90(g, turn)
+        with open(path + ".pgm", "wb") as f:
+            f.write(b"P5\n%d %d\n255\n" % (g.shape[1], g.shape[0]) + g.tobytes())
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", path + ".pgm", "-compression_level", "0", path], check=True)
+        os.remove(path + ".pgm")
+
+    def test_turned_by_the_numerals(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, turn in (("fig-p3-IM30.png", 0), ("fig-p4-IM31.png", 1), ("fig-p5-IM32.png", -1)):
+                self.picture(os.path.join(d, name), turn)
+            size, extract_figs.os.path.getsize = extract_figs.os.path.getsize, lambda p: 9999
+            try:
+                self.assertEqual(extract_figs.stand_up(d), ["fig-p4-IM31.png", "fig-p5-IM32.png"])
+                self.assertEqual(extract_figs.stand_up(d), [])  # a second run changes nothing
+            finally:
+                extract_figs.os.path.getsize = size
+            for name in os.listdir(d):
+                self.assertEqual(gray(os.path.join(d, name))[:2], (900, 600), name)
+
+
 if __name__ == "__main__":
     unittest.main()

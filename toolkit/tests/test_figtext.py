@@ -95,6 +95,14 @@ class Titles(unittest.TestCase):
         self.assertEqual(figtext.title("본 발명에 따른 곤충트랩의 사시도를 도시하고 있다."), "곤충트랩의 사시도")
         self.assertEqual(figtext.title("본 발명에 따른 광질제어장치의 또 다른 실시예를 도시한 도면이다."), "광질제어장치")
 
+    def test_newer_wording(self):
+        for desc, want in ((", 본 발명에 따른 유인 모듈의 사시도이다.", "유인 모듈의 사시도"), ("본 발명의 일 구성인 선별부를 나타내는 평면도.", "선별부 평면도"),
+                           ("본 발명에 따른 수집형 감자 수확기의 일 실시 예를 나타내는 사시도.", "수집형 감자 수확기 사시도"), ("도 2는 종래의 이음 클램핑을 나타낸 사시도,", "종래의 이음 클램핑 사시도"),
+                           ("본 발명에 따른 하나의 실시예로, 접철식 송아지 고정장치를 펼친 형태를 나타낸 것이다.", "접철식 송아지 고정장치를 펼친 형태"),
+                           ("양액 냉각 장치의 동작 방법을 나타낸 순서도이다.", "양액 냉각 장치의 동작 방법 순서도")):
+            self.assertEqual(figtext.title(desc), want, desc)
+        self.assertEqual(figtext.title("글루텐(gluten) 첨가량에 따른 콩 소시지의 외관을 비교한 것이다.", 14), "글루텐 첨가량별 외관")
+
     def test_no_broken_phrase(self):
         for desc in ("판형 냉각부의 면적을 가변되는 실시예를 설명하기 위한 도면이다.", "세포 생존율 감소가 회복됨을 확인한 결과이다."):
             self.assertEqual(figtext.title(desc), "", desc)
