@@ -14,10 +14,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
-from build import beat_mark, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
+from build import beat_mark, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
+from visuals import ITEM_CSS, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
 
 def oneline(s):
@@ -158,9 +158,10 @@ def g3(c, pal, d):
       <div style="position: absolute; left: 160px; top: 160px; width: 1600px">
         <div class="lab" id="g3-l"><span class="ar">02</span> — 작동 원리</div>
         <div class="h" id="g3-t" style="margin-top: 24px; font-size: {fit(plain(c["process"]["title"]), 66, 1600)}px">{accent(c["process"]["title"], "red")}</div></div>
+      <div id="g3-cam" style="position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0" data-layout-allow-overflow>
       <div id="g3-line" style="position: absolute; left: 120px; right: 120px; top: 420px; height: 2px; background: #0e0e0e; transform-origin: 0% 50%"></div>
       <div id="g3-mk" style="position: absolute; left: 120px; top: 409px; width: 24px; height: 24px; background: {RED}"></div>
-      {cols}
+      {cols}</div>
       {g_foot("g3", c, 3, "작동 원리")}"""
     css = g_css() + """
     .col { position: absolute; top: 420px; height: 520px; padding: 46px 28px 0; border-left: 1px solid rgba(0, 0, 0, 0.16); }
@@ -170,8 +171,9 @@ def g3(c, pal, d):
     .col .bg small { font-size: 30px; margin-left: 4px; color: #5c5c5c; }
     .col .nm { margin-top: 34px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
     .col .ds { margin-top: 14px; font-size: 28px; font-weight: 500; color: #5c5c5c; line-height: 1.45; }"""
-    T = [1.0 + i * (6.4 / n) for i in range(n)]
-    js = gjs + [up("#g3-l", 0.3), up("#g3-t", 0.45),
+    zoom = walk_zoom(n, 409, 870)
+    T = [1.0 + i * (4.1 / (n - 1) if zoom > 1 else 6.4 / n) for i in range(n)]
+    js = gjs + camera_walk("#g3-cam", [120 + (i + 0.5) * cw for i in range(n)], T, zoom, 409, T[-1] + 0.9, 120, 1800) + [up("#g3-l", 0.3), up("#g3-t", 0.45),
                 '    tl.fromTo("#g3-line", { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: "expo.out" }, 0.6);',
                 pop("#g3-mk", 0.8)]
     for i, t in enumerate(T):
@@ -179,7 +181,7 @@ def g3(c, pal, d):
         js.append(draw(f"#g3-c{i} .ic", t + 0.1, 1.1, 0.06))
         if i:
             js.append(f'    tl.to("#g3-mk", {{ x: {i * cw:.0f}, duration: 0.6, ease: "expo.inOut" }}, {t - 0.1:.2f});')
-    js.append(up("#g3-ft", 1.0))
+    js.append(up("#g3-ft", T[-1] + 1.4 if zoom > 1 else 1.0))  # the page line comes in with the whole row: close up, the steps reach into its place
     return scene("g3", 1920, 1080, css, body, "\n".join(js), "paper")
 
 
@@ -219,17 +221,20 @@ def g4(c, pal, d):
         return scene("g4", 1920, 1080, css, body, "\n".join(js), "paper")
     items, T = items_of(pr, d)
     blocks, js = beat_mark(T), list(gjs)
+    was = None
     for i, it in enumerate(items):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
+        keep = same_chart(items, i)
         ghost = "".join(ch for ch in big if ch.isdigit()).lstrip("0")[:2] or big[:2]  # 0.024 → 24, not 00
         if bars:
             mx = bar_max(it, bars)
             slot = 760 / len(bars)
             bw = min(150, slot * 0.55)
             vis = ""
+            hs = [max(6, 500 * min(1, br["v"] / mx)) for br in bars]
             for j, br in enumerate(bars):
-                h = max(6, 500 * min(1, br["v"] / mx))
+                h = hs[j]
                 cx = slot * j + slot / 2
                 vis += (f'<div class="vb{" hi" if br.get("hi") else ""}" id="g4-b{i}-{j}" style="left: {cx - bw / 2:.0f}px; width: {bw:.0f}px; height: {h:.0f}px"></div>'
                         f'<div class="vv ar" id="g4-v{i}-{j}" style="left: {cx - slot / 2:.0f}px; width: {slot:.0f}px; bottom: {h + 14:.0f}px{"; color: " + RED if br.get("hi") else ""}">{E(br.get("t", ""))}</div>'
@@ -238,24 +243,29 @@ def g4(c, pal, d):
                      f'<div style="position: absolute; left: 0; right: 0; top: 0; height: 560px">{vis}</div>'
                      f'<div style="position: absolute; left: 0; right: 0; top: 560px; height: 3px; background: #0e0e0e"></div></div>')
             for j, br in enumerate(bars):
-                js.append(f'    tl.fromTo("#g4-b{i}-{j}", {{ scaleY: 0 }}, {{ scaleY: 1, duration: 1.2, ease: "expo.out" }}, {bar_at(T[i] + 0.7, j, bars):.2f});')
-                js.append(f'    tl.fromTo("#g4-v{i}-{j}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5 }}, {T[i] + 1.3 + j * 0.18:.2f});')
+                js.append(bar_grow(f"#g4-b{i}-{j}", 1, was[j] / hs[j] if keep else None, bar_at(T[i] + 0.7, j, bars), T[i] + 0.05, "scaleY", 1.2))
+                js.append(f'    tl.fromTo("#g4-v{i}-{j}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5 }}, {T[i] + (0.8 if keep else 1.3) + j * 0.18:.2f});')
+            was = hs
         else:
             right = (f'<div style="position: absolute; left: 1120px; top: 240px; width: 560px; height: 560px; border: 2px solid #0e0e0e; display: flex; align-items: center; justify-content: center">'
                      f'<div style="position: absolute; right: -2px; top: -2px; width: 90px; height: 90px; background: {RED}"></div>{icon(it.get("icon") or step_icon(it["l"], "chart"), 320, "#0e0e0e", 3)}</div>')
             js.append(draw(f"#g4-k{i} .ic", T[i] + 0.4))
         blocks += f"""
       <div class="blk" id="g4-k{i}">
-        <div class="ar" style="position: absolute; right: -40px; top: 80px; font-size: 900px; font-weight: 900; line-height: 0.8; letter-spacing: -0.06em; color: #0e0e0e; opacity: 0.05; white-space: nowrap" data-layout-ignore>{E(ghost)}</div>
-        <div style="position: absolute; left: 160px; top: 170px; width: 800px">
+        <div class="ar" style="position: absolute; right: -40px; top: 80px; font-size: 900px; font-weight: 900; line-height: 0.8; letter-spacing: -0.06em; color: #0e0e0e; opacity: 0.05; white-space: nowrap" data-layout-ignore id="g4-gh{i}">{E(ghost)}</div>
+        <div class="lt" id="g4-l{i}" style="position: absolute; left: 160px; top: 170px; width: 800px">
           <div class="lab"><span class="ar">03</span> — {E(pr.get("eyebrow", "PERFORMANCE"))}</div>
           <div class="big ar" style="margin-top: 40px; font-size: {fit(big + u, 250, 780)}px"><span id="g4-n{i}">{E(big)}</span><small>{E(u)}</small></div>
           <div class="h" style="margin-top: 44px; font-size: 56px">{E(it["l"])}</div>
           <div class="sub" style="margin-top: 20px">{it.get("s", "")}</div>
-        </div>{right}</div>"""
-        swap(js, "g4", i, T)
-        js.append(count(f"g4-n{i}", big, T[i] + 0.3))
+        </div><div class="rt" id="g4-r{i}">{right}</div></div>"""
+        js += item_swap("g4", i, T, keep)
+        js.append(f'    tl.fromTo("#g4-gh{i}", {{ opacity: 0, x: 90 }}, {{ opacity: 0.05, x: 0, duration: 1.2, ease: "expo.out" }}, {T[i]:.2f});')
+        if i:
+            js.append(f'    tl.to("#g4-gh{i - 1}", {{ opacity: 0, x: -60, duration: 0.4, ease: "power2.in" }}, {T[i] - 0.42:.2f});')
+        js.append(count(f"g4-n{i}", big, T[i]))
     js.append(up("#g4-ft", 1.0))
+    css += "\n    .blk { opacity: 1; }\n    .rt { position: absolute; inset: 0; }" + ITEM_CSS
     body = grid + blocks + foot
     return scene("g4", 1920, 1080, css, body, "\n".join(x for x in js if x), "paper")
 
@@ -490,12 +500,13 @@ def h2(c, pal, d):
       <div style="position: absolute; left: 0; right: 0; top: 130px; text-align: center">
         <div class="eye" id="h2-e"><span class="mr">HOW IT WORKS</span></div>
         <div class="h" id="h2-t" style="margin-top: 18px; font-size: {fit(plain(c["process"]["title"]), 64, 1500)}px">{accent(c["process"]["title"], "ct")}</div></div>
+      <div id="h2-cam" style="position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0" data-layout-allow-overflow>
       <svg width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore>
         <path d="{path}" fill="none" stroke="{rgba(node, 0.25)}" stroke-width="14" stroke-linecap="round" />
         <path id="h2-path" d="{path}" pathLength="1" fill="none" stroke="{node}" stroke-width="4" stroke-linecap="round" /></svg>
       {nodes}
       <div id="h2-dot" style="position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; background: {core}; box-shadow: 0 0 0 10px {rgba(core, 0.18)}" data-layout-ignore></div>
-      {cards}"""
+      {cards}</div>"""
     css = h_css(c) + f"""
     .wn {{ position: absolute; width: 96px; height: 96px; border-radius: 50%; background: #f7f3ec; border: 5px solid; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 28px rgba(80, 64, 40, 0.18); }}
     .wv {{ position: absolute; text-align: center; font-weight: 800; color: {ct}; white-space: nowrap; letter-spacing: -0.02em; }}
@@ -504,9 +515,11 @@ def h2(c, pal, d):
     .wc .ix {{ font-size: 28px; font-weight: 700; color: #6c675d; letter-spacing: 0.14em; }}
     .wc b {{ display: block; margin-top: 12px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }}
     .wc span {{ display: block; margin-top: 10px; font-size: 28px; color: #6c675d; line-height: 1.45; }}"""
-    D = 6.6
+    lines = max(math.ceil(em_width(st["d"]) * 28 * 1.08 / (cw - 48)) for st in steps)
+    zoom = walk_zoom(n, 330, 802 + 41 * max(1, lines), 965)  # the tallest card stays clear of the caption
+    D = 5.6 if zoom > 1 else 6.6
     T = [1.0 + D * (i + 0.5) / n for i in range(n)]
-    js = [up("#h2-e", 0.25), up("#h2-t", 0.4),
+    js = camera_walk("#h2-cam", [x0 + span * (i + 0.5) for i in range(n)], T, zoom, 330, T[-1] + 0.8, 120, 1800, glide=(1.0, T[-1])) + [up("#h2-e", 0.25), up("#h2-t", 0.4),
           f'    tl.fromTo("#h2-path", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: {D}, ease: "none" }}, 1.0);',
           f'    (() => {{ const P = [{js_pts}]; const el = document.querySelector("#h2-dot"); const o = {{ t: 0 }}; '
           f'const put = () => {{ const f = o.t * (P.length - 1); const k = Math.min(P.length - 2, Math.floor(f)); const r = f - k; '
@@ -564,30 +577,40 @@ def h3(c, pal, d):
         return hscene("h3", c, d, css, body, "\n".join(js))
     items, T = items_of(pr, d)
     blocks, js = beat_mark(T), []
+    was = None  # where the bars stand, for a chart that stays on into the next result
     for i, it in enumerate(items):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
+        keep = same_chart(items, i)
         if bars:
             mx = bar_max(it, bars)
+            shares = [max(0.02, min(1, br["v"] / mx)) for br in bars]
+            until = (T[i + 1] if i + 1 < len(items) else d) - 0.1
+            gj, gap, gjs = bar_gap(f"h3-g{i}", it, bars, shares, T[i] + (1.5 if keep else 2.3), until, darken(core, 0.12))
+            js += gjs
             rows = "".join(f'<div class="hb{" hi" if br.get("hi") else ""}"><div class="nm"><span>{E(br["l"])}</span><b>{E(br.get("t", ""))}</b></div>'
-                           f'<div class="tr"><i id="h3-f{i}-{j}"></i></div></div>' for j, br in enumerate(bars))
+                           f'<div class="tr"><i id="h3-f{i}-{j}"></i>{gap if j == gj else ""}</div></div>' for j, br in enumerate(bars))
             right = f'<div class="card h3c{" two" if len(bars) <= 2 else ""}" style="left: 1000px; padding: 0 60px">{rows}</div>'
-            js += [f'    tl.fromTo("#h3-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.02, min(1, br["v"] / mx)):.4f}, duration: 1.5, ease: "expo.out" }}, {bar_at(T[i] + 0.8, j, bars):.2f});'
-                   for j, br in enumerate(bars)]
+            js += [bar_grow(f"#h3-f{i}-{j}", shares[j], was[j] if keep else None, bar_at(T[i] + 0.8, j, bars), T[i] + 0.05) for j in range(len(bars))]
+            if keep:
+                js.append(f'    tl.fromTo("#h3-r{i} .nm b", {{ opacity: 0, y: 26 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out", stagger: 0.1 }}, {T[i] + 0.35:.2f});')
+            was = shares
         else:
             right = (f'<div style="position: absolute; left: 1100px; top: 210px; width: 600px; height: 600px; border-radius: 50%; background: {rgba(node, 0.16)}; display: flex; align-items: center; justify-content: center">'
                      f'<div class="card" style="width: 400px; height: 400px; border-radius: 50%; display: flex; align-items: center; justify-content: center">{icon(it.get("icon") or step_icon(it["l"], "chart"), 220, ct, 4)}</div></div>')
             js.append(draw(f"#h3-k{i} .ic", T[i] + 0.4))
         blocks += f"""
       <div class="blk" id="h3-k{i}">
-        <div class="card h3c" style="left: 120px; padding: 0 64px">
+        <div class="h3c lt" id="h3-l{i}" style="left: 120px; padding: 0 64px">
           <div class="eye"><span class="mr">{E(pr.get("eyebrow", "PERFORMANCE"))}</span></div>
           <div class="big mr" style="margin-top: 36px; font-size: {fit(big + u, 200, 672)}px"><span id="h3-n{i}">{E(big)}</span><small>{E(u)}</small></div>
           <div class="h" style="margin-top: 36px; font-size: 54px">{E(it["l"])}</div>
-          <div class="sub" style="margin-top: 18px">{it.get("s", "")}</div></div>{right}</div>"""
-        swap(js, "h3", i, T)
-        js.append(count(f"h3-n{i}", big, T[i] + 0.3))
-    js.append(up("#h3-src", 1.0))
+          <div class="sub" style="margin-top: 18px">{it.get("s", "")}</div></div><div class="rt" id="h3-r{i}">{right}</div></div>"""
+        js += item_swap("h3", i, T, keep)
+        js.append(count(f"h3-n{i}", big, T[i]))
+    js += [up("#h3-src", 1.0), up("#h3-shell", T[0] - 0.1)]
+    css += "\n    .blk { opacity: 1; }\n    .rt { position: absolute; inset: 0; }\n    .hb .tr { position: relative; }" + ITEM_CSS
+    blocks = '<div class="card h3c" id="h3-shell" style="left: 120px"></div>' + blocks  # one card for all results: only its lines change
     return hscene("h3", c, d, css, blocks + src, "\n".join(x for x in js if x))
 
 
@@ -877,11 +900,14 @@ def i3(c, pal, d):
         return iscene("i3", css, body, "\n".join(js))
     items, T = items_of(pr, d)
     blocks, js = beat_mark(T), list(fjs)
+    was = None
     for i, it in enumerate(items):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
+        keep = same_chart(items, i)
         if bars:
             mx = bar_max(it, bars)
+            ws = [max(0.01, min(1, br["v"] / mx)) for br in bars]
             W = 420
             grid = "".join(f'<div class="gl" style="left: {W * f:.0f}px"></div><div class="tk mono" style="left: {W * f:.0f}px">{t}</div>'
                            for f, t in zip((0, 0.5, 1), _ticks(mx)))
@@ -892,8 +918,9 @@ def i3(c, pal, d):
                 rows += (f'<div class="br{" hi" if br.get("hi") else ""}" style="top: {j * pitch + (pitch - 130) / 2:.0f}px; width: {W}px"><div class="lb"><div>{E(br["l"])}{'<span class="me">본 특허</span>' if br.get("hi") else ""}</div></div>'
                          f'<div class="fl" id="i3-f{i}-{j}" style="width: {w:.0f}px; top: {60 - bh / 2:.0f}px; height: {bh}px"></div>'
                          f'<div class="vl mono" id="i3-v{i}-{j}" style="left: {w + 16:.0f}px">{E(br.get("t", ""))}</div></div>')
-                js.append(f'    tl.fromTo("#i3-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: 1, duration: 1.3, ease: "expo.out" }}, {bar_at(T[i] + 0.8, j, bars):.2f});')
-                js.append(f'    tl.fromTo("#i3-v{i}-{j}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5 }}, {T[i] + 1.4 + j * 0.2:.2f});')
+                js.append(bar_grow(f"#i3-f{i}-{j}", 1, was[j] / ws[j] if keep else None, bar_at(T[i] + 0.8, j, bars), T[i] + 0.05, dur=1.3))
+                js.append(f'    tl.fromTo("#i3-v{i}-{j}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5 }}, {T[i] + (0.9 if keep else 1.4) + j * 0.2:.2f});')
+            was = ws
             right = (f'<div style="position: absolute; left: 1000px; top: 200px; width: 800px">'
                      f'<div style="font-size: 30px; font-weight: 800">{E(it["l"])}</div>'
                      f'<div style="font-size: 30px; color: #555; margin-top: 4px">항목별 비교 · 명세서 수치</div></div>'
@@ -904,15 +931,16 @@ def i3(c, pal, d):
             js.append(draw(f"#i3-k{i} .ic", T[i] + 0.4))
         blocks += f"""
       <div class="blk" id="i3-k{i}">
-        <div style="position: absolute; left: 120px; top: 170px; width: 800px">
+        <div class="lt" id="i3-l{i}" style="position: absolute; left: 120px; top: 170px; width: 800px">
           <div class="kick">{E(pr.get("eyebrow", "PERFORMANCE"))} · {i + 1}/{len(items)}</div>
           <div class="big" style="margin-top: 48px; font-size: {fit(big + u, 210, 780)}px"><span id="i3-n{i}">{E(big)}</span><small>{E(u)}</small></div>
           <div style="margin-top: 36px; font-size: 52px; font-weight: 800; letter-spacing: -0.03em">{E(it["l"])}</div>
           <div class="dek" style="margin-top: 18px">{it.get("s", "")}</div></div>
-        <div style="position: absolute; left: 960px; top: 170px; width: 1px; height: 760px; background: #cfc9bb"></div>{right}</div>"""
-        swap(js, "i3", i, T)
-        js.append(count(f"i3-n{i}", big, T[i] + 0.3))
+        <div style="position: absolute; left: 960px; top: 170px; width: 1px; height: 760px; background: #cfc9bb"></div><div class="rt" id="i3-r{i}">{right}</div></div>"""
+        js += item_swap("i3", i, T, keep)
+        js.append(count(f"i3-n{i}", big, T[i]))
     js.append(up("#i3-ft", 1.0))
+    css += "\n    .blk { opacity: 1; }\n    .rt { position: absolute; inset: 0; }" + ITEM_CSS
     return iscene("i3", css, fr + blocks + i_foot("i3", c), "\n".join(x for x in js if x))
 
 

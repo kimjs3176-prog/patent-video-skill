@@ -24,7 +24,7 @@ import illust  # noqa: E402
 from build import beat_mark, reading_starts, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, STEP_ICONS, clean_steps  # noqa: E402
+from visuals import ITEM_CSS, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, STEP_ICONS, clean_steps  # noqa: E402
 
 INK = "#2b2320"
 MUTED = "#6e6157"
@@ -254,7 +254,7 @@ def j4(c, pal, d):
     css = f"""
     .bd {{ position: absolute; left: 720px; top: 150px; width: 1080px; height: 740px; overflow: hidden; }}
     .bd .eyb {{ font-family: Outfit, Pretendard; font-size: 28px; font-weight: 800; color: {a}; letter-spacing: 0.08em; }}
-    .blk {{ position: absolute; inset: 0; padding: 36px 60px; opacity: 0; display: flex; flex-direction: column; justify-content: center; }}
+    .blk {{ position: absolute; inset: 0; padding: 36px 60px; display: flex; flex-direction: column; justify-content: center; }}{ITEM_CSS}
     .blk .lb {{ margin-top: 10px; font-size: 56px; font-weight: 800; letter-spacing: -0.035em; color: {INK}; white-space: nowrap; }}
     .blk .dl {{ display: inline-block; margin-left: 20px; padding: 2px 20px; border-radius: 26px; font-family: Outfit, Pretendard; font-size: 36px; font-weight: 800; letter-spacing: 0;
       vertical-align: middle; color: #fff; background: {a}; }}
@@ -306,18 +306,23 @@ def j4(c, pal, d):
         k = len(items)
         T = reading_starts(0.6, d - 0.6, items[:k])
         blocks = beat_mark(T)
+        was = None  # where the bars stand, for a chart that stays on into the next result
         for i, it in enumerate(items):
             big = it["big"]
+            keep = same_chart(items, i)
             bars = fit_bars(it.get("bars"), 4)
             rows = ""
             if bars:
                 mx = bar_max(it, bars)
                 big_rows = len(bars[:4]) <= 2
                 dl = delta_text(it)
-                rows = "".join(f'<div class="crow{" hi" if br.get("hi") else ""}{" tall" if big_rows else ""}"><div class="nm">{E(br["l"])}</div><div class="v">{E(br.get("t", ""))}</div><div class="bar"><i id="{p}-f{i}-{j}"></i></div></div>'
+                shares = [max(0.01, min(1, br["v"] / mx)) for br in bars]
+                gj, gap, gjs = bar_gap(f"{p}-g{i}", {}, bars, shares, T[i] + (1.5 if keep else 2.4), (T[i + 1] if i + 1 < k else d) - 0.1, a)  # the badge already says the change
+                js += gjs
+                rows = "".join(f'<div class="crow{" hi" if br.get("hi") else ""}{" tall" if big_rows else ""}"><div class="nm">{E(br["l"])}</div><div class="v">{E(br.get("t", ""))}</div><div class="bar"><i id="{p}-f{i}-{j}"></i>{gap if j == gj else ""}</div></div>'
                                for j, br in enumerate(bars[:4]))
-                js += [f'    tl.fromTo("#{p}-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1.3, ease: "expo.out" }}, {bar_at(T[i] + 0.9, j, bars):.2f});'
-                       for j, br in enumerate(bars[:4])]
+                js += [bar_grow(f"#{p}-f{i}-{j}", shares[j], was[j] if keep else None, bar_at(T[i] + 0.9, j, bars), T[i] + 0.05, dur=1.3) for j in range(len(bars))]
+                was = shares
             if not bars:  # a word instead of a measurement: its pictogram fills the board
                 dl = ""
                 rows = f'<div class="big-ic" id="{p}-bi{i}">{icon(it.get("icon") or c.get("hero") or "spark", 230, a, 4)}</div>'
@@ -328,19 +333,18 @@ def j4(c, pal, d):
             num = f'<span id="{p}-n{i}">{E(big)}</span><small>{E(it.get("u", ""))}</small>'
             if bars:
                 main = (f'<div class="rw"><div class="bn" style="font-size: {fit(big + it.get("u", ""), 160, 480)}px">{num}</div>'
-                        f'<div class="s" style="font-size: {max(28, fit_lines(it.get("s", ""), 32, 440))}px">{it.get("s", "")}</div></div><div style="margin-top: 20px">{rows}</div>')
+                        f'<div class="s" style="font-size: {max(28, fit_lines(it.get("s", ""), 32, 440))}px">{it.get("s", "")}</div></div>')
             else:
                 main = (f'<div class="wd">{rows}<div><div class="bn" style="font-size: {fit(big + it.get("u", ""), 150, 540)}px">{num}</div>'
                         f'<div class="s" style="margin-top: 26px; font-size: {max(28, fit_lines(it.get("s", ""), 36, 540))}px">{it.get("s", "")}</div></div></div>')
             blocks += f"""
-        <div class="blk" id="{p}-k{i}"><span class="eyb">{E(pr.get("eyebrow", "PERFORMANCE"))}</span>
+        <div class="blk" id="{p}-k{i}"><div class="lt" id="{p}-l{i}"><span class="eyb" style="display: block">{E(pr.get("eyebrow", "PERFORMANCE"))}</span>
           <div class="lb">{E(it["l"])}{dl_html}</div>
-          {main}</div>"""
+          {main}</div><div class="rt" id="{p}-r{i}" style="margin-top: 20px">{rows if bars else ""}</div></div>"""
             if i > 0:
-                js.append(f'    tl.to("#{p}-k{i - 1}", {{ opacity: 0, duration: 0.35, ease: "power2.in" }}, {T[i] - 0.35:.2f});')
                 js.append(f'    tl.to("#{p}-ck{i - 1}", {{ opacity: 0, duration: 0.3, ease: "power2.in" }}, {T[i] - 0.4:.2f});')
-            js.append(f'    tl.fromTo("#{p}-k{i}", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, {T[i]:.2f});')
-            js.append(count(f"{p}-n{i}", big, T[i] + 0.3))
+            js += item_swap(p, i, T, keep)
+            js.append(count(f"{p}-n{i}", big, T[i]))
             tc = T[i] + min(2.4, (T[i + 1] if i + 1 < k else d) - T[i] - 0.8)
             over += illust.check(f"{p}-ck{i}", hx, hy)
             over += "".join(illust.sparkle(f"{p}-sp{i}{q}", hx + dx, hy + dy, 0.8) for q, (dx, dy) in enumerate(((-84, 10), (80, -24), (46, 64))))

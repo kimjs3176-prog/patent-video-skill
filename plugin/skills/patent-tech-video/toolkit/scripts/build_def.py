@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
+from visuals import ITEM_CSS, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
 FONT = """    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
@@ -230,16 +230,20 @@ def d3(c, pal, d):
                     f'<div class="tt">{even_wrap(st["n"], tt, span - 24)}</div><div class="dd">{E(st["d"])}</div></div>'
                     for i, st in enumerate(steps))
     a1, a2, _ = pal
-    T = [1.0 + i * (6.6 / n) for i in range(n)]
-    prof_html, prof_js = temp_profile("d3", steps, [140 + span * (i + 0.5) for i in range(n)], 820, 140, T, a1, "rgba(255,255,255,0.18)", caption="#a9b8ad")
+    xs = [140 + span * (i + 0.5) for i in range(n)]
+    zoom = walk_zoom(n, 440, 790)
+    T = [0.9 + i * (4.3 / (n - 1) if zoom > 1 else 6.6 / n) for i in range(n)]
+    back = T[-1] + 0.95  # the camera pulls back once the last step is told; the temperature line is drawn then, under all of them
+    prof_html, prof_js = temp_profile("d3", steps, xs, 820, 140, [back + 0.5 + i * (1.6 / n) for i in range(n)] if zoom > 1 else T, a1, "rgba(255,255,255,0.18)", caption="#a9b8ad", glide=min(0.7, 1.5 / n) if zoom > 1 else 0.7)
     dy = 0 if prof_html else 110  # no profile below the steps: title and steps sit around the frame's middle
     body = f"""
       <div style="position: absolute; left: 0; right: 0; top: {150 + dy}px; text-align: center">
         <div class="eye" id="d3-e">기술 핵심</div>
         <div class="h" id="d3-t" style="margin-top: 20px; font-size: 76px; color: #fff">{grad_text(c["process"]["title"])}</div>
       </div>
+      <div id="d3-cam" style="position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0" data-layout-allow-overflow>
       <div style="position: absolute; left: 140px; top: {470 + dy}px; width: 1640px; height: 420px"><div class="ln"><i id="d3-fill"></i></div></div>
-      <div style="position: absolute; left: 140px; top: {470 + dy}px; width: 1640px; height: 420px">{nodes}</div>"""
+      <div style="position: absolute; left: 140px; top: {470 + dy}px; width: 1640px; height: 420px">{nodes}</div></div>"""
     css = d_css(pal) + f"""
     .ln {{ position: absolute; left: 0; right: 0; top: 128px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }}
     .ln i {{ position: absolute; inset: 0; background: linear-gradient(90deg, {a1}, {a2}); transform-origin: 0% 50%; transform: scaleX(0); }}
@@ -253,6 +257,9 @@ def d3(c, pal, d):
     body += prof_html
     js = prof_js + [up("#d3-e", 0.3), up("#d3-t", 0.45), f'    tl.fromTo("#d3-fill", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {T[-1] - 0.6:.2f}, ease: "none" }}, 0.9);']
     js += [up(f"#d3-n{i}", t, 0, 0.8, 30) for i, t in enumerate(T)]
+    if prof_html and zoom > 1:
+        js.append(f'    tl.fromTo("#d3-prof", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5, ease: "power2.out" }}, {back + 0.4:.2f});')
+    js += camera_walk("#d3-cam", xs, T, zoom, 440 + dy, back)
     js += [f'    tl.fromTo("#d3-n{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.8, ease: "power2.out", stagger: 0.05 }}, {t + 0.15:.2f});' for i, t in enumerate(T)]
     # a lit panel wraps the step as it is reached and moves on with the line's fill. It is opaque and stacked between the line and
     # the steps, so the line passes behind the card instead of across it
@@ -308,34 +315,40 @@ def d4(c, pal, d):
     k = len(items)
     T = reading_starts(0.4, d - 0.6, items[:k])
     blocks, js = beat_mark(T), []
+    was = None  # the shares the bars stand at, for a chart that stays on into the next result
     for i, it in enumerate(items):
         big = it["big"]
         bars = fit_bars(it.get("bars"), 4)
+        keep = same_chart(items, i)
         if bars:
             mx = bar_max(it, bars)
+            shares = [max(0.01, min(1, br["v"] / mx)) for br in bars]
+            until = (T[i + 1] if i + 1 < k else d) - 0.1
+            gj, gap, gjs = bar_gap(f"d4-g{i}", it, bars, shares, T[i] + (1.5 if keep else 2.3), until, darken(a2, 0.3))
+            js += gjs
             two = len(bars) <= 3  # few bars: the name over a wide bar, so the card fills its side of the scene
-            rows = "".join(f'<div class="crow{(" two" if len(bars) <= 2 else " two three") if two else ""}{" hi" if br.get("hi") else ""}"><div class="nm">{E(br["l"])}</div><div class="bar"><i id="d4-f{i}-{j}"></i></div><div class="v">{E(br.get("t", ""))}</div></div>'
+            rows = "".join(f'<div class="crow{(" two" if len(bars) <= 2 else " two three") if two else ""}{" hi" if br.get("hi") else ""}"><div class="nm">{E(br["l"])}</div><div class="bar"><i id="d4-f{i}-{j}"></i>{gap if j == gj else ""}</div><div class="v">{E(br.get("t", ""))}</div></div>'
                            for j, br in enumerate(bars[:4]))
             right = f'<div class="card" style="position: absolute; left: 980px; top: {(290 if len(bars) <= 2 else 260) if two else 310}px; width: 800px; padding: {"52px 56px" if two else "44px 50px"}">{rows}</div>'
-            js += [f'    tl.fromTo("#d4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1.4, ease: "expo.out" }}, {bar_at(T[i] + 0.8, j, bars):.2f});'
-                   for j, br in enumerate(bars[:4])]
+            js += [bar_grow(f"#d4-f{i}-{j}", shares[j], was[j] if keep else None, bar_at(T[i] + 0.8, j, bars), T[i] + 0.05) for j in range(len(bars))]
+            if keep:
+                js.append(f'    tl.fromTo("#d4-r{i} .v", {{ opacity: 0, y: 26 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out", stagger: 0.1 }}, {T[i] + 0.35:.2f});')
+            was = shares
         else:
             right = f'<div class="card" style="position: absolute; left: 1080px; top: 250px; width: 600px; height: 560px; display: flex; align-items: center; justify-content: center">{icon(it.get("icon") or step_icon(it["l"], "chart"), 320, "url(#d4-lg)", 3)}</div>'
         blocks += f"""
       <div class="blk" id="d4-k{i}">
-        <div style="position: absolute; left: 160px; top: 310px; width: 760px">
+        <div class="lt" id="d4-l{i}" style="position: absolute; left: 160px; top: 310px; width: 760px">
           <div class="eye">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
           <div class="bigstat gr" style="margin-top: 18px; font-size: {fit(big + it.get("u", ""), 150, 700)}px"><span id="d4-n{i}">{E(big)}</span><span style="font-size: 0.4em; margin-left: {0.2 if it.get("u") else 0}em">{E(it.get("u", ""))}</span></div>
           <div class="h" style="margin-top: 26px; font-size: 64px">{E(it["l"])}</div>
           <div class="sub" style="margin-top: 22px">{it.get("s", "")}</div>
-        </div>{right}</div>"""
-        if i > 0:
-            js.append(f'    tl.to("#d4-k{i - 1}", {{ opacity: 0, duration: 0.4, ease: "power2.in" }}, {T[i] - 0.4:.2f});')
-        js.append(f'    tl.fromTo("#d4-k{i}", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.8, ease: "expo.out" }}, {T[i]:.2f});')
-        js.append(count(f"d4-n{i}", big, T[i] + 0.3))
+        </div><div class="rt" id="d4-r{i}">{right}</div></div>"""
+        js += item_swap("d4", i, T, keep)
+        js.append(count(f"d4-n{i}", big, T[i]))
         js.append(f'    tl.fromTo("#d4-k{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut" }}, {T[i] + 0.4:.2f});' if not bars else "")
     body = f"""{grad_defs("d4-lg", darken(a1, 0.3), darken(a3, 0.2))}{blocks}<div class="foot2">{E(c.get("source", ""))}</div>"""
-    css += "\n    .blk { position: absolute; inset: 0; opacity: 0; }"
+    css += "\n    .blk, .rt { position: absolute; inset: 0; }" + ITEM_CSS
     return scene("d4", 1920, 1080, css, body, "\n".join(x for x in js if x), "light")
 
 
