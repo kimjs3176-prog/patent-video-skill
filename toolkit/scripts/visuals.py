@@ -52,7 +52,10 @@ STEP_ICONS = [
     (("수침", "침지", "세척", "세정", "헹굼", "수세", "급수", "관수", "착즙", "당침", "응축", "낙하", "물기", "수분", "관개", "수위", "물꼬", "염지", "분무", "물 주기"), "water"),
     (("숙성", "저장", "보관", "포장", "적재", "완성", "제품화", "소재화", "마감"), "box"),
     (("측정", "센서", "감지", "라이다", "레이더", "탐지", "인식", "스캔", "모니터", "촬영", "판독", "진단", "감시", "계측", "추정"), "sensor"),
-    (("입력", "출력", "비교", "판정", "모드", "코드", "토픽", "데이터", "정보", "표시", "알람", "결정", "학습", "연동", "전송", "서버", "무선", "보정", "계산", "안내", "설정", "제어", "전류"), "chip"),
+    (("바퀴", "롤러", "베어링"), "gear"),
+    (("보호", "손상 방지", "방지"), "shield"),
+    (("비교", "유인수", "대비"), "chart"),
+    (("입력", "출력", "판정", "모드", "코드", "토픽", "데이터", "정보", "표시", "알람", "결정", "학습", "연동", "전송", "서버", "무선", "보정", "계산", "안내", "설정", "제어", "전류"), "chip"),
     (("재배", "발아", "파종", "육묘", "체세포", "교배", "생육", "잎", "채취", "육종", "선발", "계통", "세대", "검정", "품종"), "sprout"),
     (("줄기세포", "세포주", "캘러스", "세포 배양", "세포배양", "세포"), "cell"),  # after 체세포 (breeding → sprout)
     (("투여", "섭취", "복용"), "capsule"),
@@ -137,13 +140,31 @@ def temp_profile(sid, steps, xs, top, h, times, line, band, dot="#ffffff", capti
     return html, js
 
 
-def cover_figure(c, size, radius="50%", pad=0.78):
-    """The specification's front-page drawing on a white plate (the patent's own picture for a cover), or None."""
-    figs = pick_figures(c, 1)
+def cover_file(c):
+    """The file for a square cover plate: the front page's own drawing, but not one that is a thin strip there (an exploded
+    view, a long section) while the anatomy scene's or another drawing of the thing fills the plate."""
+    figs = pick_figures(c, 4)
     if not figs:
         return None
+    first = pick_figures(c, 1)[0]
+    fill = lambda f: min(f["w"], f["h"]) / max(f["w"], f["h"])  # noqa: E731
+    if fill(first) >= 0.4:
+        return first["file"]
+    pr = c.get("proof") or {}
+    fn = pr.get("figure") if pr.get("kind") == "anatomy" else None
+    wh = _dims(os.path.join(ROOT, "data", "patents", c["appno"], fn)) if fn else None
+    others = ([{"file": fn, "w": wh[0], "h": wh[1]}] if wh else []) + [f for f in figs if f.get("rank", 2) == 3]
+    best = next((f for f in others if fill(f) >= 0.6), first)
+    return best["file"]
+
+
+def cover_figure(c, size, radius="50%", pad=0.78):
+    """The specification's front-page drawing on a white plate (the patent's own picture for a cover), or None."""
+    fn = cover_file(c)
+    if not fn:
+        return None
     return (f'<div class="cover-fig" style="width: {size}px; height: {size}px; border-radius: {radius}; background: #fff; display: flex; align-items: center; '
-            f'justify-content: center; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.35)"><img src="assets/fig/{figs[0]["file"]}" alt="대표 도면" '
+            f'justify-content: center; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.35)"><img src="assets/fig/{fn}" alt="대표 도면" '
             f'style="max-width: {pad * 100:.0f}%; max-height: {pad * 100:.0f}%; object-fit: contain" /></div>')
 
 
@@ -417,10 +438,21 @@ def bar_gap(sel, it, bars, shares, t, until, ink, tag_fg="#ffffff", track=690, t
 
 
 def clean_steps(c):
-    """Blank placeholder step values (MIX, DRY, …) so no template prints them as giant numerals."""
+    """Blank placeholder step values (MIX, DRY, …) so no template prints them as giant numerals; bars
+    written without their figure (t) or without the patent's own (hi) get both: a bar with no figure at its end says nothing."""
     for s in c.get("process", {}).get("steps", []):
         if not is_value(s.get("big")):
             s["word"], s["big"], s["u"] = s.get("big", ""), "", ""
+    pr = c.get("proof")
+    for it in (pr.get("items") or [] if isinstance(pr, dict) else []):
+        bars = [b for b in it.get("bars") or [] if isinstance(b, dict) and isinstance(b.get("v"), (int, float))]
+        for b in bars:
+            if not str(b.get("t") or "").strip():
+                b["t"] = f"{b['v']:g}{b.get('u') or it.get('u') or ''}"
+        if bars and not any(b.get("hi") for b in bars):
+            own = [b for b in bars if f"{b['v']:g}" == str(it.get("big") or "").replace(",", "").strip()]
+            if len(own) == 1:
+                own[0]["hi"] = True
     return c
 
 
@@ -662,7 +694,7 @@ def pick_figures(c, n=4):
         if fn == skip:
             continue
         wh = _dims(p)
-        if not wh or min(wh) < 220 or max(wh) / min(wh) > 3.6:
+        if not wh or min(wh) < (150 if named.get(fn, {}).get("no") and max(wh) >= 480 else 220) or max(wh) / min(wh) > 3.6:
             continue
         box = _paper_crop(p) if fn not in whole else None
         if box:

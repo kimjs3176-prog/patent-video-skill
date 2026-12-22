@@ -19,10 +19,10 @@ _LABEL = re.compile(rf"^[ \t]*(?:【\s*)?도\s*면?\s*({_NO})\s*】?[ \t]*$", re
 _FRONT = re.compile(rf"대\s*표\s*도\s*[-–:]?\s*도\s*({_NO})")
 _FOOT = re.compile(r"\n\s*(?:- \d+ -\s*\n\s*)?(?:등록|공개)특허(?:공보)?\s*(?:제)?\s*10-[\d-]+[^\n]*(?:\n\s*- \d+ -)?\s*(?=\n)|\n=====PAGE=====(?=\n)")
 _MARK = re.compile(r"\s*(?:\[\d{4}\]|<\d{1,4}>)")
-_ITEM = re.compile(rf"(?:^\s*도\s*({_NO})\s*(?:은|는|[:.])|(?<=도,)\s*도\s*({_NO})\s*(?:은|는|및|내지))\s*", re.M)  # one a line, or run on after "…구성도, "
+_ITEM = re.compile(rf"(?:^\s*도\s*({_NO})\s*(?:은|는|[:.])|(?:(?<=도,)|(?<=[다도]\.))\s*도\s*({_NO})\s*(?:은|는|및|내지))\s*", re.M)  # one a line, or run on after "…구성도, "
 _ENDS = re.compile(r"[은는을를의에한된인과와로서며고,;]$")
 # what kind of picture the description says it is: a drawing of the thing itself is shown before a chart of its tests
-_KINDS = ("분해사시도", "분해 사시도", "확대사시도", "확대 사시도", "분리 사시도", "사시도", "단면도", "평면도", "측면도", "정면도", "배면도", "저면도", "블록도", "블럭도", "제어블록도",
+_KINDS = ("분리사시도", "개략사시도", "분해사시도", "분해 사시도", "확대사시도", "확대 사시도", "분리 사시도", "사시도", "단면도", "평면도", "측면도", "정면도", "배면도", "저면도", "블록도", "블럭도", "제어블록도",
           "구성도", "설치상태도", "확대도", "흐름도", "공정도", "순서도", "모식도", "개략도", "계통도", "회로도", "배치도", "개념도", "그래프", "분석 결과", "측정 결과", "비교 결과", "사진", "이미지", "칼라차트", "컬러차트")
 _CHART = re.compile(r"농도별|억제\s*(?:활성|율|능|효과)|저해\s*(?:활성|율|능)|생존율|시간에\s*따른|처리에\s*(?:의한|따른)|그래프|분포도|크로마토|스펙트럼|결과|분석|측정|비교|확인한|전기영동|블[롯럿]|노던|웨스턴|PCR")
 _THING = re.compile(r"사시도|단면도|평면도|측면도|정면도|배면도|저면도|블[록럭]도|구성도|상태도|확대도|흐름도|공정도|순서도|모식도|개략도|계통도|회로도|배치도|개념도|구분도|차트|"
@@ -54,7 +54,10 @@ def _unwrap(sec, whole):
     return out
 
 
-_SPAN = re.compile(r"도\s*(\d+)\s*([a-z])\s*(?:-|~|∼|내지|및|,)\s*(?:도\s*)?(?:\1\s*)?([a-z])\s*(?=[는은])")
+_SPAN = re.compile(r"도\s*(\d+)\s*([a-z])\s*(?:-|~|∼|내지|및|,)\s*(?:도\s*)?(?:\1\s*)?([a-z])\s*[는은]\s*")
+
+
+_RUN = re.compile(r"도\s*(\d+)\s*(?:-|~|∼|내지|및|,)\s*도?\s*(\d+)\s*[는은]\s*")
 
 
 def descriptions(txt):
@@ -75,6 +78,11 @@ def descriptions(txt):
         text = next((_unwrap(sec[m.end():a], flat) for _, a, _ in at if a >= m.end()), _unwrap(sec[m.end():], flat))
         for x in range(ord(m[2]), ord(m[3]) + 1):
             out[m[1] + chr(x)] = text
+    for m in _RUN.finditer(sec):  # 도 7 내지 도 9는 …: the same for whole numbers
+        a, z = int(m[1]), int(m[2])
+        if 0 < z - a <= 12 and (z - a == 1 or not re.search("및|,", m[0])):
+            text = next((_unwrap(sec[m.end():b], flat) for _, b, _ in at if b >= m.end()), _unwrap(sec[m.end():], flat))
+            out.update({str(x): text for x in range(a, z + 1)})
     return out
 
 
@@ -86,7 +94,7 @@ def _of(desc, no):
 
 
 _LEAD = re.compile(r"^(?:본\s*발명(?:의|에\s*(?:의한|따른|있어서,?))?\s*)?(?:바람직한\s*)?(?:(?:일|한)(?:\s+|(?=실시)))?(?:실시\s*예(?:의|인|에\s*(?:의한|따른))?\s*)?(?:따른\s*)?(?:에\s*(?:따라|의해|의하여)\s*(?:실시하는|실시되는|제조된|제조되는|제작된)\s*)?(?:개략적인\s*)?(?:방법(?:에\s*의해|으로)\s*(?:제조|제작)된\s*)?")
-_SHOWN = re.compile(r"\s*(?:을|를)\s*(?:개략적으로\s*|구체적으로\s*|각각\s*|발췌(?:하여)?\s*)?(?:확대\s*)?(?:보여\s*주는|보인|나타낸|나타내는|도시한|설명하기\s*위한|촬영한|찍은)\s*(?:개략적인\s*)?(사진|그래프|이미지|모식도|분해\s*사시도|분리\s*사시도|(?:제어\s*)?블[록럭]도|흐름도|단면도|사시도|측면도|평면도|확대도|개략도|블록도|도면|도|것|결과)$")
+_SHOWN = re.compile(r"\s*(?:을|를)\s*(?:개략적으로\s*|구체적으로\s*|각각\s*|발췌(?:하여)?\s*)?(?:확대\s*)?(?:보여\s*주는|보인|나타낸|나타내는|도시한|설명하기\s*위한|촬영한|찍은)\s*(?:개략적인\s*)?(개략\s*(?:분해\s*)?\S{0,3}도|사진|그래프|이미지|모식도|분해\s*사시도|분리\s*사시도|(?:제어\s*)?블[록럭]도|흐름도|단면도|사시도|측면도|평면도|확대도|개략도|블록도|도면|도|것|결과)$")
 _MEASURED = re.compile(r"\s*(?:을|를|에\s*대하여)\s*(?:[^을를]*\s)?(?:측정|분석|비교|조사|확인|정량화|평가|실시|관찰)\s*(?:한|하여[^을를]*한)\s*(?:결과|것)?$")
 
 
@@ -99,6 +107,8 @@ def title(desc, room=22):
     s = re.sub(r"(?<=\S)이다$", "", s.strip(" ,.;:·")).strip()
     s = re.sub(r"^.*에\s*있어서\s*,\s*", "", s)
     s = _LEAD.sub("", s, count=1).strip()
+    s = re.sub(r"(?:을|를)\s*(?:도시한|나타낸|보인|나타내는|보여\s*주는)\s+(?=(?:사진|그래프)\s*(?:및|과|와)\s)", " ", s)
+    s = re.sub(r"\s*(?:을|를)\s*(?:개략적으로\s*)?(?:도시(?:하고\s*있|한)|나타내고\s*있|나타낸|보여\s*주고\s*있|보여\s*준)$", "", s)
     # 제어부를 설명하기 위해 나타낸 블럭 구성도 → 제어부의 블럭 구성도 (the invention itself, named by _LEAD: the kind alone)
     s = re.sub(r"(?:을|를)?\s*(?:개략적으로\s*)?(?:(?:설명|이해)하|보여\s*주)기\s*위(?:해서?|하여|한)\s*(?:개략적으로\s*)?(?:나타낸|도시한|보여\s*주는|보인)?\s*(?=\S)(?!도면)", "의 ", s) if not s.startswith("설명") else \
         re.sub(r"^설명하기\s*위(?:해서?|하여|한)\s*(?:개략적으로\s*)?(?:나타낸|도시한|보여\s*주는|보인)?\s*", "", s)
@@ -114,7 +124,7 @@ def title(desc, room=22):
     else:
         s = _MEASURED.sub("", s).strip()
     s = re.sub(r"의\s+개략적인\s+", " ", s)
-    s = re.sub(r"(?:의)?\s+(?:일\s*)?(?:실시\s*)?예$|(?:의)?\s+(?:전체적인\s+)?구조(?=\s\S+도$)", "", s)
+    s = re.sub(r"(?:의)?\s+(?:(?:또\s*)?다른\s*)?(?:일\s*)?(?:실시\s*)?예$|(?:의)?\s+(?:전체적인\s+)?구조(?=\s\S+도$)", "", s)
     s = re.sub(r"^상기\s*|^도\s*\d+\w?\s*(?:에서의?|에\s*도시된|의)\s*", "", re.sub(r"\s+", " ", s)).strip(" ,")
     whole = s
     old = re.search(r"(?:기존|종래)(?=의?\s)", desc)
@@ -123,11 +133,11 @@ def title(desc, room=22):
     if s and em(s) > room:  # keep what is shown, drop the clause that tells how it came about
         cut = [x.end() for x in re.finditer(r"(?<=[가-힣])[된한는]\s|에 따른\s", s)]
         short = [_LEAD.sub("", s[c:].strip(), count=1) for c in cut]
-        s = next((x for x in short if em(x) <= room and len(x) >= 4), "")
+        s = next((x for x in short if em(x) <= room and len(x) >= 4 and not x.startswith("상태")), "")
         if not s and kind:  # the last words before the kind of drawing: 당도 선별장치의 사시도
             words = whole.split(" ")
             s = next((" ".join(words[k:]) for k in range(1, len(words) - 1) if em(" ".join(words[k:])) <= room
-                      and not re.match(r"생략|도시|발췌|확대|이용|위한|대한|따른|및$|각각", words[k])), "")
+                      and not re.match(r"상태|생략|도시|발췌|확대|이용|위한|대한|따른|(?:및|중)$|각각", words[k])), "")
     if not s or re.search(r"[;:#()]|[을를]\s+\S+$|대해서|[됨함]$", s) or re.search(r"(?:을|를|은|는|이|가|에|의|과|와|한|된|하는|인)$", s) and s != kind:
         s = kind
     if s and old and old[0] not in s:  # the older way must not pass for the invention

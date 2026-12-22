@@ -21,7 +21,7 @@ ANIMALS = ("cow", "dairy", "pig", "chicken", "duck", "goat", "horse", "dog", "ca
 SUBJECTS = ANIMALS + ("rice", "plant", "tree", "fruit", "drone", "tractor", "mushroom", "fish", "beer", "box", "bowl", "tteok", "flask",
                       "kimchi", "jar", "tea", "juice", "bread", "strawberry", "tomato", "pepper", "cabbage",
                       "citrus", "pear", "peach", "persimmon", "plum", "grape", "melon", "watermelon", "ginseng", "potato", "trap", "meter",
-                      "tunnel", "snowtunnel", "cream", "pills", "sack", "machine", "dna", "petri", "sprayer")
+                      "tunnel", "snowtunnel", "cream", "pills", "sack", "machine", "dna", "petri", "sprayer", "truck", "flower")
 PEOPLE = ("farmer", "researcher")
 INDOOR = ("home", "smartfarm", "brewery", "factory", "kitchen", "lab")
 GROUND = 780  # stage y where the floor / ground starts
@@ -64,7 +64,8 @@ _FOOD = [(re.compile(k), v) for k, v in (
     ("식빵|제빵|베이커리|(?<![가-힣])빵|쌀빵|케이크|카스텔라", ("kitchen", "bread", "researcher")))]
 _FOOD_HEROES = ("bowl", "cookpot", "fork", "bread", "cup", "beer", "bottle")
 _CROP = [(re.compile(k), v) for k, v in (("딸기", "strawberry"), ("토마토", "tomato"), ("(?<!후)고추(?!장|냉이|잠자리)|파프리카|피망", "pepper"), ("배추|양배추|김장채소", "cabbage"),
-    ("(?<![가-힣])(?:참외|멜론)", "melon"), ("수박", "watermelon"), ("인삼|수삼|새싹삼|홍삼|산양삼|묘삼|도라지|더덕", "ginseng"), ("감자(?!탕|칩)|고구마", "potato"))]
+    ("(?<![가-힣])(?:참외|멜론)", "melon"), ("수박", "watermelon"), ("인삼|수삼|새싹삼|홍삼|산양삼|묘삼|도라지|더덕", "ginseng"), ("감자(?!탕|칩)|고구마", "potato"),
+    ("국화|장미|백합|카네이션|거베라|튤립|프리지아|호접란|심비디움|화훼|절화(?!제)|분화(?=[ ,·의용]|$)", "flower"))]
 # what hangs in the orchard; no name, or an apple: the tree with red fruit
 _FRUIT = [(re.compile(k), v) for k, v in (
     ("사과", "fruit"), ("감귤|귤(?=[ ,·의을]|$)|유자|한라봉|만감류|레몬|오렌지", "citrus"), ("(?<![가-힣])배(?=[ ,·의]|나무|즙|과실|$)", "pear"), ("복숭아(?!순나방)", "peach"),
@@ -81,6 +82,7 @@ _MACHINE = re.compile("장치|시스템|기계|설비|급이기|살포기|건조
 _GENES = re.compile("유전자|프라이머|마커|핵산|염기서열|벡터|형질 ?전환|게놈|유전체|분자 ?표지")
 _TESTS = re.compile("진단|검출|판별")
 _VINYL = re.compile("비닐 ?하우스|시설 ?하우스|(?<![가-힣])온실(?!가스)|유리 ?온실|하우스(?=[ ,·의용]|$)")
+_COLD = re.compile("탑차|(?:냉장|냉동|축냉식?|저온) ?(?:컨테이너|차량|수송|유통|운송)|운반 ?차(?=[ ,·의용량]|$)|수송 ?차|트럭|콜드 ?체인")
 _SNOW = re.compile("(?<![가-힣])눈 ?(?:제거|치우)|제설|적설|폭설|강설")
 _LARVA = re.compile("동애등에|굼벵이|꽃벵이|밀웜|갈색거저리")
 _SKIN = re.compile("화장료|화장품|미백|주름|피부|보습|아토피|여드름|탈모|발모|자외선 ?차단")
@@ -168,6 +170,8 @@ def cast(c):
         made = not (_MACHINE.search(text) or _GENES.search(text) or _TESTS.search(text))
         if _LARVA.search(text):
             w, s, p = "farm", "larva", "farmer"
+        elif s == "box" and _COLD.search(text):
+            w, s, p = "field", "truck", "farmer"
         elif _VINYL.search(text) and (w in ("smartfarm", "factory", "home", "lab") or _MACHINE.search(text)):
             w, s, p = ("winter", "snowtunnel", "farmer") if _SNOW.search(text) else ("field", "tunnel", "farmer")
         elif made and kept and _HERD.search(text):  # a feed or a remedy for a named animal: the animal
@@ -1618,6 +1622,61 @@ def _tractor(p, pal):
     return svg, (250, 402), 362, rig
 
 
+def _truck(p, pal):
+    """A refrigerated truck in profile, facing left (toward the person): the wheels turn, cold air slips along the box."""
+    a1, a2, _ = pal
+    wheels = [(112, 330, 46), (372, 330, 46), (474, 330, 46)]
+    flake = "".join(f'<path d="M352 {146 - 46} V146 M340 {146 - 38} L352 {146 - 26} L364 {146 - 38}" transform="rotate({60 * k} 352 146)"/>' for k in range(6))
+    svg = ('<ellipse cx="280" cy="378" rx="284" ry="14" fill="#000" opacity="0.14"/>'
+           f'<g id="{p}-bd"><rect x="30" y="296" width="512" height="26" rx="8" fill="#434c54"/>'
+           '<rect x="176" y="22" width="372" height="272" rx="16" fill="#fbfdfe"/><path d="M176 236 H548 V278 C 548 288, 542 294, 532 294 H192 C 182 294, 176 288, 176 278 Z" fill="#dbe6eb"/>'
+           f'<path d="M176 214 H548 V240 H176 Z" fill="{a1}"/><path d="M176 240 H548 V250 H176 Z" fill="{a2}"/>'
+           '<path d="M496 22 V294" stroke="#c6d3d9" stroke-width="5"/><rect x="506" y="140" width="9" height="42" rx="4.5" fill="#8d9aa1"/>'
+           '<path d="M192 36 H480" stroke="#fff" stroke-width="8" stroke-linecap="round"/>'
+           f'<g stroke="{a2}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"><g id="{p}-fk">{flake}</g></g>'
+           '<rect x="118" y="34" width="64" height="70" rx="12" fill="#c3d0d7"/><circle cx="150" cy="69" r="23" fill="#8d9aa1"/>'
+           f'<g id="{p}-fn"><path d="M150 48 V90 M129 69 H171" stroke="#e8eff2" stroke-width="8" stroke-linecap="round"/></g>'
+           f'<path d="M22 238 C 22 226, 28 218, 38 214 L62 136 C 66 124, 74 118, 86 118 H166 V298 H34 C 26 298, 22 292, 22 284 Z" fill="{a1}"/>'
+           '<path d="M52 212 L74 146 C 76 140, 80 138, 86 138 H108 V212 Z M120 138 H152 V212 H120 Z" fill="#cfe9f2"/><path d="M92 146 L74 204 M138 146 L128 180" stroke="#fff" stroke-width="7" opacity="0.7" stroke-linecap="round"/>'
+           '<path d="M114 138 V290 M124 230 H142" stroke="#000" stroke-width="5" opacity="0.18" stroke-linecap="round"/><path d="M22 252 H40 V272 H22 Z" fill="#ffe9a3"/><rect x="14" y="286" width="60" height="18" rx="8" fill="#434c54"/></g>')
+    for i, (x, y, r) in enumerate(wheels):
+        svg += (f'<path d="M{x - 58} {y - 8} A58 58 0 0 1 {x + 58} {y - 8} Z" fill="#26303a"/><g id="{p}-wh{i}"><circle cx="{x}" cy="{y}" r="{r}" fill="#2d343a"/><circle cx="{x}" cy="{y}" r="26" fill="#d5dde1"/>'
+                + "".join(f'<circle cx="{x}" cy="{y - 16}" r="4.5" fill="#7d8a91" transform="rotate({72 * k} {x} {y})"/>' for k in range(5)) + f'<circle cx="{x}" cy="{y}" r="8" fill="#7d8a91"/></g>')
+    svg += '<g stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none">' + "".join(f'<path id="{p}-ca{i}" d="M{x} {y} c 26 -14, 44 12, 70 0" opacity="0"/>' for i, (x, y) in enumerate(((560, 90), (566, 150), (556, 206)))) + "</g>"
+
+    def rig(t0, d):
+        js = [loop(f"#{p}-bd", "y: -3", "280 300", 0.2, t0, d)]
+        js += [f'    tl.fromTo("#{p}-wh{i}", {{ rotation: 0, svgOrigin: "{x} {y}" }}, {{ rotation: {-130 * d:.0f}, svgOrigin: "{x} {y}", duration: {d:.2f}, ease: "none" }}, {t0:.2f});' for i, (x, y, _) in enumerate(wheels)]
+        js += [f'    tl.fromTo("#{p}-fn", {{ rotation: 0, svgOrigin: "150 69" }}, {{ rotation: {300 * d:.0f}, svgOrigin: "150 69", duration: {d:.2f}, ease: "none" }}, {t0:.2f});',
+               f'    tl.fromTo("#{p}-fk", {{ rotation: 0, svgOrigin: "352 146" }}, {{ rotation: {24 * d:.0f}, svgOrigin: "352 146", duration: {d:.2f}, ease: "none" }}, {t0:.2f});']
+        n = int((d - 0.6) / 1.6) - 1
+        if n >= 1:
+            js += [f'    tl.fromTo("#{p}-ca{i}", {{ x: -30, opacity: 0.9 }}, {{ x: 60, opacity: 0, duration: 1.3, ease: "sine.out", repeat: {n - 1}, repeatDelay: 0.3, immediateRender: false }}, {t0 + 0.2 + 0.4 * i:.2f});' for i in range(3)]
+        return js
+    return svg, (280, 378), 356, rig
+
+
+def _flower(p, pal):
+    """Pot flowers (chrysanthemums and the like): each bloom sways on its own stem, one bud opens."""
+    a1, a2, _ = pal
+    blooms = [(96, 150, 50, "#ff9fb8", "#ef6f93"), (302, 138, 52, "#ffd257", "#f0ab2e"), (200, 84, 62, "#fff6fa", "#f3b6ca"), (150, 208, 42, "#ffd257", "#f0ab2e"), (258, 212, 44, "#ff9fb8", "#ef6f93")]
+
+    def head(x, y, r, c, dk):
+        ring = lambda n, rr, w, col, off: "".join(f'<ellipse cx="{x}" cy="{y - rr:.0f}" rx="{w:.0f}" ry="{r * 0.3:.0f}" fill="{col}" transform="rotate({360 / n * k + off:.1f} {x} {y})"/>' for k in range(n))  # noqa: E731
+        return (ring(14, r * 0.72, r * 0.15, dk, 0) + ring(14, r * 0.66, r * 0.14, c, 12) + ring(10, r * 0.42, r * 0.13, dk, 4) + ring(10, r * 0.36, r * 0.13, c, 20)
+                + f'<circle cx="{x}" cy="{y}" r="{r * 0.24:.0f}" fill="#f7c948"/><circle cx="{x}" cy="{y}" r="{r * 0.13:.0f}" fill="#d99a25"/>')
+    leaf = lambda x, y, a, k: f'<path d="M0 0 C 16 -34, 52 -40, 84 -22 C 70 6, 34 20, 0 0 Z" fill="{("#5f9c47", "#7fbb5c")[k % 2]}" transform="translate({x} {y}) rotate({a})"/><path d="M8 -4 C 30 -14, 50 -20, 70 -20" stroke="#fff" stroke-width="4" opacity="0.35" fill="none" transform="translate({x} {y}) rotate({a})"/>'  # noqa: E731
+    svg = ('<ellipse cx="200" cy="432" rx="150" ry="14" fill="#000" opacity="0.13"/>'
+           + "".join(f'<g id="{p}-fl{i}"><path d="M{200 + (x - 200) * 0.25:.0f} 318 C {200 + (x - 200) * 0.4:.0f} 262, {x} {y + r + 40}, {x} {y}" stroke="#4d8640" stroke-width="10" fill="none" stroke-linecap="round"/>{head(x, y, r, c, dk)}</g>' for i, (x, y, r, c, dk) in enumerate(blooms))
+           + "".join(leaf(x, y, a, k) for k, (x, y, a) in enumerate(((206, 312, -14), (196, 314, 194), (218, 300, -52), (184, 300, 232), (200, 306, -92), (228, 318, 8), (172, 318, 174))))
+           + f'<path d="M112 314 H288 L268 414 C 266 424, 258 430, 248 430 H152 C 142 430, 134 424, 132 414 Z" fill="{a1}"/><path d="M236 314 H288 L268 414 C 266 424, 258 430, 248 430 H214 C 228 396, 236 356, 236 314 Z" fill="#000" opacity="0.1"/>'
+           f'<rect x="98" y="292" width="204" height="36" rx="12" fill="{a2}"/><rect x="110" y="299" width="150" height="8" rx="4" fill="#fff" opacity="0.4"/><path d="M200 398 C 174 380, 168 366, 178 356 C 188 348, 198 354, 200 364 C 202 354, 212 348, 222 356 C 232 366, 226 380, 200 398 Z" fill="#fff" opacity="0.75"/>')
+
+    def rig(t0, d):
+        return [loop(f"#{p}-fl{i}", f"rotation: {(-4, 4, 2.5, 3.5, -3.5)[i]}", "200 320", 1.0 + 0.13 * i, t0 + 0.05 * i, d - 0.05 * i) for i in range(5)]
+    return svg, (200, 432), 412, rig
+
+
 def _mushroom(p, pal):
     caps = [(90, 250, 70, "#c8743f"), (200, 220, 90, "#b8622f"), (300, 262, 60, "#d68a50")]
     svg = ('<ellipse cx="200" cy="396" rx="200" ry="14" fill="#000" opacity="0.12"/>'
@@ -1693,7 +1752,7 @@ FOCUS = {"cow": (600, 150), "dairy": (600, 150), "pig": (440, 160), "chicken": (
          "mushroom": (200, 200), "fish": (150, 200), "box": (210, 170), "kimchi": (300, 310), "jar": (180, 190), "tea": (190, 170), "juice": (175, 230), "bread": (200, 170), "strawberry": (228, 320), "tomato": (222, 200),
          "pepper": (214, 180), "cabbage": (230, 170), "larva": (330, 160), "boar": (440, 160), **{k: (232, 160) for k in ("citrus", "pear", "peach", "persimmon", "plum")},
          "grape": (216, 190), "melon": (240, 270), "watermelon": (240, 240), "ginseng": (220, 270), "potato": (290, 268), "trap": (200, 190), "meter": (178, 150),
-         "tunnel": (330, 130), "snowtunnel": (300, 90), "cream": (150, 230), "pills": (180, 160), "sack": (170, 170), "machine": (180, 160), "dna": (220, 130), "petri": (334, 98), "sprayer": (300, 200)}
+         "tunnel": (330, 130), "snowtunnel": (300, 90), "cream": (150, 230), "pills": (180, 160), "sack": (170, 170), "machine": (180, 160), "dna": (220, 130), "petri": (334, 98), "sprayer": (300, 200), "truck": (330, 150), "flower": (200, 130)}
 
 
 def focus(kind, x, y, height):
@@ -1707,7 +1766,7 @@ def focus(kind, x, y, height):
 # drawn width of each animal in its local units: long bodies are limited by width, not height (see fit_height)
 WIDTH = {"cow": 690, "dairy": 690, "pig": 510, "chicken": 410, "duck": 380, "goat": 460, "horse": 590, "dog": 410, "cat": 410, "bee": 430, "silkworm": 512, "tree": 340, "fruit": 370, "drone": 480, "tractor": 510, "kimchi": 420, "jar": 420, "tea": 390, "juice": 280, "bread": 420, "strawberry": 400, "tomato": 310, "pepper": 310, "cabbage": 420,
          "larva": 512, "boar": 510, "citrus": 370, "pear": 370, "peach": 370, "persimmon": 370, "plum": 370, "grape": 400, "melon": 424, "watermelon": 424, "ginseng": 408, "potato": 408, "trap": 400, "meter": 396,
-         "tunnel": 580, "snowtunnel": 600, "cream": 410, "pills": 400, "sack": 410, "machine": 530, "dna": 340, "petri": 430, "sprayer": 390}
+         "tunnel": 580, "snowtunnel": 600, "cream": 410, "pills": 400, "sack": 410, "machine": 530, "dna": 340, "petri": 430, "sprayer": 390, "truck": 560, "flower": 350}
 
 
 def fit_height(kind, want, room):
@@ -1723,7 +1782,7 @@ SUBJECT_FN = {"cow": _cow, "dairy": _dairy, "pig": _pig, "chicken": _chicken, "d
               "strawberry": _strawberry, "tomato": _tomato, "pepper": _pepper, "cabbage": _cabbage,
               **{k: _fruit(k) for k in ("citrus", "pear", "peach", "persimmon", "plum")}, "grape": _grape, "melon": _melon, "watermelon": _watermelon, "ginseng": _ginseng, "potato": _root, "trap": _trap, "meter": _meter, "larva": _larva, "boar": _boar,
               "tunnel": _tunnel_house(False), "snowtunnel": _tunnel_house(True), "cream": _cream, "pills": _pills, "sack": _sack,
-              "machine": _machine, "dna": _dna, "petri": _petri, "sprayer": _sprayer}
+              "machine": _machine, "dna": _dna, "petri": _petri, "sprayer": _sprayer, "truck": _truck, "flower": _flower}
 
 
 def subject(kind, p, pal, x, y, height):

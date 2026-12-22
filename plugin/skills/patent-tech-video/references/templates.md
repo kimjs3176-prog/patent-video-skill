@@ -63,11 +63,11 @@ bowl/cookpot/fork/bread→주방·그릇, 그 밖→실험실·플라스크(제�
 화분이 나올 자리에 딸기·토마토·고추(파프리카)·배추·참외·수박·인삼(도라지·더덕)·감자(고구마)가 적혀 있으면 그 작물을 그린다. `apple`은 이름이 적힌 과일(감귤·배·복숭아·감·자두·매실·포도)의 나무를, 없으면 사과나무를 그린다.
 `bee`인데 벌 이야기가 아니면 해충·나방·유인제는 들판의 포획 트랩, 동애등에·굼벵이·사육용 유충은 농장의 유충 바구니가 나온다. 해충 예찰 카메라도 트랩. 멧돼지·야생동물·포획장은 숲과 멧돼지. 축사·돈사·계사·가축분뇨·발정 감지 설비(hero가 fan/filter/sensor 등)는 스마트팜·공장 대신 농장과 그 축종(없으면 소)이 나온다.
 실험실·공장·스마트팜·집처럼 대상이 뚜렷하지 않은 자리에서는 제목·부제·헤드라인이 말하는 물건이 주인공이 된다: 비닐하우스·온실 설비→비닐하우스(제설·적설이면 눈밭과 눈 쓰는 브러쉬), 화장료·미백·피부→크림과 앰플, 건강기능식품·치료·예방용 조성물→영양제 통,
-비료·퇴비·상토·사료→포대(축종이 적힌 사료·치료제는 그 동물), 농약·방제·세정·소독→분무기(농업용은 온실), 유전자·마커·프라이머→DNA 이중나선, 균주·미생물·배양→배양접시, 건조기·선별기·로봇 등 장치→가공 기계, 동애등에·굼벵이→유충 바구니.
+비료·퇴비·상토·사료→포대(축종이 적힌 사료·치료제는 그 동물), 농약·방제·세정·소독→분무기(농업용은 온실), 유전자·마커·프라이머→DNA 이중나선, 균주·미생물·배양→배양접시, 건조기·선별기·로봇 등 장치→가공 기계, 동애등에·굼벵이→유충 바구니, 저온 컨테이너·탑차·수송차→저온 탑차. 국화·장미·백합·난·화훼는 온실·스마트팜의 꽃 화분.
 같은 배경이라도 출원번호로 하늘색(낮·노을·맑음)·해·구름·나무 위치·벽 색·시계가 달라진다.
 배경마다 창(집·주방 커튼, 양조장 아치창, 실험실 블라인드, 공장 고창, 스마트팜은 제어 화면)과 앞쪽 소품이 다르고, 장면마다 같은 배경을 다른 거리·방향에서 잡는다(`illust.FRAMES`).
 인물은 출원번호 끝자리가 짝수면 짧은 머리, 홀수면 단발이며 한 영상에서는 같은 인물이 나온다.
-콘텐츠에 `"illust": {"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab|winter", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|larva|boar|rice|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage|citrus|pear|peach|persimmon|plum|grape|melon|watermelon|ginseng|potato|trap|meter|tunnel|snowtunnel|cream|pills|sack|machine|dna|petri|sprayer", "person": "farmer|researcher"}`를 넣으면 바꾼다.
+콘텐츠에 `"illust": {"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab|winter", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|larva|boar|rice|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage|citrus|pear|peach|persimmon|plum|grape|melon|watermelon|ginseng|potato|trap|meter|tunnel|snowtunnel|cream|pills|sack|machine|dna|petri|sprayer|truck|flower", "person": "farmer|researcher"}`를 넣으면 바꾼다.
 세계+주인공+손 흔드는 인물과 제목 카드 → 주인공 클로즈업, 스펙 칩 말풍선이 점선으로 이어짐 → 길(실내는 컨베이어) 위 단계 표지판, 재료 토큰이 통통 튀며 이동 →
 인물이 보드를 가리키고 수치 카운트업·막대, 체크와 반짝임(anatomy: 도면+부품 목록) → **도면이 핀으로 꽂힘** → 주인공 양옆으로 특장점 → 활용분야 핀이 떨어지고 카드가 섬 → 엔딩 카드와 인사하는 인물.
 장면 전환: 강조색 가장자리의 크림 종이가 옆으로 지나감.

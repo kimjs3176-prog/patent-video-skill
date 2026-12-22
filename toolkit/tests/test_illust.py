@@ -91,10 +91,10 @@ class CastTest(unittest.TestCase):
                                   ("capsule", "육계용 사료 조성물", ("farm", "chicken")), ("capsule", "젖소 유방염 치료용 조성물", ("farm", "dairy")), ("factory", "순환식 유채건조기", ("factory", "machine")),
                                   ("dna", "인삼 품종 판별용 프라이머", ("lab", "dna")), ("dna", "DNA 마커를 이용한 누에 품종의 식별 시스템", ("lab", "dna")), ("flask", "악취 저감 효과를 갖는 바실러스 균주", ("lab", "petri")),
                                   ("sensor", "식중독균 검출용 바이오 센서", ("lab", "petri")), ("shield", "방출조절형 농약 조성물", ("greenhouse", "sprayer")), ("bottle", "주방용 세정제 조성물", ("lab", "sprayer")),
-                                  ("box", "축냉식 컨테이너", ("factory", "box")), ("leaf", "온실가스 저감 재배 방법", ("greenhouse", "plant")), ("sprout", "토마토 온실 환경 제어 장치", ("greenhouse", "tomato"))):
+                                  ("truck", "축냉식 컨테이너", ("field", "truck")), ("bulb", "잎들깨와 국화의 개화조절용 광질제어장치", ("smartfarm", "flower")), ("box", "농산물 저장용 컨테이너", ("factory", "box")), ("leaf", "온실가스 저감 재배 방법", ("greenhouse", "plant")), ("sprout", "토마토 온실 환경 제어 장치", ("greenhouse", "tomato"))):
             self.assertEqual(illust.cast({"hero": hero, "title": title})[:2], want, title)
         import build_j
-        for s in illust.SUBJECTS[-9:]:
+        for s in illust.SUBJECTS[-11:]:
             self.assertTrue(s in build_j.HERO_H and s in illust.FOCUS and s in illust.WIDTH, s)
 
     def test_no_id_is_used_twice(self):
