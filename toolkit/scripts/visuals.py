@@ -13,11 +13,13 @@ from html import escape
 from build import AUDIO_MARK, ROOT, rgba
 
 STEP_ICONS = [
+    (("이력", "기록 저장", "살포 기록", "작업 기록", "보고서", "성적서", "안내문"), "doc"),
     (("촬영", "카메라", "영상 획득", "이미지 획득"), "camera"),
     (("농약", "약제 살포", "약액", "개별 분사", "노즐 분사", "정전 분무", "살포"), "spray"),
     (("드론", "무인기", "무인 비행"), "drone"),
     (("경계 입력", "경로", "지도", "맵핑", "매핑", "위치 측정"), "map"),
     (("주사", "근육 접종", "백신", "공격접종"), "vaccine"),
+    (("버섯", "균사", "자실체", "표고", "느타리"), "mushroom"),
     (("현미경", "검경"), "microscope"),
     (("수온", "온도 조절", "온도 제어", "보온", "항온"), "thermo"),
     (("산소", "폭기", "에어레이션"), "water"),
@@ -373,23 +375,29 @@ def bar_grow(sel, share, was, t, base, axis="scaleX", dur=1.4):
     return f'    tl.fromTo("{sel}", {{ {axis}: {was:.4f} }}, {{ {axis}: {share:.4f}, duration: 1.1, ease: "expo.inOut" }}, {base:.2f});'
 
 
-def bar_gap(sel, it, bars, shares, t, until, ink, tag_fg="#ffffff", track=690):
+def gap_pair(bars):
+    """(the patent's bar, the first bar it is set against): their numbers in the chart, None where there is none."""
+    return next((j for j, b in enumerate(bars) if b.get("hi")), None), next((j for j, b in enumerate(bars) if not b.get("hi")), None)
+
+
+def bar_gap(sel, it, bars, shares, t, until, ink, tag_fg="#ffffff", track=690, tall=None):
     """(index of the shorter bar, html, js): once both bars stand, the stretch between the control and the patent's bar is ruled
     in on the shorter one and its stripes drift, so the difference itself is seen. It carries words only when the content
-    states the change (delta_text); nothing is computed here. (None, "", []) without a clear pair."""
-    hi = next((j for j, b in enumerate(bars) if b.get("hi")), None)
-    lo = next((j for j, b in enumerate(bars) if not b.get("hi")), None)
-    if hi is None or lo is None or abs(shares[hi] - shares[lo]) < 0.05 or until - t < 0.8:
+    states the change (delta_text); nothing is computed here. (None, "", []) without a clear pair.
+    tall: (column pitch, bar width) in px for a chart of standing bars (G); shares are then heights in px and the box stands on the bar."""
+    hi, lo = gap_pair(bars)
+    if hi is None or lo is None or abs(shares[hi] - shares[lo]) < (28 if tall else 0.05) or until - t < 0.8:
         return None, "", []
     j = hi if shares[hi] < shares[lo] else lo
     a, b = sorted((shares[hi], shares[lo]))
     said = delta_text(it)
-    said = said if said != "동일" and len(said) * 30 + 40 < (b - a) * track else ""
+    said = said if said != "동일" and (len(said) * 30 + 40 < tall[1] and b - a > 70 if tall else len(said) * 30 + 40 < (b - a) * track) else ""
     tag = (f'<span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4px 16px; border-radius: 20px; background: {ink}; '
            f'color: {tag_fg}; font-size: 30px; font-weight: 800; line-height: 1.2; white-space: nowrap">{escape(said)}</span>' if said else "")
-    out = (f'<div class="gap" id="{sel}" style="left: {100 * a:.2f}%; width: {100 * (b - a):.2f}%; border: 3px dashed {ink}; '
+    box = f"left: {tall[0] * (j + 0.5) - tall[1] / 2:.0f}px; width: {tall[1]:.0f}px; bottom: {a:.0f}px; height: {b - a:.0f}px; top: auto; position: absolute; box-sizing: border-box; opacity: 0" if tall else f"left: {100 * a:.2f}%; width: {100 * (b - a):.2f}%"
+    out = (f'<div class="gap" id="{sel}" style="{box}; border: 3px dashed {ink}; '
            f'background: repeating-linear-gradient(115deg, transparent 0 14px, {ink}55 14px 20px)">{tag}</div>')
-    js = [f'    tl.fromTo("#{sel}", {{ opacity: 1, clipPath: "inset(0% 100% 0% 0%)" }}, {{ opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "power3.inOut", immediateRender: false }}, {t:.2f});',
+    js = [f'    tl.fromTo("#{sel}", {{ opacity: 1, clipPath: "inset({"100% 0% 0% 0%" if tall else "0% 100% 0% 0%"})" }}, {{ opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "power3.inOut", immediateRender: false }}, {t:.2f});',
           f'    tl.fromTo("#{sel}", {{ backgroundPosition: "0px 0px" }}, {{ backgroundPosition: "{44 * (until - t):.0f}px 0px", duration: {until - t:.2f}, ease: "none" }}, {t:.2f});']
     return j, out, js
 
@@ -434,6 +442,20 @@ def chip_icons(chips):
         seen.append(next((x for x in fits if x not in seen), "") or
                     next((x for x in ("gear", "chart", "drop", "spark", "shield", "flask", "box") if x not in seen), "spark"))
     return seen
+
+
+def proof_icon(items, i):
+    """The pictogram of result i when it has no chart: its own, else by its unit (1.8초 is a clock, not the label's radar) or its
+    words, never one a result before it already shows."""
+    seen, name = [], "chart"
+    for it in items[:i + 1]:
+        unit = str(it.get("u") or "").strip() or re.sub(r"^.*\d\s*", "", str(it.get("big") or ""))
+        fits = [n for pat, n in UNIT_ICONS if unit and n != "scale" and re.fullmatch(pat, unit)]
+        fits += [n for keys, n in STEP_ICONS if any(w in str(it.get("l") or "") for w in keys)] + ["chart", "spark", "shield"]
+        name = it.get("icon") or next((n for n in fits if n not in seen), "chart")
+        if not it.get("bars"):
+            seen.append(name)
+    return name
 
 
 def process_icons(c, steps=None):
@@ -553,8 +575,21 @@ def fig_boxes(k, x0, y0, W, H, gap=20):
     return [(x0 + i * (w + gap), y0, w, H) for i in range(k)]
 
 
+# seconds into a scene when the style's cover hides the whole frame: the scene comes in then, in one step. Fading in from the
+# start, it showed through the last one before the cover closed (dark scene, grey, cover, light scene in half a second)
+COVERED = {"D": 0.25, "E": 0.24, "F": 0.14, "G": 0.27, "H": 0.29, "I": 0.26, "J": 0.0}
+_ENTER = re.compile(r'tl\.fromTo\("#([\w-]+)-in", \{ opacity: 0, scale: 1\.02 \}, \{ opacity: 1, scale: 1, duration: 0\.4, ease: "power3\.out" \}, 0\);')
+
+
 def add_transitions(out, style, slots, total, w, h, pal=None):
     """Write compositions/tx.html and mount it above every scene in index.html."""
+    for _, f, st, _ in slots[1:] if style in COVERED else []:
+        p, t = os.path.join(out, "compositions", f + ".html"), COVERED[style]
+        page = open(p, encoding="utf-8").read()
+        new = _ENTER.sub(lambda m: f'tl.fromTo("#{m[1]}-in", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.02, ease: "none" }}, {t}); '
+                                   f'tl.fromTo("#{m[1]}-in", {{ scale: 1.02 }}, {{ scale: 1, duration: 0.5, ease: "power3.out" }}, {t});', page)
+        if new != page:
+            open(p, "w", encoding="utf-8").write(new)
     open(os.path.join(out, "compositions", "tx.html"), "w", encoding="utf-8").write(transitions(style, slots, total, w, h, pal))
     ip = os.path.join(out, "index.html")
     idx = open(ip, encoding="utf-8").read()
@@ -715,12 +750,15 @@ def transitions(style, slots, total, w=1920, h=1080, pal=None):
             js += [f'    tl.set("#tx-m", {{ yPercent: 101 }}, {t - 0.12:.2f});',
                    f'    tl.to("#tx-m", {{ yPercent: -8, duration: 0.36, ease: "power3.in" }}, {t - 0.1:.2f});',
                    f'    tl.to("#tx-m", {{ yPercent: -115, duration: 0.24, ease: "power3.out" }}, {t + 0.26:.2f});']
-    elif style == "E":  # Apple-style dip: brief fade through black
-        body = '<div id="tx-k" style="position: absolute; inset: 0; background: #000"></div>'
-        js = ['    gsap.set("#tx-k", { opacity: 0 });']
+    elif style == "E":  # a slanted navy panel with a lit edge sweeps across (the dip through black went navy, grey, black, grey, white)
+        a, b = pal or ("#4f7dff", "#9b6bff")
+        body = (f'<div id="tx-k" data-layout-allow-overflow style="position: absolute; left: -20%; top: -2%; width: 140%; height: 104%; box-sizing: border-box; '
+                f'background: linear-gradient(100deg, #0a1126, #121c3d); border-left: 16px solid {a}; border-right: 16px solid {b}"></div>')
+        js = ['    gsap.set("#tx-k", { x: 0, xPercent: -110, skewX: -9 });']
         for t in cuts:
-            js += [f'    tl.to("#tx-k", {{ opacity: 1, duration: 0.22, ease: "power1.in" }}, {t - 0.02:.2f});',
-                   f'    tl.to("#tx-k", {{ opacity: 0, duration: 0.28, ease: "power1.out" }}, {t + 0.2:.2f});']
+            js += [f'    tl.set("#tx-k", {{ xPercent: -110 }}, {t - 0.12:.2f});',
+                   f'    tl.to("#tx-k", {{ xPercent: 0, duration: 0.34, ease: "power3.in" }}, {t - 0.1:.2f});',
+                   f'    tl.to("#tx-k", {{ xPercent: 110, duration: 0.3, ease: "power3.out" }}, {t + 0.26:.2f});']
     elif style == "F":  # statement cuts: a quick dip through the deep navy of the style
         body = '<div id="tx-k" style="position: absolute; inset: 0; background: #0b1020"></div>'
         js = ['    gsap.set("#tx-k", { opacity: 0 });']

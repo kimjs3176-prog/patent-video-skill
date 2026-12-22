@@ -17,7 +17,7 @@ import build_def  # noqa: E402
 from build import beat_mark, step_mark, line_count, name_size, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
+from visuals import proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, clean_steps  # noqa: E402
 
 
 def oneline(s):
@@ -195,7 +195,8 @@ def g4(c, pal, d):
     .big small {{ font-size: 0.36em; color: {RED}; margin-left: 8px; letter-spacing: -0.02em; }}
     .vb {{ position: absolute; bottom: 0; transform-origin: 50% 100%; background: rgba(14, 14, 14, 0.16); }}
     .vb.hi {{ background: {RED}; }}
-    .vv {{ position: absolute; font-size: 36px; font-weight: 800; text-align: center; white-space: nowrap; }}
+    .vv {{ position: absolute; font-size: 36px; font-weight: 800; text-align: center; white-space: nowrap; z-index: 2; }}
+    .vv span {{ padding: 2px 12px; border-radius: 6px; }}
     .vl {{ position: absolute; top: 584px; font-size: 28px; font-weight: 600; color: #4f4f4f; text-align: center; line-height: 1.35; }}
     .pr {{ display: grid; grid-template-columns: 96px 1fr; align-items: center; border-top: 1px solid rgba(0, 0, 0, 0.16); height: 104px; }}
     .pr b {{ font-size: 44px; font-weight: 800; color: {RED}; }}
@@ -237,11 +238,19 @@ def g4(c, pal, d):
             bw = min(150, slot * 0.55)
             vis = ""
             hs = [max(6, 500 * min(1, br["v"] / mx)) for br in bars]
+            t = T[i] + (1.7 if keep else 2.5)
+            gj, gap, gjs = bar_gap(f"g4-g{i}", it, bars, hs, t, (T[i + 1] if i + 1 < len(items) else d) - 0.5, RED, tall=(slot, bw))
+            js += gjs
+            if gap and hs[gj] >= 70 and len(bars[gj].get("t", "")) * 23 < bw:  # the shorter bar's value goes down into its own bar
+                js.append(f'    tl.fromTo("#g4-v{i}-{gj}", {{ y: 0 }}, {{ y: 62, color: "{"#fff" if bars[gj].get("hi") else "#0e0e0e"}", duration: 0.7, ease: "power3.inOut" }}, {t:.2f});')
+            elif gap:  # no room in it: it stays right over its bar, on paper of its own (up at the other bar's height it read as that high)
+                js.append(f'    tl.fromTo("#g4-v{i}-{gj} span", {{ backgroundColor: "rgba(243,243,241,0)" }}, {{ backgroundColor: "rgba(243,243,241,1)", duration: 0.4 }}, {t:.2f});')
+            vis += gap
             for j, br in enumerate(bars):
                 h = hs[j]
                 cx = slot * j + slot / 2
                 vis += (f'<div class="vb{" hi" if br.get("hi") else ""}" id="g4-b{i}-{j}" style="left: {cx - bw / 2:.0f}px; width: {bw:.0f}px; height: {h:.0f}px"></div>'
-                        f'<div class="vv ar" id="g4-v{i}-{j}" style="left: {cx - slot / 2:.0f}px; width: {slot:.0f}px; bottom: {h + 14:.0f}px{"; color: " + RED if br.get("hi") else ""}">{E(br.get("t", ""))}</div>'
+                        f'<div class="vv ar" id="g4-v{i}-{j}" style="left: {cx - slot / 2:.0f}px; width: {slot:.0f}px; bottom: {h + 14:.0f}px{"; color: " + RED if br.get("hi") else ""}"><span>{E(br.get("t", ""))}</span></div>'
                         f'<div class="vl" style="left: {cx - slot / 2 + 6:.0f}px; width: {slot - 12:.0f}px">{E(br["l"])}</div>')
             right = (f'<div style="position: absolute; left: 1020px; top: {300 - lift}px; width: 760px; height: 560px">'
                      f'<div style="position: absolute; left: 0; right: 0; top: 0; height: 560px">{vis}</div>'
@@ -252,7 +261,7 @@ def g4(c, pal, d):
             was = hs
         else:
             right = (f'<div style="position: absolute; left: 1120px; top: 240px; width: 560px; height: 560px; border: 2px solid #0e0e0e; display: flex; align-items: center; justify-content: center">'
-                     f'<div style="position: absolute; right: -2px; top: -2px; width: 90px; height: 90px; background: {RED}"></div>{icon(it.get("icon") or step_icon(it["l"], "chart"), 320, "#0e0e0e", 3)}</div>')
+                     f'<div style="position: absolute; right: -2px; top: -2px; width: 90px; height: 90px; background: {RED}"></div>{icon(proof_icon(items, i), 320, "#0e0e0e", 3)}</div>')
             js.append(draw(f"#g4-k{i} .ic", T[i] + 0.4))
         blocks += f"""
       <div class="blk" id="g4-k{i}">
@@ -623,7 +632,7 @@ def h3(c, pal, d):
             was = shares
         else:
             right = (f'<div style="position: absolute; left: 1100px; top: 210px; width: 600px; height: 600px; border-radius: 50%; background: {rgba(node, 0.16)}; display: flex; align-items: center; justify-content: center">'
-                     f'<div class="card" style="width: 400px; height: 400px; border-radius: 50%; display: flex; align-items: center; justify-content: center">{icon(it.get("icon") or step_icon(it["l"], "chart"), 220, ct, 4)}</div></div>')
+                     f'<div class="card" style="width: 400px; height: 400px; border-radius: 50%; display: flex; align-items: center; justify-content: center">{icon(proof_icon(items, i), 220, ct, 4)}</div></div>')
             js.append(draw(f"#h3-k{i} .ic", T[i] + 0.4))
         blocks += f"""
       <div class="blk" id="h3-k{i}">
@@ -961,7 +970,7 @@ def i3(c, pal, d):
                      f'<div style="position: absolute; left: 1290px; top: 400px; width: {W}px; height: {len(bars) * pitch - 10}px">{grid}{rows}</div>')
         else:
             right = (f'<div style="position: absolute; left: 1140px; top: 200px; width: 560px; height: 620px; background: #efeadf; border: 1px solid #d8d3c7; display: flex; align-items: center; justify-content: center">'
-                     f'{icon(it.get("icon") or step_icon(it["l"], "chart"), 300, "#121212", 2.6)}</div>')
+                     f'{icon(proof_icon(items, i), 300, "#121212", 2.6)}</div>')
             js.append(draw(f"#i3-k{i} .ic", T[i] + 0.4))
         blocks += f"""
       <div class="blk" id="i3-k{i}">

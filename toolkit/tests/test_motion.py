@@ -5,6 +5,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import build  # noqa: E402
@@ -223,6 +224,79 @@ class SpokenRanges(unittest.TestCase):
 
     def test_unit_before_dang_without_a_figure(self):
         self.assertEqual(narration.speak("kg당 15 mg"), "킬로그램당 15 밀리그램.")
+
+
+class VoiceByResult(unittest.TestCase):
+    def voiced(self, seconds, items=(("수확량", "2배"), ("비용", "30%"))):
+        c = {"proof": {"items": [{"l": a, "big": b} for a, b in items]}}
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "p4-proof.html"), "w", encoding="utf-8") as f:
+                f.write("<!-- proof-beats: 0.40 5.00 -->")
+            with mock.patch.object(narration, "synth", lambda t, v, r: ("x.mp3", seconds)):
+                return narration.by_result(d, "p4-proof.html", 20.0, 20.6, 30.0, "수확량은 2배입니다. 비용은 30%입니다.", c, "v")
+
+    def test_each_sentence_starts_with_its_result(self):
+        got = self.voiced(3.0)
+        self.assertEqual([round(p[0], 1) for p in got], [20.6, 25.1])
+
+    def test_too_long_for_its_result_is_voiced_whole(self):
+        self.assertIsNone(self.voiced(7.0))
+
+
+class ComparedLines(unittest.TestCase):
+    def test_the_direction_is_said(self):
+        self.assertTrue(narration.changed("경도", 30, 18, "", "대조군 ").endswith("18로 낮아졌습니다."))
+        self.assertTrue(narration.changed("응축수량", 10, 18, "mL").endswith("늘었습니다."))
+        self.assertTrue(narration.changed("등급", "B", "A", "").endswith("달라졌습니다."))
+
+    def test_a_trait_is_set_against_the_check_variety(self):
+        t = {"l": "수량", "new": 560, "check": 510, "unit": "kg"}
+        self.assertEqual(narration.against(t, "대비품종"), "수량은 대비품종 510kg보다 많은 560kg입니다.")
+        self.assertEqual(narration.against(dict(t, check=560), "대비품종"), "수량은 560kg입니다.")
+
+
+class ProofIcon(unittest.TestCase):
+    def test_unit_comes_before_the_label_and_none_repeats(self):
+        items = [{"l": "평균 진단 시간", "big": "1.8", "u": "초"}, {"l": "건조 시간", "big": "3", "u": "시간"}]
+        self.assertEqual(v.proof_icon(items, 0), "clock")
+        self.assertNotEqual(v.proof_icon(items, 1), "clock")
+
+
+class SceneEntersCovered(unittest.TestCase):
+    def test_every_covering_style_moves_the_scene_entry(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "compositions"))
+            slots = [("d1", "d1-a", 0, 6), ("d2", "d2-b", 5.5, 6)]
+            for sid, f, _, _ in slots:
+                with open(os.path.join(d, "compositions", f + ".html"), "w", encoding="utf-8") as fh:
+                    fh.write(build_def.scene(sid, 1920, 1080, "", "", "", "dark"))
+            with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as fh:
+                fh.write("")
+            v.add_transitions(d, "D", slots, 11.5, 1920, 1080)
+            first, second = (open(os.path.join(d, "compositions", f + ".html"), encoding="utf-8").read() for _, f, _, _ in slots)
+            self.assertIn("duration: 0.4", first)
+            self.assertIn(f'ease: "none" }}, {v.COVERED["D"]});', second)
+
+
+class SpokenMarks(unittest.TestCase):
+    def test_marks_a_voice_cannot_read(self):
+        for written, said in (("ＬＥＤ 조명", "LED 조명."), ("φ20 mm 관", "지름 20 밀리미터 관."), ("12V/5A 전원", "12 볼트, 5 암페어 전원."), ("Wi-Fi 연결", "와이파이 연결.")):
+            self.assertEqual(narration.speak(written), said)
+
+
+class ValueLines(unittest.TestCase):
+    def line(self, label, big, unit=""):
+        return narration._value_line({"l": label, "big": big, "u": unit})
+
+    def test_word_values_end_as_speech(self):
+        self.assertEqual(self.line("세포 독성", "없음"), "세포 독성은 없습니다.")
+        self.assertEqual(self.line("접종 부위 이상 없음", "안전"), "접종 부위 이상이 없고 안전합니다.")
+        self.assertEqual(self.line("이취", "불검출"), "이취는 검출되지 않았습니다.")
+
+    def test_label_that_says_the_change(self):
+        self.assertEqual(self.line("농약 사용량 절감", "38", "%"), "농약 사용량은 38% 절감됐습니다.")
+        self.assertEqual(self.line("알코올 함량 유지", "5.4", "%"), "알코올 함량은 5.4%로 유지됐습니다.")
+        self.assertEqual(self.line("작업 시간", "1/3"), "작업 시간은 1/3 수준입니다.")
 
 
 if __name__ == "__main__":

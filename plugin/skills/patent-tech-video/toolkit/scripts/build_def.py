@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
+from visuals import proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, clean_steps  # noqa: E402
 
 FONT = """    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
@@ -347,7 +347,7 @@ def d4(c, pal, d):
                 js.append(f'    tl.fromTo("#d4-r{i} .v", {{ opacity: 0, y: 26 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out", stagger: 0.1 }}, {T[i] + 0.35:.2f});')
             was = shares
         else:
-            right = f'<div class="card" style="position: absolute; left: 1080px; top: 250px; width: 600px; height: 560px; display: flex; align-items: center; justify-content: center">{icon(it.get("icon") or step_icon(it["l"], "chart"), 320, "url(#d4-lg)", 3)}</div>'
+            right = f'<div class="card" style="position: absolute; left: 1080px; top: 250px; width: 600px; height: 560px; display: flex; align-items: center; justify-content: center">{icon(proof_icon(items, i), 320, "url(#d4-lg)", 3)}</div>'
         blocks += f"""
       <div class="blk" id="d4-k{i}">
         <div class="lt" id="d4-l{i}" style="position: absolute; left: 160px; top: 310px; width: 760px">
@@ -606,7 +606,7 @@ def f4(c, pal, d):
                 js.append(bar_grow(f"#f4-f{i}-{j}", shares[j], was[j] if keep else None, bar_at(T[i] + 0.5, j, bars), T[i] + 0.05, dur=1))
             was = shares
         elif k > 1:
-            rows = f'<div style="position: absolute; left: 310px; top: {y0}px; width: 280px; height: 280px; border-radius: 50%; background: {rgba(b, 0.12)}; display: flex; align-items: center; justify-content: center">{icon(it.get("icon") or step_icon(it["l"], "chart"), 170, acc, 5)}</div>'
+            rows = f'<div style="position: absolute; left: 310px; top: {y0}px; width: 280px; height: 280px; border-radius: 50%; background: {rgba(b, 0.12)}; display: flex; align-items: center; justify-content: center">{icon(proof_icon(items, i), 170, acc, 5)}</div>'
         blocks += (f'<div class="fi"><div class="lt" id="f4-l{i}"><div class="t" style="top: -190px; left: -10px; right: -10px; color: #fff; font-size: {fit(it["l"], 96, 920)}px">{E(it["l"])}</div>'
                    f'<div class="bg" style="font-size: {fit(it["big"] + it.get("u", ""), 200, 700)}px"><span id="f4-n{i}">{E(it["big"])}</span><small>{E(it.get("u", ""))}</small></div>'
                    f'<div class="sb" style="font-size: {fit_lines(it.get("s"), 42, 770)}px">{it.get("s", "")}</div></div><div class="rt" id="f4-r{i}">{rows}</div></div>')
@@ -652,7 +652,7 @@ def ff(c, pal, d):
                  if figs else f'<div style="position: absolute; inset: 0 0 60px; display: flex; align-items: center; justify-content: center">{icon(it["icon"], rh * 0.45, darken(b, 0.3), 4)}</div>')
         cap = f"도면 {i + 1} · 명세서 {it['page']}쪽" if figs else f"{i + 1} · {E(it['n'])}"
         at = (f"top: {top}px; height: {570 if len(items) > 1 else 1100}px" if figs else
-              f"top: {430 + (i // 2) * (rh + 30)}px; left: {90 + (i % 2) * 465}px; right: auto; width: 435px; height: {rh}px")
+              f"top: {430 + (i // 2) * (rh + 30)}px; left: {322 if i == len(items) - 1 and i % 2 == 0 else 90 + (i % 2) * 465}px; right: auto; width: 435px; height: {rh}px")
         cards += f'<div class="card ffc" id="ff-c{i}" style="{at}">{inner}<div class="cp">{cap}</div></div>'
     body = f"""
       <div class="t" id="ff-t" style="top: 250px; font-size: 96px">{'명세서 <span class="acc">도면</span>' if figs else '공정 <span class="acc">한눈에</span>'}</div>{cards}"""
@@ -791,7 +791,7 @@ def build(tpl, path):
     gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)
     copy_figures(c, out)
     if tpl in ("D", "E", "F"):  # G/H/I (build_ghi) add their own, with their palette
-        add_transitions(out, tpl, slots, total, w, h)
+        add_transitions(out, tpl, slots, total, w, h, pal[:2])
     print(slug, f"built ({tpl})")
     return out
 
