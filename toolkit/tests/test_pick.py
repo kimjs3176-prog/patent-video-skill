@@ -27,6 +27,7 @@ class Pick(unittest.TestCase):
                 ("A", content("자급 관수형 화분용 응축수 공급장치", "pot", "aqua", "anatomy", ("SENSE", "COOL"))),
                 ("A", content("벼 품종 판별용 프라이머 세트 및 이를 이용한 판별 방법", "dna", "violet")),
                 ("A", content("돈사용 분뇨 배출 장치", "animal", "rose", "anatomy", ())),
+                ("A", content("포도 비파괴 당도 선별장치", "sensor", "violet", values=("1", ""))),
                 ("J", content("굳지 않는 떡의 제조방법", "rice")),
                 ("J", content("비육돈용 사료 조성물", "animal", "rose")),
                 ("J", content("표고버섯 배지 및 이를 이용한 생산방법", "mushroom", "green")),

@@ -60,7 +60,7 @@ class Builders(unittest.TestCase):
         c = json.load(open(EXAMPLE, encoding="utf-8"))
         pal = build.PALETTES["amber"]
         photo = [{"file": "fig-p14-IM6.jpg", "page": 14, "w": 600, "h": 600}]
-        with mock.patch.object(build_j, "pick_figures", lambda c, n: photo):  # one square photo sat on a 1580 px wide board
+        with mock.patch.object(build_j, "row_figures", lambda c: photo):  # one square photo sat on a 1580 px wide board
             html = build_j.jf(c, pal, 6.8)
         self.assertLess(int(re.search(r'id="jf-c0" style="[^"]*width: (\d+)px', html).group(1)), 600)
         self.assertIn('id="jf-nt"', html)

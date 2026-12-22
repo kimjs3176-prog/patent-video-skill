@@ -73,7 +73,8 @@ def scores(c):
     if bars >= 5:
         add("I", 1, f"비교 막대 {bars}개")
     pal, hero = c.get("palette"), c.get("hero")
-    if pal == "violet":
+    machine = next(rx for _, _, why, rx in WORDS if why == "장치·기계")
+    if pal == "violet" and (out["H"][0] or not machine.search(head)):  # a grape sorter in grape violet is no bio-material
         add("H", 4, "바이오·기능성 분야")
     if hero in ("cell", "capsule"):
         add("H", 2, "세포·기능성 소재")

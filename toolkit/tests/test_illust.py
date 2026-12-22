@@ -59,7 +59,7 @@ class CastTest(unittest.TestCase):
                                   ("apple", "과일용 공기세척장치", ("field", "fruit")), ("sprout", "청정수삼 및 인삼 엽 생산방법", ("greenhouse", "ginseng")), ("leaf", "씨감자 생산 방법", ("greenhouse", "potato")),
                                   ("bee", "동애등에 유충을 이용한 유기성 폐기물 처리 장치", ("farm", "larva")), ("bee", "복숭아순나방 유인용 유인제", ("field", "trap")), ("bee", "네눈쑥가지나방 유충 사육용 인공사료", ("farm", "larva")),
                                   ("bee", "봉독을 포함하는 약학 조성물", ("forest", "bee")), ("camera", "과수 해충의 예찰 관리 방법", ("field", "trap")), ("animal", "동물 포획장의 개폐문 개폐장치", ("forest", "boar")),
-                                  ("animal", "소 해충 퇴치 장치", ("farm", "cow")), ("sensor", "발정 개시 표시기", ("farm", "cow")), ("seed", "자두 과원 관리기", ("field", "plum"))):
+                                  ("animal", "소 해충 퇴치 장치", ("farm", "cow")), ("sensor", "발정 개시 표시기", ("farm", "cow")), ("sensor", "포도 비파괴 당도 선별장치", ("field", "grape")), ("gear", "양송이버섯 이물질 제거장치", ("forest", "mushroom")), ("seed", "자두 과원 관리기", ("field", "plum"))):
             self.assertEqual(illust.cast({"hero": hero, "title": title})[:2], want, title)
         self.assertEqual(illust.cast({"hero": "bowl", "title": "닭 가슴살 가공품"})[1], "bowl")  # food: only a livestock hero asks
         self.assertEqual(illust.cast({"hero": "animal", "title": "육계 사료", "illust": {"subject": "duck"}})[1], "duck")

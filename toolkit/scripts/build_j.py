@@ -23,8 +23,9 @@ import build_def  # noqa: E402
 import illust  # noqa: E402
 from build import beat_mark, step_mark, reading_starts, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
+from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import draw, tile_art, ITEM_CSS, call_ring, spotlight, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, chip_icons, clean_steps  # noqa: E402
+from visuals import draw, tile_art, ITEM_CSS, call_ring, spotlight, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, row_figures, process_icons, chip_icons, clean_steps  # noqa: E402
 
 INK = "#2b2320"
 MUTED = "#6e6157"
@@ -363,7 +364,7 @@ def jf(c, pal, d):
     W, _, _ = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     a = acc(pal)
-    figs = pick_figures(c, 4)
+    figs = row_figures(c)
     steps = c["process"]["steps"]
     k = len(figs) or min(6, len(steps))
     boxes = fig_boxes(k, 170, 330, 1580, 570, 44)
@@ -392,7 +393,7 @@ def jf(c, pal, d):
         rot = (-1.6, 1.4, -1.0, 1.8)[i % 4]
         if figs:
             f = figs[i]
-            inner = f'<div class="im"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div><div class="cp"><b>도면 {i + 1}</b> · 명세서 {f["page"]}쪽</div>'
+            inner = f'<div class="im"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div><div class="cp">{fig_cap(f, i, w - 52, 28, " · ")}</div>'
         else:
             inner = (f'<div class="im" style="display: flex; align-items: center; justify-content: center">{icon(icons[i], min(200, w * 0.45, h * 0.5), a, 3)}</div>'
                      f'<div class="cp"><b>{i + 1:02d}</b> · {E(steps[i]["n"])}</div>')
@@ -415,7 +416,7 @@ def jf(c, pal, d):
     if note:
         js.append(f'    tl.fromTo("#{p}-nt", {{ opacity: 0, x: -70, scale: 0.92 }}, {{ opacity: 1, x: 0, scale: 1, duration: 0.7, ease: "back.out(1.5)" }}, 1.3);')
         js.append(f'    tl.fromTo("#{p}-nt i", {{ scaleX: 0, transformOrigin: "0% 50%" }}, {{ scaleX: 1, duration: 0.6, ease: "power3.out" }}, 1.8);')
-    js.append(f'    tl.fromTo(".fg .im > *", {{ scale: 1.08 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.8);')
+    js.append(f'    tl.fromTo(".fg .im > *", {{ scale: 0.94 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.8);')
     js.append('    tl.fromTo(".fg .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.04 }, 1.0);')
     step = (d - 2.8) / k
     for i in range(k):

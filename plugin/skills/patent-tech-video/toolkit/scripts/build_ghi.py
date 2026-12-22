@@ -15,10 +15,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
+import figtext  # noqa: E402
 from build import beat_mark, step_mark, line_count, name_size, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, clean_steps  # noqa: E402
+from visuals import tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
 
 
 def oneline(s):
@@ -298,7 +299,7 @@ def gf_focus(boxes, d):
 
 
 def gf(c, pal, d):
-    figs = pick_figures(c, 4)
+    figs = row_figures(c)
     grid, gjs = g_grid("gf", (120,))
     head = f"""
       <div style="position: absolute; left: 160px; top: 150px; width: 1600px">
@@ -324,11 +325,11 @@ def gf(c, pal, d):
     boxes = fig_boxes(len(figs), 120, 340, 1680, 600)
     cells = "".join(f'<div class="fr" id="gf-f{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
                     f'<div class="im"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div>'
-                    f'<div class="cp"><b class="ar">FIG {i + 1:02d}</b>명세서 도면 · {f["page"]}쪽</div></div>' for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
+                    f'<div class="cp">{figtext.fig_cap(f, i, w - 54, 28, "").replace("<b>", '<b class="ar">')}</div></div>' for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
     sel, moves = gf_focus(boxes, d)
     js = gjs + [up("#gf-l", 0.3), up("#gf-t", 0.45),
                 '    tl.fromTo(".fr", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "expo.inOut", stagger: 0.3 }, 0.7);',
-                f'    tl.fromTo(".fr img", {{ scale: 1.14 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.7);',
+                f'    tl.fromTo(".fr img", {{ scale: 0.94 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.7);',
                 ]
     js += moves
     js.append(up("#gf-ft", 1.0))
@@ -652,7 +653,7 @@ def h3(c, pal, d):
 
 def hf(c, pal, d):
     core, ct, node = h_cols(c)
-    figs = pick_figures(c, 4)
+    figs = row_figures(c)
     head = f"""
       <div style="position: absolute; left: 0; right: 0; top: 110px; text-align: center">
         <div class="eye" id="hf-e"><span class="mr">{"FROM THE SPECIFICATION" if figs else "AT A GLANCE"}</span></div>
@@ -667,26 +668,26 @@ def hf(c, pal, d):
     else:
         items = None
     k = len(figs) if figs else len(items)
-    w, h = {1: (980, 640), 2: (760, 560)}.get(k, (560, 470) if k == 3 else (470, 420))
+    w, h = {1: (980, 640), 2: (760, 560)}.get(k, (540, 520) if k == 3 else (470, 420))
     gap = (1680 - w) / max(1, k - 1) if k > 1 else 0
     gap = min(gap, w + 40)
     x0 = 960 - (gap * (k - 1) + w) / 2
     rots = [-4, 3, -2, 4, -3]
     spots = [(x0 + i * gap, 330 + (18 if i % 2 else 0), w, h) for i in range(k)]
-    if k > 4:  # fanned out, five or six steps would hide each other's names: two rows
+    if k > 3:  # fanned out, four or more would hide each other's names: two rows
         spots, rots = fig_boxes(k, 210, 320, 1500, 610, 40), [-1.6, 1.2, -1, 1.4, -1.2, 1.6]
     cards, js = "", [up("#hf-e", 0.25), up("#hf-t", 0.4)]
     for i in range(k):
         x, y, w, h = spots[i]
         if figs:
             inner = (f'<div class="im"><img src="assets/fig/{E(figs[i]["file"])}" alt="명세서 도면 {i + 1}" /></div>'
-                     f'<div class="cp"><b class="ct mr">0{i + 1}</b>&nbsp; 명세서 도면 · {figs[i]["page"]}쪽</div>')
+                     f'<div class="cp">{figtext.fig_cap(figs[i], i, w - 70, 28, "&nbsp; ").replace("<b>", '<b class="ct mr">')}</div>')
         else:
             inner = (f'<div class="im" style="display: flex; align-items: center; justify-content: center">{icon(items[i][0], min(200, w * 0.45, h * 0.5), ct, 4)}</div>'
                      f'<div class="cp"><b class="ct mr">0{i + 1}</b>&nbsp; {E(items[i][1])}</div>')
         cards += f'<div class="fc2 card" id="hf-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px; z-index: {i + 1}">{inner}</div>'
         js.append(f'    tl.fromTo("#hf-c{i}", {{ opacity: 0, y: 260, rotation: 0 }}, {{ opacity: 1, y: 0, rotation: {rots[i]}, duration: 1.0, ease: "expo.out" }}, {0.7 + i * 0.22:.2f});')
-    js.append(f'    tl.fromTo(".fc2 .im > *", {{ scale: 1.1 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.7);')
+    js.append(f'    tl.fromTo(".fc2 .im > *", {{ scale: 0.94 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.7);')
     if not figs:
         js.append(draw(".fc2 .ic", 1.0, 1.3, 0.03))
     step = (d - 2.9) / k
@@ -840,7 +841,7 @@ def i1(c, pal, d):
     figs = pick_figures(c, 4)
     plate = (f'<img src="assets/fig/{E(figs[0]["file"])}" alt="대표 도면" style="position: absolute; inset: 24px; width: 490px; height: 610px; object-fit: contain" />'
              if figs else icon(c["hero"], 360, "#121212", 2.6))
-    capt = f"{E(c['sub'])} — 명세서 대표 도면 ({figs[0]['page']}쪽)" if figs else f"{E(c['sub'])}"
+    capt = f"{E(c['sub'])} — 명세서 대표 도면 ({'도 ' + figs[0]['no'] if figs[0].get('no') else str(figs[0]['page']) + '쪽'})" if figs else f"{E(c['sub'])}"
     body = f"""{fr}
       <div style="position: absolute; left: 120px; top: 170px; width: 1020px">
         <div class="kick" id="i1-k">AGRI-TECH · {E(c["institute"])}</div>
@@ -996,6 +997,12 @@ def i3(c, pal, d):
     return iscene("i3", css, fr + blocks + i_foot("i3", c), "\n".join(x for x in js if x))
 
 
+def i_cap(f, w):
+    """A newspaper caption: what the drawing shows and, in brackets, which one of the gazette it is."""
+    no, name = figtext.caption(f, 0, w / 30 - 8)
+    return f"{'명세서 도면' if name.startswith('명세서') else name} ({no if f.get('no') else str(f['page']) + '쪽'})"
+
+
 def i_fig(c, pal, d):
     figs = pick_figures(c, 4)
     fr, fjs = i_frame("if", c, "명세서 도면" if figs else "공정 한눈에")
@@ -1025,16 +1032,16 @@ def i_fig(c, pal, d):
     elif k == 2:
         boxes = [(120, 320, 820, 560), (980, 320, 820, 560)]
     else:
-        boxes = [(120, 320, 1000, 600), (1180, 320, 620, 250), (1180, 670, 620, 250)]
+        boxes = [(120, 320, 1000, 570), (1180, 320, 620, 235), (1180, 655, 620, 235)]
     # numbering goes on from i1 (그림 1, figs[0]) and, for anatomy, i3 (그림 2, the anatomy figure); a lone figure is
     # the one i1 showed, so it keeps 그림 1
     n0 = (3 if c["proof"].get("kind") == "anatomy" else 2) if len(pick_figures(c, 4)) > 1 else 1
     plates = "".join(f'<div class="pl" id="if-p{i}" style="left: {x}px; top: {y}px; width: {w}px; height: {h}px"><img src="assets/fig/{E(f["file"])}" alt="그림 {n0 + i}" /></div>'
-                     f'<div class="cap serif" id="if-c{i}" style="left: {x}px; top: {y + h + 12}px"><b class="acc">그림 {n0 + i}.</b> 명세서 도면 ({f["page"]}쪽)</div>'
+                     f'<div class="cap serif" id="if-c{i}" style="left: {x}px; top: {y + h + 12}px"><b class="acc">그림 {n0 + i}.</b> {E(i_cap(f, w))}</div>'
                      for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
     js = fjs + [up("#if-k", 0.3), up("#if-t", 0.45),
                 '    tl.fromTo(".pl", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 1.0, ease: "expo.inOut", stagger: 0.45 }, 0.7);',
-                f'    tl.fromTo(".pl img", {{ scale: 1.12, x: -16 }}, {{ scale: 1, x: 16, duration: {d - 0.7:.1f}, ease: "none" }}, 0.7);',
+                f'    tl.fromTo(".pl img", {{ scale: 0.94, x: -16 }}, {{ scale: 1, x: 16, duration: {d - 0.7:.1f}, ease: "none" }}, 0.7);',
                 up(".cap", 1.4, 0.45, 0.6, 14), up("#if-ft", 1.0)]
     return iscene("if", css, fr + head + plates + i_foot("if", c, f"출처: {c.get('patlabel', '등록특허')} 제{c['regno']}호 명세서"), "\n".join(js))
 
