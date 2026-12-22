@@ -223,7 +223,7 @@ def g4(c, pal, d):
     for i, it in enumerate(items):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
-        ghost = "".join(ch for ch in big if ch.isdigit())[:2] or big[:2]
+        ghost = "".join(ch for ch in big if ch.isdigit()).lstrip("0")[:2] or big[:2]  # 0.024 → 24, not 00
         if bars:
             mx = bar_max(it, bars)
             slot = 760 / len(bars)
@@ -527,6 +527,14 @@ def h3(c, pal, d):
     .big {{ font-weight: 800; letter-spacing: -0.045em; line-height: 1; white-space: nowrap; color: {ct}; }}
     .big small {{ font-size: 0.38em; margin-left: 6px; }}
     .hb {{ margin: 0 0 44px; }}
+    .hb:last-child {{ margin: 0; }}
+    .h3c {{ position: absolute; top: 180px; width: 800px; height: 640px; display: flex; flex-direction: column; justify-content: center; }}
+    .two .hb {{ margin-bottom: 64px; }}
+    .two .hb:last-child {{ margin: 0; }}
+    .two .hb .tr {{ height: 88px; border-radius: 44px; }}
+    .two .hb .tr i {{ border-radius: 44px; }}
+    .two .hb .nm {{ font-size: 36px; align-items: baseline; }}
+    .two .hb .nm b {{ font-size: 52px; }}
     .hb .nm {{ font-size: 32px; font-weight: 700; display: flex; justify-content: space-between; white-space: nowrap; }}
     .hb .nm b {{ font-family: "Manrope", "Pretendard"; font-size: 38px; font-weight: 800; }}
     .hb .tr {{ margin-top: 14px; height: 60px; border-radius: 30px; background: #e2dbcd; overflow: hidden; }}
@@ -564,7 +572,7 @@ def h3(c, pal, d):
             mx = bar_max(it, bars)
             rows = "".join(f'<div class="hb{" hi" if br.get("hi") else ""}"><div class="nm"><span>{E(br["l"])}</span><b>{E(br.get("t", ""))}</b></div>'
                            f'<div class="tr"><i id="h3-f{i}-{j}"></i></div></div>' for j, br in enumerate(bars))
-            right = f'<div class="card" style="position: absolute; left: 1000px; top: 220px; width: 800px; padding: 60px 60px 16px">{rows}</div>'
+            right = f'<div class="card h3c{" two" if len(bars) <= 2 else ""}" style="left: 1000px; padding: 0 60px">{rows}</div>'
             js += [f'    tl.fromTo("#h3-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.02, min(1, br["v"] / mx)):.4f}, duration: 1.5, ease: "expo.out" }}, {bar_at(T[i] + 0.8, j, bars):.2f});'
                    for j, br in enumerate(bars)]
         else:
@@ -573,7 +581,7 @@ def h3(c, pal, d):
             js.append(draw(f"#h3-k{i} .ic", T[i] + 0.4))
         blocks += f"""
       <div class="blk" id="h3-k{i}">
-        <div class="card" style="position: absolute; left: 120px; top: 180px; width: 800px; height: 680px; padding: 64px">
+        <div class="card h3c" style="left: 120px; padding: 0 64px">
           <div class="eye"><span class="mr">{E(pr.get("eyebrow", "PERFORMANCE"))}</span></div>
           <div class="big mr" style="margin-top: 36px; font-size: {fit(big + u, 200, 672)}px"><span id="h3-n{i}">{E(big)}</span><small>{E(u)}</small></div>
           <div class="h" style="margin-top: 36px; font-size: 54px">{E(it["l"])}</div>
@@ -875,21 +883,22 @@ def i3(c, pal, d):
         bars = fit_bars(it.get("bars"), 4)
         if bars:
             mx = bar_max(it, bars)
-            W = 470
+            W = 420
             grid = "".join(f'<div class="gl" style="left: {W * f:.0f}px"></div><div class="tk mono" style="left: {W * f:.0f}px">{t}</div>'
                            for f, t in zip((0, 0.5, 1), _ticks(mx)))
+            pitch, bh = {1: (200, 88), 2: (200, 88), 3: (165, 68)}.get(len(bars), (130, 52))  # few bars: thicker, further apart
             rows = ""
             for j, br in enumerate(bars):
                 w = W * max(0.01, min(1, br["v"] / mx))
-                rows += (f'<div class="br{" hi" if br.get("hi") else ""}" style="top: {j * 130:.0f}px; width: {W}px"><div class="lb"><div>{E(br["l"])}{'<span class="me">본 특허</span>' if br.get("hi") else ""}</div></div>'
-                         f'<div class="fl" id="i3-f{i}-{j}" style="width: {w:.0f}px"></div>'
+                rows += (f'<div class="br{" hi" if br.get("hi") else ""}" style="top: {j * pitch + (pitch - 130) / 2:.0f}px; width: {W}px"><div class="lb"><div>{E(br["l"])}{'<span class="me">본 특허</span>' if br.get("hi") else ""}</div></div>'
+                         f'<div class="fl" id="i3-f{i}-{j}" style="width: {w:.0f}px; top: {60 - bh / 2:.0f}px; height: {bh}px"></div>'
                          f'<div class="vl mono" id="i3-v{i}-{j}" style="left: {w + 16:.0f}px">{E(br.get("t", ""))}</div></div>')
                 js.append(f'    tl.fromTo("#i3-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: 1, duration: 1.3, ease: "expo.out" }}, {bar_at(T[i] + 0.8, j, bars):.2f});')
                 js.append(f'    tl.fromTo("#i3-v{i}-{j}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5 }}, {T[i] + 1.4 + j * 0.2:.2f});')
             right = (f'<div style="position: absolute; left: 1000px; top: 200px; width: 800px">'
                      f'<div style="font-size: 30px; font-weight: 800">{E(it["l"])}</div>'
                      f'<div style="font-size: 30px; color: #555; margin-top: 4px">항목별 비교 · 명세서 수치</div></div>'
-                     f'<div style="position: absolute; left: 1290px; top: 400px; width: {W}px; height: {len(bars) * 130 - 10}px">{grid}{rows}</div>')
+                     f'<div style="position: absolute; left: 1290px; top: 400px; width: {W}px; height: {len(bars) * pitch - 10}px">{grid}{rows}</div>')
         else:
             right = (f'<div style="position: absolute; left: 1140px; top: 200px; width: 560px; height: 620px; background: #efeadf; border: 1px solid #d8d3c7; display: flex; align-items: center; justify-content: center">'
                      f'{icon(it.get("icon") or step_icon(it["l"], "chart"), 300, "#121212", 2.6)}</div>')
@@ -898,7 +907,7 @@ def i3(c, pal, d):
       <div class="blk" id="i3-k{i}">
         <div style="position: absolute; left: 120px; top: 170px; width: 800px">
           <div class="kick">{E(pr.get("eyebrow", "PERFORMANCE"))} · {i + 1}/{len(items)}</div>
-          <div class="big" style="margin-top: 36px; font-size: {fit(big + u, 210, 780)}px"><span id="i3-n{i}">{E(big)}</span><small>{E(u)}</small></div>
+          <div class="big" style="margin-top: 48px; font-size: {fit(big + u, 210, 780)}px"><span id="i3-n{i}">{E(big)}</span><small>{E(u)}</small></div>
           <div style="margin-top: 36px; font-size: 52px; font-weight: 800; letter-spacing: -0.03em">{E(it["l"])}</div>
           <div class="dek" style="margin-top: 18px">{it.get("s", "")}</div></div>
         <div style="position: absolute; left: 960px; top: 170px; width: 1px; height: 760px; background: #cfc9bb"></div>{right}</div>"""

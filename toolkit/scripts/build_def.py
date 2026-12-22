@@ -273,6 +273,15 @@ def d4(c, pal, d):
     .crow .bar i {{ position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 16px; transform-origin: 0% 50%; transform: scaleX(0); background: #c9d3c6; }}
     .crow.hi .bar i {{ background: linear-gradient(90deg, {a1}, {a2}); }}
     .crow .v {{ font-family: Outfit, Pretendard; font-size: 44px; font-weight: 800; text-align: right; white-space: nowrap; }}
+    .crow.two {{ grid-template-columns: 1fr auto; gap: 18px 26px; margin: 0 0 48px; }}
+    .crow.two:last-child {{ margin-bottom: 0; }}
+    .crow.two .nm {{ font-size: 36px; }}
+    .crow.two .bar {{ grid-column: 1 / -1; grid-row: 2; height: 84px; border-radius: 20px; }}
+    .crow.two .bar i {{ border-radius: 20px; }}
+    .crow.two .v {{ font-size: 60px; line-height: 1; }}
+    .crow.three {{ margin-bottom: 36px; gap: 14px 26px; }}
+    .crow.three .bar {{ height: 60px; }}
+    .crow.three .v {{ font-size: 48px; }}
     .pl {{ display: flex; align-items: center; gap: 22px; padding: 18px 0; border-bottom: 1px solid #e3e8e1; }}
     .pl b {{ min-width: 64px; height: 56px; padding: 0 12px; border-radius: 28px; background: {darken(a2, 0.3)}; color: #fff; font-size: 28px; text-align: center; line-height: 56px; }}
     .pl b.dot {{ min-width: 20px; width: 20px; height: 20px; padding: 0; margin: 0 22px; background: linear-gradient(135deg, {a1}, {a3}); }}
@@ -305,9 +314,10 @@ def d4(c, pal, d):
         bars = fit_bars(it.get("bars"), 4)
         if bars:
             mx = bar_max(it, bars)
-            rows = "".join(f'<div class="crow{" hi" if br.get("hi") else ""}"><div class="nm">{E(br["l"])}</div><div class="bar"><i id="d4-f{i}-{j}"></i></div><div class="v">{E(br.get("t", ""))}</div></div>'
+            two = len(bars) <= 3  # few bars: the name over a wide bar, so the card fills its side of the scene
+            rows = "".join(f'<div class="crow{(" two" if len(bars) <= 2 else " two three") if two else ""}{" hi" if br.get("hi") else ""}"><div class="nm">{E(br["l"])}</div><div class="bar"><i id="d4-f{i}-{j}"></i></div><div class="v">{E(br.get("t", ""))}</div></div>'
                            for j, br in enumerate(bars[:4]))
-            right = f'<div class="card" style="position: absolute; left: 980px; top: 310px; width: 800px; padding: 44px 50px">{rows}</div>'
+            right = f'<div class="card" style="position: absolute; left: 980px; top: {(290 if len(bars) <= 2 else 260) if two else 310}px; width: 800px; padding: {"52px 56px" if two else "44px 50px"}">{rows}</div>'
             js += [f'    tl.fromTo("#d4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1.4, ease: "expo.out" }}, {bar_at(T[i] + 0.8, j, bars):.2f});'
                    for j, br in enumerate(bars[:4])]
         else:
@@ -316,7 +326,7 @@ def d4(c, pal, d):
       <div class="blk" id="d4-k{i}">
         <div style="position: absolute; left: 160px; top: 310px; width: 760px">
           <div class="eye">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
-          <div class="bigstat gr" style="margin-top: 18px; font-size: {fit(big + it.get("u", ""), 150, 700)}px"><span id="d4-n{i}">{E(big)}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
+          <div class="bigstat gr" style="margin-top: 18px; font-size: {fit(big + it.get("u", ""), 150, 700)}px"><span id="d4-n{i}">{E(big)}</span><span style="font-size: 0.4em; margin-left: {0.2 if it.get("u") else 0}em">{E(it.get("u", ""))}</span></div>
           <div class="h" style="margin-top: 26px; font-size: 64px">{E(it["l"])}</div>
           <div class="sub" style="margin-top: 22px">{it.get("s", "")}</div>
         </div>{right}</div>"""

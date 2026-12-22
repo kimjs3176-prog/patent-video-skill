@@ -551,8 +551,9 @@ def s4_stats(c, pal, recap=False):
             swap.append(f'tl.to(["#s4-a{i - 1}", "#s4-g{i - 1}"], {{ opacity: 0, y: -24, duration: 0.35, ease: "power3.in" }}, {T[i] - 0.35:.2f});')
         swap.append(f'tl.fromTo(["#s4-a{i}", "#s4-g{i}"], {{ opacity: 0, y: 36 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, {T[i]:.2f});')
         swap.append(count_js(f"#s4-a{i} .num", items[i]["big"], T[i] + 0.15, 1.1, "expo.out"))
-        if recap:
+        if recap and delta_text(items[i]):  # no change stated: no badge to bring in
             swap.append(f'tl.fromTo("#s4-a{i} .dl", {{ opacity: 0, scale: 0.5 }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }}, {T[i] + 1.5:.2f});')
+        if recap:
             swap.append(f'tl.fromTo("#s4-t{i}", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }}, {min(T[i] + 2.0, DUR["s4"] - 1.2):.2f});')
             if i > 0:
                 swap.append(f'tl.to("#s4-t{i - 1}", {{ borderColor: "rgba(255,255,255,0.12)", duration: 0.4 }}, {T[i]:.2f});')
@@ -560,7 +561,7 @@ def s4_stats(c, pal, recap=False):
             swap.append(f'tl.fromTo("#s4-g{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.1 }}, {T[i] + 0.2:.2f});')
     return head("s4", pal) + f"""
     #s4-glow {{ left: -200px; top: 100px; background: radial-gradient(circle, {rgba(b, 0.3)} 0%, {rgba(cc, 0.12)} 42%, rgba(0,0,0,0) 66%); }}
-    #s4-eyebrow {{ left: 140px; top: {150 - up}px; }}
+    #s4-eyebrow {{ left: 140px; top: {150 - up + (36 if recap else 0)}px; }}
     .s4-stat {{ position: absolute; left: 140px; top: {250 - up}px; width: 740px; }}
     .dl {{ display: inline-block; margin-left: 18px; padding: 4px 18px; border-radius: 24px; font-size: 34px; font-weight: 800; letter-spacing: -0.01em; vertical-align: middle;
       color: #14141c; background: linear-gradient(90deg, {a}, {b}); white-space: nowrap; }}
