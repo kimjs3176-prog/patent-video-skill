@@ -33,7 +33,7 @@ J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "
            ("j6", "j6-uses", 45.4, 6.3), ("j7", "j7-end", 51.2, 8.8)]  # the end card (about 35 words) needs 8.3 s to be read
 # the subject's height on the stage in j1 (px); other scenes scale from it
 SPK = ((-160, 20), (170, -10), (60, -70))  # sparkles around the subject's top in j1
-HERO_H = {"cow": 400, "rice": 430, "plant": 450, "beer": 450, "bowl": 300, "tteok": 360, "flask": 380, "mushroom": 340, "fish": 400, "box": 380}
+HERO_H = {"cow": 400, "dairy": 400, "pig": 370, "chicken": 430, "duck": 390, "goat": 460, "horse": 520, "dog": 440, "cat": 430, "bee": 470, "silkworm": 280, "rice": 430, "plant": 450, "beer": 450, "bowl": 300, "tteok": 360, "flask": 380, "mushroom": 340, "fish": 400, "box": 380}
 
 
 def acc(pal):
@@ -92,14 +92,15 @@ def j1(c, pal, d):
     p = "j1"
     W, S, P = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
-    sx = 1450 if S == "cow" else 1480
-    ssvg, srig, so = illust.subject(S, p, pal, sx, 900, HERO_H[S])
-    px = 1000 if S == "cow" else 1080
+    long = S in ("cow", "dairy", "horse")
+    H = illust.fit_height(S, HERO_H[S], 690 if long else 600)
+    sx, px = (1450, 1000) if long else (1480, 1080)
+    ssvg, srig, so = illust.subject(S, p, pal, sx, 900, H)
     psvg, act = illust.person(P, p, pal, px, 916, 520, illust.seed(c) % 2)
     ts = max(56, wrap_fit(c["sub"], 92, 712, 2))
     chips = (f'<span class="ch">{E(c.get("patlabel", "등록특허"))} {E(c["regno"])}</span>'
              f'<span class="ch nm">{plain(c["name"])}</span>')
-    spk = "".join(illust.sparkle(f"{p}-sp{q}", sx + dx, 900 - HERO_H[S] + dy, 1.0) for q, (dx, dy) in enumerate(SPK))
+    spk = "".join(illust.sparkle(f"{p}-sp{q}", sx + dx, 900 - H + dy, 1.0) for q, (dx, dy) in enumerate(SPK))
     body = stage(p, wsvg + psvg + ssvg, spk) + f"""
       <div class="cd" id="{p}-card" style="position: absolute; left: 120px; top: 150px; width: 820px; padding: 48px 54px 54px">
         <div class="ey" id="{p}-e">{E(c["institute"])}</div>
@@ -116,7 +117,7 @@ def j1(c, pal, d):
            up(f"#{p}-e", 0.3), up(f"#{p}-b", 1.0), up(f"#{p}-chips .ch", 1.5, 0.15)]
     # a beat after the wave: the subject shows off (sparkles, a squash) and the name chip nods
     for q, (dx, dy) in enumerate(SPK):
-        js += illust.twinkle(f"{p}-sp{q}", sx + dx, 900 - HERO_H[S] + dy, 4.4 + 0.25 * q)
+        js += illust.twinkle(f"{p}-sp{q}", sx + dx, 900 - H + dy, 4.4 + 0.25 * q)
     js.append(f'    tl.to("#{p}-sub", {{ scaleY: 0.94, scaleX: 1.04, svgOrigin: "{so}", duration: 0.18, ease: "power1.out", yoyo: true, repeat: 1 }}, 4.3);')
     js.append(f'    tl.to("#{p}-chips .nm", {{ scale: 1.08, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 1 }}, 5.6);')
     js += act.hop(6.3)
@@ -128,8 +129,8 @@ def j2(c, pal, d):
     p = "j2"
     W, S, _ = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
-    H = HERO_H[S] * (1.15 if S != "cow" else 1.0)
-    sx = 600 if S != "cow" else 580
+    H = illust.fit_height(S, min(HERO_H[S] * 1.15, 490 if S in illust.ANIMALS else 999), 690)  # an ear or a horn stays under the title
+    sx = 600 if S not in ("cow", "dairy", "horse") else 580
     ssvg, srig, so = illust.subject(S, p, pal, sx, 930, H)
     a = acc(pal)
     chips = c["chips"][:4]
@@ -429,8 +430,8 @@ def j5(c, pal, d):
     W, S, _ = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     a = acc(pal)
-    H = min(HERO_H[S] * 1.05, 440)
-    ssvg, srig, so = illust.subject(S, p, pal, 960, 900, H if S != "cow" else 330)
+    H = illust.fit_height(S, min(HERO_H[S] * 1.05, 440), 540)
+    ssvg, srig, so = illust.subject(S, p, pal, 960, 900, H)
     f = c["features"]
     tiles = f["tiles"][:6]
     spk, cells = "", ""
@@ -508,7 +509,7 @@ def j7(c, pal, d):
     W, S, P = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     psvg, act = illust.person(P, p, pal, 236, 986, 600, illust.seed(c) % 2)
-    sh = {"cow": 260, "bowl": 240, "tteok": 250, "mushroom": 260, "box": 270, "fish": 280}.get(S, 360)
+    sh = illust.fit_height(S, 290, 390) if S in illust.ANIMALS else {"bowl": 240, "tteok": 250, "mushroom": 260, "box": 270, "fish": 280}.get(S, 360)
     ssvg, srig, so = illust.subject(S, p, pal, 1636, 950 if S == "tteok" else 980, sh)
     chips = [(contact_label(c), contact(c)), (c.get("patlabel", "등록특허"), c["regno"])]
     ch = "".join(f'<div class="pc" id="{p}-c{i}"><span>{E(k)}</span><b>{E(v)}</b></div>' for i, (k, v) in enumerate(chips))

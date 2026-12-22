@@ -1,8 +1,8 @@
 """Validate content JSON files against CONTENT_SPEC limits.
 
-Usage: python -I tools/validate.py [--template A..I|S] data/content/*.json
+Usage: python -I tools/validate.py [--template auto|A..J|S] data/content/*.json
 Errors (-) block the video; warnings (~) do not. Without --template every check is an error, signature included (authoring);
-with --template A..I the signature block's problems (template S only) are warnings. Exit code 1 when any file has an error.
+with --template A..J the signature block's problems (template S only) are warnings. Exit code 1 when any file has an error.
 """
 import json
 import math
@@ -106,6 +106,8 @@ def _check(path, template, warn):
         errs.append(f"파일명의 출원번호 {m.group(2)}와 appno {c['appno']}가 다름")
     if m and str(c["order"]) != str(int(m.group(1))):
         warn.append(f"파일명의 순번 {int(m.group(1))}와 order {c['order']}가 다름")
+    if c.get("template") not in (None, "") and str(c["template"]).upper() not in TEMPLATES:
+        errs.append(f"template 잘못됨: {_show(c['template'])} (A~J 또는 S, 자동 선별은 필드 삭제)")
     if c["palette"] not in PALETTES:
         errs.append(f"palette 잘못됨: {c['palette']}")
     icons = [c["hero"]] + [a["icon"] for a in c["apps"]] + [i.get("icon") for i in c["proof"].get("items", []) if i.get("icon")]
@@ -264,6 +266,15 @@ def _check(path, template, warn):
     return errs
 
 
+def picked(path):
+    """The template produce.py --template auto would make of this content (None, so everything is checked, if unreadable)."""
+    import pick
+    try:
+        return pick.pick(json.load(open(path, encoding="utf-8")))[0]
+    except Exception:
+        return None
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Korean messages on a legacy console code page
     args, tpl = sys.argv[1:], None
@@ -271,12 +282,12 @@ if __name__ == "__main__":
         i = args.index("--template")
         tpl = (args[i + 1:i + 2] or [""])[0].upper()
         args = args[:i] + args[i + 2:]
-        if tpl not in TEMPLATES:
-            sys.exit(f"validate: --template {tpl or '?'}: one of A-J or S")
+        if tpl != "AUTO" and tpl not in TEMPLATES:
+            sys.exit(f"validate: --template {tpl or '?'}: auto, or one of A-J or S")
     bad = nw = 0
     for p in args:
         w = []
-        e = check(p, tpl, w)
+        e = check(p, picked(p) if tpl == "AUTO" else tpl, w)
         bad, nw = bad + bool(e), nw + len(w)
         if e or w:
             print(os.path.basename(p))

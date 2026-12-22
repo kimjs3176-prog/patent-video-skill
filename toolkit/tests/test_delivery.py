@@ -126,7 +126,7 @@ class RenderGateTest(unittest.TestCase):
         self.stack = contextlib.ExitStack()
         self.addCleanup(self.stack.close)
         self.stack.enter_context(patch.multiple(p, ROOT=str(self.root), NARRATE=False, CAPTIONS=False,
-                                                TEMPLATE="F", STAMP="test", KEEP=False, STT=False))
+                                                TEMPLATE="F", AUTO=False, STAMP="test", KEEP=False, STT=False))
         self.stack.enter_context(patch.object(p, "log"))
         self.stack.enter_context(patch.object(p, "validate", return_value=[]))
         self.stack.enter_context(patch.object(p.storycheck, "check", return_value=[]))

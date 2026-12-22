@@ -1,5 +1,6 @@
 # 템플릿 장면 구성
 
+템플릿을 정하지 않으면 `tools/pick.py`가 특허마다 고른다(SKILL.md "템플릿 자동 선별").
 모든 템플릿은 같은 콘텐츠 JSON 필드를 쓴다: name·sub·headline·chips·process·proof(stats|anatomy)·features·apps.
 세로(9:16) 템플릿은 글자를 y 168~1330px 안에 두고 그 아래는 장식만 둔다(쇼츠·릴스 UI 영역).
 모든 마지막 장면에 기술이전 문의처·특허번호·특허권자·면책 문구가 들어간다(기술이전 형태는 넣지 않는다). 문구는 `branding.json` / 콘텐츠의 `branding`.
@@ -56,10 +57,12 @@
 animal→농장·소, rice/seed/tractor/sun/water→논·벼, sprout/leaf/bee→온실·화분, mushroom→숲·버섯(통나무), fish→바다(부두)·수조,
 pot/home→집·화분, sensor/chip/fan/snow/drop→스마트팜(LED 재배 선반)·화분, beer/cup→양조장·맥주, factory/box/gear/bottle/coins→가공 공장·제품 상자,
 bowl/cookpot/fork→주방·그릇, 그 밖→실험실·플라스크(바깥 배경은 농부, 실내는 연구원). hero가 안 맞으면 `signature.type`으로 고른다
-(lineage→온실, loop→스마트팜, journey→공장). 같은 배경이라도 출원번호로 하늘색(낮·노을·맑음)·해·구름·나무 위치·벽 색·시계가 달라진다.
+(lineage→온실, loop→스마트팜, journey→공장). hero가 `animal`·`bee`면 제목(없으면 부제·헤드라인)에 먼저 나온 축종이 주인공이 된다: 한우·소, 젖소·낙농, 돼지·양돈, 닭·육계·계란, 오리, 염소·산양, 경주마·말,
+반려견·강아지·펫, 고양이, 꿀벌·양봉, 누에·양잠(개·고양이는 집, 꿀벌은 숲, 나머지는 농장). 축종이 안 나오면 animal은 소, bee는 화분.
+같은 배경이라도 출원번호로 하늘색(낮·노을·맑음)·해·구름·나무 위치·벽 색·시계가 달라진다.
 배경마다 창(집·주방 커튼, 양조장 아치창, 실험실 블라인드, 공장 고창, 스마트팜은 제어 화면)과 앞쪽 소품이 다르고, 장면마다 같은 배경을 다른 거리·방향에서 잡는다(`illust.FRAMES`).
 인물은 출원번호 끝자리가 짝수면 짧은 머리, 홀수면 단발이며 한 영상에서는 같은 인물이 나온다.
-콘텐츠에 `"illust": {"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|rice|plant|mushroom|fish|beer|box|bowl|tteok|flask", "person": "farmer|researcher"}`를 넣으면 바꾼다.
+콘텐츠에 `"illust": {"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|rice|plant|mushroom|fish|beer|box|bowl|tteok|flask", "person": "farmer|researcher"}`를 넣으면 바꾼다.
 세계+주인공+손 흔드는 인물과 제목 카드 → 주인공 클로즈업, 스펙 칩 말풍선이 점선으로 이어짐 → 길(실내는 컨베이어) 위 단계 표지판, 재료 토큰이 통통 튀며 이동 →
 인물이 보드를 가리키고 수치 카운트업·막대, 체크와 반짝임(anatomy: 도면+부품 목록) → **도면이 핀으로 꽂힘** → 주인공 양옆으로 특장점 → 활용분야 핀이 떨어지고 카드가 섬 → 엔딩 카드와 인사하는 인물.
 장면 전환: 강조색 가장자리의 크림 종이가 옆으로 지나감.
