@@ -50,7 +50,7 @@
   beer rice flask leaf sprout cell dna pot drop snow chip fan shield bowl globe capsule bottle factory cup chart thermo gauge clock scale ruler bolt gear spark home hand coins pin fork animal tractor sun seed fish box water sensor mushroom bee
   pig egg milk meat feather apple carrot flower tree bread drone phone camera map wifi solar bulb spray filter recycle truck doc microscope vaccine virus cookpot flow people tool basket heart medal target check
 - template(선택): `"G"`처럼 적으면 이 특허는 자동 선별(`tools/pick.py`) 대신 그 템플릿으로 만든다. 보통은 쓰지 않는다. palette·hero는 자동 선별의 근거로도 쓰이므로 특허의 분야·소재에 맞게 고른다.
-- illust(선택, 템플릿 J만): `{"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|rice|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
+- illust(선택, 템플릿 J만): `{"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|rice|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
 
 ## 스키마
 ```json

@@ -33,7 +33,8 @@ J_SLOTS = [("j1", "j1-hook", 0.0, 8.0), ("j2", "j2-summary", 7.5, 6.5), ("j3", "
            ("j6", "j6-uses", 45.4, 6.3), ("j7", "j7-end", 51.2, 8.8)]  # the end card (about 35 words) needs 8.3 s to be read
 # the subject's height on the stage in j1 (px); other scenes scale from it
 SPK = ((-160, 20), (170, -10), (60, -70))  # sparkles around the subject's top in j1
-HERO_H = {"cow": 400, "dairy": 400, "pig": 370, "chicken": 430, "duck": 390, "goat": 460, "horse": 520, "dog": 440, "cat": 430, "bee": 470, "silkworm": 280, "rice": 430, "plant": 450, "tree": 500, "fruit": 500, "drone": 470, "tractor": 390, "beer": 450, "bowl": 300, "tteok": 360, "flask": 380, "mushroom": 340, "fish": 400, "box": 380}
+HERO_H = {"cow": 400, "dairy": 400, "pig": 370, "chicken": 430, "duck": 390, "goat": 460, "horse": 520, "dog": 440, "cat": 430, "bee": 470, "silkworm": 280, "rice": 430, "plant": 450, "tree": 500, "fruit": 500, "drone": 470, "tractor": 390, "beer": 450, "bowl": 300, "tteok": 360, "flask": 380, "mushroom": 340, "fish": 400, "box": 380,
+          "kimchi": 400, "jar": 410, "tea": 330, "juice": 450, "bread": 330, "strawberry": 380, "tomato": 500, "pepper": 480, "cabbage": 340}
 
 
 def acc(pal):
@@ -349,7 +350,8 @@ def j4(c, pal, d):
             if i:
                 js += act.point(T[i] + 0.1, -70) + act.point(T[i] + 0.6, -82)
         src = c.get("source", "")
-        board = f'<div class="bd cd">{blocks}</div>' + (f'<div style="position: absolute; left: 720px; top: 910px; padding: 4px 18px; border-radius: 14px; background: rgba(255, 253, 248, 0.92); font-size: 28px; color: {MUTED}">{E(src)}</div>' if src else "")
+        board = f'<div class="bd cd">{blocks}</div>' + (f'<div id="{p}-src" style="position: absolute; left: 720px; top: 910px; padding: 4px 18px; border-radius: 14px; background: rgba(255, 253, 248, 0.92); font-size: 28px; color: {MUTED}">{E(src)}</div>' if src else "")
+        js.append(up(f"#{p}-src", 0.9, dist=16) if src else "")  # after the board it stands under, not alone in an empty room
     body = stage(p, wsvg + haze_svg(0.18) + psvg, over) + board
     return jscene(p, pal, css, body, js)
 
@@ -517,7 +519,7 @@ def j7(c, pal, d):
     W, S, P = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     psvg, act = illust.person(P, p, pal, 236, 986, 600, illust.seed(c) % 2)
-    sh = illust.fit_height(S, 290, 390) if S in illust.ANIMALS else {"bowl": 240, "tteok": 250, "mushroom": 260, "box": 270, "fish": 280, "drone": 290, "tractor": 270}.get(S, 360)
+    sh = illust.fit_height(S, 290, 390) if S in illust.ANIMALS else {"bowl": 240, "tteok": 250, "mushroom": 260, "box": 270, "fish": 280, "drone": 290, "tractor": 270, "kimchi": 270, "jar": 280, "tea": 230, "bread": 230, "strawberry": 280, "cabbage": 230}.get(S, 360)
     ssvg, srig, so = illust.subject(S, p, pal, 1636, 950 if S == "tteok" else 980, sh)
     chips = [(contact_label(c), contact(c)), (c.get("patlabel", "등록특허"), c["regno"])]
     ch = "".join(f'<div class="pc" id="{p}-c{i}"><span>{E(k)}</span><b>{E(v)}</b></div>' for i, (k, v) in enumerate(chips))

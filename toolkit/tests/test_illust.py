@@ -43,6 +43,16 @@ class CastTest(unittest.TestCase):
         for title in ("오리피스를 갖는 급수기", "한 개의 급이 통", "분말 사료", "산소 공급 장치", "사료 배합기를 고치는 방법", None):
             self.assertEqual(illust.cast({"hero": "animal", "title": title})[1], "cow", title)
         self.assertEqual(illust.cast({"hero": "bee", "title": "해충 포획 장치"})[1], "plant")
+
+    def test_the_product_or_the_crop_the_title_names(self):
+        for hero, title, want in (("bowl", "유산균을 이용한 저염 김치의 제조방법", ("kitchen", "kimchi")), ("cookpot", "저염 된장 제조방법", ("kitchen", "jar")),
+                                  ("cup", "발효 녹차의 제조방법", ("kitchen", "tea")), ("cup", "배 과즙 음료", ("kitchen", "juice")), ("beer", "쌀맥주 제조방법", ("brewery", "beer")),
+                                  ("beer", "막걸리 제조방법", ("brewery", "jar")), ("bread", "쌀빵용 반죽", ("kitchen", "bread")), ("bowl", "굳지 않는 떡", ("kitchen", "tteok")),
+                                  ("bowl", "즉석밥 포장 용기", ("kitchen", "bowl")), ("sprout", "딸기 온실 제어 방법", ("greenhouse", "strawberry")), ("sensor", "토마토 양액 공급 장치", ("smartfarm", "tomato")),
+                                  ("leaf", "고추 탄저병 저항성 품종", ("greenhouse", "pepper")), ("sprout", "절임배추용 배추 품종", ("greenhouse", "cabbage")),
+                                  ("fan", "축사 악취 저감 장치", ("farm", "cow")), ("fan", "돈사 환기 장치", ("farm", "pig")), ("sensor", "상추 재배 장치", ("smartfarm", "plant")),
+                                  ("phone", "자동차 정비 앱", ("smartfarm", "plant")), ("flask", "배추 뿌리혹병 진단 방법", ("lab", "flask"))):
+            self.assertEqual(illust.cast({"hero": hero, "title": title})[:2], want, title)
         self.assertEqual(illust.cast({"hero": "bowl", "title": "닭 가슴살 가공품"})[1], "bowl")  # food: only a livestock hero asks
         self.assertEqual(illust.cast({"hero": "animal", "title": "육계 사료", "illust": {"subject": "duck"}})[1], "duck")
 

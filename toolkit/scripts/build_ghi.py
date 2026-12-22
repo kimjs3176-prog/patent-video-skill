@@ -18,7 +18,7 @@ import build_def  # noqa: E402
 from build import beat_mark, step_mark, line_count, name_size, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, clean_steps  # noqa: E402
+from visuals import tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, clean_steps  # noqa: E402
 
 
 def oneline(s):
@@ -702,8 +702,9 @@ def hf(c, pal, d):
 def h4(c, pal, d):
     core, ct, node = h_cols(c)
     f = c["features"]
-    cards = "".join(f'<div class="fc card" id="h4-c{i}"><i style="background: {core if i == 0 else node}"></i>'
-                    f'<b class="mr" style="font-size: {fit(t["v"], 70, 440)}px">{E(t["v"])}</b><h5>{E(t["l"])}</h5><span>{E(t["s"])}</span></div>'
+    art = tile_art(c, f["tiles"][:6])
+    cards = "".join(f'<div class="fc card" id="h4-c{i}">' + (f'<div class="pc">{icon(art[i], 68, ct, 5)}</div>' if art else f'<i style="background: {core if i == 0 else node}"></i>')
+                    + f'<b class="mr" style="font-size: {fit(t["v"], 70, 352 if art else 440)}px">{E(t["v"])}</b><h5>{E(t["l"])}</h5><span>{E(t["s"])}</span></div>'
                     for i, t in enumerate(f["tiles"][:6]))
     body = f"""
       <div style="position: absolute; left: 0; right: 0; top: 120px; text-align: center">
@@ -713,11 +714,13 @@ def h4(c, pal, d):
     css = h_css(c) + f"""
     .fc {{ outline: 5px solid rgba(255, 255, 255, 0); position: relative; height: 300px; padding: 44px 44px 0; border-radius: 36px; }}
     .fc i {{ position: absolute; right: 40px; top: 44px; width: 26px; height: 26px; border-radius: 50%; }}
+    .fc .pc {{ position: absolute; right: 38px; top: 42px; width: 68px; height: 68px; }}
     .fc b {{ display: block; font-weight: 800; letter-spacing: -0.035em; white-space: nowrap; color: {ct}; line-height: 1.05; }}
     .fc h5 {{ font-size: 34px; font-weight: 800; margin-top: 20px; white-space: nowrap; }}
     .fc span {{ display: block; font-size: 28px; color: #6c675d; margin-top: 8px; white-space: nowrap; }}"""
     js = "\n".join([up("#h4-e", 0.25), up("#h4-t", 0.4), up(".fc", 0.9, 0.18, 0.9, 40),
-                    '    tl.fromTo(".fc i", { scale: 0 }, { scale: 1, duration: 0.5, ease: "back.out(1.7)", stagger: 0.18 }, 1.3);',
+                    *([draw(f"#h4-c{i} .ic", 1.2 + 0.18 * i, 0.8, 0.05) for i in range(len(art))] if art else
+                      ['    tl.fromTo(".fc i", { scale: 0 }, { scale: 1, duration: 0.5, ease: "back.out(1.7)", stagger: 0.18 }, 1.3);']),
                     '    tl.to(".fc", { y: -8, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.2 }, 2.4);',
                     *spotlight("#h4-c{i}", f["tiles"][:6], 2.6, d - 0.6, f'outlineColor: "{core}"', 'outlineColor: "rgba(255, 255, 255, 0)"')])
     return hscene("h4", c, d, css, body, js)
