@@ -143,7 +143,7 @@ def b2(c, pal, d):
     extra = f""".b2-t {{ position: absolute; left: 60px; right: 60px; border-radius: 36px; }}
     .b2-t .k {{ position: absolute; left: 44px; top: 34px; right: 24px; font-size: 38px; font-weight: 700; color: {SUB}; white-space: nowrap; }}
     .b2-t .v {{ position: absolute; left: 44px; bottom: 30px; line-height: 1.15; font-weight: 900; color: {acc}; letter-spacing: -0.03em; white-space: nowrap; }}
-    .b2-t .v small {{ font-size: 44px; margin-left: 8px; }}"""
+    .b2-t .v small {{ letter-spacing: 0; font-size: 44px; margin-left: 8px; }}"""
     script = """
     tl.fromTo("#b2-ttl", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.35);
     tl.fromTo(".b2-t", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out", stagger: 0.22 }, 0.8);""" + "\n" + "\n".join(
@@ -250,7 +250,7 @@ def b4(c, pal, d):
     body = f"""{grad("b4-lg", pal)}<div class="eyebrow">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>{blocks}<div class="b4-src">{E(c.get("source", ""))}</div>"""
     extra = f""".b4-it, .b4-it .rt {{ position: absolute; inset: 0; }}{ITEM_CSS}
     .b4-it .big {{ position: absolute; left: 60px; top: 130px; font-family: Outfit, NotoKR; font-weight: 800; color: {acc}; line-height: 1; letter-spacing: -0.04em; white-space: nowrap; }}
-    .b4-it .big small {{ font-size: 0.34em; margin-left: 6px; }}
+    .b4-it .big small {{ letter-spacing: 0; font-size: 0.34em; margin-left: 6px; }}
     .b4-it .l {{ position: absolute; left: 60px; top: 385px; white-space: nowrap; font-weight: 900; letter-spacing: -0.03em; }}
     .b4-it .s {{ position: absolute; left: 60px; right: 60px; top: 490px; line-height: 1.5; font-weight: 600; color: {SUB}; }}
     .b4-row {{ position: absolute; left: 60px; right: 60px; height: 110px; }}

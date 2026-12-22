@@ -52,7 +52,7 @@ Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파�
 - `contact`는 `branding.json`의 `contact`에 반영한다.
 
 ## 0-1. 확인할 것 (처음 한 번)
-- **대상**: 엑셀(추천특허 목록 등), 출원번호 목록, 또는 공보 PDF. 건수가 많으면 파일럿 3건을 먼저 제안한다.
+- **대상**: 엑셀(추천특허 목록 등), 출원번호 목록, 또는 공보 PDF. 등록번호(10-0893207)나 "공개 10-2009-0111364"만 있어도 KIPRIS 키가 있으면 출원번호를 찾아 쓴다(`master_list.py`·`kipris.py`에 그대로 준다). 건수가 많으면 파일럿 3건을 먼저 제안한다.
 - **툴킷**: `PROJ/tools/produce.py`가 없으면 1단계의 setup으로 프로젝트를 만든다(툴킷 위치는 묻지 않는다). 파이썬 패키지가 없어 실패하면
   `python -m pip install -r "${CLAUDE_SKILL_DIR}/toolkit/requirements.txt"`를 안내하고(설치는 대신 하지 않는다), Node.js·ffmpeg가 없으면 README의 "필요한 것" 표를 안내한다.
 - **KIPRIS Plus 서비스키**(키가 없고 공보 PDF도 없을 때만 묻는다): 키 값은 받지도 읽지도 출력하지도 않는다. 사용자가 README의 "KIPRIS 키 설정"대로 `PROJ`의 `.env`에 직접 적게 안내한다.
@@ -142,7 +142,7 @@ formula 41.0~46.7초, lineage 41.0~47.3초, claim 40.5~47.1초(단계·부품·�
 ```bash
 python -I "${CLAUDE_SKILL_DIR}/toolkit/scripts/setup_project.py" PROJ   # 이미 tools/가 있는 PROJ면 건너뛴다
 cd PROJ   # 이후 모든 명령
-python -I tools/master_list.py "<목록1.xlsx>" "<목록2.xlsx>"     # 또는 출원번호들을 그대로 인자로
+python -I tools/master_list.py "<목록1.xlsx>" "<목록2.xlsx>"     # 또는 출원번호·등록번호들을 그대로 인자로
 ```
 setup이 두 한글 폰트(Noto Sans KR·Noto Serif KR, 합 34MB, Google Fonts 고정 커밋, SHA-256 확인)를 없으면 한 번 받아 둔다(빌드 때는 `fontsub.py`가 필요한 글자만 잘라 씀). 받지 못했으면(오프라인) 온라인일 때 `python -I tools/fetch_fonts.py .`로 다시 받는다 — 폰트가 없으면 `produce.py`가 렌더 전에 멈춘다.
 `data/master.json`에 중복 제거된 제작 순서가 생긴다. **순서 = 파일명 번호**이므로 렌더링 후에는 다시 만들지 않는다.

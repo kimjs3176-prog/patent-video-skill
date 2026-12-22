@@ -12,6 +12,8 @@ filing year is a registration number, not an application number, and is not adde
 is taken as the 등록번호, alone it is not added and is reported for the user to confirm (written as 10-2019-0010000,
 or given as an argument, it is an application number). Rows that add no patent (a 등록번호 only, no number, …) and
 rows that add several are printed for checking.
+A row with a 등록번호 (or a number called 공개…) and no application number is looked up at KIPRIS when the key is set
+(kipris.find) and added with the application number found there; without the key it is reported.
 Duplicates keep their first position; later sources are appended to "sources".
 Order decides the output file names, so do not re-run it after rendering.
 """
@@ -32,6 +34,8 @@ REGNO = re.compile(r"(?<![0-9])10-?[0-9]{7}(?:-?0000)?(?![0-9-])")  # 등록번�
 # Only right before the number, in its own cell: a 구분 cell "원출원" (as opposed to 분할출원) beside the 출원번호 cell,
 # or "10-… (원출원), 10-… (분할)", is about the listed patent itself.
 PARENT = re.compile(r"(?:원출원|모출원|우선권(?:\s*주장)?)\s*(?:출원)?\s*(?:번호)?\s*[:：]?\s*$")
+OPENED = re.compile(r"공개\s*(?:특허|공보)?\s*(?:번호)?\s*[:：]?\s*(?:제\s*)?$")  # "공개특허 제10-2009-0111364호" is not an application number
+OPENNO = re.compile(r"공개\s*(?:특허|공보)?\s*(?:번호)?\s*[:：]?\s*(?:제\s*)?10-?[0-9]{4}-?[0-9]{7}(?![0-9])")
 LAST_YEAR = time.localtime().tm_year + 1
 TITLE = re.compile(r"(?:\[[^\]]*\]\s*)?([^\n()\[\]]{4,120}?)\s*\(\s*(?:출원\s*)?$")
 
@@ -58,6 +62,8 @@ def app_numbers(text, one_row=False):
             why = "제외"
         elif PARENT.search(text[text.rfind("\n", 0, m.start()) + 1:m.start()]):
             why = "parent"
+        elif OPENED.search(text[text.rfind("\n", 0, m.start()) + 1:m.start()]):
+            why = "open"
         elif not 1948 <= int(num[2:6]) <= LAST_YEAR:
             why = "regno"  # e.g. 1023456780000 would read as 10-2345-6780000
         elif len(m.group(1)) == 13 and num.endswith("0000"):
@@ -92,7 +98,41 @@ def add(num, source, title="", context=""):
     items.append({"appno": num, "appno_fmt": fmt(num), "title": title, "status": "", "sources": [source], "item": context})
 
 
+found_by, no_lookup = [], []  # numbers looked up at KIPRIS; why the lookup was not possible (said once)
+
+
+def look_up(raw):
+    """(application number, title) of a 등록번호 / 공개번호, or None: not found, no key, no network."""
+    if no_lookup:
+        return None
+    try:
+        if (here := os.path.dirname(os.path.abspath(__file__))) not in sys.path:
+            sys.path.insert(0, here)  # python -I leaves the script's own folder out
+        import kipris
+        hit = kipris.find(raw)
+    except (SystemExit, Exception) as e:  # no key, a refused key, no network: the row is reported as before
+        no_lookup.append(type(e).__name__ if isinstance(e, OSError) else str(e))
+        return None
+    if hit:
+        found_by.append(f"{raw} -> {fmt(hit[0])} {hit[1]}")
+    return hit
+
+
+def other_numbers(row):
+    """The 등록번호 and the numbers called 공개… in a row that names no application number."""
+    if "제외" in row or PARENT.search(re.split(r"10-?[0-9]{4}", row)[0]):
+        return []
+    return [m.group().strip() for m in OPENNO.finditer(row)] or [m.group() for m in REGNO.finditer(row)]
+
+
 def scan_text(text, source, context="", one_row=False):
+    """scan_row for one sheet row, or for each line of a text file in turn (so that looked-up numbers keep their place)."""
+    if one_row:
+        return scan_row(text, source, context, True)
+    return {i: f for i, ln in enumerate(norm(text).split("\n")) if (f := sum(scan_row(ln, source, context).values(), []))}
+
+
+def scan_row(text, source, context="", one_row=False):
     """Add the application numbers in text (one sheet row with one_row, or a whole text file, a row per line).
     Returns {line index: [(why, digits)]}; why is "" for an added number (see app_numbers)."""
     text = norm(text)
@@ -104,6 +144,11 @@ def scan_text(text, source, context="", one_row=False):
         line_start = text.rfind("\n", 0, m.start()) + 1
         t = TITLE.search(text[line_start:m.start()])
         add(num, source, t.group(1).strip() if t else "", context)
+    if not any(not why for f in found.values() for why, _ in f):
+        for raw in other_numbers(text):
+            if hit := look_up(raw):
+                add(hit[0], source, hit[1], context)
+                found[0] = [f for f in found.get(0, []) if f[0] not in ("regno", "open")] + [("", hit[0])]
     return found
 
 
@@ -125,6 +170,8 @@ def check_rows(rows, several=True):
         for why, num in f:
             if why == "parent":
                 notes.append(f"{label}: only a 원출원/우선권 number ({fmt(num)}), not added: {shown}")
+            elif why == "open":
+                notes.append(f"{label}: only a 공개번호 ({fmt(num)}), not added: {shown}")
             elif why == "regno":
                 notes.append(f"{label}: {num} is not an application number (a registration number?), not added: {shown}")
             elif why == "ambiguous":  # ask, do not guess: the wrong guess drops a patent or makes a video of another
@@ -190,6 +237,10 @@ if __name__ == "__main__":
         if beside[why]:  # e.g. a 등록번호 column next to the 출원번호 one: expected, so one line for all of them
             notes.append(f"{len(beside[why])} {what} beside an application number, not added: "
                          + ", ".join(beside[why][:3]) + (" …" if len(beside[why]) > 3 else ""))
+    if found_by:
+        print(f"{len(found_by)} looked up at KIPRIS by 등록번호/공개번호: " + "; ".join(found_by[:10]) + (" …" if len(found_by) > 10 else ""))
+    if no_lookup:
+        notes.append(f"등록번호/공개번호 could not be looked up at KIPRIS ({no_lookup[0]}): give the application numbers, or set the key and rerun")
     if not items:  # never replace an existing production order with an empty one
         for n in notes:
             print(n)

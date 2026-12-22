@@ -873,7 +873,7 @@ def q_primers(c, pal, d):
     .pr b { height: 54px; border-radius: 27px; color: #04121f; font-size: 28px; display: flex; align-items: center; justify-content: center; flex: none; }
     .pr .sq { font-family: "PlexMono", monospace; font-size: 29px; letter-spacing: 0.02em; white-space: nowrap; color: #6e6e82; }
     .pr .sq i { font-style: normal; opacity: 0.12; }
-    .pr em { font-style: normal; font-size: 28px; color: #8e8ea3; margin-left: auto; }"""
+    .pr em { letter-spacing: 0; font-style: normal; font-size: 28px; color: #8e8ea3; margin-left: auto; }"""
     step = (d - 2.4) / len(pr)
     js = [f'    tl.to("#qs-hcr", {{ attr: {{ width: {x1 - x0 + 20} }}, duration: 1.2, ease: "power2.inOut" }}, 0.4);',
           f'    tl.fromTo(".qs-hx", {{ x: 0 }}, {{ x: -128, duration: {d - 0.4:.1f}, ease: "none" }}, 0.4);',

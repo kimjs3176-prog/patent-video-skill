@@ -114,6 +114,7 @@ def holder_name(c):
     if own is not None:
         return own.replace("{institute}", c.get("institute", "")).strip()
     names, _ = gazette_holder(c)
+    names = [re.sub(r"\(\s*관리부서\s*[:：]\s*", "(", n) for n in names]  # 대한민국(관리부서:농촌진흥청) → 대한민국(농촌진흥청)
     if names:
         return ", ".join(names) if len(names) <= 2 else f"{', '.join(names[:2])} 외 {len(names) - 2}"
     return BRANDING["holder"].replace("{institute}", c.get("institute", "")).strip()
@@ -381,7 +382,7 @@ def s2(c, pal):
     .s2-chip {{ outline: 4px solid rgba(255, 255, 255, 0); position: absolute; width: 380px; padding: 24px 30px 26px; border-radius: 28px; }}
     .s2-chip .k {{ font-size: 28px; font-weight: 600; color: #a8a8bc; white-space: nowrap; }}
     .s2-chip .v {{ margin-top: 4px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }}
-    .s2-chip .v small {{ font-size: 28px; font-weight: 600; margin-left: 4px; }}
+    .s2-chip .v small {{ letter-spacing: 0; font-size: 28px; font-weight: 600; margin-left: 4px; }}
     #s2-title {{ position: absolute; left: 0; right: 0; top: 880px; text-align: center; font-size: 60px; font-weight: 700; letter-spacing: -0.03em; }}
   </style>
   <div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
@@ -619,7 +620,7 @@ def s4_stats(c, pal, recap=False):
     .s4-tile .tl {{ font-size: 28px; font-weight: 600; color: #b4b4c8; white-space: nowrap; overflow: hidden; }}
     .s4-tile .tv {{ margin-top: 8px; white-space: nowrap; display: flex; align-items: center; }}
     .s4-tile .tv b {{ font-size: 56px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }}
-    .s4-tile .tv small {{ font-size: 30px; font-weight: 700; margin-left: 4px; color: #c8c8d6; }}
+    .s4-tile .tv small {{ letter-spacing: 0; font-size: 30px; font-weight: 700; margin-left: 4px; color: #c8c8d6; }}
     .s4-tile .dl {{ font-size: 28px; margin-left: auto; }}
     .s4-stat .big {{ font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; white-space: nowrap; }}
     .s4-stat .big small {{ font-size: 60px; letter-spacing: -0.01em; margin-left: 6px; }}

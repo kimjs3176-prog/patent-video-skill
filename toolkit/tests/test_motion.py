@@ -307,6 +307,20 @@ class StepPictures(unittest.TestCase):
         import visuals
         c = dict(hero="bee", process=dict(steps=[dict(n="세척·탈수", d="물기 빼기"), dict(n="환기구 개폐", d="결로 방지"), dict(n="물 세정", d="먼지·암모니아 용해")]))
         self.assertEqual(visuals.process_icons(c), ["water", "fan", "water"])
+        steps = [dict(n=n, d="") for n in ("상자 이송", "이물질 집진", "벡터 제작", "시료 담기", "온도 보정")]
+        self.assertEqual(visuals.process_icons(dict(hero="fan", process=dict(steps=steps))), ["flow", "filter", "dna", "basket", "thermo"])
+        steps = [dict(n=f"{i}단계", d="") for i in (1, 2, 3)]
+        self.assertEqual(visuals.process_icons(dict(hero="apple", process=dict(steps=steps))), ["apple"] * 3)
+
+    def test_units_do_not_inherit_tight_spacing(self):
+        """letter-spacing in em reaches a small unit as the big number's pixels: R² ran into itself."""
+        import glob
+        import re
+        for f in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "build*.py")):
+            with open(f, encoding="utf-8") as fh:
+                for i, line in enumerate(fh, 1):
+                    if re.search(r"\.(v|tv|bg|y|big|bn|wv)\)? small \{", line):
+                        self.assertIn("letter-spacing", line, f"{os.path.basename(f)}:{i}")
 
 
 class RoundTicks(unittest.TestCase):

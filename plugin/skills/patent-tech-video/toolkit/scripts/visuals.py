@@ -24,7 +24,7 @@ STEP_ICONS = [
     (("주사", "근육 접종", "백신", "공격접종"), "vaccine"),
     (("버섯", "균사", "자실체", "표고", "느타리"), "mushroom"),
     (("현미경", "검경"), "microscope"),
-    (("수온", "온도 조절", "온도 제어", "보온", "항온"), "thermo"),
+    (("수온", "온도 조절", "온도 제어", "온도 보정", "보온", "항온"), "thermo"),
     (("산소", "폭기", "에어레이션"), "water"),
     (("불활화", "감염", "바이러스", "항원"), "virus"),
     (("선회", "주행", "우회"), "flow"),
@@ -57,8 +57,13 @@ STEP_ICONS = [
     (("줄기세포", "세포주", "캘러스", "세포 배양", "세포배양", "세포"), "cell"),  # after 체세포 (breeding → sprout)
     (("투여", "섭취", "복용"), "capsule"),
     (("획득", "수집", "채집", "확보", "선별", "분류", "등급", "분리", "선택"), "basket"),
-    (("조립", "장착", "설치", "부착", "체결"), "tool"),
-    (("수확", "이송"), "tractor"),
+    (("집진", "이물질", "불순물", "먼지", "찌꺼기", "걸러"), "filter"),
+    (("표시", "화면", "표시패널"), "phone"),
+    (("담기", "담아", "투입", "올리기", "충전"), "basket"),
+    (("튜브", "배관", "관로", "순환", "이동", "통로", "이송"), "flow"),
+    (("공급",), "water"),
+    (("조립", "장착", "설치", "부착", "체결", "제작", "구축"), "tool"),
+    (("수확",), "tractor"),
     (("항체", "면역"), "shield"),
     (("사료",), "animal"),
     (("쌀", "밥", "미강", "밀가루", "전분"), "rice"),
@@ -544,7 +549,7 @@ def process_icons(c, steps=None):
     out = []
     for st in (c["process"]["steps"] if steps is None else steps):
         ch = _icon_choices(c, st)
-        out.append(next((x for x in ch if not out or x != out[-1]), ch[0]))
+        out.append(ch[0] if len(ch) < 3 else next((x for x in ch if not out or x != out[-1]), ch[0]))  # nothing said but the hero (1단계, 2단계 …): it stays, no spark in between
     return out
 
 
