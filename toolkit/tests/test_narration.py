@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 
-from narration import josa, on_beats, sentences, speak, spoken  # noqa: E402
+from narration import changed, josa, on_beats, sentences, speak, spoken  # noqa: E402
 
 SPEAK = [
     # units and figures
@@ -577,6 +577,14 @@ class Narration(unittest.TestCase):
 
     def test_full_line_is_not_marked_shortened(self):  # a stray '…' between sentences is not a cut
         self.assertEqual(spoken("좋다! … 정말 좋다."), "좋다! 정말 좋다.")
+
+
+class Changed(unittest.TestCase):
+    def test_unit_on_both_figures(self):
+        self.assertEqual(changed("수분", 35, 42, "%", "대조군 "), "수분은 대조군 35%에서 42%로 달라졌습니다.")
+
+    def test_no_change_is_not_called_one(self):
+        self.assertNotIn("달라졌", changed("경도", 5, 5))
 
 
 class ProofBeats(unittest.TestCase):

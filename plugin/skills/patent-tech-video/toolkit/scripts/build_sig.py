@@ -58,8 +58,8 @@ def josa(word, batchim, plain_):
 def sc(sid, pal, css, body, js, d):
     """One scene on A's stage: head + css + body + timeline (js lines)."""
     return A.head(sid, pal) + f"""
-    #{sid}-eyebrow {{ left: 140px; top: 96px; }}
-    #{sid}-title {{ position: absolute; left: 136px; top: 136px; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; padding-bottom: 0.12em; }}
+    #{sid}-eyebrow {{ left: 140px; top: 112px; }}
+    #{sid}-title {{ position: absolute; left: 136px; top: 150px; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; padding-bottom: 0.12em; }}
     #{sid}-title .tm {{ display: inline-block; }}
 {css}
   </style>
@@ -546,11 +546,11 @@ def l_parts(c, pal, d):
     a, b, cc = pal
     sg = c["signature"]
     co = sg["callouts"]
-    pl, m = plate(c, sg["figure"], "lp", 120, 230, 840, 760)
+    pl, m = plate(c, sg["figure"], "lp", 120, 256, 840, 704)
     n = len(co)
     rows, dots, lines, pings = "", "", "", []
     top0 = 560 - n * 124 / 2 + 60
-    sc_html, sc_js = scan("lp", 120, 230, 840, 760, b, 0.7)
+    sc_html, sc_js = scan("lp", 120, 256, 840, 704, b, 0.7)
     for i, p in enumerate(co):
         px, py = m(p["x"], p["y"])
         ry = top0 + i * 124
@@ -567,7 +567,7 @@ def l_parts(c, pal, d):
       {sc_html}
       <svg width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore>{lines}</svg>
       {dots}{rows}
-      <div class="cap" style="left: 140px; top: 1004px">{E(sg.get("figcap", ""))} · 부호는 도면 번호</div>"""
+      <div class="cap" style="left: 140px; top: 976px">{E(sg.get("figcap", ""))} · 부호는 도면 번호</div>"""
     step = (d - 2.2) / n
     js = ['    tl.fromTo(["#lp-plate", "#lp-img"], { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8, ease: "expo.out" }, 0.3);',
           f'    tl.fromTo("#lp-img", {{ scale: 1.04 }}, {{ scale: 1, duration: {d - 0.5:.1f}, ease: "power1.out" }}, 0.3);', *sc_js]
@@ -604,7 +604,7 @@ def l_run(c, pal, d):
     a, b, cc = pal
     sg = c["signature"]
     rn = sg["run"]
-    pl, m = plate(c, rn.get("figure") or sg["figure"], "lr", 120, 230, 840, 760)
+    pl, m = plate(c, rn.get("figure") or sg["figure"], "lr", 120, 256, 840, 704)
     flows = rn.get("flows", [])
     paths = [[m(x, y) for x, y in f["pts"]] for f in flows]
     per = 5
@@ -691,7 +691,7 @@ def l_run(c, pal, d):
       <svg width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore>{lines}</svg>
       {parts}
       {side}
-      <div class="cap" style="left: 140px; top: 1004px">{" &nbsp; ".join(legend)}</div>"""
+      <div class="cap" style="left: 140px; top: 976px">{" &nbsp; ".join(legend)}</div>"""
     css = FIG_CSS + """
     .pf { position: absolute; opacity: 0; }
     .pd { position: absolute; width: 18px; height: 24px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #8fd8ff; opacity: 0; }
@@ -724,7 +724,7 @@ def l_path(c, pal, d):
     a, b, cc = pal
     pa = c["signature"]["path"]
     col = FLOW.get(pa.get("color"), "#2aa7e6")
-    pl, m = plate(c, pa["figure"], "lw", 120, 230, 900, 760)
+    pl, m = plate(c, pa["figure"], "lw", 120, 256, 900, 704)
     pts = [m(p["x"], p["y"]) for p in pa["points"]]
     n = len(pts)
     rows, dots = "", ""
@@ -746,7 +746,7 @@ def l_path(c, pal, d):
       {dots}
       <div id="lw-drop" style="position: absolute; {shape}; background: {col}; box-shadow: 0 0 18px {col}" data-layout-ignore></div>
       {rows}
-      <div class="cap" style="left: 140px; top: 1004px">{E(pa.get("figcap", ""))} · 경로는 모식</div>"""
+      <div class="cap" style="left: 140px; top: 976px">{E(pa.get("figcap", ""))} · 경로는 모식</div>"""
     step = (d - 2.4) / n
     seg = [math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) for i in range(1, n)]
     cum = [0.0] + [sum(seg[:i]) / max(1e-6, sum(seg)) for i in range(1, n)]
@@ -839,8 +839,8 @@ def q_primers(c, pal, d):
     sg = c["signature"]
     lay = sg["layout"]
     pr = sg["primers"]
-    x0, x1, ys = 160, 1760, 330
-    rh = min(86, 500 / len(pr))
+    x0, x1, ys = 160, 1760, 354
+    rh = min(84, 490 / len(pr))
     rw = (x1 - x0) / len(lay)
     rx = {r: x0 + i * rw for i, r in enumerate(lay)}
     gid = {r: i for i, r in enumerate(lay)}  # ids by position: a region name ("5.8S", "16S rRNA") is no CSS selector
@@ -852,7 +852,7 @@ def q_primers(c, pal, d):
     for i, p in enumerate(pr):
         col = pcol(p)
         letters = "".join(f'<i style="color: {BASE.get(ch, "#fff")}">{ch}</i>' for ch in p["seq"])
-        rows += (f'<div class="pr" id="qs-r{i}" style="top: {470 + i * rh:.0f}px; height: {rh - 10:.0f}px"><b style="background: {col}; width: {max(96, 22 * len(p["id"]) + 30)}px">{E(p["id"])}</b>'
+        rows += (f'<div class="pr" id="qs-r{i}" style="top: {480 + i * rh:.0f}px; height: {rh - 10:.0f}px"><b style="background: {col}; width: {max(96, 22 * len(p["id"]) + 30)}px">{E(p["id"])}</b>'
                  f'<span class="sq">5′-{letters}-3′</span><em>{len(p["seq"])} nt</em></div>')
     body = heading("qs", "PRIMER DESIGN", sg.get("primers_title") or f'{len(pr)}개 프라이머가 |표적 {len(lay)}곳을 짚는다',
                    f"left: 300px; top: -300px; background: radial-gradient(circle, {rgba(b, 0.26)} 0%, rgba(0,0,0,0) 65%)") + f"""
@@ -865,7 +865,7 @@ def q_primers(c, pal, d):
       <div id="qs-cnt" style="position: absolute; right: 160px; top: 120px; text-align: right"><div class="grad" style="font-size: 96px; font-weight: 800; line-height: 1"><span id="qs-n">0</span>/{len(lay)}</div>
         <div style="font-size: 28px; color: #a8a8bc">인식 부위</div></div>
       {rows}
-      <div class="cap" style="position: absolute; left: 160px; top: 1010px; font-size: 28px; color: #8e8ea3">{E(sg.get("primers_cap", ""))}</div>"""
+      <div class="cap" style="position: absolute; left: 160px; top: 976px; font-size: 28px; color: #8e8ea3">{E(sg.get("primers_cap", ""))}</div>"""
     css = MONO + """
     .rg { position: absolute; height: 48px; border-radius: 10px; border: 2px dashed rgba(255,255,255,0.28); display: flex; align-items: center; justify-content: center; }
     .rg span { font-size: 28px; font-weight: 800; color: #8e8ea3; }
@@ -884,7 +884,7 @@ def q_primers(c, pal, d):
         t = 1.4 + i * step
         col = pcol(p)
         bw = max(96, 22 * len(p["id"]) + 30)
-        sx, sy = 160 + bw / 2, 470 + i * rh + (rh - 10) / 2
+        sx, sy = 160 + bw / 2, 480 + i * rh + (rh - 10) / 2
         js += [f'    tl.to("#qs-r{i}", {{ opacity: 1, duration: 0.3 }}, {t:.2f});',
                f'    tl.to("#qs-r{i} .sq", {{ color: "#c9d1d9", duration: 0.3 }}, {t:.2f});',
                f'    tl.to("#qs-r{i} .sq i", {{ opacity: 1, duration: 0.04, stagger: {min(0.03, (step * 0.55) / len(p["seq"])):.3f} }}, {t + 0.1:.2f});']
@@ -1046,7 +1046,7 @@ def q_tubes(c, pal, d):
       {tubes}
       <div id="qv-note" class="cap" style="position: absolute; left: 0; right: 0; top: 850px; text-align: center; font-size: 30px; color: #c9d1d9">{E(rs.get("note", ""))}</div>
       {chips}
-      <div class="cap" style="position: absolute; left: 140px; top: 1010px; font-size: 28px; color: #8e8ea3">{E(rs.get("cap", ""))}</div>"""
+      <div class="cap" style="position: absolute; left: 140px; top: 976px; font-size: 28px; color: #8e8ea3">{E(rs.get("cap", ""))}</div>"""
     css = ccss + """
     .tu { position: absolute; top: 300px; width: 160px; text-align: center; }
     .tu .tg { position: absolute; left: 0; right: 0; top: -60px; font-size: 54px; font-weight: 800; opacity: 0; }
