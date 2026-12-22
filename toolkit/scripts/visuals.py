@@ -444,6 +444,28 @@ def chip_icons(chips):
     return seen
 
 
+# what a result is about, by its label: process words (수확 → the tractor that harvests) picture the act, not the outcome
+RESULT_ICONS = [
+    (("에너지", "전력", "전기", "난방", "연료", "소비전력", "발전량"), "bolt"),
+    (("비용", "원가", "매출", "소득", "가격", "경제성", "수익"), "coins"),
+    (("인력", "노동", "작업자", "일손", "노력"), "hand"),
+    (("시간", "기간", "주기", "유통기한"), "clock"),
+    (("체중", "증체", "무게", "중량"), "scale"),
+    (("수확량", "수량", "생산량", "생장", "생육", "초장", "발아율", "생산성"), "sprout"),
+    (("탄소", "온실가스", "생분해", "친환경"), "leaf"),
+    (("감염", "세균", "곰팡이", "균 ", "균수", "바이러스", "병원균", "대장균"), "virus"),
+    (("악취", "가스", "암모니아", "먼지"), "fan"),
+    (("병해충", "해충", "병해"), "leaf"),
+    (("정확도", "인식률", "일치율", "검출", "정밀도", "오차"), "sensor"),
+    (("속도", "압력", "효율"), "gauge"),
+    (("면적", "길이", "두께", "크기", "지름", "높이", "간격"), "ruler"),
+    (("당도", "기호도", "맛", "향미"), "apple"),
+    (("수분", "보수력", "물 "), "drop"),
+    (("이상 없", "부작용", "강도", "내구", "생존", "방어", "안전", "저항"), "shield"),
+    (("활성", "함량", "농도", "성분", "폴리페놀", "항산화", "항염"), "flask"),
+]
+
+
 def proof_icon(items, i):
     """The pictogram of result i when it has no chart: its own, else by its unit (1.8초 is a clock, not the label's radar) or its
     words, never one a result before it already shows."""
@@ -451,7 +473,7 @@ def proof_icon(items, i):
     for it in items[:i + 1]:
         unit = str(it.get("u") or "").strip() or re.sub(r"^.*\d\s*", "", str(it.get("big") or ""))
         fits = [n for pat, n in UNIT_ICONS if unit and n != "scale" and re.fullmatch(pat, unit)]
-        fits += [n for keys, n in STEP_ICONS if any(w in str(it.get("l") or "") for w in keys)] + ["chart", "spark", "shield"]
+        fits += [n for table in (RESULT_ICONS, STEP_ICONS) for keys, n in table if any(w in str(it.get("l") or "") for w in keys)] + ["chart", "spark", "shield"]
         name = it.get("icon") or next((n for n in fits if n not in seen), "chart")
         if not it.get("bars"):
             seen.append(name)

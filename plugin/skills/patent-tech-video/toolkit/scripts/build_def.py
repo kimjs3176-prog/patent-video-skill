@@ -587,7 +587,7 @@ def f4(c, pal, d):
     acc = darken(b, 0.25)
     most = max((len(fit_bars(it.get("bars"), 4) or []) for it in items), default=0)
     rh, y0 = 142, 580  # one bar's row, and where the rows begin inside the card
-    ch = y0 + (max(rh * most, 330 if k > 1 else 0)) + 110
+    ch = y0 + (max(rh * most, 330 if k > 1 or not most else 0)) + 110
     drop = max(0, min(130, (1230 - ch) // 2))  # a short card stands lower, so the frame is not empty under it
     blocks, js, was = beat_mark(T), [], None
     for i, it in enumerate(items):
@@ -605,9 +605,9 @@ def f4(c, pal, d):
                          f'<div class="tr"><i id="f4-f{i}-{j}" style="background: {darken(b, 0.2) if br.get("hi") else "#b8bcc2"}"></i>{gap if j == gj else ""}</div></div>')
                 js.append(bar_grow(f"#f4-f{i}-{j}", shares[j], was[j] if keep else None, bar_at(T[i] + 0.5, j, bars), T[i] + 0.05, dur=1))
             was = shares
-        elif k > 1:
+        else:
             rows = f'<div style="position: absolute; left: 310px; top: {y0}px; width: 280px; height: 280px; border-radius: 50%; background: {rgba(b, 0.12)}; display: flex; align-items: center; justify-content: center">{icon(proof_icon(items, i), 170, acc, 5)}</div>'
-        blocks += (f'<div class="fi"><div class="lt" id="f4-l{i}"><div class="t" style="top: -190px; left: -10px; right: -10px; color: #fff; font-size: {fit(it["l"], 96, 920)}px">{E(it["l"])}</div>'
+        blocks += (f'<div class="fi"><div class="lt" id="f4-l{i}"><div class="t" data-layout-allow-overflow style="top: -190px; left: -10px; right: -10px; color: #fff; font-size: {fit(it["l"], 96, 920)}px">{E(it["l"])}</div>'
                    f'<div class="bg" style="font-size: {fit(it["big"] + it.get("u", ""), 200, 700)}px"><span id="f4-n{i}">{E(it["big"])}</span><small>{E(it.get("u", ""))}</small></div>'
                    f'<div class="sb" style="font-size: {fit_lines(it.get("s"), 42, 770)}px">{it.get("s", "")}</div></div><div class="rt" id="f4-r{i}">{rows}</div></div>')
         js += item_swap("f4", i, T, keep, quick=k > 1)
