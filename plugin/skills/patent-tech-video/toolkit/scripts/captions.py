@@ -247,6 +247,66 @@ def shift_scenes(html, band, w, h):
     return re.sub(r'<div id="[^"]+" data-composition-id="[^"]+" data-composition-src="(compositions/[^"]+)"[^>]*>', fix, html)
 
 
+def named(cue, names):
+    """[(position 0..1 in the cue, item)] for the items (their label and value, spotlight's names) a caption speaks of. A label
+    counts when each of its words is there by its first two syllables ("공정 단순화" in "공정은 단순해지고"), or its first
+    word of three or more syllables; a value when it stands there as its own number."""
+    text = re.sub(r"\s", "", cue)
+    found = {}  # position -> (score, item): of two items beginning with the same word, the closer one
+    for i, forms in enumerate(names):
+        best = None
+        for form in forms:
+            words = re.findall(r"[0-9A-Za-z가-힣.,%–-]+", form)
+            if not words:
+                continue
+            if re.fullmatch(r"[\d.,%–-]+", "".join(words)):
+                m = re.search(r"(?<![\d.])" + re.escape("".join(words)) + r"(?![\d.]*\d)", text)
+                hit = (1.0, m.start()) if m else None
+            else:
+                at = [text.find(w if len(w) < 3 else w[:2]) for w in words]
+                share = sum(x >= 0 for x in at) / len(words)
+                head = text.find(words[0][:3]) if len(words[0]) >= 3 else -1
+                hit = ((share, min(x for x in at if x >= 0)) if share == 1 else (share, head) if head >= 0 else None)
+            if hit and (best is None or hit[0] > best[0]):
+                best = hit
+        if best and (best[1] not in found or best[0] > found[best[1]][0]):
+            found[best[1]] = (best[0], i)
+    return [(p / max(1, len(text)), i) for p, (_, i) in sorted(found.items())]
+
+
+def link_focus(out, html, cs):
+    """In the scenes with a list to walk (visuals.spotlight), light the items the captions name, as they name them; a scene
+    whose captions name none keeps its walk through all of them. Returns how many lists were linked."""
+    import json
+    from visuals import FOCUS, focus_js
+    linked = 0
+    for src, st in re.findall(r'data-composition-src="(compositions/[^"]+)" data-start="([\d.]+)"', html):
+        p = os.path.join(out, src)
+        if not os.path.exists(p):
+            continue
+        s, st = open(p, encoding="utf-8").read(), float(st)
+
+        def fix(m):
+            nonlocal linked
+            f = json.loads(m.group(1))
+            hits = [(a + (b - a) * pos - st, i) for a, b, t in cs if st <= a < st + f["to"] for pos, i in named(t, f["names"])]
+            early = [h for h in hits if h[0] <= f["from"]]  # said before the list is up: only the last of them is still being spoken of
+            hits, beats = early[-1:] + hits[len(early):], []
+            for t, i in hits:  # in the order they are said, each long enough to be seen
+                if not beats or beats[-1][0] != i:
+                    beats.append((i, max(t, f["from"], beats[-1][1] + 0.5 if beats else 0)))
+            beats = [(i, t) for i, t in beats if t + 0.5 <= f["to"]]
+            if not beats:
+                return m.group(0)
+            linked += 1
+            turns = [(i, t, beats[k + 1][1] if k + 1 < len(beats) else f["to"]) for k, (i, t) in enumerate(beats)]
+            return "\n".join([f"    /* focus {m.group(1)} */"] + focus_js(f["sel"], f["on"], f["off"], turns) + ["    /* focus end */"])
+        s2 = FOCUS.sub(fix, s)
+        if s2 != s:
+            open(p, "w", encoding="utf-8").write(s2)
+    return linked
+
+
 def retime(out):
     """Mount the captions again, timed to the words the pronunciation check heard (voice_words.json); the cue count, or
     None when there is nothing to retime (no captions, or no word times)."""
@@ -275,6 +335,7 @@ def mount(out, lines, words=None):
     band = BAND["tall" if h > w else "wide"] if cs else 0
     html = shift_scenes(html, band, w, h)
     extend_scenes(out, band)
+    link_focus(out, html, cs)
     if not cs:
         if os.path.exists(cap):
             os.remove(cap)

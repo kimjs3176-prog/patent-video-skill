@@ -14,7 +14,7 @@ import gsapjs  # noqa: E402
 from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
-from visuals import ITEM_CSS, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
+from visuals import ITEM_CSS, spotlight, call_ring, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
 
 W, H = 1080, 1920
 DARK, PAPER = "#0d0d12", "#f3efe6"
@@ -294,7 +294,7 @@ def c6(c, pal, d):
     a = pal[0]
     apps = c["apps"][:5]
     rh = min(260, 1030 // max(1, len(apps)))
-    rows = "".join(f'<div class="ap" style="top: {i * rh}px"><span class="nm" style="font-size: {fit(ap["n"], 88, 700 if ap.get("claim") else 936)}px">{E(ap["n"])}</span>'
+    rows = "".join(f'<div class="ap" id="c6-a{i}" style="top: {i * rh}px"><span class="nm" style="font-size: {fit(ap["n"], 88, 700 if ap.get("claim") else 936)}px">{E(ap["n"])}</span>'
                    + (f'<em style="background: {a}">청구항</em>' if ap.get("claim") else "") + f'<div class="sb" style="font-size: {fit(nobr(ap["s"]), 44, 936)}px">{E(nobr(ap["s"]))}</div></div>'
                    for i, ap in enumerate(apps))
     body = f"""
@@ -302,10 +302,12 @@ def c6(c, pal, d):
       <div class="k" id="c6-t" style="top: 230px; font-size: 48px; font-weight: 800; letter-spacing: 0.08em; color: {a}">기술이전 시 활용분야</div>
       <div style="position: absolute; left: 72px; right: 72px; top: 330px; height: 1040px; color: {PAPER}">{rows}</div>"""
     js = [slam("#c6-t", 0.25),
-          '    tl.fromTo(".ap", { opacity: 0, x: -120 }, { opacity: 1, x: 0, duration: 0.32, ease: "expo.out", stagger: 0.42 }, 0.5);',
+          '    tl.fromTo(".ap", { opacity: 0, x: -120 }, { opacity: 1, x: 0, duration: 0.32, ease: "expo.out", stagger: 0.24 }, 0.5);',
+          *spotlight("#c6-a{i} .nm", apps, 2.0, d - 0.6, f'color: "{a}"', f'color: "{PAPER}"'),
+          *spotlight("#c6-a{i}", apps, 2.0, d - 0.6, "x: 22", "x: 0"),  # the row moves as one: its tag keeps its distance
           '    tl.fromTo("#c6-in .ghost", { x: 140 }, { x: -100, duration: 4.8, ease: "none" }, 0);']
     extra = f"""    .ap {{ position: absolute; left: 0; right: 0; height: 190px; }}
-    .ap .nm {{ line-height: 1.25; font-weight: 900; letter-spacing: -0.04em; white-space: nowrap; }}
+    .ap .nm {{ display: inline-block; line-height: 1.25; font-weight: 900; letter-spacing: -0.04em; white-space: nowrap; }}
     .ap em {{ font-style: normal; margin-left: 18px; padding: 6px 14px; color: {DARK}; font-size: 34px; font-weight: 900; vertical-align: 22px; }}
     .ap .sb {{ font-weight: 600; color: rgba(243, 239, 230, 0.75); white-space: nowrap; }}"""
     return page("c6", body, "\n".join(js), DARK, extra)
@@ -323,7 +325,8 @@ def c7(c, pal, d):
         <div style="font-size: {fit(contact(c), 88, 840)}px; font-weight: 900; line-height: 1.2; color: {a}">{E(contact(c))}</div></div>
       <div class="k" id="c7-m" style="top: 1030px; font-size: 38px; font-weight: 700; line-height: 1.45; color: {DARK}">{E(c.get("patlabel", "등록특허"))} 제{E(c["regno"])}호{" · " + E(holder_line(c)) if holder_line(c) else ""}</div>
       <div class="k" id="c7-d" style="top: 1190px; font-size: 36px; font-weight: 600; line-height: 1.45; color: #4a4a52">{E(disclaimer(c))}</div>"""
-    js = ['    tl.fromTo(["#c7-n", "#c7-s", "#c7-r1", "#c7-m", "#c7-d"], { opacity: 0, x: -80 }, { opacity: 1, x: 0, duration: 0.34, ease: "expo.out", stagger: 0.12 }, 0.3);']
+    js = ['    tl.fromTo(["#c7-n", "#c7-s", "#c7-r1", "#c7-m", "#c7-d"], { opacity: 0, x: -80 }, { opacity: 1, x: 0, duration: 0.34, ease: "expo.out", stagger: 0.12 }, 0.3);',
+          f'    tl.fromTo("#c7-in .ghost", {{ x: 140 }}, {{ x: -120, duration: {d:.1f}, ease: "none" }}, 0);', *call_ring("#c7-r1", DARK, 1.5, d - 0.9)]
     return page("c7", body, "\n".join(js), PAPER)
 
 

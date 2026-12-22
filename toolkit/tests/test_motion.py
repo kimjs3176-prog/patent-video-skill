@@ -1,9 +1,12 @@
 """Motion helpers shared by the templates: the chart that stays between results, the gap mark, the process camera."""
 import os
+import re
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+import captions  # noqa: E402
 import visuals as v  # noqa: E402
 
 A = {"big": "14.6", "bars": [{"l": "a", "v": 23.6, "t": "23.6"}, {"l": "b", "v": 14.6, "t": "14.6", "hi": True}]}
@@ -57,7 +60,6 @@ class Camera(unittest.TestCase):
         self.assertEqual(v.walk_zoom(5, 440, 960), 1)  # no room: no camera
 
     def test_every_step_is_in_frame_when_told_and_all_at_the_end(self):
-        import re
         for n in (3, 4, 5, 6):
             span = 1640 / n
             xs = [140 + span * (i + 0.5) for i in range(n)]
@@ -72,6 +74,38 @@ class Camera(unittest.TestCase):
                 self.assertGreaterEqual(lo, 100)
                 self.assertLessEqual(hi, 1820)
             self.assertIn("x: 0, y: 0, scale: 1", js[-1])
+
+
+class Focus(unittest.TestCase):
+    TILES = [{"l": "공정 단순화", "v": "액화 생략"}, {"l": "맥즙 당도", "v": "15.4"}, {"l": "쓴맛 감소", "v": "14.6"}, {"l": "알코올 유지", "v": "5.4%"}]
+
+    def test_a_caption_names_its_item(self):
+        names = [[t["l"], t["v"]] for t in self.TILES]
+        said = lambda text: [i for _, i in captions.named(text, names)]
+        self.assertEqual(said("공정은 단순해지고,"), [0])
+        self.assertEqual(said("맥즙 당도는 15.4브릭스를 확보합니다."), [1])
+        self.assertEqual(said("당도 115.4와 14.62를 보였습니다."), [])  # part of another number is not the value
+        self.assertEqual(said("기술이전 문의는 이곳입니다."), [])
+        self.assertEqual([i for _, i in captions.named("쌀맥주 생산, 소규모 양조장,", [["농가 소득"], ["소규모 양조장"], ["쌀맥주 제조"]])], [2, 1])
+
+    def test_the_light_follows_the_captions(self):
+        """The items the captions name are lit when named; without a match the walk through all of them stays; twice is the same."""
+        walk = "\n".join(v.spotlight("#t{i}", self.TILES, 2.0, 6.0, "y: -8", "y: 0"))
+        html = '<div data-composition-src="compositions/x.html" data-start="10.0" data-duration="7">'
+        for text, lit in (("맥즙 당도는 15.4브릭스, 쓴맛 감소도 강점입니다.", {"#t1", "#t2"}), ("문의는 이곳입니다.", {"#t0", "#t1", "#t2", "#t3"})):
+            with tempfile.TemporaryDirectory() as d:
+                os.mkdir(os.path.join(d, "compositions"))
+                p = os.path.join(d, "compositions", "x.html")
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write(walk)
+                seen = []
+                for _ in range(2):
+                    captions.link_focus(d, html, [(10.5, 16.0, text)])
+                    with open(p, encoding="utf-8") as f:
+                        seen.append(f.read())
+                self.assertEqual(seen[0], seen[1])
+                self.assertEqual(set(re.findall(r'tl\.to\("(#t\d)"', seen[0])), lit)
+                self.assertTrue(all(2.0 <= float(t) <= 6.0 for t in re.findall(r"\}, ([\d.]+)\);", seen[0])))
 
 
 if __name__ == "__main__":

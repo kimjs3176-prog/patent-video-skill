@@ -15,9 +15,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
 from build import beat_mark, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
-from build_def import count, darken, grad_text, plain, pop, scene, up  # noqa: E402
+from build_def import count, darken, grad_text, plain, pop, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import ITEM_CSS, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
+from visuals import ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
 
 def oneline(s):
@@ -336,7 +336,8 @@ def g5(c, pal, d):
     js = gjs + [up("#g5-l", 0.3), up("#g5-t", 0.45),
                 '    tl.fromTo(".cl i", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "expo.out", stagger: 0.22 }, 0.8);',
                 '    tl.to(".cl i", { scaleX: 0, transformOrigin: "100% 50%", duration: 0.5, ease: "expo.in", stagger: 0.22 }, 1.5);',
-                up(".cl > div, .cl b, .cl h5, .cl span", 0.95, 0.055, 0.7, 24), up("#g5-ft", 1.0)]
+                up(".cl > div, .cl b, .cl h5, .cl span", 0.95, 0.055, 0.7, 24), up("#g5-ft", 1.0),
+                *spotlight("#g5-t{i} b", f["tiles"][:6], 3.4, d - 0.6, f'x: 12, color: "{RED}"', 'x: 0, color: "#0e0e0e"')]
     return scene("g5", 1920, 1080, css, body, "\n".join(js), "paper")
 
 
@@ -358,7 +359,9 @@ def g6(c, pal, d):
     .ur b {{ font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }}
     .ur span {{ font-size: 30px; color: #5c5c5c; line-height: 1.35; }}
     .ur em {{ font-style: normal; justify-self: end; margin-right: 30px; font-size: 28px; font-weight: 700; color: {RED}; border: 2px solid {RED}; padding: 6px 14px; white-space: nowrap; }}"""
-    js = gjs + [up("#g6-l", 0.3), up("#g6-t", 0.45), up(".ur", 0.9, 0.3, 0.7, 24), draw(".ur .ic", 1.1, 1.0, 0.05), up("#g6-ft", 1.0)]
+    js = gjs + [up("#g6-l", 0.3), up("#g6-t", 0.45), up(".ur", 0.9, 0.3, 0.7, 24), draw(".ur .ic", 1.1, 1.0, 0.05), up("#g6-ft", 1.0),
+                *spotlight("#g6-r{i}", apps, 0.9 + 0.3 * len(apps) + 0.6, d - 0.6, f'backgroundColor: "{rgba(RED, 0.1)}"', f'backgroundColor: "{rgba(RED, 0)}"'),
+                *spotlight("#g6-r{i} b", apps, 0.9 + 0.3 * len(apps) + 0.6, d - 0.6, "x: 18", "x: 0")]
     return scene("g6", 1920, 1080, css, body, "\n".join(js), "paper")
 
 
@@ -381,6 +384,7 @@ def g7(c, pal, d):
     .ec b { display: block; margin-top: 12px; font-size: 46px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }"""
     js = gjs + ['    tl.fromTo("#g7-n", { yPercent: 105 }, { yPercent: 0, duration: 1.1, ease: "expo.out" }, 0.3);',
                 up("#g7-s", 0.9), up(".ec", 1.3, 0.2, 0.7, 24), up("#g7-m", 2.0), up("#g7-d", 2.3)]
+    js.append('    tl.to("#g7-c0 b", { color: "' + RED + '", x: 14, duration: 0.7, ease: "sine.inOut", yoyo: true, repeat: 3 }, 3.0);')
     return scene("g7", 1920, 1080, css, body, "\n".join(js), "ink")
 
 
@@ -672,14 +676,15 @@ def h4(c, pal, d):
         <div class="h" id="h4-t" style="margin-top: 18px; font-size: {fit(plain(f.get("title", "핵심 특장점")), 64, 1500)}px">{accent(f.get("title", "핵심 |특장점"), "ct")}</div></div>
       <div style="position: absolute; left: 150px; top: 350px; width: 1620px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px">{cards}</div>"""
     css = h_css(c) + f"""
-    .fc {{ position: relative; height: 300px; padding: 44px 44px 0; border-radius: 36px; }}
+    .fc {{ outline: 5px solid rgba(255, 255, 255, 0); position: relative; height: 300px; padding: 44px 44px 0; border-radius: 36px; }}
     .fc i {{ position: absolute; right: 40px; top: 44px; width: 26px; height: 26px; border-radius: 50%; }}
     .fc b {{ display: block; font-weight: 800; letter-spacing: -0.035em; white-space: nowrap; color: {ct}; line-height: 1.05; }}
     .fc h5 {{ font-size: 34px; font-weight: 800; margin-top: 20px; white-space: nowrap; }}
     .fc span {{ display: block; font-size: 28px; color: #6c675d; margin-top: 8px; white-space: nowrap; }}"""
     js = "\n".join([up("#h4-e", 0.25), up("#h4-t", 0.4), up(".fc", 0.9, 0.18, 0.9, 40),
                     '    tl.fromTo(".fc i", { scale: 0 }, { scale: 1, duration: 0.5, ease: "back.out(1.7)", stagger: 0.18 }, 1.3);',
-                    '    tl.to(".fc", { y: -8, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.2 }, 2.4);'])
+                    '    tl.to(".fc", { y: -8, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.2 }, 2.4);',
+                    *spotlight("#h4-c{i}", f["tiles"][:6], 2.6, d - 0.6, f'outlineColor: "{core}"', 'outlineColor: "rgba(255, 255, 255, 0)"')])
     return hscene("h4", c, d, css, body, js)
 
 
@@ -720,7 +725,8 @@ def h5(c, pal, d):
           draw(".lk", 0.9, 0.9, 0.15),
           '    tl.fromTo(".an", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.8, ease: "back.out(1.7)", stagger: 0.18 }, 1.4);',
           draw(".ab .ic", 1.6, 1.0, 0.03),
-          '    tl.to(".an", { y: -10, duration: 1.4, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.2 }, 3.0);']
+          '    tl.to(".an", { y: -10, duration: 1.4, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.2 }, 3.0);',
+          *spotlight("#h5-n{i} .ab", apps, 3.0, d - 0.6, f'scale: 1.16, backgroundColor: "{tint(core, 0.6)}"', 'scale: 1, backgroundColor: "#f7f3ec"')]
     return hscene("h5", c, d, css, body, "\n".join(js))
 
 
@@ -742,7 +748,7 @@ def h6(c, pal, d):
     .ep span { display: block; font-size: 28px; font-weight: 600; color: #6c675d; }
     .ep b { display: block; margin-top: 4px; font-size: 40px; font-weight: 800; white-space: nowrap; }"""
     js = "\n".join([pop("#h6-card", 0.2), up("#h6-e", 0.5), up("#h6-n", 0.65), up("#h6-s", 1.0), up(".ep", 1.4, 0.18, 0.7, 24),
-                    up("#h6-m", 2.0), up("#h6-d", 2.3), '    tl.to("#h6-card", { scale: 1.015, duration: 4.5, ease: "none" }, 2.0);'])
+                    up("#h6-m", 2.0), up("#h6-d", 2.3), '    tl.to("#h6-card", { scale: 1.015, duration: 4.5, ease: "none" }, 2.0);', *call_ring("#h6-c0", core, 2.8, d - 0.9)])
     return hscene("h6", c, d, css, body, js)
 
 
@@ -1001,7 +1007,8 @@ def i4(c, pal, d):
     .fx h5 {{ font-size: 36px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }}
     .fx span {{ display: block; margin-top: 6px; font-size: 30px; color: #4d4d4d; white-space: nowrap; }}"""
     js = fjs + [up("#i4-k", 0.3), up("#i4-t", 0.45), up(".fx", 0.9, 0.3, 0.7, 24), up("#i4-ft", 1.0),
-                '    tl.fromTo(".fx b", { x: 0 }, { x: 14, duration: 4.5, ease: "none" }, 2.5);']
+                '    tl.fromTo(".fx b", { x: 0 }, { x: 14, duration: 4.5, ease: "none" }, 2.5);',
+                *spotlight("#i4-f{i}", f["tiles"][:6], 3.2, d - 0.6, f'backgroundColor: "{rgba(NEWS_RED, 0.09)}"', f'backgroundColor: "{rgba(NEWS_RED, 0)}"')]
     return iscene("i4", css, body, "\n".join(js))
 
 
@@ -1026,7 +1033,8 @@ def i5(c, pal, d):
     .ix em {{ font-style: normal; width: 130px; text-align: center; font-size: 30px; color: {NEWS_RED}; border: 2px solid {NEWS_RED}; padding: 4px 0; }}"""
     js = fjs + [up("#i5-k", 0.3), up("#i5-t", 0.45), up(".ix", 0.9, 0.3, 0.7, 20),
                 '    tl.fromTo(".ix i", { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: "expo.out", stagger: 0.3 }, 1.1);', up("#i5-ft", 1.0),
-                '    tl.fromTo(".ix .no", { scale: 1 }, { scale: 1.12, duration: 0.5, ease: "sine.inOut", stagger: 0.6, yoyo: true, repeat: 1 }, 3.0);']
+                '    tl.fromTo(".ix .no", { scale: 1 }, { scale: 1.12, duration: 0.5, ease: "sine.inOut", stagger: 0.6, yoyo: true, repeat: 1 }, 3.0);',
+                *spotlight("#i5-r{i}", apps, 3.0, d - 0.6, f'backgroundColor: "{rgba(NEWS_RED, 0.09)}"', f'backgroundColor: "{rgba(NEWS_RED, 0)}"')]
     return iscene("i5", css, body, "\n".join(js))
 
 
@@ -1051,6 +1059,7 @@ def i6(c, pal, d):
     js = "\n".join(['    tl.fromTo("#i6-top", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "expo.out" }, 0.1);', up("#i6-k", 0.4),
                     '    tl.fromTo("#i6-n", { opacity: 0.2, y: 24 }, { opacity: 1, y: 0, duration: 1.1, ease: "expo.out" }, 0.5);',
                     up("#i6-s", 1.0), up(".cc", 1.4, 0.2, 0.7, 20), up("#i6-m", 2.0), up("#i6-d", 2.3)])
+    js += '\n    tl.to("#i6-c0 b", { color: "' + NEWS_RED + '", scale: 1.05, duration: 0.7, ease: "sine.inOut", yoyo: true, repeat: 3 }, 3.0);'
     return iscene("i6", css, body, js)
 
 

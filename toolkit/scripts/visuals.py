@@ -4,12 +4,13 @@ pick_figures(c, n)  -> up to n distinct, usable figures from data/patents/<appno
 step_icon(text, hero) -> line-icon name for a process step, by keyword; process_icon(c, step) -> with fallbacks
 """
 import hashlib
+import json
 import os
 import re
 import struct
 from html import escape
 
-from build import AUDIO_MARK, ROOT
+from build import AUDIO_MARK, ROOT, rgba
 
 STEP_ICONS = [
     (("동결", "냉동", "냉각", "저온", "식힘", "응결", "해동", "냉장"), "snow"),
@@ -245,6 +246,42 @@ def bar_at(base, j, bars, gap=0.12, last=0.25):
     if bars[j].get("hi"):
         return base + gap * max(0, len(rest) - 1) + last
     return base + gap * rest.index(j)
+
+
+def focus_js(sel, on, off, turns):
+    """Each (item, from, to) of turns: the item takes the `on` look and goes back to `off`."""
+    js = []
+    for i, t, until in turns:
+        el, dur = sel.format(i=i), min(0.4, (until - t) * 0.45)
+        js.append(f'    tl.to("{el}", {{ {on}, duration: {dur:.2f}, ease: "power2.out" }}, {t:.2f});')
+        js.append(f'    tl.to("{el}", {{ {off}, duration: {dur:.2f}, ease: "power2.inOut" }}, {until:.2f});')
+    return js
+
+
+FOCUS = re.compile(r"    /\* focus (\{.*?\}) \*/\n.*?    /\* focus end \*/", re.S)
+
+
+def spotlight(sel, items, start, end, on, off, turn=1.5):
+    """After a list of cards or rows is up, one of them at a time (`sel` holds {i}) takes the `on` look and goes back to `off`:
+    the hold is not a frozen frame. Built alone the scene walks through all of them in order; when the captions are laid
+    over it (captions.link_focus), the items the captions name are lit as they are named instead, so the light and the
+    words never point at different things. items: the content's tiles or apps. on/off: GSAP properties that the entry of
+    those elements has finished with by `start`."""
+    names = [[str(it.get(k) or "") for k in ("l", "n", "k", "v") if it.get(k)] for it in items]
+    spec = json.dumps({"sel": sel, "on": on, "off": off, "from": round(start, 2), "to": round(end, 2), "names": names})
+    spec = spec.replace("<", "\\u003c").replace("*/", "*\\/")
+    step = min(turn, (end - start) / max(1, len(items)))
+    turns = [(i, start + i * step, start + (i + 1) * step) for i in range(len(items))] if len(items) > 1 and step >= 0.36 else []
+    return [f"    /* focus {spec} */"] + focus_js(sel, on, off, turns) + ["    /* focus end */"]
+
+
+def call_ring(sel, color, start, end, every=1.4):
+    """The contact on the end card calls out: a ring leaves its box and fades, again every `every` seconds until `end`."""
+    js, t = [], start
+    while t + 0.9 <= end:
+        js.append(f'    tl.fromTo("{sel}", {{ outline: "5px solid {color}", outlineOffset: "0px" }}, {{ outline: "5px solid {rgba(color, 0)}", outlineOffset: "26px", duration: 0.9, ease: "power2.out", immediateRender: false }}, {t:.2f});')
+        t += every
+    return js
 
 
 ITEM_CSS = """
