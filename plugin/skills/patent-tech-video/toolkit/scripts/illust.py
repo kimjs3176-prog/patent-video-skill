@@ -13,9 +13,11 @@ at rest and every frame is the same on every render.
 """
 
 import random
+import re
 
 WORLDS = ("farm", "field", "greenhouse", "forest", "sea", "home", "smartfarm", "brewery", "factory", "kitchen", "lab")
-SUBJECTS = ("cow", "rice", "plant", "mushroom", "fish", "beer", "box", "bowl", "tteok", "flask")
+ANIMALS = ("cow", "dairy", "pig", "chicken", "duck", "goat", "horse", "dog", "cat", "bee", "silkworm")
+SUBJECTS = ANIMALS + ("rice", "plant", "mushroom", "fish", "beer", "box", "bowl", "tteok", "flask")
 PEOPLE = ("farmer", "researcher")
 INDOOR = ("home", "smartfarm", "brewery", "factory", "kitchen", "lab")
 GROUND = 780  # stage y where the floor / ground starts
@@ -37,6 +39,32 @@ _CAST = [
     (("factory", "box", "gear", "bottle", "coins"), ("factory", "box", "researcher")),
     (("bowl", "cookpot", "fork"), ("kitchen", "bowl", "researcher")),
 ]
+# hero "animal" or "bee" says livestock or insect, not which: the species named first in the title (then in the subtitle, the
+# headline) decides. Short names that hide in other words (말랑, 한 개의, 벌크, 오리피스) are matched with what may follow or precede them
+_SPECIES = [(re.compile(k), v) for k, v in (
+    ("젖소|낙농|착유|유우|원유", ("farm", "dairy", "farmer")),
+    ("한우|육우|비육우|송아지|(?<![가-힣])소(?=[ ,·의용]|$)", ("farm", "cow", "farmer")),
+    ("돼지|양돈|자돈|모돈|비육돈|돈사", ("farm", "pig", "farmer")),
+    ("닭|양계|육계|산란계|병아리|계란|달걀|계사|가금", ("farm", "chicken", "farmer")),
+    ("(?<![가-힣])오리(?!피스|엔|지널|진|온)", ("farm", "duck", "farmer")),
+    ("염소|산양|면양", ("farm", "goat", "farmer")),
+    ("경주마|승마용|승마장|재활승마|마필|망아지|제주마|(?<![가-힣0-9])말(?=의 | 사료|용 )", ("farm", "horse", "farmer")),
+    ("고양이|반려묘|애묘", ("home", "cat", "researcher")),
+    ("반려견|애견|강아지|반려동물|애완동물|(?<![가-힣])펫|(?<![가-힣0-9])개(?= 사료|용 )", ("home", "dog", "researcher")),
+    ("꿀벌|벌통|벌집|양봉|벌꿀|봉군|수정벌|뒤영벌|(?<![가-힣])벌(?=[ ,·의용]|$)", ("forest", "bee", "farmer")),
+    ("누에|양잠|잠사", ("farm", "silkworm", "farmer")))]
+
+
+def species(c):
+    """The (world, subject, person) of the animal the content names, or None."""
+    for key in ("title", "sub", "headline"):
+        t = str(c.get(key) or "").replace("|", "")
+        hits = [(m.start(), v) for k, v in _SPECIES if (m := k.search(t))]
+        if hits:
+            return min(hits)[1]
+    return None
+
+
 # no hero match: the signature type (template S's structure, when the content has one) still says what kind of patent it is
 _BY_TYPE = {"lineage": ("greenhouse", "plant", "farmer"), "loop": ("smartfarm", "plant", "researcher"),
             "journey": ("factory", "box", "researcher")}
@@ -52,6 +80,8 @@ def cast(c):
     hero = c.get("hero", "")
     typ = (c.get("signature") or {}).get("type", "") if isinstance(c.get("signature"), dict) else ""
     w, s, p = next((v for keys, v in _CAST if hero in keys), _BY_TYPE.get(typ, ("lab", "flask", "researcher")))
+    if hero in ("animal", "bee"):
+        w, s, p = species(c) or (w, s, p)
     o = c.get("illust") if isinstance(c.get("illust"), dict) else {}
     w = o.get("world", w) if o.get("world") in WORLDS else w
     s = o.get("subject", s) if o.get("subject") in SUBJECTS else s
@@ -459,20 +489,27 @@ def world(kind, p, seed=0):
 
 
 # ----------------------------------------------------------------------------------------------------------- subjects
-def _cow(p, pal):
+def _cow(p, pal, dairy=False):
+    # coat, under shade, back highlight, far legs, near legs, tail tuft
+    coat, under, back, far, near, tuft = ("#fbf7f0", "#e3dacd", "#ffffff", "#cfc4b6", "#efe7db", "#3b3536") if dairy else ("#b5652e", "#9a5326", "#c97a40", "#8a4720", "#a85b28", "#6e3615")
+    spots = (f'<clipPath id="{p}-cwc"><path d="M70 120 C 70 74, 118 58, 190 62 L 300 58 C 360 54, 420 52, 470 72 C 520 92, 540 130, 536 180 L 532 238 C 530 280, 500 300, 456 302 L 160 304 C 108 304, 76 280, 72 236 Z"/></clipPath>'
+             f'<g clip-path="url(#{p}-cwc)" fill="#3b3536"><path d="M60 40 H168 C 190 90, 150 150, 104 156 C 80 158, 64 150, 50 140 Z"/><path d="M250 40 C 230 110, 268 176, 330 170 C 396 164, 402 96, 372 40 Z"/>'
+             '<path d="M440 320 C 400 270, 420 208, 470 206 C 520 206, 550 240, 550 320 Z"/><path d="M160 320 C 150 270, 190 236, 236 250 C 270 262, 266 300, 256 320 Z"/></g>') if dairy else ""
+    udder = '<path d="M222 296 H300 C 302 326, 282 336, 261 336 C 240 336, 220 326, 222 296 Z" fill="#f2b3aa"/><path d="M246 330 V346 M274 330 V346" stroke="#e59a92" stroke-width="10" stroke-linecap="round"/>' if dairy else ""
+    face = '<path d="M544 160 C 540 110, 556 82, 590 74 C 606 110, 600 170, 572 216 Z" fill="#3b3536"/>' if dairy else ""
     svg = (f'<ellipse cx="340" cy="398" rx="300" ry="22" fill="#000" opacity="0.12"/>'
-           f'<g id="{p}-tail"><path d="M74 100 C 40 120, 32 190, 40 250" fill="none" stroke="#9a5326" stroke-width="10" stroke-linecap="round"/>'
-           '<path d="M40 240 C 22 252, 26 290, 40 296 C 56 290, 60 254, 40 240 Z" fill="#6e3615"/></g>'
-           '<rect x="128" y="250" width="38" height="132" rx="14" fill="#8a4720"/><rect x="430" y="250" width="38" height="132" rx="14" fill="#8a4720"/>'
+           f'<g id="{p}-tail"><path d="M74 100 C 40 120, 32 190, 40 250" fill="none" stroke="{under}" stroke-width="10" stroke-linecap="round"/>'
+           f'<path d="M40 240 C 22 252, 26 290, 40 296 C 56 290, 60 254, 40 240 Z" fill="{tuft}"/></g>'
+           f'<rect x="128" y="250" width="38" height="132" rx="14" fill="{far}"/><rect x="430" y="250" width="38" height="132" rx="14" fill="{far}"/>'
            '<rect x="128" y="362" width="38" height="24" rx="6" fill="#3d2214"/><rect x="430" y="362" width="38" height="24" rx="6" fill="#3d2214"/>'
-           f'<g id="{p}-body"><path d="M70 120 C 70 74, 118 58, 190 62 L 300 58 C 360 54, 420 52, 470 72 C 520 92, 540 130, 536 180 L 532 238 C 530 280, 500 300, 456 302 L 160 304 C 108 304, 76 280, 72 236 Z" fill="#b5652e"/>'
-           '<path d="M100 270 C 160 300, 420 300, 520 262 L 516 268 C 500 296, 470 304, 440 304 L 160 304 C 130 304, 108 292, 100 270 Z" fill="#9a5326"/>'
-           '<path d="M150 90 C 230 70, 360 70, 450 86" fill="none" stroke="#c97a40" stroke-width="16" stroke-linecap="round" opacity=".7"/></g>'
-           '<rect x="168" y="262" width="42" height="132" rx="14" fill="#a85b28"/><rect x="470" y="262" width="42" height="132" rx="14" fill="#a85b28"/>'
+           f'<g id="{p}-body"><path d="M70 120 C 70 74, 118 58, 190 62 L 300 58 C 360 54, 420 52, 470 72 C 520 92, 540 130, 536 180 L 532 238 C 530 280, 500 300, 456 302 L 160 304 C 108 304, 76 280, 72 236 Z" fill="{coat}"/>'
+           f'<path d="M100 270 C 160 300, 420 300, 520 262 L 516 268 C 500 296, 470 304, 440 304 L 160 304 C 130 304, 108 292, 100 270 Z" fill="{under}"/>'
+           f'<path d="M150 90 C 230 70, 360 70, 450 86" fill="none" stroke="{back}" stroke-width="16" stroke-linecap="round" opacity=".7"/>{spots}</g>{udder}'
+           f'<rect x="168" y="262" width="42" height="132" rx="14" fill="{near}"/><rect x="470" y="262" width="42" height="132" rx="14" fill="{near}"/>'
            '<rect x="168" y="374" width="42" height="24" rx="6" fill="#3d2214"/><rect x="470" y="374" width="42" height="24" rx="6" fill="#3d2214"/>'
-           f'<g id="{p}-chead"><path d="M520 96 C 540 70, 600 64, 640 82 C 668 96, 676 130, 680 168 L 690 222 C 694 250, 676 268, 648 268 L 612 268 C 584 268, 566 252, 560 228 L 540 160 Z" fill="#b5652e"/>'
+           f'<g id="{p}-chead"><path d="M520 96 C 540 70, 600 64, 640 82 C 668 96, 676 130, 680 168 L 690 222 C 694 250, 676 268, 648 268 L 612 268 C 584 268, 566 252, 560 228 L 540 160 Z" fill="{coat}"/>{face}'
            '<path d="M528 92 C 520 74, 512 66, 498 64 C 512 58, 534 64, 544 84 Z" fill="#efe0c0"/><path d="M640 80 C 652 60, 664 54, 680 54 C 668 62, 660 72, 656 88 Z" fill="#efe0c0"/>'
-           '<path d="M528 110 C 496 96, 470 110, 470 124 C 488 136, 516 134, 540 124 Z" fill="#9a5326"/><path d="M520 114 C 500 108, 484 114, 482 122 C 496 128, 512 126, 526 122 Z" fill="#e7a68a"/>'
+           f'<path d="M528 110 C 496 96, 470 110, 470 124 C 488 136, 516 134, 540 124 Z" fill="{tuft if dairy else under}"/><path d="M520 114 C 500 108, 484 114, 482 122 C 496 128, 512 126, 526 122 Z" fill="#e7a68a"/>'
            '<ellipse cx="640" cy="232" rx="50" ry="40" fill="#e3b394"/><ellipse cx="626" cy="236" rx="7" ry="10" fill="#6e3a24"/><ellipse cx="660" cy="236" rx="7" ry="10" fill="#6e3a24"/>'
            f'<g id="{p}-eye"><ellipse cx="616" cy="148" rx="10" ry="12" fill="#2b170c"/><circle cx="619" cy="144" r="3.5" fill="#fff"/></g></g>')
 
@@ -480,6 +517,201 @@ def _cow(p, pal):
         return [loop(f"#{p}-tail", "rotation: 14", "74 100", 0.55, t0, d), loop(f"#{p}-chead", "rotation: 5", "545 130", 0.9, t0 + 0.3, d - 0.3),
                 loop(f"#{p}-body", "scaleY: 0.985", "300 304", 0.7, t0, d)] + blinks(f"#{p}-eye", "616 148", t0, d)
     return svg, (340, 398), 400, rig
+
+
+def _dairy(p, pal):
+    return _cow(p, pal, True)
+
+
+def _legs(xs, y, h, w, col, hoof, hh=20):
+    return "".join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{w / 3:.0f}" fill="{col}"/><rect x="{x}" y="{y + h - hh}" width="{w}" height="{hh}" rx="6" fill="{hoof}"/>' for x in xs)
+
+
+def _eye(gid, x, y, r=8):
+    return f'<g id="{gid}"><ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * 1.2:.1f}" fill="#2b170c"/><circle cx="{x + r * 0.3:.1f}" cy="{y - r * 0.4:.1f}" r="{r * 0.34:.1f}" fill="#fff"/></g>'
+
+
+def _pig(p, pal):
+    c0, c1, c2 = "#f6b3ad", "#e8979a", "#fbcac4"
+    svg = ('<ellipse cx="275" cy="340" rx="230" ry="16" fill="#000" opacity="0.12"/>'
+           f'<path id="{p}-atail" d="M66 170 C 40 160, 24 176, 34 190 C 46 202, 58 184, 42 176 C 26 170, 14 186, 20 200" fill="none" stroke="{c1}" stroke-width="9" stroke-linecap="round"/>'
+           + _legs((118, 330), 240, 98, 42, "#d98589", "#8a5058")
+           + f'<g id="{p}-abody"><path d="M58 184 C 58 90, 140 56, 250 56 C 366 56, 424 100, 424 184 C 424 262, 366 296, 246 296 C 126 296, 58 268, 58 184 Z" fill="{c0}"/>'
+           f'<path d="M84 246 C 150 288, 340 290, 402 244 C 376 284, 322 296, 246 296 C 164 296, 110 282, 84 246 Z" fill="{c1}"/><path d="M130 98 C 180 76, 280 72, 336 86" stroke="{c2}" stroke-width="16" stroke-linecap="round" fill="none"/></g>'
+           + _legs((168, 372), 250, 90, 46, c0, "#a8636b")
+           + f'<g id="{p}-ahead"><path d="M372 84 C 352 46, 356 26, 372 20 C 398 24, 424 50, 430 78 Z" fill="{c1}"/><circle cx="426" cy="160" r="86" fill="{c0}"/>'
+           f'<path d="M440 86 C 446 46, 466 24, 486 26 C 498 44, 492 82, 474 106 Z" fill="{c1}"/><path d="M452 84 C 458 58, 470 44, 480 44 C 484 60, 480 80, 470 96 Z" fill="{c2}"/>'
+           f'<ellipse cx="478" cy="182" rx="40" ry="34" fill="{c1}"/><ellipse cx="466" cy="182" rx="7" ry="11" fill="#a8636b"/><ellipse cx="490" cy="182" rx="7" ry="11" fill="#a8636b"/>'
+           f'<path d="M424 218 C 440 236, 466 236, 480 226" stroke="#a8636b" stroke-width="6" stroke-linecap="round" fill="none"/><ellipse cx="410" cy="196" rx="16" ry="11" fill="#ee8f92" opacity="0.6"/>{_eye(p + "-aeye", 432, 138, 9)}</g>')
+
+    def rig(t0, d):
+        return [loop(f"#{p}-atail", "rotation: 16", "66 170", 0.35, t0, d), loop(f"#{p}-ahead", "rotation: 5", "380 180", 0.8, t0 + 0.2, d - 0.2),
+                loop(f"#{p}-abody", "scaleY: 0.98", "246 296", 0.7, t0, d)] + blinks(f"#{p}-aeye", "432 138", t0, d)
+    return svg, (270, 340), 330, rig
+
+
+def _chicken(p, pal):
+    c0, c1, c2 = "#c96f35", "#a9562a", "#e39a55"
+    svg = ('<ellipse cx="200" cy="394" rx="190" ry="14" fill="#000" opacity="0.12"/>'
+           # tail plumes, dark green as a native cock's
+           f'<g id="{p}-atail"><path d="M92 206 C 20 190, -6 110, 26 52 C 40 110, 76 140, 120 160 Z" fill="#2f5a4a"/><path d="M100 196 C 46 160, 40 80, 76 36 C 80 96, 104 130, 136 156 Z" fill="#3f7a62"/><path d="M80 222 C 24 222, -10 180, -12 130 C 20 166, 60 176, 108 180 Z" fill="#274b3e"/></g>'
+           '<g stroke="#e8a23a" stroke-width="11" stroke-linecap="round" fill="none"><path d="M150 312 V386 M150 386 L124 390 M150 386 L178 390"/><path d="M200 312 V386 M200 386 L174 390 M200 386 L230 390"/></g>'
+           f'<g id="{p}-abody"><path d="M62 180 C 110 206, 160 190, 192 152 C 204 116, 210 84, 238 72 C 276 62, 298 96, 292 142 C 304 240, 262 328, 170 328 C 88 328, 50 262, 62 180 Z" fill="{c0}"/>'
+           f'<path d="M96 288 C 140 322, 224 316, 262 262 C 244 306, 212 328, 170 328 C 138 328, 112 312, 96 288 Z" fill="{c1}"/>'
+           f'<path d="M206 118 C 222 156, 254 168, 292 158 C 290 132, 292 110, 286 96 C 270 62, 222 62, 206 118 Z" fill="{c2}"/></g>'
+           f'<g id="{p}-awing"><path d="M104 214 C 140 196, 200 198, 226 226 C 220 272, 176 292, 134 280 C 112 270, 100 244, 104 214 Z" fill="{c1}"/><path d="M128 252 C 150 266, 176 266, 196 254 M124 232 C 150 246, 184 246, 208 234" stroke="{c0}" stroke-width="6" stroke-linecap="round" fill="none"/></g>'
+           f'<g id="{p}-ahead"><path d="M222 80 C 214 58, 226 46, 238 54 C 240 34, 258 32, 262 50 C 274 38, 290 48, 282 70 C 280 82, 240 92, 222 80 Z" fill="#dc4a3f"/>'
+           f'<path d="M210 112 C 210 80, 230 66, 254 66 C 282 66, 296 86, 294 112 C 292 138, 268 146, 250 144 C 226 142, 210 132, 210 112 Z" fill="{c2}"/>'
+           f'<path d="M290 98 L328 112 L290 124 Z" fill="#f2b33c"/><path d="M280 126 C 296 130, 298 158, 284 164 C 270 160, 270 134, 280 126 Z" fill="#dc4a3f"/>{_eye(p + "-aeye", 266, 102, 7)}</g>'
+           # her chick
+           f'<g id="{p}-achick"><path d="M334 366 V388 M352 366 V388" stroke="#e8a23a" stroke-width="6" stroke-linecap="round"/><ellipse cx="342" cy="346" rx="36" ry="30" fill="#ffd968"/><circle cx="358" cy="314" r="25" fill="#ffe07e"/>'
+           '<path d="M380 310 L396 317 L380 323 Z" fill="#f08c3a"/><circle cx="365" cy="310" r="4" fill="#2b170c"/><path d="M322 344 C 334 336, 350 340, 354 352 C 342 362, 326 358, 322 344 Z" fill="#f2c04a"/></g>')
+
+    def rig(t0, d):
+        return [loop(f"#{p}-atail", "rotation: 5", "100 190", 0.7, t0, d), loop(f"#{p}-ahead", "x: 7, y: 5", "", 0.42, t0 + 0.2, d - 0.2, "power2.inOut"),
+                loop(f"#{p}-awing", "rotation: -8", "212 222", 0.55, t0 + 0.6, d - 0.6), loop(f"#{p}-achick", "y: -12", "", 0.28, t0 + 0.1, d - 0.1, "power1.out")] + blinks(f"#{p}-aeye", "266 102", t0, d)
+    return svg, (195, 394), 370, rig
+
+
+def _duck(p, pal):
+    c0, c1 = "#fffdf6", "#e6dccb"
+    svg = ('<ellipse cx="190" cy="352" rx="176" ry="14" fill="#000" opacity="0.12"/>'
+           '<g fill="#f0963a"><path d="M150 290 H164 V334 L196 348 H128 L150 334 Z"/><path d="M212 290 H226 V334 L258 348 H190 L212 334 Z"/></g>'
+           f'<path id="{p}-atail" d="M74 196 C 40 176, 14 150, 10 118 C 40 130, 80 140, 112 164 Z" fill="{c1}"/>'
+           f'<g id="{p}-abody"><path d="M40 170 C 80 196, 130 172, 176 172 C 216 172, 232 150, 232 104 L306 104 C 308 160, 330 186, 324 232 C 316 288, 256 312, 182 312 C 92 312, 40 254, 40 170 Z" fill="{c0}"/>'
+           f'<path d="M66 252 C 120 300, 256 302, 316 252 C 296 294, 246 312, 182 312 C 128 312, 88 290, 66 252 Z" fill="{c1}"/></g>'
+           f'<g id="{p}-awing"><path d="M96 206 C 136 184, 206 188, 240 216 C 226 262, 176 276, 136 266 C 112 256, 96 232, 96 206 Z" fill="{c1}"/><path d="M122 234 C 150 248, 186 248, 212 236" stroke="#cfc2ac" stroke-width="6" stroke-linecap="round" fill="none"/></g>'
+           f'<g id="{p}-ahead"><circle cx="272" cy="84" r="54" fill="{c0}"/><path d="M232 118 C 250 138, 292 140, 308 122 L306 146 H234 Z" fill="{c0}"/>'
+           f'<path d="M314 74 C 336 72, 372 88, 378 100 C 366 112, 330 112, 312 102 Z" fill="#f5a83e"/><path d="M314 92 C 336 96, 360 98, 378 100" stroke="#d97f28" stroke-width="4" fill="none"/>'
+           f'<path d="M240 40 C 250 22, 264 24, 268 32 C 276 22, 290 26, 288 36" stroke="{c1}" stroke-width="8" stroke-linecap="round" fill="none"/><ellipse cx="276" cy="106" rx="13" ry="8" fill="#f7b9a4" opacity="0.7"/>{_eye(p + "-aeye", 288, 76, 7)}</g>')
+
+    def rig(t0, d):
+        return [loop(f"#{p}-atail", "rotation: 12", "92 170", 0.3, t0, d), loop(f"#{p}-ahead", "rotation: 6", "270 140", 0.75, t0 + 0.2, d - 0.2),
+                loop(f"#{p}-awing", "rotation: -10", "226 206", 0.5, t0 + 0.8, d - 0.8)] + blinks(f"#{p}-aeye", "288 76", t0, d)
+    return svg, (190, 352), 330, rig
+
+
+def _goat(p, pal):
+    c0, c1, c2 = "#55484c", "#41363a", "#75656a"
+    svg = ('<ellipse cx="260" cy="418" rx="220" ry="15" fill="#000" opacity="0.12"/>'
+           f'<path id="{p}-atail" d="M84 164 C 60 150, 48 122, 60 104 C 78 116, 98 134, 108 156 Z" fill="{c1}"/>'
+           + _legs((122, 330), 246, 170, 28, c1, "#2b2427", 18)
+           + f'<g id="{p}-abody"><path d="M76 200 C 74 146, 116 130, 190 134 L330 128 C 392 126, 412 160, 406 214 C 400 268, 366 286, 300 284 L166 288 C 104 288, 78 256, 76 200 Z" fill="{c0}"/>'
+           f'<path d="M96 254 C 160 290, 330 288, 392 252 C 372 280, 340 286, 300 284 L166 288 C 130 288, 108 274, 96 254 Z" fill="{c1}"/><path d="M140 152 C 200 142, 270 146, 320 142" stroke="{c2}" stroke-width="12" stroke-linecap="round" fill="none"/></g>'
+           + _legs((166, 362), 252, 164, 31, c0, "#2b2427", 18)
+           + f'<g id="{p}-ahead"><path d="M322 176 C 350 136, 364 96, 384 60 L446 92 C 440 140, 424 190, 402 228 Z" fill="{c0}"/>'
+           '<path d="M396 58 C 380 20, 346 4, 312 14 C 344 22, 364 40, 374 72 Z" fill="#d9c7a6"/><path d="M416 52 C 410 14, 382 -8, 350 -8 C 378 6, 390 28, 396 60 Z" fill="#efe0c0"/>'
+           f'<path d="M376 72 C 384 46, 416 40, 440 54 L492 100 C 504 114, 494 136, 474 136 L428 132 C 396 126, 372 104, 376 72 Z" fill="{c0}"/><path d="M462 78 L492 100 C 504 114, 494 136, 474 136 L452 134 C 446 112, 450 92, 462 78 Z" fill="{c2}"/>'
+           f'<path d="M388 78 C 362 78, 344 90, 340 104 C 360 112, 384 106, 398 94 Z" fill="{c1}"/><path d="M446 134 C 450 156, 446 176, 438 188 C 428 172, 424 150, 426 132 Z" fill="{c2}"/>'
+           f'<circle cx="484" cy="112" r="4.5" fill="#2b2427"/><path d="M462 124 C 470 128, 480 128, 488 124" stroke="#2b2427" stroke-width="4" stroke-linecap="round" fill="none"/><g id="{p}-aeye"><ellipse cx="430" cy="80" rx="9" ry="10" fill="#f0c94f"/><rect x="423" y="77" width="14" height="6" rx="3" fill="#2b170c"/></g></g>')
+
+    def rig(t0, d):
+        return [loop(f"#{p}-atail", "rotation: 18", "96 156", 0.3, t0, d), loop(f"#{p}-ahead", "rotation: 6", "372 190", 0.85, t0 + 0.2, d - 0.2),
+                loop(f"#{p}-abody", "scaleY: 0.985", "240 288", 0.7, t0, d)] + blinks(f"#{p}-aeye", "430 80", t0, d)
+    return svg, (270, 418), 420, rig
+
+
+def _horse(p, pal):
+    c0, c1, c2, mane = "#b0703f", "#925a30", "#c98c5a", "#4a3022"
+    svg = ('<ellipse cx="310" cy="508" rx="260" ry="17" fill="#000" opacity="0.12"/>'
+           f'<path id="{p}-atail" d="M96 200 C 40 206, 22 270, 34 350 C 50 380, 66 370, 74 346 C 78 296, 84 256, 116 236 Z" fill="{mane}"/>'
+           + _legs((134, 392), 290, 216, 36, c1, "#33241c", 24)
+           + f'<g id="{p}-abody"><path d="M84 246 C 80 186, 128 170, 200 178 C 270 188, 320 180, 380 172 C 440 168, 470 206, 462 262 C 454 316, 412 330, 350 324 C 290 318, 240 322, 190 334 C 124 340, 88 306, 84 246 Z" fill="{c0}"/>'
+           f'<path d="M108 304 C 170 330, 250 300, 340 306 C 392 310, 430 304, 454 288 C 440 322, 402 330, 350 324 C 290 318, 240 322, 190 334 C 150 338, 122 326, 108 304 Z" fill="{c1}"/><path d="M140 196 C 200 196, 260 206, 330 198" stroke="{c2}" stroke-width="14" stroke-linecap="round" fill="none"/></g>'
+           + _legs((180, 424), 296, 210, 40, c0, "#33241c", 24)
+           + f'<g id="{p}-ahead"><path d="M452 30 C 410 40, 370 100, 348 180 C 372 196, 392 188, 402 170 C 420 120, 446 84, 480 60 Z" fill="{mane}"/>'
+           f'<path d="M376 190 C 398 134, 424 84, 464 50 L530 104 C 508 156, 490 218, 456 276 Z" fill="{c0}"/><path d="M468 44 C 462 22, 466 4, 476 -6 C 494 6, 502 24, 504 44 Z" fill="{c1}"/>'
+           f'<path d="M454 60 C 466 34, 502 30, 524 50 L588 128 C 602 148, 590 176, 566 174 C 552 172, 540 164, 530 154 L486 130 C 458 112, 446 86, 454 60 Z" fill="{c0}"/><path d="M560 96 L588 128 C 602 148, 590 176, 566 174 C 552 172, 540 164, 532 156 C 532 130, 542 108, 560 96 Z" fill="{c1}"/>'
+           f'<path d="M516 48 L556 98 L544 108 L504 58 Z" fill="#fff3df"/><path d="M474 36 C 494 30, 512 44, 514 72 C 500 68, 484 58, 474 36 Z" fill="{mane}"/><circle cx="580" cy="144" r="5" fill="#4a3022"/>'
+           f'<path d="M556 164 C 566 164, 576 160, 582 156" stroke="#4a3022" stroke-width="4" stroke-linecap="round" fill="none"/>{_eye(p + "-aeye", 502, 88, 9)}</g>')
+
+    def rig(t0, d):
+        return [loop(f"#{p}-atail", "rotation: 10", "104 212", 0.6, t0, d), loop(f"#{p}-ahead", "rotation: 5", "420 230", 0.95, t0 + 0.2, d - 0.2),
+                loop(f"#{p}-abody", "scaleY: 0.985", "270 330", 0.7, t0, d)] + blinks(f"#{p}-aeye", "502 88", t0, d)
+    return svg, (310, 508), 510, rig
+
+
+def _pet(p, cat):
+    """A pet sitting to the front, its bowl beside it."""
+    c0, c1, c2 = ("#8d949c", "#717880", "#f7f4ee") if cat else ("#e3a865", "#c98c4a", "#fff6e6")
+    ears = (f'<path d="M84 96 L72 10 L140 48 Z M236 96 L248 10 L180 48 Z" fill="{c0}"/><path d="M92 74 L86 34 L120 54 Z M228 74 L234 34 L200 54 Z" fill="#f2b3aa"/>' if cat else
+            f'<path d="M80 88 C 66 44, 74 14, 92 10 C 116 20, 134 42, 138 62 Z M240 88 C 254 44, 246 14, 228 10 C 204 20, 186 42, 182 62 Z" fill="{c1}"/><path d="M92 68 C 86 46, 88 32, 96 28 C 108 36, 116 48, 118 58 Z M228 68 C 234 46, 232 32, 224 28 C 212 36, 204 48, 202 58 Z" fill="#f2c39a"/>')
+    tail = ("M228 372 C 300 380, 330 320, 302 268 C 292 250, 270 258, 278 276 C 292 316, 268 338, 222 330 Z" if cat else
+            "M222 340 C 270 340, 306 306, 300 262 C 294 232, 256 230, 250 258 C 248 276, 266 282, 272 272 C 274 296, 250 308, 220 304 Z")
+    face = (f'<path d="M136 48 V74 M160 42 V72 M184 48 V74" stroke="{c1}" stroke-width="10" stroke-linecap="round"/>'
+            '<path d="M152 134 H168 L160 144 Z" fill="#e58f8a" stroke="#e58f8a" stroke-width="5" stroke-linejoin="round"/><path d="M160 146 C 158 160, 142 162, 136 154 M160 146 C 162 160, 178 162, 184 154" stroke="#4a4f55" stroke-width="4.5" stroke-linecap="round" fill="none"/>'
+            '<path d="M104 136 L62 128 M104 148 L62 152 M216 136 L258 128 M216 148 L258 152" stroke="#c4c9ce" stroke-width="4" stroke-linecap="round"/>' if cat else
+            '<path d="M146 166 C 146 194, 174 194, 174 166 Z" fill="#ee8a86"/><ellipse cx="160" cy="132" rx="16" ry="12" fill="#3a2a22"/><path d="M160 144 V156 M160 156 C 150 170, 132 168, 126 158 M160 156 C 170 170, 188 168, 194 158" stroke="#3a2a22" stroke-width="5" stroke-linecap="round" fill="none"/>')
+    svg = ('<ellipse cx="190" cy="404" rx="190" ry="14" fill="#000" opacity="0.12"/>'
+           f'<path id="{p}-atail" d="{tail}" fill="{c1}"/>'
+           f'<g id="{p}-abody"><path d="M92 210 C 70 270, 58 330, 72 392 H248 C 262 330, 250 270, 228 210 Z" fill="{c0}"/><path d="M122 206 C 112 270, 116 320, 130 346 H190 C 204 320, 208 270, 198 206 Z" fill="{c2}"/>'
+           f'<path d="M64 392 C 50 350, 70 316, 102 318 C 118 340, 118 372, 112 392 Z M256 392 C 270 350, 250 316, 218 318 C 202 340, 202 372, 208 392 Z" fill="{c1}"/></g>'
+           f'<rect x="118" y="300" width="36" height="96" rx="16" fill="{c0}"/><rect x="166" y="300" width="36" height="96" rx="16" fill="{c0}"/><ellipse cx="134" cy="392" rx="25" ry="12" fill="{c2}"/><ellipse cx="186" cy="392" rx="25" ry="12" fill="{c2}"/>'
+           f'<path d="M104 204 C 130 226, 190 226, 216 204 L214 226 C 188 246, 132 246, 106 226 Z" fill="{"#4a6fa5" if cat else "#dc4a3f"}"/><circle cx="160" cy="244" r="13" fill="#f2c94c"/><path d="M152 246 H168" stroke="#b98a1e" stroke-width="3.5"/>'
+           f'<g id="{p}-ahead">{ears}<path d="M68 122 C 66 66, 108 42, 160 42 C 212 42, 254 66, 252 122 C 250 186, 208 214, 160 214 C 112 214, 70 186, 68 122 Z" fill="{c0}"/>'
+           f'<path d="M104 160 C 104 126, 138 118, 160 {"118" if cat else "88"} C 182 118, 216 126, 216 160 C 212 196, 186 212, 160 212 C 134 212, 108 196, 104 160 Z" fill="{c2}"/>{face}'
+           f'<g id="{p}-aeye"><ellipse cx="116" cy="112" rx="11" ry="13" fill="#2b170c"/><ellipse cx="204" cy="112" rx="11" ry="13" fill="#2b170c"/><circle cx="120" cy="107" r="4" fill="#fff"/><circle cx="208" cy="107" r="4" fill="#fff"/></g></g>'
+           f'<g><path d="M302 372 C 306 340, 382 340, 386 372 Z" fill="#a8693a"/><circle cx="326" cy="354" r="8" fill="#c98450"/><circle cx="348" cy="348" r="8" fill="#8f5528"/><circle cx="366" cy="358" r="8" fill="#c98450"/><path d="M288 368 H400 L388 404 H300 Z" fill="{"#e2725b" if cat else "#4f8fb8"}"/><rect x="284" y="362" width="120" height="13" rx="6" fill="{"#ee9480" if cat else "#76b0d4"}"/></g>')
+
+    def rig(t0, d):
+        return [loop(f"#{p}-atail", f"rotation: {8 if cat else 16}", "232 340", 0.8 if cat else 0.22, t0, d), loop(f"#{p}-ahead", "rotation: 6", "160 214", 0.9, t0 + 0.3, d - 0.3),
+                loop(f"#{p}-abody", "scaleY: 0.985", "160 392", 0.7, t0, d)] + blinks(f"#{p}-aeye", "160 112", t0, d)
+    return svg, (195, 404), 400, rig
+
+
+def _dog(p, pal):
+    return _pet(p, False)
+
+
+def _cat(p, pal):
+    return _pet(p, True)
+
+
+def _bee(p, pal):
+    """A wooden hive in the flowers, bees around it."""
+    def one(i, x, y, k, flip=1):
+        return (f'<g id="{p}-abee{i}"><g transform="translate({x} {y}) scale({k * flip} {k})"><g id="{p}-abw{i}"><ellipse cx="-6" cy="-36" rx="17" ry="28" fill="#e8f6fb" opacity="0.92" transform="rotate(-24 -6 -36)" stroke="#a9cbd8" stroke-width="2"/>'
+                '<ellipse cx="14" cy="-36" rx="15" ry="26" fill="#f4fbfd" opacity="0.92" transform="rotate(14 14 -36)" stroke="#a9cbd8" stroke-width="2"/></g>'
+                f'<clipPath id="{p}-abc{i}"><ellipse cx="0" cy="0" rx="42" ry="27"/></clipPath><path d="M-40 0 L-54 3 L-40 7 Z" fill="#3b2a22"/><ellipse cx="0" cy="0" rx="42" ry="27" fill="#ffc83d"/>'
+                f'<g clip-path="url(#{p}-abc{i})"><rect x="-26" y="-30" width="13" height="60" fill="#3b2a22"/><rect x="-3" y="-30" width="13" height="60" fill="#3b2a22"/></g>'
+                '<circle cx="36" cy="-3" r="20" fill="#ffd968"/><circle cx="42" cy="-7" r="4.5" fill="#2b170c"/><path d="M36 4 Q43 10 49 4" stroke="#2b170c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M36 -22 Q40 -36 50 -38 M46 -19 Q54 -30 62 -30" stroke="#3b2a22" stroke-width="3.5" fill="none" stroke-linecap="round"/></g></g>')
+
+    def flower(x, y, col):
+        return (f'<path d="M{x} {y} V398" stroke="#5f9a4a" stroke-width="7" stroke-linecap="round"/><path d="M{x} {y + 46} q 22 -18 34 -6 q -10 16 -34 6 Z" fill="#6fae5a"/>'
+                + "".join(f'<circle cx="{x + dx}" cy="{y + dy}" r="13" fill="{col}"/>' for dx, dy in ((0, -15), (14, -4), (9, 12), (-9, 12), (-14, -4))) + f'<circle cx="{x}" cy="{y}" r="9" fill="#f2c94c"/>')
+    svg = ('<ellipse cx="210" cy="402" rx="205" ry="14" fill="#000" opacity="0.12"/><rect x="100" y="366" width="26" height="36" fill="#9a6a3e"/><rect x="274" y="366" width="26" height="36" fill="#9a6a3e"/>'
+           '<rect x="80" y="246" width="240" height="126" rx="8" fill="#eebf6a"/><rect x="80" y="246" width="240" height="14" fill="#d29f49"/><rect x="80" y="132" width="240" height="118" rx="8" fill="#f6cf80"/><rect x="80" y="132" width="240" height="14" fill="#d9a955"/>'
+           '<path d="M290 132 H320 V372 H290 Z" fill="#a8702a" opacity="0.16"/><rect x="60" y="102" width="280" height="34" rx="10" fill="#7d97a6"/><rect x="60" y="102" width="280" height="12" rx="6" fill="#a3b9c4"/>'
+           '<rect x="164" y="180" width="72" height="16" rx="8" fill="#b9803a"/><rect x="164" y="294" width="72" height="16" rx="8" fill="#b9803a"/><rect x="136" y="342" width="128" height="16" rx="8" fill="#4a3022"/><rect x="118" y="362" width="164" height="13" rx="5" fill="#c08c42"/>'
+           + flower(22, 312, "#f29ab0") + flower(368, 330, "#ffffff") + flower(402, 296, "#f29ab0")
+           + one(0, 64, 60, 0.9) + one(1, 330, 34, 1.05, -1) + one(2, 238, 270, 0.72))
+
+    def rig(t0, d):
+        js = [loop(f"#{p}-abee{i}", pr, "", per, t0 + 0.1 * i, d - 0.1 * i) for i, (pr, per) in enumerate((("x: 34, y: -22", 0.8), ("x: -40, y: 26", 0.95), ("x: 26, y: 20", 0.65)))]
+        return js + [loop(f"#{p}-abw{i}", "scaleY: 0.45", "4 -12", 0.1, t0, d, "none") for i in range(3)]
+    return svg, (210, 402), 410, rig
+
+
+def _silkworm(p, pal):
+    """Silkworms on mulberry leaves in a woven tray, two cocoons beside them."""
+    def leaf(x, y, rot, k, col):
+        return (f'<g transform="translate({x} {y}) rotate({rot}) scale({k})"><path d="M0 0 C 20 -52, 86 -62, 132 -8 C 92 40, 26 44, 0 0 Z" fill="{col}"/><path d="M4 0 C 44 -10, 84 -12, 124 -8 M42 -8 L60 -34 M42 -8 L62 18 M76 -11 L92 -32 M76 -11 L94 12" stroke="#4f8a43" stroke-width="4" fill="none" stroke-linecap="round"/></g>')
+
+    def worm(i, x, y, k, flip=1):
+        seg = "".join(f'<ellipse cx="{24 * q}" cy="{-9 * (1.6 if q == 3 else 1 if q in (2, 4) else 0):.0f}" rx="21" ry="{22 - (4 if q == 0 else 0)}" fill="{"#fffaf0" if q % 2 else "#f3ead9"}" stroke="#d9ccb4" stroke-width="2"/>' for q in range(7))
+        return (f'<g id="{p}-awm{i}"><g transform="translate({x} {y}) scale({k * flip} {k})">{"".join(f"<path d=\"M{24 * q} 16 v10\" stroke=\"#d9b98f\" stroke-width=\"7\" stroke-linecap=\"round\"/>" for q in range(1, 7))}{seg}'
+                f'<g id="{p}-awh{i}"><circle cx="164" cy="-10" r="22" fill="#fffaf0" stroke="#d9ccb4" stroke-width="2"/><circle cx="171" cy="-14" r="4.5" fill="#2b170c"/><path d="M166 -2 Q173 3 179 -3" stroke="#8a6a4a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="160" cy="-2" r="5" fill="#f7b9a4" opacity="0.8"/></g></g></g>')
+    svg = ('<ellipse cx="260" cy="272" rx="256" ry="15" fill="#000" opacity="0.12"/><path d="M14 176 C 20 240, 80 270, 260 270 C 440 270, 500 240, 506 176 Z" fill="#c48f52"/>'
+           '<path d="M30 206 C 120 246, 400 246, 490 206 M52 232 C 140 262, 380 262, 468 232" stroke="#a87238" stroke-width="7" fill="none" stroke-dasharray="26 12"/>'
+           '<ellipse cx="260" cy="174" rx="248" ry="54" fill="#ddb074"/><ellipse cx="260" cy="172" rx="226" ry="42" fill="#b98548"/>'
+           + leaf(56, 178, -8, 1.2, "#6fae5a") + leaf(190, 194, 4, 1.25, "#82c06a") + leaf(320, 172, -4, 1.15, "#6fae5a") + leaf(130, 160, -14, 1.1, "#93cc74") + leaf(280, 150, 6, 1.1, "#7ab864")
+           + "".join(f'<g transform="translate({x} {y}) rotate({ro})"><ellipse cx="0" cy="0" rx="44" ry="28" fill="#fffdf6" stroke="#e2d6c0" stroke-width="2"/><path d="M-26 -10 C -8 -20, 12 -18, 28 -8 M-30 4 C -8 -6, 14 -4, 32 6 M-20 16 C -4 8, 12 10, 24 16" stroke="#e6dcc8" stroke-width="3" fill="none"/></g>' for x, y, ro in ((408, 134, -14), (446, 176, 10)))
+           + worm(0, 78, 136, 1.05) + worm(1, 178, 188, 1.15))
+
+    def rig(t0, d):
+        js = [loop(f"#{p}-awm{i}", "scaleX: 0.94, scaleY: 1.06", f"{x} {y}", 0.6 + 0.1 * i, t0 + 0.2 * i, d - 0.2 * i) for i, (x, y) in enumerate(((78, 160), (178, 214)))]
+        return js + [loop(f"#{p}-awh{i}", f"rotation: {-14 if i else 12}", "146 -6", 0.5 + 0.12 * i, t0 + 0.1, d - 0.1) for i in range(2)]
+    return svg, (260, 272), 250, rig
 
 
 def _rice(p, pal):
@@ -683,7 +915,8 @@ def _box(p, pal):
 
 
 # the point a callout should touch, in each subject's local units (the glass, not the bottle; the cow's head)
-FOCUS = {"cow": (600, 150), "rice": (160, 190), "plant": (150, 130), "beer": (115, 250), "bowl": (180, 130), "tteok": (200, 128), "flask": (175, 300),
+FOCUS = {"cow": (600, 150), "dairy": (600, 150), "pig": (440, 160), "chicken": (200, 220), "duck": (280, 100), "goat": (430, 100), "horse": (500, 110), "dog": (200, 130), "cat": (200, 130),
+         "bee": (220, 210), "silkworm": (330, 160), "rice": (160, 190), "plant": (150, 130), "beer": (115, 250), "bowl": (180, 130), "tteok": (200, 128), "flask": (175, 300),
          "mushroom": (200, 200), "fish": (150, 200), "box": (210, 170)}
 
 
@@ -695,7 +928,19 @@ def focus(kind, x, y, height):
     return x + (fx - anchor[0]) * s, y + (fy - anchor[1]) * s
 
 
-SUBJECT_FN = {"cow": _cow, "rice": _rice, "plant": _plant, "mushroom": _mushroom, "fish": _fish, "beer": _beer, "box": _box,
+# drawn width of each animal in its local units: long bodies are limited by width, not height (see fit_height)
+WIDTH = {"cow": 690, "dairy": 690, "pig": 510, "chicken": 410, "duck": 380, "goat": 460, "horse": 590, "dog": 410, "cat": 410, "bee": 430, "silkworm": 512}
+
+
+def fit_height(kind, want, room):
+    """The height to draw the subject at: want, or less when it would be wider than room."""
+    if kind not in WIDTH:
+        return want
+    return min(want, room * SUBJECT_FN[kind]("_", ("#000000",) * 3)[2] / WIDTH[kind])
+
+
+SUBJECT_FN = {"cow": _cow, "dairy": _dairy, "pig": _pig, "chicken": _chicken, "duck": _duck, "goat": _goat, "horse": _horse, "dog": _dog, "cat": _cat,
+              "bee": _bee, "silkworm": _silkworm, "rice": _rice, "plant": _plant, "mushroom": _mushroom, "fish": _fish, "beer": _beer, "box": _box,
               "bowl": _bowl, "tteok": _tteok, "flask": _flask}
 
 

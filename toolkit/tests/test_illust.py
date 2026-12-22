@@ -29,6 +29,26 @@ class CastTest(unittest.TestCase):
         self.assertEqual(illust.cast({"hero": "cell", "illust": {"world": "farm", "subject": "cow"}}), ("farm", "cow", "researcher"))
         self.assertEqual(illust.cast({"hero": "cell", "illust": {"world": "moon"}}), ("lab", "flask", "researcher"))
 
+    def test_species_from_title(self):
+        for title, want in (("육계 사료 첨가제", "chicken"), ("양돈 농가용 분뇨 처리 장치", "pig"), ("오리 사육 방법", "duck"), ("흑염소 사료 조성물", "goat"),
+                            ("젖소의 유방염 진단 키트", "dairy"), ("한우 및 돼지용 사료", "cow"), ("돼지 및 소용 사료", "pig"), ("경주마의 운동 능력 예측", "horse"),
+                            ("반려견용 간식", "dog"), ("고양이 사료", "cat"), ("누에 사육 장치", "silkworm"), ("양봉용 벌통", "bee")):
+            self.assertEqual(illust.cast({"hero": "animal", "title": title})[1], want, title)
+        # words that only contain a species' name keep the default
+        for title in ("오리피스를 갖는 급수기", "한 개의 급이 통", "분말 사료", "산소 공급 장치", "사료 배합기를 고치는 방법", None):
+            self.assertEqual(illust.cast({"hero": "animal", "title": title})[1], "cow", title)
+        self.assertEqual(illust.cast({"hero": "bee", "title": "해충 포획 장치"})[1], "plant")
+        self.assertEqual(illust.cast({"hero": "bowl", "title": "닭 가슴살 가공품"})[1], "bowl")  # food: only a livestock hero asks
+        self.assertEqual(illust.cast({"hero": "animal", "title": "육계 사료", "illust": {"subject": "duck"}})[1], "duck")
+
+    def test_animals_fit_their_room(self):
+        import build_j
+        for a in illust.ANIMALS:
+            self.assertIn(a, build_j.HERO_H)
+            self.assertIn(a, illust.FOCUS)
+            h = illust.fit_height(a, 9999, 400)
+            self.assertAlmostEqual(h / illust.SUBJECT_FN[a]("_", ("#000000",) * 3)[2] * illust.WIDTH[a], 400)
+
     def test_loops_end_at_rest(self):
         for d in (0.5, 1.0, 3.3, 6.5, 13.0):
             for per in (0.55, 0.9, 1.3):
