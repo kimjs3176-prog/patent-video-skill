@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import beat_mark, count_js, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
+from build import beat_mark, step_mark, count_js, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import ITEM_CSS, spotlight, call_ring, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
 
@@ -189,7 +189,7 @@ def b3(c, pal, d):
     script = f"""
 {js}
     tl.fromTo("#b3-fill", {{ scaleY: 0 }}, {{ scaleY: 1, duration: {T[-1] - T[0] + 0.3:.2f}, ease: "none" }}, {T[0]});"""
-    return wrap("b3", css, top, body, script, d, extra)
+    return step_mark(wrap("b3", css, top, body, script, d, extra), T)
 
 
 def b4(c, pal, d):
@@ -276,10 +276,11 @@ def bf(c, pal, d):
                          for i, f in enumerate(figs))
     else:
         y0 = first_row("공정 한눈에 보기")
-        steps = c["process"]["steps"][:4]
-        plates = "".join(f'<div class="bf-p tint" id="bf-p{i}" style="top: {y0 + (i // 2) * 600}px; left: {60 + (i % 2) * 435}px; right: auto; width: 405px; height: 500px; '
-                         f'display: flex; align-items: center; justify-content: center">{icon(process_icon(c, st), 210, acc, 5)}</div>'
-                         f'<div class="bf-c" style="top: {y0 + (i // 2) * 600 + 514}px; left: {60 + (i % 2) * 435}px; font-size: {fit(st["n"], 38, 400)}px">{E(st["n"])}</div>' for i, st in enumerate(steps))
+        steps = c["process"]["steps"][:6]
+        rh, ch = (400, 300) if len(steps) > 4 else (600, 500)
+        plates = "".join(f'<div class="bf-p tint" id="bf-p{i}" style="top: {y0 + (i // 2) * rh}px; left: {60 + (i % 2) * 435}px; right: auto; width: 405px; height: {ch}px; '
+                         f'display: flex; align-items: center; justify-content: center">{icon(process_icon(c, st), min(210, ch * 0.55), acc, 5)}</div>'
+                         f'<div class="bf-c" style="top: {y0 + (i // 2) * rh + ch + 14}px; left: {60 + (i % 2) * 435}px; font-size: {fit(st["n"], 38, 400)}px">{E(st["n"])}</div>' for i, st in enumerate(steps))
     ttl = f'명세서 <span style="color: {acc}">도면</span>으로 보기' if figs else f'공정 <span style="color: {acc}">한눈에</span> 보기'
     body = f"""<div class="eyebrow">{"FROM THE SPECIFICATION" if figs else "AT A GLANCE"}</div><div class="ttl">{ttl}</div>{plates}"""
     extra = f""".bf-p {{ position: absolute; left: 60px; right: 60px; border-radius: 28px; background: #fff; border: 2px solid #eceef2; overflow: hidden; }}

@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 import sigcheck  # noqa: E402
 import build as A  # noqa: E402
-from build import E, PALETTES, ROOT, fit, gtext, rgba  # noqa: E402
+from build import E, PALETTES, ROOT, fit, gtext, rgba, step_mark  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import _dims, add_transitions, copy_figures, step_icon  # noqa: E402
 import stage_art as _art  # noqa: E402  (more stage illustrations)
@@ -504,7 +504,7 @@ def j_journey(c, pal, d):
                    f'    tl.to(".tb", {{ opacity: 1, duration: 0.5, stagger: 0.06, ease: "power2.out" }}, {tf - 0.1:.2f});',
                    f'    tl.to(".tl", {{ opacity: 1, duration: 0.4 }}, {tf - 0.1:.2f});',
                    f'    tl.to("#jj-rail", {{ scaleX: 1, duration: 0.6, ease: "power2.inOut" }}, {tf - 0.1:.2f});']
-    return sc("jj", pal, css, body, js, d)
+    return step_mark(sc("jj", pal, css, body, js, d), T)
 
 
 # ====================================================================== loop (device)

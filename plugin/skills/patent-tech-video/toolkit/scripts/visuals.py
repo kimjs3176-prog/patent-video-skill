@@ -13,6 +13,22 @@ from html import escape
 from build import AUDIO_MARK, ROOT, rgba
 
 STEP_ICONS = [
+    (("촬영", "카메라", "영상 획득", "이미지 획득"), "camera"),
+    (("농약", "약제 살포", "약액", "개별 분사", "노즐 분사", "정전 분무", "살포"), "spray"),
+    (("드론", "무인기", "무인 비행"), "drone"),
+    (("경계 입력", "경로", "지도", "맵핑", "매핑", "위치 측정"), "map"),
+    (("주사", "근육 접종", "백신", "공격접종"), "vaccine"),
+    (("현미경", "검경"), "microscope"),
+    (("수온", "온도 조절", "온도 제어", "보온", "항온"), "thermo"),
+    (("산소", "폭기", "에어레이션"), "water"),
+    (("불활화", "감염", "바이러스", "항원"), "virus"),
+    (("선회", "주행", "우회"), "flow"),
+    (("배송", "운송", "출하", "유통"), "truck"),
+    (("재활용", "재사용", "회수"), "recycle"),
+    (("여과", "거름", "필터"), "filter"),
+    (("태양광 발전", "태양전지"), "solar"),
+    (("앱 ", "휴대전화", "스마트폰", "휴대폰"), "phone"),
+    (("착유", "원유", "우유"), "milk"),
     (("동결", "냉동", "냉각", "저온", "식힘", "응결", "해동", "냉장"), "snow"),
     (("gRNA", "벡터", "형질전환", "서열", "RNA", "DNA", "돌연변이", "유전", "PCR", "LAMP", "프라이머"), "dna"),
     (("배지", "균액"), "cell"),
@@ -24,11 +40,12 @@ STEP_ICONS = [
     (("LED", "보광", "집광", "분광", "광 ", "광원", "태양", "그림자", "음영"), "sun"),
     (("데침", "데치", "삶", "끓", "유탕", "튀김", "튀기"), "cookpot"),
     (("가열", "볶", "로스팅", "증숙", "찌기", "증자", "취반", "조리", "살균", "승온", "호화", "팽화", "액화", "당화", "열처리", "취사", "멸균", "고온", "방열", "용융"), "thermo"),
+    (("가압", "감압", "압력", "진공"), "gauge"),
     (("혼합", "배합", "블렌딩", "반죽", "교반", "첨가", "조정", "가수", "균질", "용해"), "bowl"),
     (("분쇄", "분말", "파쇄", "도정", "압출", "성형", "사출", "제면", "압착", "절단", "코팅", "방사", "가공", "정형", "무두", "껍질", "도포", "배럴", "펀칭", "치대"), "gear"),
     (("수침", "침지", "세척", "수세", "급수", "관수", "착즙", "당침", "응축", "낙하", "물기", "수분", "관개", "수위", "물꼬", "염지", "분무"), "water"),
     (("숙성", "저장", "보관", "포장", "적재", "완성", "제품화", "소재화", "마감"), "box"),
-    (("측정", "센서", "감지", "모니터", "촬영", "판독", "진단", "감시", "계측", "추정"), "sensor"),
+    (("측정", "센서", "감지", "라이다", "레이더", "탐지", "인식", "스캔", "모니터", "촬영", "판독", "진단", "감시", "계측", "추정"), "sensor"),
     (("입력", "출력", "비교", "판정", "모드", "코드", "토픽", "데이터", "정보", "표시", "알람", "결정", "학습", "연동", "전송", "서버", "무선", "보정", "계산", "안내", "설정", "제어", "전류"), "chip"),
     (("재배", "발아", "파종", "육묘", "체세포", "교배", "생육", "잎", "채취", "육종", "선발", "계통", "세대", "검정", "품종"), "sprout"),
     (("줄기세포", "세포주", "캘러스", "세포 배양", "세포배양", "세포"), "cell"),  # after 체세포 (breeding → sprout)
@@ -392,11 +409,31 @@ def topic_icon(text, fallback):
 
 def _icon_choices(c, st):
     """Every pictogram that fits a step, best first: its name's keywords, its description's, the hero, a spark."""
-    out = []
+    out = ["gauge"] if re.fullmatch(UNIT_ICONS[1][0], str(st.get("u") or "").strip()) else []  # a pressure is a gauge, not the heat of its name
     for text in (st.get("n", ""), st.get("d", "")):
         out += [name for keys, name in STEP_ICONS if any(k in text for k in keys)]
     out += [c.get("hero") or "spark", "spark"]
     return list(dict.fromkeys(out))
+
+
+UNIT_ICONS = [  # what a spec's unit says about it, tried before the words of its label
+    (r"°C|℃|K", "thermo"), (r"[kMG]?Pa|bar|atm|psi|kgf.*", "gauge"), (r"초|분|시간|일|주|주일|개월|년|h|min|s|sec|hr", "clock"),
+    (r"[nμµmck]?m|㎜|㎝|㎛|㎚|inch", "ruler"), (r"[mk]?[VWA]|kWh|Hz|kHz|MHz|rpm", "bolt"), (r"[mμµ]?[lL]|㎖|㎕|L/.*|ml/.*", "drop"),
+    (r"[nmkμµ]?g/.*|[nmμµ]?M|mol.*|IU.*|CFU.*", "flask"),
+    (r"%|wt%|중량%|부피%|중량부|[mkμµ]?g|㎎|㎏|ppm|배", "scale")]
+
+
+def chip_icons(chips):
+    """One pictogram per spec chip, never the same twice (four spec chips all came out as thermometers): by its unit first
+    (0.6–1.1 MPa is a gauge, 60–80 °C a thermometer, 10–45 : 55–90 % a balance), then by the words of its label."""
+    seen = []
+    for ch in chips:
+        unit = str(ch.get("u") or "").strip() or re.sub(r"^.*\d\s*", "", str(ch.get("v") or ""))  # '약 50배' carries its unit in the value
+        fits = [name for pat, name in UNIT_ICONS if unit and re.fullmatch(pat, unit)]
+        fits += [name for keys, name in STEP_ICONS if any(w in str(ch["k"]) + " " + str(ch.get("v") or "") for w in keys)] or ["chart"]
+        seen.append(next((x for x in fits if x not in seen), "") or
+                    next((x for x in ("gear", "chart", "drop", "spark", "shield", "flask", "box") if x not in seen), "spark"))
+    return seen
 
 
 def process_icons(c, steps=None):
@@ -505,10 +542,13 @@ def copy_figures(c, out):
 
 
 def fig_boxes(k, x0, y0, W, H, gap=20):
-    """Frame rectangles for k figures: one wide, two or three columns, or a 2×2 grid."""
+    """Frame rectangles for k figures or steps: one wide, two or three columns, a 2×2 grid, or rows of three (the last centred)."""
     if k == 4:
         w, h = (W - gap) / 2, (H - gap) / 2
         return [(x0 + (i % 2) * (w + gap), y0 + (i // 2) * (h + gap), w, h) for i in range(4)]
+    if k > 4:
+        w, h = (W - 2 * gap) / 3, (H - gap) / 2
+        return [(x0 + (i % 3 + (6 - k) / 2 * (i > 2)) * (w + gap), y0 + (i // 3) * (h + gap), w, h) for i in range(min(k, 6))]
     w = (W - (k - 1) * gap) / max(1, k)
     return [(x0 + i * (w + gap), y0, w, H) for i in range(k)]
 

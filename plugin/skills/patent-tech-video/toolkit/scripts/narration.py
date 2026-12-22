@@ -424,6 +424,9 @@ def speak(text):
     # a connective that opens a sentence gets its own short pause, the way a narrator breathes after it: 그 결과 수확량이 →
     # 그 결과, 수확량이. Without the comma the voice runs it into the clause in one flat breath
     t = re.sub(r"(^|[.?!]\s+)(그 결과|또한|특히|이를 통해|이를 바탕으로|따라서|즉|이처럼|게다가|무엇보다|덕분에|나아가)\s+(?=[^\s,])", r"\1\2, ", t)
+    t = re.sub(r"(?<![\w.])(kg|g|t|mL|L|ha|a|m|cm)\s?당(?![가-힣])", lambda m: dict(UNITS, t="톤", a="아르", m="미터").get(m[1], m[1]) + "당", t)  # kg당 15 mg, no figure before
+    # 5.5~6.5에서 배양 read "5.5에서 6.5에서 배양": the second 에서 is the place, so the range is closed first
+    t = re.sub(rf"(\d(?:\.\d+)?에서 (?:영하 )?\d+(?:\.\d+)?(?:\s?(?:{spoken}))?)에서(?=\s)", r"\1 사이에서", t)
     # a range between words left over (the numeric ones are read above): 제1항~제5항 → 제1항에서 제5항, A~C 처리구 → A에서 C 처리구.
     # Left as '~' a voice says nothing or "물결"
     t = re.sub(r"(?<=[\w)])\s*[~∼〜]\s*(?=[\w(])", "에서 ", t)
@@ -545,17 +548,13 @@ def on_beats(out, fname, st, start, end, source, c):
 
 
 def on_steps(out, fname, st, start, end, source, c):
-    """on_beats for a process scene that shows one step at a time (C): each part of the line comes with the first step it
+    """on_beats for a process scene (step_mark in its HTML): each part of the line comes with the first step it
     names. None when the scene has no process-beats mark or the parts do not name the steps in order."""
     m = re.search(r"<!-- process-beats: ([\d. ]+) -->", open(os.path.join(out, fname), encoding="utf-8").read())
     beats = [float(x) for x in m.group(1).split()] if m else []
-    steps = ((c.get("process") or {}).get("steps") or [])[:len(beats)]
-    parts = []
-    for x in (p for w in written_sentences(source) for p in re.split(r"(?<=,)\s+", w)):
-        if parts and _letters(parts[-1]) < 8 and parts[-1].endswith(","):
-            parts[-1] += " " + x  # a one-word clause does not stand as a caption of its own
-        else:
-            parts.append(x)
+    told_by = c["signature"].get("stages") if scene_key(fname) == "journey" else (c.get("process") or {}).get("steps")
+    steps = (told_by or [])[:len(beats)]
+    parts = clauses(source)
     if len(beats) < 2 or len(parts) < 2:
         return None
 
@@ -563,7 +562,8 @@ def on_steps(out, fname, st, start, end, source, c):
         t = re.sub(r"\s", "", text)
         for i, s in enumerate(steps):
             name = _clean(str(s.get("n") or ""))
-            if name and (re.sub(r"\s", "", name) in t or any(len(w) > 1 and w in t for w in re.split(r"[\s·,/]+", name))):
+            if name and (re.sub(r"\s", "", name) in t or any(w in t if len(w) > 1 else re.search(rf"(?<![가-힣]){re.escape(w)}[을를은는이가과와도]", text)
+                                                                       for w in re.split(r"[\s·,/]+", name) if w)):
                 return i
         return None
     at = [first(p) for p in parts]
@@ -578,6 +578,72 @@ def on_steps(out, fname, st, start, end, source, c):
     if len(told) < 2:
         return None
     return _at_beats(told, beats, st, start, end)
+
+
+def clauses(line, short=8):
+    """The parts a line is told in: its sentences, cut at their commas; a clause under `short` letters goes with the next one."""
+    parts = []
+    for x in (p for w in written_sentences(line) for p in re.split(r"(?<=,)\s+", w)):
+        if parts and _letters(parts[-1]) < short and parts[-1].endswith(","):
+            parts[-1] += " " + x
+        else:
+            parts.append(x)
+    return parts
+
+
+def tile_story(c, tiles, length):
+    """How a scene that shows one feature tile at a time (C) tells them: (order, starts, told). The tiles the line names come
+    first, in the order it names them, each as long as its part of the line takes to read; the others share the time left.
+    starts: when each shown tile begins, from 0. told: [(first shown tile, one past the last, text)]. None when the line names
+    fewer than two tiles or the others would flash by."""
+    from captions import named
+    line = features_line(c)
+    names = [[str(t.get(k) or "") for k in ("l", "v")] for t in tiles]
+    order, told, lead = [], [], ""
+    for p in clauses(line, 0):
+        hit = [i for _, i in named(p, names) if i not in order]
+        if hit:
+            told.append([len(order), len(order) + len(hit), (lead + " " + p).strip()])
+            order += hit
+            lead = ""
+        elif told:
+            told[-1][2] += " " + p
+        else:
+            lead = (lead + " " + p).strip()
+    rest = [i for i in range(len(tiles)) if i not in order]
+    if len(order) < 2:
+        return None
+    for least in (1.3, 1.15, 1.0):  # a short part stays up as long as the scene can spare
+        spans = [max(least, 0.8 * (b - a), _letters(t) / READ_CPS + 0.2) / (b - a) for a, b, t in told for _ in range(b - a)]
+        spans[0] += 0.15  # the first tile's text comes in while the scene itself is still arriving
+        left = length - sum(spans)
+        if left >= 1.1 * len(rest):  # a tile of three words is unread under 1.05 s
+            break
+    if left < 0.8 * len(rest):
+        return None
+    share = left / (len(rest) or len(order))
+    spans = spans + [share] * len(rest) if rest else [s + share for s in spans]
+    return order + rest, [round(sum(spans[:k]), 2) for k in range(len(spans))], [tuple(t) for t in told]
+
+
+def features_line(c):
+    """The line of the feature scene without a voice: the author's, else the automatic one with its second sentence."""
+    own = (c.get("narration") or {}).get("features")
+    return own if has_words(own) else (auto_script(c)["features"] + " " + (auto_extra(c).get("features") or "")).strip()
+
+
+def on_tiles(out, fname, st, start, end, source, c):
+    """on_beats for a feature scene that shows one tile at a time: tile_story's parts, each while its tiles are on screen."""
+    m = re.search(r"<!-- tile-beats: ([\d. ]+) of ([\d.]+) -->", open(os.path.join(out, fname), encoding="utf-8").read())
+    if not m or _clean(source) != _clean(features_line(c)):
+        return None
+    T, total = [float(x) for x in m.group(1).split()], float(m.group(2))
+    story = tile_story(c, ((c.get("features") or {}).get("tiles") or [])[:len(T)], total - T[0])
+    if not story:
+        return None
+    ends = T[1:] + [end - st]
+    return [(round(st + T[a] + 0.1, 2), round(min(end, st + ends[b - 1] - 0.05), 2), t if t[-1:] in ENDS or t.endswith(",") else t + ".")
+            for a, b, t in story[2]]
 
 
 def section_of(fname):
@@ -1271,7 +1337,7 @@ def subtitle(out, c, lead=0.6, tail=0.7):
         if not shown:
             report.append(f"{sid}: no fit ({avail:.1f}s)")
             continue
-        follow = {"proof": on_beats, "process": on_steps}.get(section_of(f))
+        follow = {"proof": on_beats, "process": on_steps, "features": on_tiles}.get(section_of(f)) or (on_steps if scene_key(f) == "journey" else None)
         paced = follow(out, f, st, start, start + avail, source, c) if follow else None
         if paced:  # each result's caption while that result is on screen
             lines += [(a, b - a, t, sid) for a, b, t in paced]
