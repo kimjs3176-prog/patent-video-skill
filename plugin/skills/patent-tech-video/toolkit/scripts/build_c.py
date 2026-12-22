@@ -11,10 +11,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit  # noqa: E402
+from build import clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
-from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon  # noqa: E402
+from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
 
 W, H = 1080, 1920
 DARK, PAPER = "#0d0d12", "#f3efe6"
@@ -44,8 +44,8 @@ def page(sid, body, script, bg, extra_css=""):
     #{sid}-in {{ position: absolute; inset: 0; background: {bg}; }}
     .beat {{ position: absolute; inset: 0; }}
     .ghost {{ position: absolute; left: -20px; right: -20px; top: 1380px; font-family: Outfit; font-weight: 800; font-size: 560px; line-height: 1;
-      letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 3px currentColor; opacity: 0.22; white-space: nowrap; }}
-    .k {{ position: absolute; left: 72px; right: 72px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.08; }}
+      letter-spacing: -0.05em; opacity: 0.22; white-space: nowrap; }}
+    .k {{ position: absolute; left: 72px; right: 72px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.08; transform-origin: 0% 50%; }}
     .w {{ display: inline-block; }}
 {extra_css}
   </style>
@@ -72,7 +72,7 @@ def slam(sel, t, stagger=0.09):
             f'{{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.32, ease: "expo.out", stagger: {stagger} }}, {t:.2f});')
 
 
-def beats(sid, items, dur, start=0.35):
+def beats(sid, items, dur, start=0.35, ghost=True):
     """Evenly spaced hard-cut beats; each beat div is shown from its start (later beats sit on top)."""
     n = len(items)
     span = (dur - start) / n
@@ -82,7 +82,8 @@ def beats(sid, items, dur, start=0.35):
         if i > 0:
             js.append(f'    tl.fromTo("#{sid}-b{i}", {{ clipPath: "inset(0% 0% 100% 0%)" }}, {{ clipPath: "inset(0% 0% 0% 0%)", duration: 0.28, ease: "power4.inOut" }}, {t:.2f});')
         js.append(f'    tl.fromTo("#{sid}-b{i} .pop", {{ opacity: 0, scale: 1.35 }}, {{ opacity: 1, scale: 1, duration: 0.34, ease: "expo.out", stagger: 0.08 }}, {t + 0.12:.2f});')
-        js.append(f'    tl.fromTo("#{sid}-b{i} .ghost", {{ x: 120 }}, {{ x: -80, duration: {span + 0.3:.2f}, ease: "none" }}, {t:.2f});')
+        if ghost:
+            js.append(f'    tl.fromTo("#{sid}-b{i} .ghost", {{ x: 120 }}, {{ x: -80, duration: {span + 0.3:.2f}, ease: "none" }}, {t:.2f});')
     return [round(start + i * span, 2) for i in range(n)], js
 
 
@@ -92,20 +93,24 @@ def c1(c, pal, d):
     size = fit(name, 210, 940)
     body = f"""
       <div class="ghost" style="color: {PAPER}" data-layout-ignore>PATENT</div>
-      <div class="k" id="c1-eye" style="top: 300px; font-size: 34px; font-weight: 800; letter-spacing: 0.18em; color: {a}">TECH REVEAL</div>
-      <div class="k" id="c1-sub" style="top: 380px; font-size: 104px; color: {PAPER}">{words(c["sub"])}</div>
+      <div class="k" id="c1-eye" style="top: 400px; font-size: 40px; font-weight: 800; letter-spacing: 0.18em; color: {a}">TECH REVEAL</div>
+      <div class="k" id="c1-sub" style="top: 490px; font-size: {wrap_fit(c["sub"], 136, 900, 4)}px; color: {PAPER}">{words(c["sub"])}</div>
       <div class="beat" id="c1-flood" style="background: {a}">
         <div class="ghost" style="color: {DARK}" data-layout-ignore>{E(name.split()[0])}</div>
-        <div class="k" style="top: 520px; font-family: Outfit; font-weight: 800; font-size: {size}px; color: {DARK}; white-space: nowrap; letter-spacing: -0.03em">{"".join(f'<span class="ch">{E(ch) if ch != " " else "&nbsp;"}</span>' for ch in name)}</div>
-        <div class="k" id="c1-meta" style="top: 1060px; font-size: 36px; font-weight: 800; color: {DARK}">{E(c.get("patlabel", "등록특허"))} 제{E(c["regno"])}호<br />{E(c["institute"])}</div>
+        <div id="c1-ic" style="position: absolute; left: 64px; top: 230px">{icon(c["hero"], 280, DARK, 6)}</div>
+        <div class="k" style="top: 600px; font-family: Outfit; font-weight: 800; font-size: {size}px; color: {DARK}; white-space: nowrap; letter-spacing: -0.03em">{"".join(f'<span class="ch">{E(ch) if ch != " " else "&nbsp;"}</span>' for ch in name)}</div>
+        <div class="k" id="c1-name" style="top: {600 + size + 70}px; font-size: {wrap_fit(c["sub"], 84, 936, 2)}px; line-height: 1.2; color: {DARK}">{E(c["sub"])}</div>
+        <div class="k" id="c1-meta" style="top: 1190px; font-size: 44px; line-height: 1.4; font-weight: 800; color: {DARK}">{E(c.get("patlabel", "등록특허"))} 제{E(c["regno"])}호<br />{E(c["institute"])}</div>
       </div>"""
     js = ['    tl.fromTo("#c1-sub .w", { opacity: 0.35, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.32, ease: "expo.out", stagger: 0.1 }, 0.05);',
           '    tl.fromTo("#c1-flood", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.4, ease: "power4.inOut" }, 2.2);',
           '    tl.fromTo("#c1-flood .ch", { opacity: 0, y: 90 }, { opacity: 1, y: 0, duration: 0.36, ease: "expo.out", stagger: 0.03 }, 2.4);',
           '    tl.to(["#c1-eye", "#c1-sub"], { opacity: 0, duration: 0.18, ease: "power2.in" }, 2.05);',  # the sub stays 2 s: a line under 2 s goes unread (hyperframes check line_unread)
-          slam("#c1-meta", 2.9),
+          slam("#c1-ic", 2.45),
+          slam("#c1-name", 2.7),
+          slam("#c1-meta", 2.95),
           '    tl.fromTo("#c1-flood .ghost", { x: 100 }, { x: -60, duration: 2.8, ease: "none" }, 2.2);']
-    extra = "    .ch { display: inline-block; }\n    #c1-sub .w { margin-right: 0.18em; }"
+    extra = "    .ch { display: inline-block; }"
     return page("c1", body, "\n".join(js), DARK, extra)
 
 
@@ -115,9 +120,9 @@ def c2(c, pal, d):
     p1, p2 = (hl.split("|", 1) + [""])[:2] if "|" in hl else (hl, "")
     body = f"""
       <div class="ghost" style="color: {DARK}" data-layout-ignore>WHY</div>
-      <div class="k" id="c2-a" style="top: 420px; font-size: 96px; color: {DARK}">{words(p1)}</div>
-      <div id="c2-band" style="position: absolute; left: 56px; right: 56px; top: 760px; padding: 26px 20px 34px; background: {DARK}">
-        <div id="c2-b" style="font-size: {fit(p2 or ' ', 118, 900)}px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.1; color: {PAPER}">{E(p2)}</div>
+      <div class="k" id="c2-a" style="bottom: {H - 890}px; font-size: {wrap_fit(p1, 140, 900, 4)}px; color: {DARK}">{words(p1)}</div>
+      <div id="c2-band" style="position: absolute; left: 56px; right: 56px; top: 950px; padding: 40px 24px 50px; background: {DARK}">
+        <div id="c2-b" style="font-size: {fit(p2 or ' ', 160, 900)}px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.1; color: {PAPER}">{E(p2)}</div>
       </div>"""
     js = [slam("#c2-a .w", 0.3, 0.1),
           '    tl.fromTo("#c2-band", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.45, ease: "expo.inOut" }, 1.2);',
@@ -125,7 +130,7 @@ def c2(c, pal, d):
           '    tl.fromTo("#c2-in .ghost", { x: 140 }, { x: -120, duration: 4.4, ease: "none" }, 0);']
     if not p2:
         body = body.replace('id="c2-band"', 'id="c2-band" data-hidden')
-    return page("c2", body, "\n".join(js), b, "    #c2-a .w { margin-right: 0.16em; }")
+    return page("c2", body, "\n".join(js), b)
 
 
 def c3(c, pal, d):
@@ -136,14 +141,18 @@ def c3(c, pal, d):
         bg = fl[(i + 1) % len(fl)]
         fg = ink(bg)
         big = st["big"] + st.get("u", "")
+        # a step with a value: the value large, its icon in the corner; a step without one: the icon takes the value's place
+        art = (f'<div class="pop" style="position: absolute; right: 72px; top: 250px">{icon(process_icon(c, st), 260, fg, 6)}</div>'
+               f'<div class="k pop" style="top: 700px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 330, 940)}px; line-height: 1; white-space: nowrap">'
+               f'{E(st["big"])}<span style="font-size: 0.42em">{E(st.get("u", ""))}</span></div>' if big else
+               f'<div class="pop" style="position: absolute; left: 60px; top: 580px">{icon(process_icon(c, st), 460, fg, 5)}</div>')
         divs.append(f"""
       <div class="beat" id="c3-b{i}" style="background: {bg}; color: {fg}">
-        <div class="ghost" data-layout-ignore>{i + 1:02d}</div>
-        <div class="pop" style="position: absolute; right: 72px; top: 250px">{icon(process_icon(c, st), 170, fg, 7)}</div>
-        <div class="k pop" style="top: 300px; font-size: 34px; font-weight: 800; letter-spacing: 0.16em">STEP {i + 1:02d} / {len(steps):02d}</div>
-        <div class="k pop" style="top: 370px; font-size: 76px">{E(st["n"])}</div>
-        <div class="k pop" style="top: 560px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 300, 940)}px; line-height: 1; white-space: nowrap">{E(st["big"])}<span style="font-size: 0.42em">{E(st.get("u", ""))}</span></div>
-        <div class="k pop" style="top: 1000px; font-size: 44px; font-weight: 700">{E(st["d"])}</div>
+        <div class="ghost" style="color: {fg}" data-layout-ignore>{i + 1:02d}</div>
+        <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.16em">STEP {i + 1:02d} / {len(steps):02d}</div>
+        <div class="k pop" style="top: 330px; right: {380 if big else 72}px; font-size: {wrap_fit(st["n"], 112, 628 if big else 936, 2)}px">{E(st["n"])}</div>
+        {art}
+        <div class="k pop" style="top: 1120px; font-size: {wrap_fit(st["d"], 66, 936, 2)}px; font-weight: 700; line-height: 1.25">{E(st["d"])}</div>
       </div>""")
     T, js = beats("c3", steps, d)
     js += [f'    tl.fromTo("#c3-b{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.7, ease: "power2.out", stagger: 0.04 }}, {t + 0.15:.2f});'
@@ -156,60 +165,61 @@ def c4(c, pal, d):
     fl = fields(pal)
     if pr.get("kind") == "anatomy":
         parts = pr["parts"][:6]
-        fm_html, fm_js = fig_markers(c, pr, "c4", (16, 12, 892, 434), 1.95, 0.55, DARK, PAPER)
-        ticker = "".join(f'<div class="tk pop" style="top: {i * 58}px">' + (f'<b>{E(str(p["ref"]))}</b>' if p.get("ref") else '<b>•</b>') + f'{E(p["n"])}</div>'
+        fm_html, fm_js = fig_markers(c, pr, "c4", (16, 12, 892, 784), 1.95, 0.55, DARK, PAPER)
+        ticker = "".join(f'<div class="tk pop" style="left: {(i % 2) * 474}px; top: {(i // 2) * 116}px; font-size: {fit(p["n"], 50, 370)}px">' + (f'<b>{E(str(p["ref"]))}</b>' if p.get("ref") else '<b>•</b>') + f'{E(p["n"])}</div>'
                          for i, p in enumerate(parts))
         body = f"""
       <div class="beat" id="c4-b0" style="background: {PAPER}; color: {DARK}">
-        <div class="k pop" style="top: 220px; font-size: 34px; font-weight: 800; letter-spacing: 0.16em">{E(pr.get("eyebrow", "ANATOMY"))}</div>
-        <div class="k pop" style="top: 276px; font-size: 64px">{E(pr.get("title", "핵심 구성").replace("|", ""))}</div>
-        <div id="c4-fig" class="pop" style="position: absolute; left: 72px; top: 400px; width: 936px; height: 470px; border: 6px solid {DARK}; background: #fff">
-          <img src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 16px; top: 12px; width: 892px; height: 434px; object-fit: contain" />{fm_html}</div>
-        <div class="k" style="top: 884px; font-size: 28px; font-weight: 600; line-height: 1.4">{E(c.get("source", ""))}</div>
-        <div style="position: absolute; left: 72px; right: 72px; top: 984px; height: 350px">{ticker}</div>
+        <div class="k pop" style="top: 230px; font-size: 40px; font-weight: 800; letter-spacing: 0.16em">{E(pr.get("eyebrow", "ANATOMY"))}</div>
+        <div class="k pop" style="top: 300px; font-size: {fit(pr.get("title", "핵심 구성").replace("|", ""), 84, 936)}px">{E(pr.get("title", "핵심 구성").replace("|", ""))}</div>
+        <div id="c4-fig" class="pop" style="position: absolute; left: 72px; top: 440px; width: 936px; height: 820px; border: 6px solid {DARK}; background: #fff; overflow: hidden">
+          <img src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 16px; top: 12px; width: 892px; height: 784px; object-fit: contain" />{fm_html}</div>
+        <div class="k" style="top: 1278px; font-size: 32px; font-weight: 600; line-height: 1.4">{E(c.get("source", ""))}</div>
+        <div style="position: absolute; left: 72px; right: 72px; top: 1390px; height: 350px">{ticker}</div>
       </div>"""
         js = ['    tl.fromTo("#c4-b0 .pop", { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out", stagger: 0.55 }, 0.3);',
               '    tl.fromTo(["#c4-fig img", "#c4-fm"], { scale: 1 }, { scale: 1.08, duration: 10, ease: "none" }, 0.4);']
-        extra = f"""    .tk {{ position: absolute; left: 0; right: 0; height: 52px; display: flex; align-items: center; gap: 16px; font-size: 34px; font-weight: 900; white-space: nowrap; }}
-    .tk b {{ min-width: 60px; height: 46px; padding: 0 10px; background: {DARK}; color: {PAPER}; font-size: 28px; text-align: center; line-height: 46px; }}"""
+        extra = f"""    .tk {{ position: absolute; width: 462px; height: 76px; display: flex; align-items: center; gap: 18px; font-weight: 900; white-space: nowrap; }}
+    .tk b {{ min-width: 72px; height: 66px; padding: 0 12px; background: {DARK}; color: {PAPER}; font-size: 38px; text-align: center; line-height: 66px; }}"""
         js += fm_js
         return page("c4", body, "\n".join(js), PAPER, extra)
     items = pr["items"][:3]
     divs, count_js = [], []
-    T, js = beats("c4", items, d - 0.6)
+    T, js = beats("c4", items, d - 0.6, ghost=False)
     for i, it in enumerate(items):
         bg = [DARK, fl[1], PAPER][i % 3]
         fg = ink(bg)
         big = it["big"] + it.get("u", "")
         bars = fit_bars(it.get("bars"), 3)
-        rows = ""
+        rows = f'<div class="pop">{icon(it.get("icon") or step_icon(it["l"], "chart"), 460, fg, 5)}</div>'
         if bars:
+            rows = ""
             mx = bar_max(it, bars)
+            rh = min(210, 600 // len(bars[:3]))
             for j, br in enumerate(bars[:3]):
                 hi = br.get("hi")
                 band_bg = (pal[0] if bg == DARK else DARK) if hi else ("rgba(255,255,255,0.18)" if bg == DARK else "rgba(13,13,18,0.14)")
                 track = "rgba(255,255,255,0.16)" if bg == DARK else "rgba(13,13,18,0.12)"
-                rows += (f'<div class="band" style="top: {j * 104}px"><span>{E(br["l"])}</span><em>{E(br.get("t", ""))}</em>'
+                rows += (f'<div class="band" style="top: {j * rh}px"><span style="font-size: {fit(br["l"], 46, 660)}px">{E(br["l"])}</span><em>{E(br.get("t", ""))}</em>'
                          f'<div class="trk" style="background: {track}"><div class="fill" id="c4-f{i}-{j}" style="background: {band_bg}"></div></div></div>')
                 js.append(f'    tl.fromTo("#c4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 0.6, ease: "expo.out" }}, {bar_at(T[i] + 0.5, j, bars):.2f});')
         num = re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", it["big"].replace(",", ""))
         divs.append(f"""
       <div class="beat" id="c4-b{i}" style="background: {bg}; color: {fg}">
-        <div class="ghost" data-layout-ignore>{E(it["big"])}</div>
-        <div class="k pop" style="top: 260px; font-size: 34px; font-weight: 800; letter-spacing: 0.16em">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
-        <div class="k pop" style="top: 330px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 280, 940)}px; line-height: 1; white-space: nowrap"><span id="c4-n{i}">{E(it["big"])}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
-        <div class="k pop" style="top: 650px; font-size: 64px">{E(it["l"])}</div>
-        <div class="k pop" style="top: 750px; font-size: 38px; font-weight: 700; line-height: 1.45">{it.get("s", "")}</div>
-        <div style="position: absolute; left: 72px; right: 72px; top: 890px; height: 320px">{rows}</div>
+        <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.16em">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
+        <div class="k pop" style="top: 330px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 330, 940)}px; line-height: 1; white-space: nowrap"><span id="c4-n{i}">{E(it["big"])}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
+        <div class="k pop" style="top: 710px; font-size: {fit(it["l"], 88, 936)}px">{E(it["l"])}</div>
+        <div class="k pop" style="top: 836px; font-size: {fit_lines(it.get("s"), 48, 926)}px; font-weight: 700; line-height: 1.4">{it.get("s", "")}</div>
+        <div style="position: absolute; left: 72px; right: 72px; top: 1050px; height: 620px">{rows}</div>
       </div>""")
         if num:
             count_js.append(build_count(f"#c4-n{i}", it["big"], T[i] + 0.15, 0.9, "expo.out"))
-    extra = """    .band { position: absolute; left: 0; right: 0; height: 96px; }
-    .band span { position: absolute; left: 0; top: 0; font-size: 32px; font-weight: 800; white-space: nowrap; }
-    .band em { position: absolute; right: 0; top: 0; font-style: normal; font-size: 32px; font-weight: 900; }
-    .band .trk { position: absolute; left: 0; right: 0; top: 50px; height: 38px; }
-    .band .fill { position: absolute; left: 0; top: 0; width: 100%; height: 38px; transform-origin: 0% 50%; }"""
-    src = f'<div class="k" style="top: 1226px; font-size: 28px; font-weight: 600; line-height: 1.4; color: {PAPER}; z-index: 5" id="c4-src">{E(c.get("source", ""))}</div>'
+    extra = """    .band { position: absolute; left: 0; right: 0; height: 130px; }
+    .band span { position: absolute; left: 0; top: 0; line-height: 60px; font-weight: 800; white-space: nowrap; }
+    .band em { position: absolute; right: 0; top: 0; font-style: normal; font-size: 50px; line-height: 60px; font-weight: 900; }
+    .band .trk { position: absolute; left: 0; right: 0; top: 72px; height: 56px; }
+    .band .fill { position: absolute; left: 0; top: 0; width: 100%; height: 56px; transform-origin: 0% 50%; }"""
+    src = f'<div class="k" style="top: 1700px; font-size: 32px; font-weight: 600; line-height: 1.4; color: {PAPER}; z-index: 5" id="c4-src">{E(c.get("source", ""))}</div>'
     # source line follows the field it sits on (beat 0 dark, then light fields)
     if len(T) > 1:
         js.append(f'    tl.to("#c4-src", {{ color: "{DARK}", duration: 0.01 }}, {T[1]});')
@@ -226,22 +236,23 @@ def cf(c, pal, d):
         bg = fl[(i + 2) % len(fl)]
         fg = ink(bg)
         if figs:
-            art = (f'<div class="pop" style="position: absolute; left: 72px; right: 72px; top: 470px; height: 760px; background: #fff; border-radius: 12px; overflow: hidden">'
+            art = (f'<div class="pop" style="position: absolute; left: 72px; right: 72px; top: 450px; height: 880px; background: #fff; border-radius: 12px; overflow: hidden">'
                    f'<img src="assets/fig/{E(it["file"])}" alt="명세서 도면 {i + 1}" style="position: absolute; inset: 24px; width: calc(100% - 48px); height: calc(100% - 48px); object-fit: contain" /></div>')
-            cap = f"명세서 도면 · {it['page']}쪽"
+            cap, name = "", "명세서 도면"
+            tag = f" · {it['page']}쪽"
         else:
-            art = f'<div class="pop" style="position: absolute; left: 0; right: 0; top: 560px; text-align: center">{icon(it["icon"], 520, fg, 4)}</div>'
-            cap = E(it["n"])
+            art = f'<div class="pop" style="position: absolute; left: 0; right: 0; top: 500px; text-align: center">{icon(it["icon"], 620, fg, 4)}</div>'
+            cap = f'<div class="k pop" style="top: 1190px; font-size: {fit(it["n"], 88, 936)}px">{E(it["n"])}</div>'
+            name, tag = "공정 한눈에", ""
         divs.append(f"""
       <div class="beat" id="cf-b{i}" style="background: {bg}; color: {fg}">
-        <div class="ghost" data-layout-ignore>FIG</div>
-        <div class="k pop" style="top: 250px; font-size: 34px; font-weight: 800; letter-spacing: 0.16em">FIG {i + 1:02d} / {len(items):02d}</div>
-        <div class="k pop" style="top: 310px; font-size: 76px">{"명세서 도면" if figs else "공정 한눈에"}</div>
-        {art}
-        <div class="k pop" style="top: 1250px; font-size: 40px; font-weight: 700">{cap}</div>
+        <div class="ghost" style="color: {fg}" data-layout-ignore>{"FIG" if figs else f"{i + 1:02d}"}</div>
+        <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.12em">{"FIG" if figs else "STEP"} {i + 1:02d} / {len(items) if figs else len(c["process"]["steps"][:6]):02d}{tag}</div>
+        <div class="k pop" style="top: 320px; font-size: 92px">{name}</div>
+        {art}{cap}
       </div>""")
     T, js = beats("cf", items, d)
-    js += [f'    tl.fromTo("#cf-b{i} img", {{ scale: 1.15 }}, {{ scale: 1, duration: 1.6, ease: "power2.out" }}, {t:.2f});' for i, t in enumerate(T)]
+    js += [f'    tl.fromTo("#cf-b{i} img", {{ scale: 1.15 }}, {{ scale: 1, duration: 1.6, ease: "power2.out" }}, {t:.2f});' for i, t in enumerate(T)] if figs else []
     js += [f'    tl.fromTo("#cf-b{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.9, ease: "power2.out", stagger: 0.04 }}, {t + 0.1:.2f});'
            for i, t in enumerate(T)] if not figs else []
     return page("cf", "".join(divs), "\n".join(js), fl[2])
@@ -256,10 +267,10 @@ def c5(c, pal, d):
         fg = ink(bg)
         divs.append(f"""
       <div class="beat" id="c5-b{i}" style="background: {bg}; color: {fg}">
-        <div class="ghost" data-layout-ignore>{i + 1:02d}</div>
-        <div class="k pop" style="top: 300px; font-size: 34px; font-weight: 800; letter-spacing: 0.16em">HIGHLIGHT {i + 1:02d}</div>
-        <div class="k pop" style="top: 470px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(t["v"], 250, 940)}px; line-height: 1.05; white-space: nowrap">{E(t["v"])}</div>
-        <div class="k pop" style="top: 860px; font-size: 72px">{E(t["l"])}</div>
+        <div class="ghost" style="color: {fg}" data-layout-ignore>{i + 1:02d}</div>
+        <div class="k pop" style="top: 330px; font-size: 44px; font-weight: 800; letter-spacing: 0.16em">HIGHLIGHT {i + 1:02d}</div>
+        <div class="k pop" style="top: 560px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(t["v"], 330, 940)}px; line-height: 1.05; white-space: nowrap">{E(t["v"])}</div>
+        <div class="k pop" style="top: 1010px; font-size: {fit(t["l"], 112, 936)}px">{E(t["l"])}</div>
       </div>""")
     _, js = beats("c5", tiles, d, 0.3)
     return page("c5", "".join(divs), "\n".join(js), fl[2])
@@ -267,20 +278,22 @@ def c5(c, pal, d):
 
 def c6(c, pal, d):
     a = pal[0]
-    rows = "".join(f'<div class="ap" style="top: {i * 150}px"><span class="nm">{E(ap["n"])}</span>'
-                   + (f'<em style="background: {a}">청구항</em>' if ap.get("claim") else "") + f'<div class="sb">{E(nobr(ap["s"]))}</div></div>'
-                   for i, ap in enumerate(c["apps"][:5]))
+    apps = c["apps"][:5]
+    rh = min(260, 1030 // max(1, len(apps)))
+    rows = "".join(f'<div class="ap" style="top: {i * rh}px"><span class="nm" style="font-size: {fit(ap["n"], 88, 700 if ap.get("claim") else 936)}px">{E(ap["n"])}</span>'
+                   + (f'<em style="background: {a}">청구항</em>' if ap.get("claim") else "") + f'<div class="sb" style="font-size: {fit(nobr(ap["s"]), 44, 936)}px">{E(nobr(ap["s"]))}</div></div>'
+                   for i, ap in enumerate(apps))
     body = f"""
       <div class="ghost" style="color: {PAPER}" data-layout-ignore>USE</div>
-      <div class="k" id="c6-t" style="top: 250px; font-size: 34px; font-weight: 800; letter-spacing: 0.16em; color: {a}">기술이전 시 활용분야</div>
-      <div style="position: absolute; left: 72px; right: 72px; top: 340px; height: 760px; color: {PAPER}">{rows}</div>"""
+      <div class="k" id="c6-t" style="top: 230px; font-size: 48px; font-weight: 800; letter-spacing: 0.08em; color: {a}">기술이전 시 활용분야</div>
+      <div style="position: absolute; left: 72px; right: 72px; top: 330px; height: 1040px; color: {PAPER}">{rows}</div>"""
     js = [slam("#c6-t", 0.25),
           '    tl.fromTo(".ap", { opacity: 0, x: -120 }, { opacity: 1, x: 0, duration: 0.32, ease: "expo.out", stagger: 0.42 }, 0.5);',
           '    tl.fromTo("#c6-in .ghost", { x: 140 }, { x: -100, duration: 4.8, ease: "none" }, 0);']
-    extra = f"""    .ap {{ position: absolute; left: 0; right: 0; height: 140px; }}
-    .ap .nm {{ font-size: 70px; font-weight: 900; letter-spacing: -0.04em; white-space: nowrap; }}
-    .ap em {{ font-style: normal; margin-left: 18px; padding: 6px 14px; color: {DARK}; font-size: 28px; font-weight: 900; vertical-align: 18px; }}
-    .ap .sb {{ font-size: 32px; font-weight: 600; color: rgba(243, 239, 230, 0.75); white-space: nowrap; }}"""
+    extra = f"""    .ap {{ position: absolute; left: 0; right: 0; height: 190px; }}
+    .ap .nm {{ line-height: 1.25; font-weight: 900; letter-spacing: -0.04em; white-space: nowrap; }}
+    .ap em {{ font-style: normal; margin-left: 18px; padding: 6px 14px; color: {DARK}; font-size: 34px; font-weight: 900; vertical-align: 22px; }}
+    .ap .sb {{ font-weight: 600; color: rgba(243, 239, 230, 0.75); white-space: nowrap; }}"""
     return page("c6", body, "\n".join(js), DARK, extra)
 
 
@@ -288,13 +301,14 @@ def c7(c, pal, d):
     a = pal[0]
     name = c["name"].replace("|", "")
     body = f"""
-      <div class="k" id="c7-n" style="top: 260px; font-family: Outfit; font-weight: 800; font-size: {fit(name, 150, 940)}px; white-space: nowrap; color: {DARK}">{E(name)}</div>
-      <div class="k" id="c7-s" style="top: 440px; font-size: 52px; color: {DARK}">{E(c["sub"])}</div>
-      <div id="c7-r1" style="position: absolute; left: 72px; right: 72px; top: 600px; height: 150px; background: {DARK}; color: {PAPER}">
-        <div style="position: absolute; left: 32px; top: 24px; font-size: 30px; font-weight: 700; opacity: 0.8">{E(contact_label(c))}</div>
-        <div style="position: absolute; left: 32px; top: 66px; font-size: 60px; font-weight: 900; color: {a}">{E(contact(c))}</div></div>
-      <div class="k" id="c7-m" style="top: 800px; font-size: 30px; font-weight: 700; line-height: 1.5; color: {DARK}">{E(c.get("patlabel", "등록특허"))} 제{E(c["regno"])}호{" · " + E(holder_line(c)) if holder_line(c) else ""}</div>
-      <div class="k" id="c7-d" style="top: 930px; font-size: 28px; font-weight: 600; line-height: 1.5; color: #4a4a52">{E(disclaimer(c))}</div>"""
+      <div class="ghost" style="color: {DARK}" data-layout-ignore>TECH</div>
+      <div class="k" id="c7-n" style="top: 250px; font-family: Outfit; font-weight: 800; font-size: {fit(name, 190, 940)}px; white-space: nowrap; color: {DARK}">{E(name)}</div>
+      <div class="k" id="c7-s" style="top: 480px; font-size: {wrap_fit(c["sub"], 84, 936, 2)}px; line-height: 1.2; color: {DARK}">{E(c["sub"])}</div>
+      <div id="c7-r1" style="position: absolute; left: 72px; right: 72px; top: 730px; height: 250px; padding: 0 44px; display: flex; flex-direction: column; justify-content: center; gap: 14px; background: {DARK}; color: {PAPER}">
+        <div style="font-size: 40px; font-weight: 700; line-height: 1.2; opacity: 0.8">{E(contact_label(c))}</div>
+        <div style="font-size: {fit(contact(c), 88, 840)}px; font-weight: 900; line-height: 1.2; color: {a}">{E(contact(c))}</div></div>
+      <div class="k" id="c7-m" style="top: 1030px; font-size: 38px; font-weight: 700; line-height: 1.45; color: {DARK}">{E(c.get("patlabel", "등록특허"))} 제{E(c["regno"])}호{" · " + E(holder_line(c)) if holder_line(c) else ""}</div>
+      <div class="k" id="c7-d" style="top: 1190px; font-size: 36px; font-weight: 600; line-height: 1.45; color: #4a4a52">{E(disclaimer(c))}</div>"""
     js = ['    tl.fromTo(["#c7-n", "#c7-s", "#c7-r1", "#c7-m", "#c7-d"], { opacity: 0, x: -80 }, { opacity: 1, x: 0, duration: 0.34, ease: "expo.out", stagger: 0.12 }, 0.3);']
     return page("c7", body, "\n".join(js), PAPER)
 
