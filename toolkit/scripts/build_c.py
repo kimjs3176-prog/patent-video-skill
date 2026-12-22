@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
+from build import beat_mark, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
 from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
@@ -195,6 +195,7 @@ def c4(c, pal, d):
     items = pr["items"][:3]
     divs, count_js = [], []
     T, js = beats("c4", items, d - 0.6, ghost=False)
+    divs.append(beat_mark(T))
     for i, it in enumerate(items):
         bg = [DARK, fl[1], PAPER][i % 3]
         fg = ink(bg)

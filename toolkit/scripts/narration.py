@@ -483,6 +483,50 @@ def scene_key(fname):
     return re.sub(r"^[a-z]+\d*-", "", os.path.basename(fname)[:-5])
 
 
+def on_beats(out, fname, st, start, end, source, c):
+    """[(from, to, text)] that keeps each sentence about a result on screen with that result: the proof scene shows its
+    items one after another (beat_mark in its HTML), while a line spread by its length says the next figure too early or
+    too late. None when the scene has one item, the sentences do not tell the items in order, or one would be too fast to
+    read; the caller then spreads the whole line."""
+    m = re.search(r"<!-- proof-beats: ([\d. ]+) -->", open(os.path.join(out, fname), encoding="utf-8").read())
+    beats = [float(x) for x in m.group(1).split()] if m else []
+    items = (c.get("proof") or {}).get("items") or []
+    if len(beats) < 2 or len(items) < len(beats):
+        return None
+
+    def bare(s):
+        return re.sub(r"\s", "", _clean(str(s)))
+
+    def about(sentence):  # the items a sentence (or a clause of it) names, by value, by label, by the label's first word
+        t = bare(sentence)
+        by_value = [i for i, it in enumerate(items[:len(beats)]) if (v := bare(it.get("big", ""))) and
+                    re.search(r"(?<![\d.])" + re.escape(v) + r"(?!\d|\.\d)", t)]
+        by_label = [i for i, it in enumerate(items[:len(beats)]) if (v := bare(it.get("l", ""))) and v in t]
+        return by_value or by_label or [i for i, it in enumerate(items[:len(beats)])
+                                        if len(v := (_clean(str(it.get("l") or "")).split() or [""])[0]) > 1 and v in t]
+    told, at = {}, 0
+    # 'A는 14.6으로 낮고, B는 개선되며, C는 그대로입니다.' tells three results in one sentence: its clauses are told one by one
+    for s in (x for w in written_sentences(source) for x in (re.split(r"(?<=,)\s+", w) if len(about(w)) > 1 else [w])):
+        hit = about(s)
+        if len(hit) > 1 and at in hit:
+            hit = [at]  # two results with the same value: the one on screen
+        if len(hit) > 1 or hit and hit[0] < at:
+            return None
+        at = hit[0] if hit else at
+        told.setdefault(at, []).append(s)
+    if len(told) < 2:
+        return None
+    res = []
+    for i, ss in told.items():
+        a = max(start, st + beats[i] + 0.1)
+        b = min(end, st + beats[i + 1] - 0.1) if i + 1 < len(beats) else end
+        text = " ".join(ss).strip()
+        if b - a < 1 or _letters(text) > READ_CPS * (b - a):
+            return None
+        res.append((round(a, 2), round(b, 2), text if text[-1:] in ENDS or text.endswith(",") else text + "."))
+    return res
+
+
 def section_of(fname):
     key = scene_key(fname)
     return next((s for s, ks in KEYS.items() if key in ks), None)
@@ -533,6 +577,17 @@ def _value_line(it):
     return _as_written(written, said)
 
 
+def _flow(names, middle=True):
+    """The process told in the order its steps appear on screen; middle=False: only where it starts and ends."""
+    if len(names) < 2:
+        return f"핵심 공정은 {names[0]}입니다."
+    mid = names[1:-1] if middle else []
+    if not mid:
+        return f"공정은 {names[0]}에서 시작해, {names[-1]}까지 차례로 이어집니다."
+    through = josa(josa(mid[0], "과와") + " " + mid[1] if len(mid) == 2 else ", ".join(mid), "을를") if len(mid) <= 3 else ", ".join(mid[:3]) + " 등을"
+    return f"공정은 {names[0]}에서 시작해, {through} 거쳐, {names[-1]}까지 이어집니다."
+
+
 def auto_script(c):
     """Fallback when the content has no authored narration: told as sentences, not read off the slide."""
     steps = c["process"]["steps"]
@@ -549,8 +604,7 @@ def auto_script(c):
     return {
         "hook": f'{_clean(c["headline"])}.',
         "overview": f'{c["institute"]}{"에서" if c.get("institute") else ""} 개발한 {_clean(c["sub"])}입니다.',
-        "process": f'공정은 {steps[0]["n"]}에서 시작해, {steps[-1]["n"]}까지 차례로 이어집니다.' if len(steps) > 1
-                   else f'핵심 공정은 {steps[0]["n"]}입니다.',
+        "process": _flow([_clean(s["n"]) for s in steps]),
         "proof": proof,
         "figures": "명세서 도면으로 구조를 살펴봅니다.",
         "features": (f'{feats[0]}, 그리고 {josa(feats[1], "이가")} 이 기술의 강점입니다.' if len(feats) > 1
@@ -572,11 +626,6 @@ def auto_extra(c):
              and ":" not in f'{ch["k"]}{ch["v"]}']  # a ratio chip (팽화미 : 맥아 10–45 : 55–90%) reads badly as a sentence
     if chips:
         out["overview"] = " ".join(f'{josa(_clean(ch["k"]), "은는")} {_clean(str(ch["v"]))}{ch.get("u") or ""}입니다.' for ch in chips[:2])
-    steps = cl(st.get("n") for st in c["process"]["steps"])
-    mid = steps[1:-1]
-    if mid:
-        listed = josa(mid[0], "과와") + " " + mid[1] if len(mid) == 2 else ", ".join(mid[:3])
-        out["process"] = f'중간에 {josa(listed, "을를")} 거칩니다.' if len(mid) <= 3 else f'중간에 {", ".join(mid[:3])} 등을 거칩니다.'
     pr = c["proof"]
     if pr.get("kind") == "anatomy":
         rest = cl(p.get("n") for p in (pr.get("parts") or [])[3:5])
@@ -615,7 +664,7 @@ def short_script(c):
         "hook": first([c.get("headline")]) and [f'{_clean(c["headline"])}.'] + ([f'{_clean(c["name"])}.'] if c.get("name") else []),
         "overview": ([f'{inst[-1]}의 {_clean(c["sub"])}입니다.'] if inst and c.get("sub") else [])
                     + ([f'{josa(inst[-1], "이가")} 개발한 기술입니다.'] if inst else []),
-        "process": ([f'{steps[0]}부터 {steps[-1]}까지 {len(steps)}단계입니다.'] if len(steps) > 1 else [])
+        "process": ([_flow(steps, middle=False)] if len(steps) > 2 else []) + ([f'{steps[0]}부터 {steps[-1]}까지 {len(steps)}단계입니다.'] if len(steps) > 1 else [])
                    + ([f'{len(steps)}단계 공정입니다.'] if steps else []),
         "figures": ["명세서 도면입니다."],
         "features": ([f'강점은 {feats[0]}, {feats[1]}입니다.'] if len(feats) > 1 else [])
@@ -1143,6 +1192,11 @@ def subtitle(out, c, lead=0.6, tail=0.7):
                 break
         if not shown:
             report.append(f"{sid}: no fit ({avail:.1f}s)")
+            continue
+        paced = on_beats(out, f, st, start, start + avail, source, c) if section_of(f) == "proof" else None
+        if paced:  # each result's caption while that result is on screen
+            lines += [(a, b - a, t, sid) for a, b, t in paced]
+            report += [f"{sid} [{sec}] {a:.1f}s +{b - a:.1f}s: {t}" for a, b, t in paced]
             continue
         lines.append((start, avail, shown, sid))
         report.append(f"{sid} [{sec}] {start:.1f}s +{avail:.1f}s: {shown}")

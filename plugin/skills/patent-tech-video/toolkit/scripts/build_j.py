@@ -21,7 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
 import illust  # noqa: E402
-from build import contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
+from build import beat_mark, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, STEP_ICONS, clean_steps  # noqa: E402
@@ -306,7 +306,7 @@ def j4(c, pal, d):
         k = len(items)
         span = (d - 0.6) / k
         T = [round(0.6 + i * span, 2) for i in range(k)]
-        blocks = ""
+        blocks = beat_mark(T)
         for i, it in enumerate(items):
             big = it["big"]
             bars = fit_bars(it.get("bars"), 4)
