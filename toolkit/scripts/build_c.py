@@ -14,7 +14,7 @@ import gsapjs  # noqa: E402
 from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
-from visuals import proof_icon, ITEM_CSS, spotlight, call_ring, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, process_icons  # noqa: E402
+from visuals import proof_icon, tile_icons, ITEM_CSS, spotlight, call_ring, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, process_icons  # noqa: E402
 
 W, H = 1080, 1920
 DARK, PAPER = "#0d0d12", "#f3efe6"
@@ -297,7 +297,9 @@ def c5(c, pal, d):
     T = None
     if story:
         tiles, T = [tiles[i] for i in story[0]], [round(0.3 + t, 2) for t in story[1]]
-    divs = []
+    T = T or reading_starts(0.3, d - 0.7, tiles)
+    divs, icons = [], tile_icons(c, tiles)
+    held = [b - a for a, b in zip(T, T[1:] + [d - 0.4])]
     for i, t in enumerate(tiles):
         bg = fl[(i + 2) % len(fl)]
         fg = ink(bg)
@@ -306,9 +308,13 @@ def c5(c, pal, d):
         <div class="ghost" style="color: {fg}" data-layout-ignore>{i + 1:02d}</div>
         <div class="k pop" style="top: 330px; font-size: 44px; font-weight: 800; letter-spacing: 0.16em">HIGHLIGHT {i + 1:02d}</div>
         <div class="k pop" style="top: 560px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(t["v"], 330, 940)}px; line-height: 1.05; white-space: nowrap">{E(t["v"])}</div>
-        <div class="k pop" style="top: 1010px; font-size: {fit(t["l"], 112, 936)}px">{E(t["l"])}</div>
+        <div class="k pop" style="top: 960px; font-size: {fit(t["l"], 112, 936)}px">{E(t["l"])}</div>
+        {f'<div class="k pop" style="top: 1120px; font-size: {fit(t["s"], 66, 936)}px; font-weight: 700">{E(t["s"])}</div>' if t.get("s") and held[i] - 0.15 >= 0.5 + 0.3 * len(re.findall(r"[^\s·,/]+", t["s"])) else ""}
+        {f'<div class="pop" style="position: absolute; right: 72px; top: 250px">{icon(icons[i], 260, fg, 6)}</div>' if icons[i] else ""}
       </div>""")
     _, js = beats("c5", tiles, d - 0.4, 0.3, T=T)
+    js += [f'    tl.fromTo("#c5-b{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.6, ease: "power2.out", stagger: 0.04 }}, {t + 0.15:.2f});'
+           for i, t in enumerate(T) if icons[i]]
     if story:
         divs.append(f'<!-- tile-beats: {" ".join(f"{t:.2f}" for t in T)} of {d - 0.4:.2f} -->')
     return page("c5", "".join(divs), "\n".join(js), fl[2])
