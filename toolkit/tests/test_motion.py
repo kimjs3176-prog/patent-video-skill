@@ -194,6 +194,10 @@ class TileStory(unittest.TestCase):
 class IconNames(unittest.TestCase):
     """Every pictogram the skill can name exists, the content guide lists them all, and a slip in a content file is located."""
 
+    def test_a_sausage_made_without_meat_has_no_leg_of_meat(self):
+        for title, hero in (("콩 분말을 첨가한 고품질 소시지", "sausage"), ("한우 고기의 숙성 방법", "meat")):
+            self.assertEqual(v.clean_steps({"title": title, "hero": "meat"})["hero"], hero)
+
     def test_guide_and_rules_agree_with_the_set(self):
         guide = os.path.join(os.path.dirname(EXAMPLE), "..", "CONTENT_SPEC.md")
         with open(guide, encoding="utf-8") as f:

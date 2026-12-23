@@ -1,4 +1,4 @@
-"""Template C: vertical 9:16 kinetic typography (full-bleed colour fields, giant type, beat cuts), 49.5 s.
+"""Template C: vertical 9:16 kinetic typography (full-bleed colour fields, giant type, beat cuts), 49.5 s (a few seconds more when a step or a drawing name needs it).
 
 Usage: python -I tools/build_c.py data/content/<order>-<appno>.json [...]
 Output: videos_c/<slug>/ ; same content JSON as template A.
@@ -76,6 +76,53 @@ def slam(sel, t, stagger=0.09):
 def _later(i):
     """Start state of beat i: hidden until beats() cuts to it (the first one is on screen from the start)."""
     return "visibility: hidden; " if i else ""
+
+
+def need(*texts):
+    """Seconds a beat must stay so that its longest line can be read (the renderer's floor: three quarters of 0.5 s + 0.3 s a word)."""
+    # counted as the renderer does: 40~60℃에서 is three words
+    words = max((len(re.findall(r"[^\s·~/\u2060]+", re.sub(r"([℃%])(?=[가-힣])", r"\1 ", str(t)))) for t in texts if t), default=0)
+    return max(1.2, 0.75 * (0.5 + 0.3 * words) + 0.15)
+
+
+def starts(start, length, items, needs):
+    """reading_starts, except that a beat too short for its line takes time from the others."""
+    T = reading_starts(start, length, items)
+    spans = [b - a for a, b in zip(T, T[1:] + [start + length])]
+    spare = length - sum(needs)
+    if spare < -0.005 or all(x >= n - 0.005 for x, n in zip(spans, needs)):
+        return T
+    L = [n + spare * x / sum(spans) for x, n in zip(spans, needs)]
+    return [round(start + sum(L[:i]), 2) for i in range(len(L))]
+
+
+def step_needs(c):
+    return [need(st["n"], st["d"]) for st in c["process"]["steps"][:6]]
+
+
+def fig_name(it, i):
+    """(number, name) shown over a drawing."""
+    no, name = caption(it, i, 18)
+    if not it.get("no") or name.startswith("명세서"):
+        no, name = no if it.get("no") else f"{it['page']}쪽", "명세서 도면"
+    return no, name
+
+
+def fig_needs(items):
+    """A drawing stays until its name and the small line over it (FIG 01 / 03 · 도 2) can both be read."""
+    names = [fig_name(it, i) for i, it in enumerate(items)]
+    return [need(name, f"FIG 01 03 {no}") for no, name in names]
+
+
+def slots(c):
+    """(seconds, SLOTS) of this patent: the steps and the drawings get longer when their lines need it, and the scenes after them move back."""
+    needs = {"c3": step_needs(c), "cf": fig_needs(in_order(pick_figures(c, 3)))}
+    out, shift = [], 0.0
+    for sid, f, st, du in SLOTS:
+        d = max(du, round(0.75 + sum(needs.get(sid, ())) + 0.005, 2))  # the beats run from 0.35 s to 0.4 s before the end
+        out.append((sid, f, round(st + shift, 2), d))
+        shift += d - du
+    return round(TOTAL + shift, 2), out
 
 
 def beats(sid, items, dur, start=0.35, ghost=True, T=None):
@@ -164,7 +211,7 @@ def c3(c, pal, d):
         {art}
         <div class="k pop" style="top: 1120px; font-size: {wrap_fit(st["d"], 66, 936, 2)}px; font-weight: 700; line-height: 1.25">{E(st["d"])}</div>
       </div>""")
-    T, js = beats("c3", steps, d - 0.4)  # the next scene covers the last 0.4 s
+    T, js = beats("c3", steps, d - 0.4, T=starts(0.35, d - 0.75, steps, step_needs(c)))  # the next scene covers the last 0.4 s
     js += [f'    tl.fromTo("#c3-b{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.7, ease: "power2.out", stagger: 0.04 }}, {t + 0.15:.2f});'
            for i, t in enumerate(T)]
     divs.append(f'<!-- process-beats: {" ".join(f"{t:.2f}" for t in T)} -->')  # one step at a time: the captions follow (narration.on_steps)
@@ -278,9 +325,7 @@ def cf(c, pal, d):
     for i, it in enumerate(items):
         bg = fl[(i + 2) % len(fl)]
         fg = ink(bg)
-        no, name = caption(it, i, 18)
-        if not it.get("no") or name.startswith("명세서"):
-            no, name = no if it.get("no") else f"{it['page']}쪽", "명세서 도면"
+        no, name = fig_name(it, i)
         divs.append(f"""
       <div class="beat" id="cf-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
         <div class="ghost" style="color: {fg}" data-layout-ignore>FIG</div>
@@ -288,7 +333,7 @@ def cf(c, pal, d):
         <div class="k pop" style="top: 320px; font-size: {fit(name, 92, 936)}px">{E(name)}</div>
         <div class="pop" style="position: absolute; left: 72px; right: 72px; top: 450px; height: 880px; background: #fff; border-radius: 12px; overflow: hidden"><img src="assets/fig/{E(it["file"])}" alt="명세서 도면 {i + 1}" style="position: absolute; inset: 24px; width: calc(100% - 48px); height: calc(100% - 48px); object-fit: contain" /></div>
       </div>""")
-    T, js = beats("cf", items, d - 0.4)
+    T, js = beats("cf", items, d - 0.4, T=starts(0.35, d - 0.75, items, fig_needs(items)))
     js += [f'    tl.fromTo("#cf-b{i} img", {{ scale: 0.94 }}, {{ scale: 1, duration: 1.6, ease: "power2.out" }}, {t:.2f});' for i, t in enumerate(T)]
     return page("cf", "".join(divs), "\n".join(js), fl[2])
 
@@ -368,13 +413,14 @@ SCENES = {"c1-hook": c1, "c2-headline": c2, "c3-process": c3, "c4-proof": c4, "c
 
 
 def index(c):
+    total, plan = slots(c)
     hosts = "\n".join(
         f'      <div id="{sid}" data-composition-id="{sid}" data-composition-src="compositions/{f}.html" data-start="{st}" data-duration="{du}" '
         f'data-track-index="{1 if i % 2 == 0 else 2}" data-track-kind="graphics" data-width="{W}" data-height="{H}" style="z-index: {i + 1}"></div>'
-        for i, (sid, f, st, du) in enumerate(SLOTS))
+        for i, (sid, f, st, du) in enumerate(plan))
     sfx = "\n".join(
         f'      <audio id="sfx-{i}" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="{st}" data-duration="0.55" data-track-index="{11 + i % 2}" data-volume="0.16"></audio>'
-        for i, (_, _, st, _) in enumerate(SLOTS) if i > 0)
+        for i, (_, _, st, _) in enumerate(plan) if i > 0)
     return f"""<!doctype html>
 <html lang="ko">
   <head>
@@ -389,7 +435,7 @@ def index(c):
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL}" data-width="{W}" data-height="{H}">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{total}" data-width="{W}" data-height="{H}">
 {hosts}
       <!-- audio -->
 {sfx}
@@ -421,12 +467,13 @@ def build(path, out_root="videos_c"):
     for fn in ("package.json", "hyperframes.json"):
         s = open(os.path.join(ROOT, "template", fn), encoding="utf-8").read().replace("__SLUG__", slug + "-c")
         open(os.path.join(out, fn), "w", encoding="utf-8").write(s)
-    for sid, f, st, du in SLOTS:
+    for sid, f, st, du in slots(c)[1]:
         open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(SCENES[f](c, pal, du))
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c))
     gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)
     copy_figures(c, out)
-    add_transitions(out, "C", SLOTS, round(SLOTS[-1][2] + SLOTS[-1][3], 2), 1080, 1920)  # end fade
+    total, plan = slots(c)
+    add_transitions(out, "C", plan, total, 1080, 1920)  # end fade
     print(slug, "built (C)")
     return out
 

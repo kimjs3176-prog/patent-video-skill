@@ -239,7 +239,7 @@ def speak(text):
     t = re.sub(r"(?<![A-Za-z])CRISPR(?:\s*[/-]\s*Cas\s*9)?(?![A-Za-z])", lambda m: "크리스퍼 카스나인" if "Cas" in m.group() else "크리스퍼", t)  # spelled out letter by letter
     # an equivalent written between the unit and its per-part (12 mg GAE/g: gallic acid equivalents per gram) moves after the
     # whole unit, so the per rules below read it: 그램당 12 밀리그램 GAE. Left as it was, the voice said 슬래시 g
-    t = re.sub(r"(?<![A-Za-z])((?:m|μ|µ|n)?g)\s+([A-Z]{1,3}E)\s*/\s*(100\s*g|kg|g|mL|L)(?![A-Za-z])", r"\1/\3 \2", t)
+    t = re.sub(r"(?<![A-Za-z])((?:m|μ|µ|n)?(?:g|mol|M))\s+([A-Z]{1,3}E|TEAC|[Tt]rolox)\s*/\s*(100\s*g|kg|g|100\s*mL|mL|L)(?![A-Za-z])", r"\1/\3 \2", t)
     t = re.sub(r"[φΦ⌀∅]\s*(?=\d)", "지름 ", t)  # φ20 mm
     t = re.sub(r"(\d\s*k?V)\s*/\s*(\d+(?:\.\d+)?)\s*(m?)A(?![A-Za-z])", lambda m: f"{m[1]}, {m[2]} {'밀리' if m[3] else ''}암페어", t)  # 12V/5A
     t = re.sub(r"(?<![A-Za-z])(?:dna|rna|mrna|pcr|rt-pcr|led)(?![A-Za-z])", lambda m: m[0].upper().replace("MRNA", "mRNA"), t)  # small letters are not spelled out
