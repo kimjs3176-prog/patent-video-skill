@@ -948,12 +948,13 @@ def s7(c, pal):
 """
 
 
-def index(c):
+def index(c, plan=None):
+    slots, total = plan or (SLOTS, TOTAL)
     hosts = "\n".join(
         f'      <div id="{sid}" data-composition-id="{sid}" data-composition-src="compositions/{f}.html" data-start="{st}" data-duration="{du}" '
         f'data-track-index="{1 if i % 2 == 0 else 2}" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: {i + 1}"></div>'
-        for i, (sid, f, st, du) in enumerate(SLOTS))
-    sfx = [(st, "whoosh-short.mp3" if i % 2 else "whoosh-cinematic.mp3", 0.55 if i % 2 else 5.52) for i, (_, _, st, _) in enumerate(SLOTS)]
+        for i, (sid, f, st, du) in enumerate(slots))
+    sfx = [(st, "whoosh-short.mp3" if i % 2 else "whoosh-cinematic.mp3", 0.55 if i % 2 else 5.52) for i, (_, _, st, _) in enumerate(slots)]
     sfx_html = "\n".join(
         f'      <audio id="sfx-{i}" class="clip" src="assets/sfx/{f}" data-start="{st}" data-duration="{d}" data-track-index="{11 + i % 2}" data-volume="0.16"></audio>'
         for i, (st, f, d) in enumerate(sfx))
@@ -971,7 +972,7 @@ def index(c):
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL}" data-width="1920" data-height="1080">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{total}" data-width="1920" data-height="1080">
 {hosts}
 
       <!-- audio -->
@@ -1016,13 +1017,18 @@ def build(path):
     scenes = {"s1-teaser": s1(c, pal), "s2-reveal": s2(c, pal), "s3-process": s3(c, pal),
               "s4-proof": s4_anatomy(c, pal) if c["proof"].get("kind") == "anatomy" else s4_stats(c, pal),
               "sf-figures": sf(c, pal), "s5-features": s5(c, pal), "s6-apps": s6(c, pal), "s7-outro": s7(c, pal)}
+    import explain  # it imports build
+    total, slots = explain.swap(c, TOTAL, SLOTS)
+    if explain.on(c):  # a moving picture of the key condition in the place of the drawings
+        scenes[explain.FILE] = explain.scene("A", c, pal, next(du for _, f, _, du in slots if f == explain.FILE))
+        del scenes["sf-figures"]
     for name, body in scenes.items():
         open(os.path.join(out, "compositions", name + ".html"), "w", encoding="utf-8").write(body)
-    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c))
+    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c, (slots, total)))
     gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)
     from visuals import add_transitions, copy_figures
     copy_figures(c, out)
-    add_transitions(out, "A", SLOTS, TOTAL, 1920, 1080)
+    add_transitions(out, "A", slots, total, 1920, 1080)
     print(slug, "built")
     return out
 

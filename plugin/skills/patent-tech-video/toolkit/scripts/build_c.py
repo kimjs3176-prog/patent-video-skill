@@ -10,6 +10,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import explain  # noqa: E402
 import gsapjs  # noqa: E402
 from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
 from figtext import caption  # noqa: E402
@@ -122,7 +123,7 @@ def slots(c):
         d = max(du, round(0.75 + sum(needs.get(sid, ())) + 0.005, 2))  # the beats run from 0.35 s to 0.4 s before the end
         out.append((sid, f, round(st + shift, 2), d))
         shift += d - du
-    return round(TOTAL + shift, 2), out
+    return explain.swap(c, round(TOTAL + shift, 2), out)
 
 
 def beats(sid, items, dur, start=0.35, ghost=True, T=None):
@@ -468,7 +469,7 @@ def build(path, out_root="videos_c"):
         s = open(os.path.join(ROOT, "template", fn), encoding="utf-8").read().replace("__SLUG__", slug + "-c")
         open(os.path.join(out, fn), "w", encoding="utf-8").write(s)
     for sid, f, st, du in slots(c)[1]:
-        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(SCENES[f](c, pal, du))
+        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(explain.scene("C", c, pal, du) if f == explain.FILE else SCENES[f](c, pal, du))
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c))
     gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)
     copy_figures(c, out)

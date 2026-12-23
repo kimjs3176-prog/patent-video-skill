@@ -807,7 +807,7 @@ def fig_boxes(k, x0, y0, W, H, gap=20):
 
 # seconds into a scene when the style's cover hides the whole frame: the scene comes in then, in one step. Fading in from the
 # start, it showed through the last one before the cover closed (dark scene, grey, cover, light scene in half a second)
-COVERED = {"D": 0.25, "E": 0.24, "F": 0.14, "G": 0.27, "H": 0.29, "I": 0.26, "J": 0.0}
+COVERED = {"D": 0.25, "E": 0.24, "F": 0.14, "G": 0.27, "H": 0.29, "I": 0.26, "J": 0.0, "K": 0.24}
 _ENTER = re.compile(r'tl\.fromTo\("#([\w-]+)-in", \{ opacity: 0, scale: 1\.02 \}, \{ opacity: 1, scale: 1, duration: 0\.4, ease: "power3\.out" \}, 0\);')
 
 
@@ -973,6 +973,16 @@ def transitions(style, slots, total, w=1920, h=1080, pal=None):
             js += [f'    tl.set("#tx-j", {{ xPercent: 101 }}, {t - 0.34:.2f});',
                    f'    tl.to("#tx-j", {{ xPercent: -2, duration: 0.32, ease: "power3.in" }}, {t - 0.32:.2f});',
                    f'    tl.to("#tx-j", {{ xPercent: -106, duration: 0.3, ease: "power3.out" }}, {t + 0.04:.2f});']
+    elif style == "K":  # a huge cube rises past the camera: its top, then its two lit faces, then away overhead
+        a, b = pal or ("#4f9bff", "#dcebf7")
+        body = (f'<div id="tx-q" data-layout-allow-overflow style="position: absolute; left: 0; top: 0; width: 100%; height: 170%"><svg width="{w}" height="{h * 1.7:.0f}" viewBox="0 0 {w} {h * 1.7:.0f}" style="display: block">'
+                f'<path d="M0 {h * .3:.0f}L{w / 2} 0L{w} {h * .3:.0f}L{w / 2} {h * .6:.0f}z" fill="{b}" /><path d="M0 {h * .3:.0f}L{w / 2} {h * .6:.0f}V{h * 1.7:.0f}L0 {h * 1.4:.0f}z" fill="{a}" />'
+                f'<path d="M{w} {h * .3:.0f}L{w / 2} {h * .6:.0f}V{h * 1.7:.0f}L{w} {h * 1.4:.0f}z" fill="{a}" /><path d="M{w} {h * .3:.0f}L{w / 2} {h * .6:.0f}V{h * 1.7:.0f}L{w} {h * 1.4:.0f}z" fill="#0b1626" opacity="0.18" /></svg></div>')
+        js = ['    gsap.set("#tx-q", { yPercent: 60 });']  # of its own height: 60 % = just under the frame
+        for t in cuts:
+            js += [f'    tl.set("#tx-q", {{ yPercent: 60 }}, {t - 0.12:.2f});',
+                   f'    tl.to("#tx-q", {{ yPercent: -20, duration: 0.36, ease: "power3.in" }}, {t - 0.1:.2f});',
+                   f'    tl.to("#tx-q", {{ yPercent: -102, duration: 0.34, ease: "power3.out" }}, {t + 0.26:.2f});']
     elif style == "D":  # mint wash: a pale panel rises with a rounded edge, then lifts away
         body = ('<div id="tx-m" data-layout-allow-overflow style="position: absolute; left: -5%; right: -5%; top: 0; height: 115%; background: #e8f3ec; border-radius: 0 0 50% 50% / 0 0 12% 12%"></div>')
         js = ['    gsap.set("#tx-m", { yPercent: 101 });']
