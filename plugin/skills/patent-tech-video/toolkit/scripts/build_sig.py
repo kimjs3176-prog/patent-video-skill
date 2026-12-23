@@ -23,6 +23,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
+import optscenes  # noqa: E402
 import sigcheck  # noqa: E402
 import build as A  # noqa: E402
 from build import E, PALETTES, ROOT, fit, gtext, rgba, step_mark  # noqa: E402
@@ -1127,6 +1128,7 @@ SIG = {"jr-route": j_route, "jj-journey": j_journey, "lp-parts": l_parts, "lr-ru
 import build_sig_types as _types  # noqa: E402  (formula · lineage · claim)
 
 SIG.update(_types.SCENES)
+SIG["cq-quote"] = optscenes.quote_scene_a
 
 
 def narrative(c):
@@ -1146,6 +1148,8 @@ def narrative(c):
         mid.append(("s5", "s5-features", 7.0))
     elif kind in ("formula", "lineage", "claim"):
         mid = _types.narrative_mid(sg)
+        if kind == "claim" and optscenes.quote_on(c):  # the claim's own sentence, before its anatomy
+            mid.insert(0, ("cq", "cq-quote", optscenes.quote_len(c)))
     else:
         rk = sg["result"]["kind"]
         mid = [("qp", "qp-problem", 6.0), ("qs", "qs-primers", round(min(16.0, max(12.0, 2.6 + 1.9 * len(sg["primers"]))), 1))]

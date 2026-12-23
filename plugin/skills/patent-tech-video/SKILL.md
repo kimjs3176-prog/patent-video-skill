@@ -177,6 +177,7 @@ python -I tools/extract_figs.py --all                           # 평소에는 �
 - 수치는 명세서 그대로. 계산한 배수·감소율을 새로 만들지 않는다. 그래프만 있는 결과는 막대 없이 아이콘 항목으로.
 - 수치가 없는 장치·시스템 특허는 `proof.kind = "anatomy"`로, 부호가 보이는 도면을 고르고 부품마다 도면 부호를 `ref`로 넣는다(확인된 것만).
 - 명세서 모순·오기는 더 타당한 쪽을 쓰고 `notes`에 한 줄 남긴다(나중에 목록 엑셀의 검토 메모가 된다).
+- 선택 장면(CONTENT_SPEC "선택 장면"): 장치 특허의 선 도면은 `proof.look: "blueprint"`(청사진+돋보기, A·D·E·G), 청구항을 쉬운 말로 풀 때는 `quote`(형광펜, A 청구항 구성형·I).
 - 자막 대본 `narration`(hook·overview·process·proof·figures·features·apps)을 화면 글자를 보완하는 문장으로 쓴다(CONTENT_SPEC "자막 대본"의 글자 수 한도). 비었거나 빠진 항목은 단순 자동 대본으로 채운다. 엔딩에는 자막이 없으므로 outro는 쓰지 않아도 된다.
 - 자동 선별에서 A로 나온 특허(또는 템플릿 S를 고른 때)는 `signature` 블록(유형별 데이터, CONTENT_SPEC "시그니처 장면")을 명세서·도면을 보고 쓴다. 도면 좌표는 도면을 직접 확인해서.
   유형은 journey(식품·공정)·loop(장치)·sequence(프라이머·진단)·formula(조성물·추출물: 배합 → 효능)·lineage(품종·선발 균주: 계보 → 형질)와

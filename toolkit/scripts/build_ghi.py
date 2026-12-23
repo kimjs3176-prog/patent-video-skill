@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
+import optscenes  # noqa: E402
 import figtext  # noqa: E402
 from build import beat_mark, step_mark, line_count, name_size, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, tint, up  # noqa: E402
@@ -189,6 +190,8 @@ def g3(c, pal, d):
 
 
 def g4(c, pal, d):
+    if optscenes.blueprint_on(c):
+        return optscenes.blueprint("g4", c, d)
     pr = c["proof"]
     grid, gjs = g_grid("g4", (120,))
     css = g_css() + f"""
@@ -1142,7 +1145,7 @@ def build(tpl, path):
     out = build_def.build(tpl, path)
     c = clean_steps(json.load(open(path, encoding="utf-8")))
     copy_figures(c, out)
-    w, h, total, slots, _, _ = build_def.TEMPLATES[tpl]
+    w, h, total, slots, _, _ = build_def.plan_for(tpl, c)
     core, _, node = h_cols(c)
     add_transitions(out, tpl, slots, total, w, h, (core, node))
     return out  # fonts (incl. the I serif, from assets/fonts_serif) are subset in by postprocess.run

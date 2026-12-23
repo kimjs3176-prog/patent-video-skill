@@ -753,6 +753,7 @@ def row_figures(c):
 def copy_figures(c, out):
     """Copy every usable figure into <out>/assets/fig (templates pick 2, 3 or 4 of them, and the picks differ), without the
     paper around the ink."""
+    import optscenes
     import shutil
     import subprocess
     figs = pick_figures(c, 99)
@@ -762,6 +763,7 @@ def copy_figures(c, out):
         box = f.get("crop")
         if not box or subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-vf", "crop={2}:{3}:{0}:{1}".format(*box), "-frames:v", "1", "-q:v", "2", dst]).returncode:
             shutil.copy(src, dst)
+    optscenes.write_ink(c, out)  # the anatomy drawing's lines, when it is shown as a blueprint
     return figs
 
 

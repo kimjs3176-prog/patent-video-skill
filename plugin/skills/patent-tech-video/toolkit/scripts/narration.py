@@ -40,6 +40,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import optscenes  # noqa: E402
 from build import AUDIO_MARK, ROOT, contact, contact_label  # noqa: E402
 from visuals import pick_figures  # noqa: E402
 # the titles template S puts on screen when a content leaves them out (l_run, l_path, q_ct/q_tubes/q_gel, q_problem): voiced
@@ -53,13 +54,14 @@ ST_FALLBACK = {"F": EDGE_VOICE, "M": "ko-KR-InJoonNeural"}  # edge-tts voice of 
 GOOGLE_VOICE = "ko-KR-Chirp3-HD-Aoede"  # natural narrator voice (female, calm) when a Google key is available
 GOOGLE_TTS = "https://texttospeech.googleapis.com/v1/text:synthesize"
 SILENT = {"outro"}  # the ending is never voiced
-ORDER = ["hook", "overview", "process", "proof", "figures", "features", "apps", "outro"]
+ORDER = ["hook", "overview", "process", "proof", "figures", "quote", "features", "apps", "outro"]
 KEYS = {
     "hook": ("teaser", "cover", "hook", "hero", "open", "front"),
     "overview": ("reveal", "summary", "headline", "split", "brief", "name", "title"),
     "process": ("process", "timeline", "flow", "steps", "wave", "how"),
     "proof": ("proof", "results", "chart"),
     "figures": ("figures",),
+    "quote": ("quote",),  # optscenes: the claim's own sentence, highlighted
     "features": ("features", "tiles", "effects", "points", "grid", "cards", "facts"),
     "apps": ("apps", "uses", "outlook", "network", "index"),
     "outro": ("outro", "end", "colophon"),
@@ -814,12 +816,21 @@ def auto_script(c):
         "overview": f'{c["institute"]}{"에서" if c.get("institute") else ""} 개발한 {_clean(c["sub"])}입니다.',
         "process": _flow([_clean(s["n"]) for s in steps]),
         "proof": proof,
+        **({"quote": quote_line(c)} if optscenes.quote_on(c) else {}),
         "figures": "명세서 도면으로 구조를 살펴봅니다." if pr.get("kind") == "anatomy" else "명세서에 실린 도면입니다.",
         "features": (f'{feats[0]}, 그리고 {josa(feats[1], "이가")} 이 기술의 강점입니다.' if len(feats) > 1
                      else f'{josa(_clean(c["features"].get("title", "핵심 특장점")), "을를")} 정리했습니다.'),
         "apps": f'{", ".join(a["n"] for a in c["apps"][:3])} 같은 분야에 활용할 수 있습니다.',
         "outro": f'{josa(contact_label(c), "은는")} {contact(c)}입니다.',
     }
+
+
+def quote_line(c):
+    """The plain words the scene writes beside the claim: sentences one after another, names in one sentence."""
+    no, said = c["quote"]["claim"], [_clean(m["n"]).rstrip(".") for m in c["quote"]["marks"]]
+    if all(s.endswith("다") for s in said):
+        return f"청구항 {no}, 쉬운 말로 풀면 이렇습니다. " + " ".join(s + "." for s in said)
+    return f'청구항 {no}의 핵심은 {", ".join(said)}입니다.'
 
 
 def auto_extra(c):
@@ -943,6 +954,9 @@ def auto_sig_script(c):
     if sg.get("steps") and sg.get("type") == "lineage":
         out["tree"] = f'{josa(sg.get("variety", "신품종"), "은는")} {sg["steps"][0]["l"]}에서 출발해, {sg["steps"][-1]["l"]}까지 거쳐 선발했습니다.'
     if sg.get("type") == "claim":
+        if optscenes.quote_on(c):
+            said = (c.get("narration") or {}).get("quote")
+            out["quote"] = said if has_words(said) else quote_line(c)
         cl = sg["claim"]
         feat = ", ".join(cl["elements"][i]["n"] for i in cl["feature"]["idx"])
         out["anatomy"] = (f'청구항 {cl["no"]}의 {josa(cl["preamble"], "은는")} {josa(", ".join(e["n"] for e in cl["elements"][:4]), "으로로")} 이루어집니다. '
@@ -1294,7 +1308,7 @@ def assign(slots, script, merged=None):
         if sec in have:
             texts[sec] = (texts.get(sec, "") + " " + line).strip()
             continue
-        if sec == "figures":
+        if sec in ("figures", "quote"):
             continue
         prev = next((p for p in reversed(ORDER[:ORDER.index(sec)]) if p in have), None)
         nxt = next((p for p in ORDER[ORDER.index(sec) + 1:] if p in have), None)

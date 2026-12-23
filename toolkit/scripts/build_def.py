@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
+import optscenes  # noqa: E402
 from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
@@ -283,6 +284,8 @@ def d3(c, pal, d):
 
 
 def d4(c, pal, d):
+    if optscenes.blueprint_on(c):
+        return optscenes.blueprint("d4", c, d)
     a1, a2, a3 = pal
     pr = c["proof"]
     css = d_css(pal) + f"""
@@ -748,8 +751,17 @@ TEMPLATES = {
 TEMPLATES["E"] = TEMPLATES["D"][:5] + (NAVY["#08190f"],)
 
 
+def plan_for(tpl, c):
+    """TEMPLATES[tpl] for this content: I with a claim to quote (optscenes) has it in the place of its drawings' scene."""
+    w, h, total, slots, scenes, bg = TEMPLATES[tpl]
+    if tpl == "I" and optscenes.quote_on(c):
+        total, slots = optscenes.slots_i(c, total, slots)
+        scenes = {**scenes, "iq-quote": optscenes.quote_scene_i}
+    return w, h, total, slots, scenes, bg
+
+
 def index(c, tpl):
-    w, h, total, slots, _, bg = TEMPLATES[tpl]
+    w, h, total, slots, _, bg = plan_for(tpl, c)
     hosts = "\n".join(
         f'      <div id="{sid}" data-composition-id="{sid}" data-composition-src="compositions/{f}.html" data-start="{st}" data-duration="{du}" '
         f'data-track-index="{1 if i % 2 == 0 else 2}" data-track-kind="graphics" data-width="{w}" data-height="{h}" style="z-index: {i + 1}"></div>'
@@ -787,8 +799,8 @@ def index(c, tpl):
 
 def build(tpl, path):
     tpl = tpl.upper()
-    w, h, total, slots, scenes, _ = TEMPLATES[tpl]
     c = clean_steps(json.load(open(path, encoding="utf-8")))
+    w, h, total, slots, scenes, _ = plan_for(tpl, c)
     pal = PALETTES.get(c.get("palette", "blue"), PALETTES["blue"])
     slug = f'{int(c["order"]):03d}-{c["appno"]}'
     out = os.path.join(ROOT, "videos_" + tpl.lower(), slug)
