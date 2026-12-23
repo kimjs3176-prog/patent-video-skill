@@ -298,6 +298,20 @@ class Engine(unittest.TestCase):
             self.assertIn(f'tl.set("#c3-b{i}", {{ visibility: "hidden" }}', js)
         self.assertNotIn('tl.set("#c3-b2"', js)  # the last one stays to the end
 
+    def test_template_c_holds_a_line_until_it_is_read(self):
+        import build_c
+        items, needs = [{"n": "가"}] * 3, [build_c.need("가"), build_c.need("버섯·유지·글루텐·전분 혼합"), build_c.need("가")]
+        self.assertGreater(needs[1], 1.5)
+        self.assertGreater(build_c.need("40~60℃에서 말려 가루로"), 1.5)
+        T = build_c.starts(0.35, 4.3, items, needs)
+        self.assertGreaterEqual(round(T[2] - T[1], 2), round(needs[1], 2) - 0.01)
+        self.assertEqual(build_c.starts(0.35, 9, items, needs), build_c.reading_starts(0.35, 9, items))  # enough time: unchanged
+        c = {"proof": {}, "process": {"steps": [{"n": "섞기", "d": "버섯·유지·글루텐·전분·소금·물 혼합"}] * 6}}
+        with unittest.mock.patch.object(build_c, "pick_figures", return_value=[]):
+            total, plan = build_c.slots(c)
+        self.assertAlmostEqual(total - build_c.TOTAL, plan[2][3] - build_c.SLOTS[2][3], 2)
+        self.assertAlmostEqual(plan[-1][2] + plan[-1][3], total, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

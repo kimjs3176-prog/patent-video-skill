@@ -64,7 +64,7 @@ _FOOD = [(re.compile(k), v) for k, v in (
     ("(?<![가-힣])햄(?![가-힣]*버거|스터)|베이컨|육포|육가공|육제품|(?:(?<![가-힣])소|돼지|닭|오리|양념|건조) ?고기|배양육|돈육|우육|(?<![가-힣])(?:한우|돈)(?:육|고기)|식육|숙성육|돈가스|떡갈비|스테이크|패티", ("kitchen", "meat", "researcher")),
     ("음료|주스|스무디|두유|식혜|에이드|착즙", ("kitchen", "juice", "researcher")),
     ("식빵|제빵|베이커리|(?<![가-힣])빵|쌀빵|케이크|카스텔라", ("kitchen", "bread", "researcher")))]
-_FOOD_HEROES = ("bowl", "cookpot", "fork", "bread", "cup", "beer", "bottle", "meat")
+_FOOD_HEROES = ("bowl", "cookpot", "fork", "bread", "cup", "beer", "bottle", "meat", "sausage")
 _CROP = [(re.compile(k), v) for k, v in (("딸기", "strawberry"), ("토마토", "tomato"), ("(?<!후)고추(?!장|냉이|잠자리)|파프리카|피망", "pepper"), ("배추|양배추|김장채소", "cabbage"),
     ("(?<![가-힣])(?:참외|멜론)", "melon"), ("수박", "watermelon"), ("인삼|수삼|새싹삼|홍삼|산양삼|묘삼|도라지|더덕", "ginseng"), ("감자(?!탕|칩)|고구마", "potato"),
     ("국화|장미|백합|카네이션|거베라|튤립|프리지아|호접란|심비디움|화훼|절화(?!제)|분화(?=[ ,·의용]|$)", "flower"))]

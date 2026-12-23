@@ -443,6 +443,8 @@ def clean_steps(c):
     for s in c.get("process", {}).get("steps", []):
         if not is_value(s.get("big")):
             s["word"], s["big"], s["u"] = s.get("big", ""), "", ""
+    if c.get("hero") == "meat" and re.search("소시지|소세지|콩 ?고기|식물성 ?고기|대체육", f"{c.get('title')} {c.get('name')}"):
+        c["hero"] = "sausage"  # often made without meat: a leg of meat over "고기 없이" contradicts it (illust.py draws the same)
     pr = c.get("proof")
     for it in (pr.get("items") or [] if isinstance(pr, dict) else []):
         bars = [b for b in it.get("bars") or [] if isinstance(b, dict) and isinstance(b.get("v"), (int, float))]

@@ -37,7 +37,7 @@ WORDS = [(t, n, why, re.compile(rx)) for t, n, why, rx in (
     ("I", 5, "신품종·시험 결과", r"신품종|품종|육종|교배|계통"),
     ("I", 3, "평가·분석 방법", r"평가|분석|검정|측정\s?방법|정량"))]
 FAMILIAR = {"rice": "쌀·곡물", "bowl": "음식", "beer": "술", "cup": "음료", "mushroom": "버섯", "fish": "수산물", "animal": "가축", "bee": "꿀벌",
-            "bread": "빵", "milk": "우유", "egg": "달걀", "meat": "고기", "apple": "과일", "carrot": "채소"}
+            "bread": "빵", "milk": "우유", "egg": "달걀", "meat": "고기", "sausage": "소시지", "apple": "과일", "carrot": "채소"}
 
 
 def facts(c):
