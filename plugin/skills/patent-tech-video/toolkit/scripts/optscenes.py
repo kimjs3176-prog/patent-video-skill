@@ -1,0 +1,410 @@
+"""Two optional scenes, asked for in the content; a video whose content asks for neither is built as before.
+
+proof.look = "blueprint" (kind anatomy; A, D, E, G)
+    The anatomy scene as a blueprint: the drawing's own lines in white on blue, and a magnifier that goes from part to part
+    while the matching row of the parts list lights up. Line drawings only (figtrace.is_line_art): a photo keeps the usual scene.
+quote = {"claim": 1, "text": "…", "title": "", "marks": [{"t": "…", "n": "…", "s": "…"}, …]}   (A with signature.type claim, I)
+    The claim as it is written on a white page. A highlighter runs over two or three phrases, and what each means in plain words is
+    written beside it. text and marks[].t are the claim's own words (problems() compares them with the gazette); "…" stands for
+    what was left out, and reference numerals in brackets may be left out.
+"""
+import json
+import os
+import re
+import subprocess
+
+import build as A
+from build import E, ROOT, em_width, fit
+
+BLUE, INK, PALE, AMBER = "#0d3159", "#e2f0ff", "#a9c8e8", "#ffc94d"
+YELLOW = "#ffd21f"
+LOOKS = ("blueprint",)
+QUOTE_NOTE = "쉬운 말은 이해를 돕는 풀이이며, 권리범위는 청구항 원문을 따릅니다."
+MONO = ('    @font-face { font-family: "PlexMono"; src: url("assets/fonts/ref/IBMPlexMono-500.woff2") format("woff2"); font-weight: 500; '
+        'unicode-range: U+0000-00FF, U+2000-206F; }')
+SERIF = '    @font-face { font-family: "NotoSerifKR"; src: url("assets/fonts/serif/NotoSerifKR-VF.ttf") format("truetype"); font-weight: 200 900; }'
+
+
+def _figure(c):
+    return os.path.join(ROOT, "data", "patents", str(c["appno"]), str(c["proof"].get("figure") or ""))
+
+
+def _placed(p):
+    return isinstance(p, dict) and all(isinstance(p.get(k), (int, float)) for k in ("x", "y"))
+
+
+def _line_art(path):
+    try:
+        import figtrace
+        return bool(figtrace.is_line_art(figtrace.load_gray(path)))
+    except Exception:  # no such file, not a picture, no ffmpeg: the usual scene says so in its own way
+        return False
+
+
+# ----------------------------------------------------------------------- blueprint
+def why_not_blueprint(c):
+    """Why the blueprint look cannot be used although the content asks for it ('' when it can, or was not asked for)."""
+    pr = c.get("proof") or {}
+    if pr.get("look") != "blueprint":
+        return ""
+    if pr.get("kind") != "anatomy":
+        return "proof.kind가 anatomy일 때만"
+    if sum(_placed(p) for p in (pr.get("parts") or [])[:6]) < 2:
+        return "위치(x·y)가 있는 부품이 2개 이상 있어야"
+    return "" if _line_art(_figure(c)) else "선으로 그린 도면만(사진·음영 그림은 제외)"
+
+
+def blueprint_on(c):
+    return (c.get("proof") or {}).get("look") == "blueprint" and not why_not_blueprint(c)
+
+
+def _ink_name(c):
+    return "ink-" + os.path.splitext(os.path.basename(str(c["proof"]["figure"])))[0] + ".png"
+
+
+def _crop(c):
+    """((x, y, w, h), (W, H)): the part of the drawing that is drawn on, whole when a part's position lies outside it."""
+    from visuals import _dims, _paper_crop
+    path = _figure(c)
+    W, H = _dims(path)
+    box = _paper_crop(path) or (0, 0, W, H)
+    x, y, w, h = box
+    if any(not (x <= p["x"] * W <= x + w and y <= p["y"] * H <= y + h) for p in c["proof"]["parts"][:6] if _placed(p)):
+        box = (0, 0, W, H)
+    return box, (W, H)
+
+
+def write_ink(c, out):
+    """assets/fig/ink-<figure>.png: the drawing's lines alone, pale blue on nothing (its darkness as the opacity)."""
+    if not blueprint_on(c):
+        return
+    (x, y, w, h), _ = _crop(c)
+    dst = os.path.join(out, "assets", "fig", _ink_name(c))
+    vf = (f"[0]crop={w}:{h}:{x}:{y},format=gray,lutyuv=y='clip((235-val)*1.25,0,255)'[a];"
+          f"color=c=0x{INK[1:]}:s={w}x{h},format=rgb24[c];[c][a]alphamerge,format=rgba")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", _figure(c), "-filter_complex", vf, "-frames:v", "1", dst], check=True)
+
+
+def _accent(title, color):
+    """The part after '|' in the accent colour, as the templates write their titles."""
+    a, _, b = str(title).partition("|")
+    return E(a) + (f'<span style="color: {color}">{E(b)}</span>' if b else "")
+
+
+def blueprint(sid, c, d, enter=None):
+    """The whole scene file. enter: the template's own entry (A's slanted wipe), else the short fade of D, E and G."""
+    pr = c["proof"]
+    parts = pr["parts"][:6]
+    n = len(parts)
+    (cx, cy, cw, ch), (W, H) = _crop(c)
+    # the list is as wide as its longest line, the drawing gets the rest
+    need = max(max(em_width(p.get("d") or "") * 28, em_width(p["n"]) * 34 + (em_width(str(p.get("ref") or "")) * 32 + 30)) for p in parts)
+    lw = round(min(600, max(390, need + 24)))
+    lx = 1846 - lw
+    bx, by, bw, bh = 84, 236, lx - 60 - 84, 672
+    s = min(bw / cw, bh / ch)
+    iw, ih = cw * s, ch * s
+    ox, oy = bx + (bw - iw) / 2, by + (bh - ih) / 2
+    R = 165
+    zoom = min(2.4, max(1.9, 2 * R / max(1, min(iw, ih)) * 1.3))
+    pos = [(ox + (p["x"] * W - cx) * s, oy + (p["y"] * H - cy) * s) if _placed(p) else None for p in parts]
+
+    def lens(p):  # the glass stays on the sheet; the part is always in its middle
+        px, py = p
+        return {"x": round(min(max(px - R, 60), lx - 40 - 2 * R)), "y": round(min(max(py - R, by - 8), 916 - 2 * R))}, \
+               {"x": round(R - 4 - (px - ox) * zoom), "y": round(R - 4 - (py - oy) * zoom)}
+    pitch = min(150, 672 / n)
+    top = by + (672 - n * pitch) / 2
+    rows = "".join(
+        f'<div class="bp-row" id="{sid}-r{i}" style="top: {top + i * pitch:.0f}px; height: {pitch:.0f}px"><u id="{sid}-u{i}"></u>'
+        f'<div class="n">{E(p["n"])}' + (f'<i>{E(str(p["ref"]))}</i>' if p.get("ref") not in (None, "") else "") + f'</div><div class="d">{E(p.get("d") or "")}</div></div>'
+        for i, p in enumerate(parts))
+    dots = "".join(f'<div class="bp-dot" id="{sid}-m{i}" style="left: {p[0] - 13:.0f}px; top: {p[1] - 13:.0f}px"></div>' for i, p in enumerate(pos) if p)
+    no = re.search(r"도\s*(\d+[a-z]?)", str(pr.get("figcap") or ""))
+    title = pr.get("title") or "핵심 |구성"
+    ink = f'assets/fig/{E(_ink_name(c))}'
+    lab = str(c.get("patlabel") or "등록특허")
+    cells = [("도면", pr.get("figcap") or "대표 도면"), ("발명의 명칭", c["title"]), ("등록번호" if lab.startswith("등록") else "공개번호", c["regno"])]
+    block = "".join(f'<div><small>{E(k)}</small><b>{E(v)}</b></div>' for k, v in cells)
+    css = MONO + f"""
+    #{sid}-in {{ background: {BLUE}; color: {INK}; }}
+    #{sid}-grid {{ position: absolute; inset: 0 0 -160px 0; background-image: linear-gradient({A.rgba(INK, 0.1)} 1px, transparent 1px), linear-gradient(90deg, {A.rgba(INK, 0.1)} 1px, transparent 1px),
+      linear-gradient({A.rgba(INK, 0.045)} 1px, transparent 1px), linear-gradient(90deg, {A.rgba(INK, 0.045)} 1px, transparent 1px); background-size: 150px 150px, 150px 150px, 30px 30px, 30px 30px; }}
+    #{sid}-frame {{ position: absolute; left: 44px; right: 44px; top: 80px; bottom: 52px; border: 2px solid {A.rgba(INK, 0.55)}; }}
+    #{sid}-eye {{ position: absolute; left: 84px; top: 104px; font-family: "PlexMono", "Pretendard", monospace; font-size: 28px; font-weight: 500; letter-spacing: 0.08em; color: {AMBER}; }}
+    #{sid}-title {{ position: absolute; left: 82px; top: 142px; font-size: {fit(str(title).replace("|", ""), 58, 1700)}px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }}
+    #{sid}-fig {{ position: absolute; left: {ox:.0f}px; top: {oy:.0f}px; width: {iw:.0f}px; height: {ih:.0f}px; }}
+    #{sid}-fig img {{ display: block; width: 100%; height: 100%; }}
+    .bp-dot {{ position: absolute; width: 26px; height: 26px; border-radius: 50%; border: 4px solid {AMBER}; background: {A.rgba(BLUE, 0.6)}; }}
+    #{sid}-lens {{ position: absolute; left: 0; top: 0; width: {2 * R}px; height: {2 * R}px; border-radius: 50%; border: 4px solid {AMBER}; background: #0a2747; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }}
+    #{sid}-lens img {{ position: absolute; left: 0; top: 0; width: {iw * zoom:.0f}px; height: {ih * zoom:.0f}px; max-width: none; }}
+    .bp-row {{ position: absolute; left: {lx}px; width: {lw}px; padding-top: 15px; border-top: 2px solid {A.rgba(INK, 0.32)}; }}
+    .bp-row u {{ position: absolute; left: 0; top: -4px; width: 100%; height: 5px; background: {AMBER}; transform-origin: 0% 50%; }}
+    .bp-row .n {{ display: flex; justify-content: space-between; align-items: baseline; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }}
+    .bp-row .n i {{ font-family: "PlexMono", "Pretendard", monospace; font-style: normal; font-size: 30px; font-weight: 500; letter-spacing: 0; color: {AMBER}; }}
+    .bp-row .d {{ margin-top: 3px; font-size: 28px; font-weight: 500; color: {PALE}; white-space: nowrap; }}
+    #{sid}-tb {{ position: absolute; right: 44px; bottom: 52px; display: flex; border: 2px solid {A.rgba(INK, 0.55)}; background: {BLUE}; }}
+    #{sid}-tb div {{ max-width: 1040px; padding: 8px 26px 10px; border-left: 2px solid {A.rgba(INK, 0.35)}; overflow: hidden; }}
+    #{sid}-tb div:first-child {{ border-left: none; }}
+    #{sid}-tb small {{ display: block; font-size: 28px; line-height: 1.25; font-weight: 500; color: {PALE}; white-space: nowrap; }}
+    #{sid}-tb b {{ display: block; font-size: 28px; line-height: 1.3; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}"""
+    body = f"""
+      <div id="{sid}-grid" data-layout-ignore></div><div id="{sid}-frame" data-layout-ignore></div>
+      <div id="{sid}-eye">{"FIG. " + no.group(1) + " / " if no else ""}{E(pr.get("eyebrow") or "ANATOMY")}</div>
+      <div id="{sid}-title">{_accent(title, AMBER)}</div>
+      <div id="{sid}-fig"><img src="{ink}" alt="{E(pr.get("figcap") or "대표 도면")}" /></div>
+      {dots}{rows}
+      <div id="{sid}-lens" data-layout-allow-overflow><img id="{sid}-zoom" src="{ink}" alt="" /></div>
+      <div id="{sid}-tb">{block}</div>
+"""
+    t0, end = 2.2, d - 1.9
+    step = (end - t0) / n
+    seen = [i for i, p in enumerate(pos) if p]
+    first = lens(pos[seen[0]])
+    js = [f'    tl.fromTo(["#{sid}-eye", "#{sid}-title"], {{ opacity: 0, y: 22 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);',
+          f'    tl.fromTo("#{sid}-fig", {{ clipPath: "inset(0% 100% 0% 0%)" }}, {{ clipPath: "inset(0% 0% 0% 0%)", duration: 1.7, ease: "power2.inOut" }}, 0.3);',
+          '    tl.fromTo(".bp-row", { opacity: 0 }, { opacity: 0.6, duration: 0.5, ease: "power1.out", stagger: 0.07 }, 1.0);',
+          f'    tl.fromTo("#{sid}-tb", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5, ease: "power1.out" }}, 1.3);',
+          '    tl.fromTo(".bp-dot", { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.7)", stagger: 0.07 }, 1.5);',
+          '    tl.set(".bp-row u", { scaleX: 0 }, 0);',
+          f'    tl.set("#{sid}-lens", {json.dumps(first[0])}, 0);', f'    tl.set("#{sid}-zoom", {json.dumps(first[1])}, 0);']
+    for i in range(n):
+        t = t0 + i * step
+        if pos[i]:
+            a, b = lens(pos[i])
+            if i == seen[0]:
+                js.append(f'    tl.fromTo("#{sid}-lens", {{ scale: 0, opacity: 0 }}, {{ scale: 1, opacity: 1, duration: 0.5, ease: "expo.out" }}, {t:.2f});')
+            else:
+                js += [f'    tl.to("#{sid}-lens", {{ {A_js(a)}, duration: 0.6, ease: "power2.inOut" }}, {t:.2f});',
+                       f'    tl.to("#{sid}-zoom", {{ {A_js(b)}, duration: 0.6, ease: "power2.inOut" }}, {t:.2f});']
+        js += [f'    tl.to("#{sid}-r{i}", {{ opacity: 1, duration: 0.3, ease: "power1.out" }}, {t + 0.2:.2f});',
+               f'    tl.to("#{sid}-u{i}", {{ scaleX: 1, duration: 0.5, ease: "expo.out" }}, {t + 0.2:.2f});',
+               f'    tl.to("#{sid}-r{i}", {{ opacity: 0.6, duration: 0.3, ease: "power1.out" }}, {t + step + 0.1:.2f});',
+               f'    tl.to("#{sid}-u{i}", {{ opacity: 0, duration: 0.3, ease: "power1.out" }}, {t + step + 0.1:.2f});']
+    # the glass goes away and the whole drawing stands there with all its parts
+    js += [f'    tl.to("#{sid}-lens", {{ scale: 0, opacity: 0, duration: 0.45, ease: "power3.in" }}, {end + 0.05:.2f});',
+           f'    tl.to(".bp-row", {{ opacity: 1, duration: 0.4, ease: "power1.out" }}, {end + 0.45:.2f});',
+           f'    tl.fromTo(".bp-dot", {{ scale: 1 }}, {{ scale: 1.35, duration: 0.25, ease: "power2.out", stagger: 0.05, immediateRender: false }}, {end + 0.45:.2f});',
+           f'    tl.to(".bp-dot", {{ scale: 1, duration: 0.3, ease: "power2.inOut", stagger: 0.05 }}, {end + 0.75:.2f});',
+           f"    tl.set({{}}, {{}}, {d});"]
+    from build_def import scene
+    html = scene(sid, 1920, 1080, css, body, "\n".join(js), "blueprint", enter=enter is None)
+    return html if enter is None else html.replace("gsap.timeline({ paused: true });", "gsap.timeline({ paused: true });\n    " + enter, 1)
+
+
+def A_js(o):
+    return ", ".join(f"{k}: {v}" for k, v in o.items())
+
+
+# ----------------------------------------------------------------------- quote
+def quote_on(c):
+    """The content has a claim to quote that can be laid out (problems() reports what is wrong with one that cannot)."""
+    q = c.get("quote")
+    return isinstance(q, dict) and isinstance(q.get("text"), str) and bool(q["text"].strip()) and _marks_at(q) is not None
+
+
+def _marks_at(q):
+    """[(start, end, mark)] of the marked phrases in text, in reading order; None when one is missing or two overlap."""
+    ms = q.get("marks")
+    if not isinstance(ms, list) or not 2 <= len(ms) <= 3 or any(not isinstance(m, dict) or not m.get("t") or not m.get("n") for m in ms):
+        return None
+    out, at = [], 0
+    for m in ms:
+        i = q["text"].find(str(m["t"]), at)
+        if i < 0:
+            return None
+        at = i + len(str(m["t"]))
+        out.append((i, at, m))
+    return out
+
+
+def quote_len(c):
+    """Seconds the scene needs: a phrase is marked, its note is read, then the next."""
+    return round(2.9 + 2.6 * len(c["quote"]["marks"]), 1)
+
+
+def quote_core(sid, c, d, x, y, w=1130, h=610):
+    """(css, html, js lines) of the page and the notes beside it, for a scene of 1920 x 1080. x, y: the page's corner."""
+    q = c["quote"]
+    marks = _marks_at(q)
+    inner, room = w - 140, h - 150
+    fs = next((f for f in range(46, 33, -1) if (A.line_count(q["text"], f, inner - 30) + 0.2) * f * 1.86 <= room), 34)
+    lh = max(1.86, min(2.2, room / (A.line_count(q["text"], fs, inner - 30) * fs)))  # few lines: further apart, down the page
+    text, at = "", 0
+    for i, (a, b, m) in enumerate(marks):
+        # the number hangs over the phrase's end and takes no room, so it is never alone at the start of a line; every stretch is
+        # an element of its own (the renderer put a loose stretch of text before the element it follows)
+        text += (f'<span>{E(q["text"][at:a])}</span><span class="q-h" id="{sid}-h{i}">{E(q["text"][a:b])}</span>'
+                 f'<span class="q-a"><b class="q-k" id="{sid}-k{i}" data-layout-allow-overlap>{i + 1}</b></span>')
+        at = b
+    text += f'<span>{E(q["text"][at:])}</span>'
+    nx, nw = x + w + 56, 1820 - (x + w + 56)
+    pitch = h / len(marks)
+    notes = "".join(
+        f'<div class="q-n" id="{sid}-n{i}" style="top: {y + i * pitch + 6:.0f}px"><b class="q-b">{i + 1}</b><div class="q-t" style="font-size: {fit(m["n"], 42, nw * 1.9)}px">{E(m["n"])}</div>'
+        + (f'<div class="q-s">{E(m["s"])}</div>' if m.get("s") else "") + '</div>' for i, (_, _, m) in enumerate(marks))
+    css = SERIF + f"""
+    #{sid}-page {{ position: absolute; left: {x}px; top: {y}px; width: {w}px; height: {h}px; padding: 44px 70px; background: #fffdf7; color: #26241f; box-shadow: 0 30px 90px rgba(20, 14, 0, 0.28); }}
+    #{sid}-page h6 {{ display: flex; justify-content: space-between; margin-bottom: 20px; font-family: "NotoSerifKR", serif; font-size: 34px; font-weight: 700; }}
+    #{sid}-page h6 span {{ font-family: "Pretendard", sans-serif; font-size: 30px; font-weight: 500; color: #6a6253; }}
+    #{sid}-page p {{ font-family: "NotoSerifKR", serif; font-size: {fs}px; line-height: {lh:.2f}; font-weight: 500; word-break: keep-all; overflow-wrap: anywhere; text-wrap: wrap; }}
+    .q-h {{ padding: 0 3px; background: linear-gradient(#ffe14d, #ffe14d) no-repeat 0 68% / 0% 62%; }}
+    .q-k, .q-b {{ display: inline-block; width: 40px; height: 40px; border-radius: 50%; background: {YELLOW}; color: #26241f; font-family: "Pretendard", sans-serif; font-size: 30px; font-weight: 800; line-height: 40px; text-align: center; }}
+    .q-a {{ position: relative; margin-right: 14px; }}
+    .q-k {{ position: absolute; left: -12px; bottom: 0.98em; width: 36px; height: 36px; line-height: 36px; }}
+    .q-n {{ position: absolute; left: {nx}px; width: {nw}px; padding-left: 62px; }}
+    .q-b {{ position: absolute; left: 0; top: 6px; }}
+    .q-t {{ font-weight: 800; line-height: 1.28; letter-spacing: -0.03em; word-break: keep-all; text-wrap: balance; }}
+    .q-s {{ margin-top: 10px; font-size: 30px; font-weight: 500; line-height: 1.42; opacity: 0.78; word-break: keep-all; text-wrap: balance; }}"""
+    page = (f'<div id="{sid}-page"><h6><b>【청구항 {E(q.get("claim", 1))}】</b><span>{E(c.get("patlabel", "등록특허"))} 제{E(c["regno"])}호</span></h6><p>{text}</p></div>{notes}')
+    js = [f'    tl.fromTo("#{sid}-page", {{ opacity: 0, y: 70, rotation: -0.8 }}, {{ opacity: 1, y: 0, rotation: 0, duration: 0.9, ease: "expo.out" }}, 0.35);',
+          '    tl.set(".q-k", { opacity: 0, scale: 0.3 }, 0);']
+    t0 = 1.7
+    step = (d - 1.0 - t0) / len(marks)
+    for i in range(len(marks)):
+        t = t0 + i * step
+        js += [f'    tl.fromTo("#{sid}-h{i}", {{ backgroundSize: "0% 62%" }}, {{ backgroundSize: "100% 62%", duration: 0.9, ease: "power1.inOut" }}, {t:.2f});',
+               f'    tl.to("#{sid}-k{i}", {{ opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.7)" }}, {t + 0.75:.2f});',
+               f'    tl.fromTo("#{sid}-n{i}", {{ opacity: 0, x: -26 }}, {{ opacity: 1, x: 0, duration: 0.6, ease: "expo.out" }}, {t + 0.6:.2f});']
+    js.append(f"    tl.set({{}}, {{}}, {d});")
+    return css, page, js
+
+
+def quote_scene_a(c, pal, d):
+    """A, in the claim flow (signature.type claim): the claim's own sentence before its anatomy."""
+    from build_sig import heading, sc
+    css, page, js = quote_core("cq", c, d, 140, 266)
+    b = pal[1]
+    css = _pretendard() + css + f"""
+    #cq-glow {{ right: -200px; top: 40px; background: radial-gradient(circle, {A.rgba(b, 0.26)} 0%, rgba(0, 0, 0, 0) 66%); }}
+    #cq-note {{ position: absolute; left: 140px; top: 912px; font-size: 28px; font-weight: 500; color: #9a9aae; }}
+    .q-n {{ font-family: "Pretendard", sans-serif; }}"""
+    body = heading("cq", "CLAIM", c["quote"].get("title") or "청구항, |쉬운 말로") + f'\n      {page}\n      <div id="cq-note">{QUOTE_NOTE}</div>'
+    js.append('    tl.fromTo("#cq-note", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power1.out" }, 1.0);')
+    return sc("cq", pal, css, body, js, d)
+
+
+def _pretendard():
+    from build_def import FONT
+    return FONT + "\n"
+
+
+def quote_scene_i(c, pal, d):
+    """I, in the place of the drawings' scene."""
+    import build_ghi as G
+    fr, fjs = G.i_frame("iq", c, "청구항")
+    css, page, js = quote_core("iq", c, d, 120, 262)
+    title = c["quote"].get("title") or "청구항, |쉬운 말로"
+    body = f"""{fr}
+      <div class="kick" id="iq-k" style="position: absolute; left: 120px; top: 132px">CLAIM</div>
+      <div class="hd" id="iq-t" style="position: absolute; left: 120px; top: 174px; font-size: {fit(G.plain(title), 54, 1600)}px; white-space: nowrap">{G.accent(title, "acc")}</div>
+      {page}{G.i_foot("iq", c, QUOTE_NOTE)}"""
+    js = fjs + [G.up("#iq-k", 0.3), G.up("#iq-t", 0.4), G.up("#iq-ft", 1.0)] + js
+    return G.iscene("iq", G.i_css() + "\n" + css, body, "\n".join(js))
+
+
+def slots_i(c, total, slots):
+    """I's slots with the quote where the drawings were, as long as it needs; the scenes after it move back."""
+    out, shift = [], 0.0
+    for sid, f, st, du in slots:
+        if sid == "if":
+            q = quote_len(c)
+            out.append(("iq", "iq-quote", st, q))
+            shift = q - du
+        else:
+            out.append((sid, f, round(st + shift, 2), du))
+    return round(total + shift, 2), out
+
+
+# ----------------------------------------------------------------------- checks (validate.py)
+_NUMERAL = re.compile(r"\(\s*\d+[a-z]?(?:\s*[,~-]\s*\d+[a-z]?)*\s*\)")
+_STRONG = ("모든", "항상", "반드시", "유일", "최초", "최고", "완벽", "절대", "오직", "뿐")
+
+
+def _bare(s):
+    """Letters only: spaces, reference numerals and the gazette's page heads left out, so a line break does not matter."""
+    s = re.sub(r"등록특허\s*10-\d{7}|공개특허\s*10-\d{4}-\d{7}|-\s*\d+\s*-", "", s)
+    return re.sub(r"\s", "", _NUMERAL.sub("", s))
+
+
+def claim_text(appno, no, root=None):
+    """(text, exact): claim no as biblio.json has it, else the whole gazette text (exact False); ('', False) when not collected."""
+    d = os.path.join(root or ROOT, "data", "patents", str(appno))
+    try:
+        with open(os.path.join(d, "biblio.json"), encoding="utf-8") as fh:
+            for t in json.load(fh).get("claims") or []:
+                if re.match(rf"\s*{int(no)}\s*\.", str(t)):
+                    return str(t), True
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    try:
+        with open(os.path.join(d, "fulltext.txt"), encoding="utf-8", errors="replace") as fh:
+            return fh.read(), False
+    except OSError:
+        return "", False
+
+
+def problems(c, template=None, root=None):
+    """(errors, warnings) of proof.look and quote."""
+    errs, warn = [], []
+    pr = c.get("proof") if isinstance(c.get("proof"), dict) else {}
+    look = pr.get("look")
+    if look not in (None, "") and look not in LOOKS:
+        errs.append(f"proof.look 잘못됨: {look!r} - {'|'.join(LOOKS)} 또는 필드 삭제")
+    elif why := why_not_blueprint(c):
+        warn.append(f"proof.look 청사진 불가: {why} → 보통 구성 장면으로 만듦")
+    elif look and template and template not in "ADEG":
+        warn.append(f"proof.look: 템플릿 {template}에는 청사진 장면이 없음(A·D·E·G)")
+    q = c.get("quote")
+    if q is None:
+        return errs, warn
+    if not isinstance(q, dict):
+        return errs + ['quote: {"claim", "text", "marks"} 객체여야 함'], warn
+    text, no, ms = q.get("text"), q.get("claim"), q.get("marks")
+    if not isinstance(no, int) or isinstance(no, bool) or no < 1:
+        errs.append("quote.claim: 청구항 번호(1 이상의 정수)")
+    if not isinstance(text, str) or not text.strip():
+        errs.append("quote.text: 청구항 원문 필요")
+    if not isinstance(ms, list) or not 2 <= len(ms) <= 3:
+        errs.append("quote.marks 2~3개")
+    if q.get("title") is not None and not isinstance(q["title"], str):
+        errs.append("quote.title: 문자열이어야 함")
+    if errs:
+        return errs, warn
+    for i, m in enumerate(ms):
+        if not isinstance(m, dict) or any(not isinstance(m.get(k), str) or not m[k].strip() for k in ("t", "n")) or not isinstance(m.get("s", ""), str):
+            errs.append(f"quote.marks[{i}]: t(청구항 문구)와 n(쉬운 말) 문자열 필요, s(짧은 풀이)는 선택")
+    if errs:
+        return errs, warn
+    for label, t, most in [("quote.text", text, 190), ("quote.title", (q.get("title") or "").replace("|", ""), 22)] + [
+            x for i, m in enumerate(ms) for x in ((f"quote.marks[{i}].t", m["t"], 34), (f"quote.marks[{i}].n", m["n"], 18), (f"quote.marks[{i}].s", m.get("s", ""), 26))]:
+        if em_width(t) > most and t:
+            errs.append(f"{label} 너무 김({em_width(t):.1f}em > {most}): {t[:40]}" + (" → 앞뒤를 '…'로 줄이기" if label == "quote.text" else ""))
+    if _marks_at(q) is None:
+        errs.append("quote.marks[].t는 quote.text 안에 그대로, 읽는 순서대로, 겹치지 않게")
+    src, exact = claim_text(c.get("appno"), no, root)
+    where = f"청구항 {no}" if exact else "공보 글"
+    if not src:
+        warn.append("quote: 모아 둔 공보가 없어 청구항 원문과 대조하지 못함(kipris.py로 먼저 수집)")
+        return errs, warn
+    bare, at = _bare(src), 0
+    for seg in re.split(r"…|\.\.\.", text):  # each stretch between the ellipses, in the claim's own order
+        b = _bare(seg)
+        if not b:
+            continue
+        i = bare.find(b, at)
+        if i < 0:
+            errs.append(f"quote.text가 {where}과 다름: \"{seg.strip()[:50]}\" → 원문을 한 글자도 바꾸지 말고, 뺀 곳은 '…'")
+            break
+        at = i + len(b)
+    digits = set(re.findall(r"\d+(?:\.\d+)?", text if not exact else src))
+    for i, m in enumerate(ms):
+        for k in ("n", "s"):
+            t = m.get(k) or ""
+            if bad := [x for x in re.findall(r"\d+(?:\.\d+)?", t) if x not in digits]:
+                errs.append(f"quote.marks[{i}].{k}: 청구항에 없는 수({', '.join(bad)})")
+            if bad := [x for x in _STRONG if x in t and x not in text]:
+                warn.append(f"quote.marks[{i}].{k}: \"{bad[0]}\"는 청구항보다 넓거나 좁게 들림 - 청구항에 없는 단정은 빼기")
+    if template and not (template == "I" or template in "AS" and isinstance(c.get("signature"), dict) and c["signature"].get("type") == "claim"):
+        warn.append("quote: 청구항 문장 장면은 A의 청구항 구성형(signature.type claim)과 I에만 들어감")
+    return errs, warn

@@ -20,7 +20,7 @@ MEDIA = {"air", "water", "heat", "cold", "gas", "uv", "light", "solid", "power"}
 FRAME = {"teaser", "proof", "features", "apps", "outro"}
 SCENES = {"journey": {"route", "journey"}, "loop": {"parts", "run", "path"},
           "sequence": {"problem", "primers", "probe", "result", "tubes", "gel"},
-          "formula": {"mix", "effect"}, "lineage": {"tree", "traits"}, "claim": {"anatomy", "tree"}}
+          "formula": {"mix", "effect"}, "lineage": {"tree", "traits"}, "claim": {"quote", "anatomy", "tree"}}
 BASES = re.compile(r"[ACGTURYKMSWBDHVNI]+")
 HEX = re.compile(r"#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})")  # colours a builder writes into fill/style/GSAP as they are
 

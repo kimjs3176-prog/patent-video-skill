@@ -287,8 +287,12 @@ def _check(path, template, warn):
     for i, need, have in (sigcheck.slow_stages(c) if not sig else []):  # a block with problems is not built: no timing to check  # the stage card leaves before its text can be read (S journey)
         warn.append(f"signature.stages[{i}]: 단계 카드의 cond({sigcheck.stage_letters(c['signature']['stages'][i])}자)를 읽을 시간 부족"
                     f"({have:.1f}초 < {need:.1f}초) - cond를 줄이세요")
+    import optscenes  # it imports build, which the rest of this file does not need
+    e, w = optscenes.problems(c, template)
+    errs += e
+    warn += w
     nar = c.get("narration") or {}
-    budget = {"hook": 30, "overview": 30, "process": 45, "proof": 50, "figures": 25, "features": 30, "apps": 30, "outro": 25}
+    budget = {"hook": 30, "overview": 30, "process": 45, "proof": 50, "figures": 25, "quote": 40, "features": 30, "apps": 30, "outro": 25}
     for k, v in nar.items():
         if k not in budget:
             errs.append(f"narration 알 수 없는 항목: {k}")

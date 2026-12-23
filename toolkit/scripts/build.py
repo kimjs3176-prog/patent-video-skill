@@ -670,6 +670,9 @@ def s4_stats(c, pal, recap=False):
 
 
 def s4_anatomy(c, pal):
+    import optscenes  # it imports build
+    if optscenes.blueprint_on(c):
+        return optscenes.blueprint("s4", c, DUR["s4"], enter("s4"))
     a, b, cc = pal
     pr = c["proof"]
     parts = pr["parts"][:6]

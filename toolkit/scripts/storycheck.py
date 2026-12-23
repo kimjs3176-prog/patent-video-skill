@@ -300,6 +300,8 @@ def _check(c, root):
     # ---- the caption script
     nar = c.get("narration") or {}
     missing = [k for k in SECTIONS if not (isinstance(nar.get(k), str) and nar[k].strip())]
+    if c.get("quote") and not (isinstance(nar.get("quote"), str) and nar["quote"].strip()):
+        missing.append("quote")
     if missing:
         add("주의", "narration", f"대본 없는 장면({', '.join(missing)}): 자동 대본(품질 낮음)이 들어감 - 장면마다 한두 문장으로 직접 쓰기")
     all_sents = []
