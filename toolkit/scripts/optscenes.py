@@ -219,8 +219,17 @@ def _marks_at(q):
 
 
 def quote_len(c):
-    """Seconds the scene needs: a phrase is marked, its note is read, then the next."""
-    return round(2.9 + 2.6 * len(c["quote"]["marks"]), 1)
+    """Seconds the scene needs: a phrase is marked, its note is read, then the next; a long claim is held until it can be read
+    (the renderer's floor for a block of text: three quarters of 0.5 s + 0.3 s a word, the numbers over the marks counted)."""
+    n = len(c["quote"]["marks"])
+    words = len(str(c["quote"]["text"]).split()) + 2 * n
+    return round(max(2.9 + 2.6 * n, 0.75 * (0.5 + 0.3 * words) + 0.7), 1)
+
+
+def _note_size(notes, room):
+    """One size for all the notes: each on one line when that is still large, else two; never past the page's right margin."""
+    one = min(fit(t, 42, room - 8) for t in notes)
+    return one if one >= 36 else min(fit(t, 42, room * 1.8) for t in notes)
 
 
 def quote_core(sid, c, d, x, y, w=1130, h=610):
@@ -238,10 +247,10 @@ def quote_core(sid, c, d, x, y, w=1130, h=610):
                  f'<span class="q-a"><b class="q-k" id="{sid}-k{i}" data-layout-allow-overlap>{i + 1}</b></span>')
         at = b
     text += f'<span>{E(q["text"][at:])}</span>'
-    nx, nw = x + w + 56, 1820 - (x + w + 56)
-    pitch = h / len(marks)
+    nx, nw = x + w + 56, 1920 - x - (x + w + 56)  # the right margin equals the left one
+    pitch, ns = h / len(marks), _note_size([m["n"] for _, _, m in marks], nw - 62)
     notes = "".join(
-        f'<div class="q-n" id="{sid}-n{i}" style="top: {y + i * pitch + 6:.0f}px"><b class="q-b">{i + 1}</b><div class="q-t" style="font-size: {fit(m["n"], 42, nw * 1.9)}px">{E(m["n"])}</div>'
+        f'<div class="q-n" id="{sid}-n{i}" style="top: {y + i * pitch + 6:.0f}px"><b class="q-b">{i + 1}</b><div class="q-t" style="font-size: {ns}px">{E(m["n"])}</div>'
         + (f'<div class="q-s">{E(m["s"])}</div>' if m.get("s") else "") + '</div>' for i, (_, _, m) in enumerate(marks))
     css = SERIF + f"""
     #{sid}-page {{ position: absolute; left: {x}px; top: {y}px; width: {w}px; height: {h}px; padding: 44px 70px; background: #fffdf7; color: #26241f; box-shadow: 0 30px 90px rgba(20, 14, 0, 0.28); }}

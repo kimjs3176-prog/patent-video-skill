@@ -163,6 +163,15 @@ class BlueprintTest(unittest.TestCase):
         self.assertGreater(max(alpha), 230)  # the ink
         self.assertEqual(sorted(alpha)[len(alpha) // 2], 0)  # the paper is gone
 
+    def test_long_claim_is_held_and_notes_keep_the_margin(self):
+        ms = [{"t": "가", "n": "나"}] * 3
+        self.assertEqual(optscenes.quote_len({"quote": {"text": "가 나 다", "marks": ms}}), 10.7)
+        long = optscenes.quote_len({"quote": {"text": "가 " * 44, "marks": ms}})
+        self.assertGreaterEqual(long - 0.5, 0.75 * (0.5 + 0.3 * 50))
+        self.assertEqual(optscenes._note_size(["짧은 말", "더 짧게"], 432), 42)
+        size = optscenes._note_size(["짧은 말", "밥에 엿기름을 섞어 푹 삭힙니다"], 432)
+        self.assertLessEqual(optscenes.fit("밥에 엿기름을 섞어 푹 삭힙니다", size, 432 * 1.8), size)
+
 
 if __name__ == "__main__":
     unittest.main()
