@@ -19,7 +19,7 @@ import figtext  # noqa: E402
 from build import beat_mark, step_mark, line_count, name_size, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, lead_first, particle_text, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
+from visuals import key_facts, lone_tall, tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, lead_first, particle_text, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
 
 
 def oneline(s):
@@ -323,6 +323,11 @@ def gf(c, pal, d):
         sel, moves = gf_focus(boxes, d)
         return scene("gf", 1920, 1080, css, grid + head + cells + sel + g_foot("gf", c, 5, "공정 한눈에"), "\n".join(js + moves), "paper")
     boxes = fig_boxes(len(figs), 120, 340, 1680, 600)
+    pw = lone_tall(figs, 540, 18, 560)
+    if pw:  # one drawing that is not wide: its plate hugs it and the key figures stand beside it
+        boxes = [(120, 340, pw, 600)]
+        facts, kcss = key_facts(c, (120 + pw + 90, 340, 1680 - pw - 90, 600), "rgba(0, 0, 0, 0.16)", "#4f4f4f", "ar", 72)
+        head, css = head + facts, css + kcss
     cells = "".join(f'<div class="fr" id="gf-f{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
                     f'<div class="im"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div>'
                     f'<div class="cp">{figtext.fig_cap(f, i, w - 54, 28, "").replace("<b>", '<b class="ar">')}</div></div>' for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
@@ -333,6 +338,8 @@ def gf(c, pal, d):
                 ]
     js += moves
     js.append(up("#gf-ft", 1.0))
+    if pw:
+        js.append(up(".kf", 1.0, 0.22, 0.7, 20))
     return scene("gf", 1920, 1080, css, grid + head + cells + sel + g_foot("gf", c, 5, "도면"), "\n".join(js), "paper")
 
 
@@ -1028,7 +1035,11 @@ def i_fig(c, pal, d):
         return iscene("if", css, fr + head + plates + i_foot("if", c), "\n".join(js))
     k = len(figs)
     if k == 1:
-        boxes = [(360, 320, 1200, 560)]
+        pw = lone_tall(figs, 560, 20)
+        boxes = [(120, 320, pw, 560)] if pw else [(360, 320, 1200, 560)]
+        if pw:  # one drawing that is not wide: its plate hugs it and the key figures stand beside it
+            facts, kcss = key_facts(c, (120 + pw + 90, 320, 1680 - pw - 90, 560), "#cfc9bb", "#4d4d4d", "serif")
+            head, css = head + facts, css + kcss
     elif k == 2:
         boxes = [(120, 320, 820, 560), (980, 320, 820, 560)]
     else:
@@ -1037,12 +1048,12 @@ def i_fig(c, pal, d):
     # the one i1 showed, so it keeps 그림 1
     n0 = (3 if c["proof"].get("kind") == "anatomy" else 2) if len(pick_figures(c, 4)) > 1 else 1
     plates = "".join(f'<div class="pl" id="if-p{i}" style="left: {x}px; top: {y}px; width: {w}px; height: {h}px"><img src="assets/fig/{E(f["file"])}" alt="그림 {n0 + i}" /></div>'
-                     f'<div class="cap serif" id="if-c{i}" style="left: {x}px; top: {y + h + 12}px"><b class="acc">그림 {n0 + i}.</b> {E(i_cap(f, w))}</div>'
+                     f'<div class="cap serif" id="if-c{i}" style="left: {x}px; top: {y + h + 12}px"><b class="acc">그림 {n0 + i}.</b> {E(i_cap(f, max(w, 700) if k == 1 else w))}</div>'
                      for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
     js = fjs + [up("#if-k", 0.3), up("#if-t", 0.45),
                 '    tl.fromTo(".pl", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 1.0, ease: "expo.inOut", stagger: 0.45 }, 0.7);',
                 f'    tl.fromTo(".pl img", {{ scale: 0.94, x: -16 }}, {{ scale: 1, x: 16, duration: {d - 0.7:.1f}, ease: "none" }}, 0.7);',
-                up(".cap", 1.4, 0.45, 0.6, 14), up("#if-ft", 1.0)]
+                up(".cap", 1.4, 0.45, 0.6, 14), up("#if-ft", 1.0)] + ([up(".kf", 1.1, 0.22, 0.7, 20)] if ".kf" in css else [])
     return iscene("if", css, fr + head + plates + i_foot("if", c, f"출처: {c.get('patlabel', '등록특허')} 제{c['regno']}호 명세서"), "\n".join(js))
 
 

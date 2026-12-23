@@ -765,6 +765,30 @@ def copy_figures(c, out):
     return figs
 
 
+def lone_tall(figs, H, pad, lo=380):
+    """Width of a plate that hugs a lone drawing that is not wide (H: plate height, pad: its margin), or None when the
+    scene has several drawings or a wide one. Such a drawing left most of a full-width plate empty."""
+    if len(figs) != 1 or not figs[0].get("h") or figs[0]["w"] / figs[0]["h"] > 1.25:
+        return None
+    return max(lo, round((H - 2 * pad) * figs[0]["w"] / figs[0]["h"]) + 2 * pad)
+
+
+def key_facts(c, box, line, label, cls, size=64):
+    """The four key figures as a ruled list in `box` (x, y, w, h), beside a lone drawing: (html, css). line, label: colours."""
+    from build import E, fit
+    x, y, w, h = box
+    lw = min(0.45 * w, 40 + 30 * max(len(ch["k"]) for ch in c["chips"][:4]))
+    rows = "".join(f'<div class="kf"><small>{E(ch["k"])}</small><b class="{cls}" style="font-size: {fit(str(ch["v"]) + str(ch.get("u", "")), size, w - lw - 10)}px">'
+                   f'{E(ch["v"])}<em>{E(ch.get("u", ""))}</em></b></div>' for ch in c["chips"][:4])
+    return (f'<div style="position: absolute; left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px; display: flex; flex-direction: column">{rows}</div>',
+            f"""
+    .kf {{ flex: 1; display: flex; align-items: center; border-top: 2px solid {line}; white-space: nowrap; }}
+    .kf:last-child {{ border-bottom: 2px solid {line}; }}
+    .kf small {{ flex: 0 0 {lw:.0f}px; font-size: 30px; font-weight: 600; color: {label}; }}
+    .kf b {{ font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }}
+    .kf em {{ font-style: normal; font-size: 0.6em; margin-left: 6px; }}""")
+
+
 def fig_boxes(k, x0, y0, W, H, gap=20):
     """Frame rectangles for k figures or steps: one wide, two or three columns, a 2×2 grid, or rows of three (the last centred)."""
     if k == 4:

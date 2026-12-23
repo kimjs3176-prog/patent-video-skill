@@ -17,7 +17,7 @@ import gsapjs  # noqa: E402
 from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import _dims, draw, tile_art, proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, in_order, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
+from visuals import key_facts, lone_tall, _dims, draw, tile_art, proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, in_order, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
 
 FONT = """    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
@@ -375,6 +375,11 @@ def df(c, pal, d):
     a1, a2, a3 = pal
     figs = row_figures(c)
     boxes = fig_boxes(len(figs) or min(6, len(c["process"]["steps"])), 150, 340, 1620, 600, 26)
+    pw, facts, kcss = lone_tall(figs, 516, 12, 560), "", ""
+    if pw:  # one drawing that is not wide: its card hugs it and the key figures stand beside it
+        pw, x0 = pw + 36, (1920 - pw - 36 - 90 - 800) // 2
+        boxes = [(x0, 340, pw, 600)]
+        facts, kcss = key_facts(c, (x0 + pw + 90, 340, 800, 600), "rgba(19, 38, 28, 0.14)", "#4f5b55", "gr", 72)
     if figs:
         cells = "".join(f'<div class="fg card" id="df-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
                         f'<div class="im"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div><div class="cp">{fig_cap(f, i, w - 56, 28, " · ")}</div></div>'
@@ -386,8 +391,8 @@ def df(c, pal, d):
     body = f"""{grad_defs("df-lg", darken(a1, 0.3), darken(a3, 0.2))}
       <div style="position: absolute; left: 0; right: 0; top: 140px; text-align: center">
         <div class="eye" id="df-e">{"FROM THE SPECIFICATION" if figs else "AT A GLANCE"}</div>
-        <div class="h" id="df-t" style="margin-top: 18px; font-size: 72px">{'명세서 <span class="gr">도면</span>으로 보는 기술' if figs else '공정 <span class="gr">한눈에</span> 보기'}</div></div>{cells}"""
-    css = d_css(pal) + """
+        <div class="h" id="df-t" style="margin-top: 18px; font-size: 72px">{'명세서 <span class="gr">도면</span>으로 보는 기술' if figs else '공정 <span class="gr">한눈에</span> 보기'}</div></div>{cells}{facts}"""
+    css = d_css(pal) + kcss + """
     .fg { position: absolute; border-radius: 30px; }
     .fg .im { position: absolute; left: 18px; right: 18px; top: 18px; bottom: 66px; border-radius: 20px; background: #fff; overflow: hidden; }
     .fg img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; }
@@ -399,6 +404,8 @@ def df(c, pal, d):
     js = [up("#df-e", 0.3), up("#df-t", 0.45), up(".fg", 0.8, 0.18, 0.9, 40),
           f'    tl.fromTo(".fg .im > *", {{ scale: 0.94 }}, {{ scale: 1, duration: {d - 0.8:.1f}, ease: "power1.out" }}, 0.8);',
           '    tl.fromTo(".fg .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.04 }, 1.0);']
+    if pw:
+        js.append(up(".kf", 1.0, 0.22, 0.7, 24))
     for i in range(k):
         t = first + i * step
         js.append(f'    tl.to("#df-c{i}", {{ y: -16, boxShadow: "0 50px 110px rgba(20, 60, 30, 0.22)", duration: 0.5, ease: "expo.out" }}, {t:.2f});')
