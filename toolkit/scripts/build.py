@@ -775,15 +775,20 @@ def s5(c, pal):
 def sf(c, pal):
     """Spec figures on the black stage: white plates like lit product screens, a gradient frame spotlights each in turn."""
     from figtext import fig_cap
-    from visuals import fig_boxes, process_icon, row_figures
+    from visuals import fig_boxes, key_facts, lone_tall, process_icon, row_figures
     a, b, cc = pal
     d = DUR["sf"]
     figs = row_figures(c)
+    pw = lone_tall(figs, 584, 16)
+    facts = kcss = ""
     if figs:
         boxes = fig_boxes(len(figs), 140, 300, 1640, 640, 28)
+        if pw:  # one drawing that is not wide: its plate hugs it and the key figures stand beside it
+            boxes = [(140, 300, pw, 640)]
+            facts, kcss = key_facts(c, (140 + pw + 90, 300, 1640 - pw - 90, 584), "rgba(255, 255, 255, 0.18)", "#a8a8bc", "grad", 72)
         cells = "".join(f'<div class="sf-c" id="sf-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
                         f'<div class="pl"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div>'
-                        f'<div class="cp">{fig_cap(f, i, w - 20, 28).replace("<b>", '<b class="grad">')}</div></div>'
+                        f'<div class="cp">{fig_cap(f, i, max(w - 20, 700 if pw else 0), 28).replace("<b>", '<b class="grad">')}</div></div>'
                         for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
     else:  # no usable figure: the process steps as pictogram plates
         steps = c["process"]["steps"][:6]
@@ -811,6 +816,7 @@ def sf(c, pal):
     .sf-c img {{ position: absolute; inset: 16px; width: calc(100% - 32px); height: calc(100% - 32px); object-fit: contain; }}
     .sf-c .cp {{ position: absolute; left: 6px; bottom: 6px; font-size: 28px; font-weight: 600; color: #a8a8bc; white-space: nowrap; }}
     .sf-c .cp b {{ font-weight: 800; margin-right: 8px; }}
+    {kcss}
   </style>
   <div id="root" data-composition-id="sf" data-width="1920" data-height="1080">
     <div id="sf-in">
@@ -818,7 +824,7 @@ def sf(c, pal):
       <div class="glow" id="sf-glow" data-layout-ignore></div>
       <div id="sf-eyebrow" class="eyebrow">{"FROM THE SPECIFICATION" if figs else "AT A GLANCE"}</div>
       <div id="sf-title">{'명세서 <span class="grad">도면</span>으로 보는 기술' if figs else '공정 <span class="grad">한눈에</span> 보기'}</div>
-      {cells}
+      {cells}{facts}
     </div>
   </div>
   <script>
@@ -828,6 +834,7 @@ def sf(c, pal):
     tl.fromTo(["#sf-eyebrow", "#sf-title"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
     tl.fromTo(".sf-c", {{ opacity: 0, y: 60, rotationX: 18, transformPerspective: 1400 }}, {{ opacity: 1, y: 0, rotationX: 0, duration: 1.0, ease: "expo.out", stagger: 0.16 }}, 0.5);
     {f'tl.fromTo(".sf-c img", {{ scale: 0.94 }}, {{ scale: 1, duration: {d - 0.6:.1f}, ease: "power1.out" }}, 0.5);' if figs else ""}
+    {'tl.fromTo(".kf", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.8, ease: "expo.out", stagger: 0.22 }, 1.0);' if facts else ""}
     tl.fromTo(".sf-c .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.04 }}, 0.9);
 {spots}
     window.__timelines["sf"] = tl;
