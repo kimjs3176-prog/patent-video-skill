@@ -564,7 +564,7 @@ def build(path):
     out = build_def.build("J", path)
     c = clean_steps(json.load(open(path, encoding="utf-8")))
     copy_figures(c, out)
-    w, h, total, slots, _, _ = build_def.TEMPLATES["J"]
+    w, h, total, slots, _, _ = build_def.plan_for("J", c)
     pal = build_def.PALETTES.get(c.get("palette", "blue"), build_def.PALETTES["blue"])
     add_transitions(out, "J", slots, total, w, h, (pal[1], "#fff7e8"))
     return out

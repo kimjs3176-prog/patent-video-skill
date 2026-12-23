@@ -40,6 +40,7 @@ class Pick(unittest.TestCase):
                 ("E", content("드론 영상을 이용한 작물 생육 예측 방법", "chip", "blue", values=())),
                 ("D", content("토양 염류 제거용 미생물 비료", "sprout", "green", values=())),
                 ("G", content("탄화 왕겨 성형체의 제조방법", "factory")),
+                ("K", content("축냉식 컨테이너를 이용한 신선 농산물 유통 방법", "truck", "aqua", values=())),
                 ("I", content("내한성이 우수한 신품종 유채", "flower", "blue", values=()))):
             with self.subTest(c["title"]):
                 self.assertEqual(pick.pick(c)[0], want, pick.scores(c))

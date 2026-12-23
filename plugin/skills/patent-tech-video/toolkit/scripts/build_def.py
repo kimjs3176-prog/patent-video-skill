@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
+import explain  # noqa: E402
 import optscenes  # noqa: E402
 from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from figtext import fig_cap  # noqa: E402
@@ -757,6 +758,9 @@ def plan_for(tpl, c):
     if tpl == "I" and optscenes.quote_on(c):
         total, slots = optscenes.slots_i(c, total, slots)
         scenes = {**scenes, "iq-quote": optscenes.quote_scene_i}
+    elif explain.on(c):  # a moving picture of the key condition, likewise
+        total, slots = explain.swap(c, total, slots)
+        scenes = {**scenes, explain.FILE: lambda c, pal, d: explain.scene(tpl, c, pal, d)}
     return w, h, total, slots, scenes, bg
 
 

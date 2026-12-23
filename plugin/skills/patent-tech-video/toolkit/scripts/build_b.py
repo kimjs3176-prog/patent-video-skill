@@ -9,6 +9,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import explain  # noqa: E402
 import gsapjs  # noqa: E402
 from build import beat_mark, step_mark, count_js, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
 from figtext import fig_cap  # noqa: E402
@@ -372,13 +373,14 @@ SCENES = {"b1-cover": b1, "b2-summary": b2, "b3-process": b3, "b4-proof": b4, "b
 
 
 def index(c):
+    total, slots = explain.swap(c, TOTAL, SLOTS)
     hosts = "\n".join(
         f'      <div id="{sid}" data-composition-id="{sid}" data-composition-src="compositions/{f}.html" data-start="{st}" data-duration="{du}" '
         f'data-track-index="{1 if i % 2 == 0 else 2}" data-track-kind="graphics" data-width="{W}" data-height="{H}" style="z-index: {i + 1}"></div>'
-        for i, (sid, f, st, du) in enumerate(SLOTS))
+        for i, (sid, f, st, du) in enumerate(slots))
     sfx = "\n".join(
         f'      <audio id="sfx-{i}" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="{st}" data-duration="0.55" data-track-index="{11 + i % 2}" data-volume="0.14"></audio>'
-        for i, (_, _, st, _) in enumerate(SLOTS) if i > 0)
+        for i, (_, _, st, _) in enumerate(slots) if i > 0)
     return f"""<!doctype html>
 <html lang="ko">
   <head>
@@ -393,7 +395,7 @@ def index(c):
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL}" data-width="{W}" data-height="{H}">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{total}" data-width="{W}" data-height="{H}">
 {hosts}
       <!-- audio -->
 {sfx}
@@ -425,12 +427,13 @@ def build(path, out_root="videos_b"):
     for fn in ("package.json", "hyperframes.json"):
         s = open(os.path.join(ROOT, "template", fn), encoding="utf-8").read().replace("__SLUG__", slug + "-b")
         open(os.path.join(out, fn), "w", encoding="utf-8").write(s)
-    for sid, f, st, du in SLOTS:
-        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(SCENES[f](c, pal, du))
+    total, slots = explain.swap(c, TOTAL, SLOTS)
+    for sid, f, st, du in slots:
+        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(explain.scene("B", c, pal, du) if f == explain.FILE else SCENES[f](c, pal, du))
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c))
     gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)
     copy_figures(c, out)
-    add_transitions(out, "B", SLOTS, round(SLOTS[-1][2] + SLOTS[-1][3], 2), 1080, 1920)  # end fade
+    add_transitions(out, "B", slots, round(slots[-1][2] + slots[-1][3], 2), 1080, 1920)  # end fade
     print(slug, "built (B)")
     return out
 

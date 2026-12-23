@@ -18,9 +18,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import illust  # noqa: E402  the animals template J can draw
 from visuals import is_value  # noqa: E402
 
-WIDE, TALL = "AJHEDGI", "CBF"  # also the order that settles equal scores
+WIDE, TALL = "AJHEDGIK", "CBF"  # also the order that settles equal scores
 NAMES = {"A": "언팩·시그니처", "B": "카드뉴스", "C": "키네틱", "D": "그린 에디토리얼", "E": "네이비 에디토리얼", "F": "스테이트먼트",
-         "G": "스위스 그리드", "H": "오가닉 소프트테크", "I": "뉴스룸 에디토리얼", "J": "일러스트 스토리"}
+         "G": "스위스 그리드", "H": "오가닉 소프트테크", "I": "뉴스룸 에디토리얼", "J": "일러스트 스토리", "K": "아이소메트릭"}
 
 # (template, points, reason, words of the title / sub / headline)
 WORDS = [(t, n, why, re.compile(rx)) for t, n, why, rx in (
@@ -33,6 +33,7 @@ WORDS = [(t, n, why, re.compile(rx)) for t, n, why, rx in (
                        r"모니터링|예측|스마트|사물인터넷|IoT|원격"),
     ("E", 2, "시스템", r"시스템|센서|제어"),
     ("D", 5, "친환경 재배·토양", r"토양|비료|퇴비|액비|시비|방제|병해|해충|식물병|살충|살균제|제초|농약|친환경|유기농|온실가스|탄소|재배|육묘|녹화|정화|미생물제|생육|착색|수확량|과실"),
+    ("K", 5, "시설·설비·유통", r"온실|비닐하우스|식물공장|스마트팜|축사|돈사|계사|저장고|컨테이너|플랜트|물류|유통|집하|보관시설|정화조|사일로"),
     ("G", 2, "제조·가공 공정", r"제조|가공|생산|추출|건조방법|공정"),
     ("I", 5, "신품종·시험 결과", r"신품종|품종|육종|교배|계통"),
     ("I", 3, "평가·분석 방법", r"평가|분석|검정|측정\s?방법|정량"))]

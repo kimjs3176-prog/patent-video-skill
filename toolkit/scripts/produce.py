@@ -93,8 +93,8 @@ def options(argv):
             die(f"unknown argument {a!r} (see the usage at the top of tools/produce.py)")
         i += 1
     o["template"] = o["template"].upper()
-    if o["template"] not in ("AUTO", *"ABCDEFGHIJS"):  # the keys of BUILDERS, S (ALIAS: made as A), and AUTO (pick.py)
-        die(f"--template {o['template']}: auto, or one of A-J or S")
+    if o["template"] not in ("AUTO", *"ABCDEFGHIJKS"):  # the keys of BUILDERS, S (ALIAS: made as A), and AUTO (pick.py)
+        die(f"--template {o['template']}: auto, or one of A-K or S")
     if "--vertical" in argv and o["template"] not in ("AUTO", "B", "C", "F"):
         die(f"--vertical: template {o['template']} is 16:9 - leave --template out, or use B, C or F")
     return o
@@ -164,6 +164,7 @@ import build_c  # noqa: E402
 import build_def  # noqa: E402
 import build_ghi  # noqa: E402
 import build_j  # noqa: E402
+import build_k  # noqa: E402
 import build_sig  # noqa: E402
 import sigcheck  # noqa: E402
 from validate import check as validate  # noqa: E402
@@ -218,7 +219,7 @@ def has_signature(path):
 BUILDERS = {"A": build_a_or_signature, "B": build_b.build, "C": build_c.build,
             "D": lambda p: build_def.build("D", p), "E": lambda p: build_def.build("E", p), "F": lambda p: build_def.build("F", p),
             "G": lambda p: build_ghi.build("G", p), "H": lambda p: build_ghi.build("H", p), "I": lambda p: build_ghi.build("I", p),
-            "J": build_j.build}
+            "J": build_j.build, "K": build_k.build}
 ALIAS = {"S": "A"}  # S (signature) is A since A adds the signature scenes itself; E stays a template: D in navy
 
 
@@ -439,7 +440,7 @@ def one(path, render, want, prog):
     prog["i"] += 1
     if why:
         log(f"{slug} template {TEMPLATE} (auto): {why}")
-    notes = []  # validate's non-blocking findings (long unbroken words; for A-J the S-only signature block)
+    notes = []  # validate's non-blocking findings (long unbroken words; for A-K the S-only signature block)
     v = validate(path, TEMPLATE, notes)
     if notes:
         log(f"{slug} note (not blocking {TEMPLATE}): {' / '.join(notes)[:400]}")

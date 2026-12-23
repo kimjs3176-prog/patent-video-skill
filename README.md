@@ -11,7 +11,7 @@
   <img alt="HyperFrames 0.10.58" src="https://img.shields.io/badge/HyperFrames-0.10.58-111111">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776ab">
   <img alt="Node.js 22.19+" src="https://img.shields.io/badge/Node.js-22.19%2B-5fa04e">
-  <img alt="Templates" src="https://img.shields.io/badge/templates-10-ff9f43">
+  <img alt="Templates" src="https://img.shields.io/badge/templates-11-ff9f43">
   <img alt="Formats" src="https://img.shields.io/badge/16%3A9_%C2%B7_9%3A16-mp4-7c5cff">
   <img alt="Captions" src="https://img.shields.io/badge/captions-%ED%95%9C%EA%B5%AD%EC%96%B4-2ea44f">
 </p>
@@ -34,7 +34,7 @@
 > **English** — A Claude Code plugin (`plugin/`) plus an open-source toolkit (`toolkit/`) for Korean patent technology-introduction videos. Give it application numbers or an
 > Excel list: it fetches bibliographic data, registered claims, gazette text and drawings from KIPRIS Plus (or a PDF you
 > already downloaded), reads each specification to choose the motion that fits that invention, writes the content and the
-> caption script, and renders a captioned 16:9 or 9:16 MP4 with HyperFrames in one of ten templates. By default a video has
+> caption script, and renders a captioned 16:9 or 9:16 MP4 with HyperFrames in one of eleven templates. By default a video has
 > no voice: the script is burned in as captions timed over each scene (plus an .srt), and a frame check flags only the scenes
 > a person should watch. Needs Node.js 22.19+, ffmpeg and Python 3.10+. Patent data goes to kipris.or.kr only; the script
 > never leaves the machine. An optional voice-over (`--narrate`) is available in the toolkit only.
@@ -60,7 +60,7 @@ patents/1020190145266.srt   ← 자막
 ## 주요 기능
 
 - **특허마다 다른 모션** — "무엇이 바뀌나·흐르나·알아보나"를 먼저 뽑아(특징 구조화) 시그니처 템플릿 S의 장면으로 만듭니다.
-- **템플릿 10종** — A~I와 S. 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
+- **템플릿 11종** — A~K(S는 A의 시그니처 장면). 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
 - **도면마다 공보의 실제 이름** — "도 7 · 광검출기의 확대사시도"처럼 공보의 도면 설명에서 번호와 이름을 읽어 붙이고(`figtext.py`), 구조도·사진을 시험 그래프보다 먼저 크게 보여 줍니다. 번호가 확실하지 않으면 쪽수만 적습니다.
 - **도면을 그래픽으로** — 흑백 선 도면은 선을 자동으로 뽑아 그려 내고(`figtrace.py`), "부호의 설명" 대조표와 측정 격자(`figmap.py`)로 부품 위치에 표식을 찍습니다.
 - **장면에 맞춘 자막 분량** — 자막은 장면이 시작하고 약 0.6초 뒤 나와 다음 장면 직전까지 머뭅니다. 그 시간에 읽을 수 있는 만큼(공백 제외 초당 약 9자)만 앞 문장부터 남기고, 첫 문장도 안 되면 콘텐츠로 만든 짧은 문장으로 바꿉니다. 그마저 안 되는 장면만 `NO-FIT`으로 알려 줍니다. `narration.py --check-captions`로 빌드 없이 미리 확인합니다.
@@ -136,7 +136,7 @@ flowchart LR
   B --> C[특징 구조화<br/>signature]
   C --> D[콘텐츠 JSON<br/>수치·대본]
   D --> E{validate<br/>sigcheck}
-  E --> F[템플릿 빌드<br/>A~I · S]
+  E --> F[템플릿 빌드<br/>A~K · S]
   F --> G[자막<br/>장면별 대본]
   G --> H[HyperFrames<br/>check · render<br/>화면 검사]
   H --> I[patents/출원번호<br/>.mp4 · .jpg · .srt]
@@ -173,7 +173,7 @@ flowchart LR
   </tr>
   <tr>
     <td><b>J 일러스트</b> · 16:9 · 60초<br><sub>특허 분야에 맞춘 배경과 직접 그린 캐릭터·대상물이 움직이는 그림형. 쉬운 설명·일반인 대상</sub><br><img src="docs/previews/template-j.jpg" alt="템플릿 J"></td>
-    <td></td>
+    <td><b>K 아이소메트릭</b> · 16:9 · 60초<br><sub>비스듬히 내려다본 블록 세계. 공정은 생산 라인, 수치는 솟아오르는 기둥. 시설·설비·유통, 공정 설명</sub><br><img src="docs/previews/template-k.jpg" alt="템플릿 K"></td>
   </tr>
 </table>
 

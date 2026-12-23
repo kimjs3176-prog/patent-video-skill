@@ -40,6 +40,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import explain  # noqa: E402
 import optscenes  # noqa: E402
 from build import AUDIO_MARK, ROOT, contact, contact_label  # noqa: E402
 from visuals import pick_figures  # noqa: E402
@@ -54,13 +55,14 @@ ST_FALLBACK = {"F": EDGE_VOICE, "M": "ko-KR-InJoonNeural"}  # edge-tts voice of 
 GOOGLE_VOICE = "ko-KR-Chirp3-HD-Aoede"  # natural narrator voice (female, calm) when a Google key is available
 GOOGLE_TTS = "https://texttospeech.googleapis.com/v1/text:synthesize"
 SILENT = {"outro"}  # the ending is never voiced
-ORDER = ["hook", "overview", "process", "proof", "figures", "quote", "features", "apps", "outro"]
+ORDER = ["hook", "overview", "process", "proof", "figures", "scene", "quote", "features", "apps", "outro"]
 KEYS = {
     "hook": ("teaser", "cover", "hook", "hero", "open", "front"),
     "overview": ("reveal", "summary", "headline", "split", "brief", "name", "title"),
     "process": ("process", "timeline", "flow", "steps", "wave", "how"),
     "proof": ("proof", "results", "chart"),
     "figures": ("figures",),
+    "scene": ("explain",),  # explain: the key condition as a moving picture
     "quote": ("quote",),  # optscenes: the claim's own sentence, highlighted
     "features": ("features", "tiles", "effects", "points", "grid", "cards", "facts"),
     "apps": ("apps", "uses", "outlook", "network", "index"),
@@ -817,6 +819,7 @@ def auto_script(c):
         "process": _flow([_clean(s["n"]) for s in steps]),
         "proof": proof,
         **({"quote": quote_line(c)} if optscenes.quote_on(c) else {}),
+        **({"scene": explain.spoken(c)} if explain.on(c) else {}),
         "figures": "명세서 도면으로 구조를 살펴봅니다." if pr.get("kind") == "anatomy" else "명세서에 실린 도면입니다.",
         "features": (f'{feats[0]}, 그리고 {josa(feats[1], "이가")} 이 기술의 강점입니다.' if len(feats) > 1
                      else f'{josa(_clean(c["features"].get("title", "핵심 특장점")), "을를")} 정리했습니다.'),
@@ -1308,7 +1311,7 @@ def assign(slots, script, merged=None):
         if sec in have:
             texts[sec] = (texts.get(sec, "") + " " + line).strip()
             continue
-        if sec in ("figures", "quote"):
+        if sec in ("figures", "scene", "quote"):
             continue
         prev = next((p for p in reversed(ORDER[:ORDER.index(sec)]) if p in have), None)
         nxt = next((p for p in ORDER[ORDER.index(sec) + 1:] if p in have), None)
