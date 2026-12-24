@@ -117,7 +117,8 @@ def pulse(p, iso, x, y, r, col, times):
 
 def world(p, c, pal, iso, d, entry):
     """The platform with the patent's world on it: (svg, js). entry: the blocks drop in (k1), or stand there already (k7)."""
-    kinds = set_of(illust.cast(c)[0])
+    place, subject = illust.cast(c)[:2]
+    kinds = set_of(place)
     hero = c.get("hero") or "spark"
     second = next((n for n in process_icons(c, c["process"]["steps"]) if n != hero), "spark")
     base = (iso.poly(INK, (1.2, 12, -1.6), (13, 12, -1.6), (13, .8, -1.6), (1.2, .8, -1.6), extra=' opacity="0.10"')
@@ -126,11 +127,11 @@ def world(p, c, pal, iso, d, entry):
     base += (f'<path d="{lane}" fill="none" stroke="{tint(pal[1], 0.72)}" stroke-width="26" stroke-linejoin="round" />'
              f'<path id="{p}-ln" d="{lane}" fill="none" stroke="#ffffff" stroke-width="5" stroke-dasharray="16 20" stroke-linecap="round" />')
     spots = [("wb", kinds[1], 4.2, .3), ("wa", kinds[4], .3, 4.2), ("wr", kinds[3], 8.1, .3), ("wl", kinds[0], .3, 8.0)]
-    groups = "".join(f'<g id="{p}-{k}">{prop(iso, kind, x, y, 0, f"{p}{k}", pal)}</g>' for k, kind, x, y in spots)
+    groups = "".join(f'<g id="{p}-{k}">{prop(iso, kind, x, y, 0, f"{p}{k}", pal, subject)}</g>' for k, kind, x, y in spots)
     ring, js = pulse(p, iso, 5.5, 5.5, 2.4, pal[1], [t for t in ((2.35, 4.6, 6.4) if entry else (1.2, 3.2, 5.2)) if t + 1.5 < d])
     core = (f'<g id="{p}-cu">{iso.shadow(4.2, 4.2, 2.6, 2.6)}{iso.box(3.9, 3.9, 0, 3.2, 3.2, .3, "#dfe7f0", "#f7fafd")}'
             f'<g id="{p}-cb">{cube(iso, 4.2, 4.2, .3, 2.6, pal, hero, second, p + "c")}</g></g>')
-    front = f'<g id="{p}-wf">{prop(iso, kinds[2], 8.1, 8.1, 0, p + "f", pal)}</g>'
+    front = f'<g id="{p}-wf">{prop(iso, kinds[2], 8.1, 8.1, 0, p + "f", pal, subject)}</g>'
     # two parcels ride the lane round the cube
     seg, lap = 34 * 1.0, 6.4
     cars = ""
@@ -335,6 +336,11 @@ def k3(c, pal, d):
 
 
 # ------------------------------------------------------------------------------------------------------------------ k4
+def source_line(p, c):
+    """Where the values or the drawing come from, under what they stand in."""
+    return f'<div id="{p}-src" style="position: absolute; left: 110px; top: 926px; font-size: 28px; color: {MUTED}">{E(c["source"])}</div>'
+
+
 def k4(c, pal, d):
     p = "k4"
     a = acc(pal)
@@ -360,15 +366,18 @@ def k4(c, pal, d):
     if pr.get("kind") == "anatomy":
         wh = _dims(os.path.join(ROOT, "data", "patents", c["appno"], pr["figure"]))
         wide = bool(wh) and wh[0] / wh[1] > 1.7
-        bx, by, bw, bh = (150, 300, 1600, 420) if wide else (150, 310, 900, 610)
-        lay = "left: 150px; top: 745px; width: 1600px; height: 190px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px" if wide else "left: 1130px; top: 310px; width: 620px; height: 610px; display: flex; flex-direction: column; justify-content: center"
+        bx, by, bw, bh = (150, 300, 1600, 395) if wide else (150, 300, 900, 590)
+        lay = "left: 150px; top: 712px; width: 1600px; height: 185px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px" if wide else "left: 1130px; top: 300px; width: 620px; height: 590px; display: flex; flex-direction: column; justify-content: center"
         fm_html, fm_js = fig_markers(c, pr, p, (bx - 110, by - 280, bw, bh), 1.6, 0.7)
         parts = "".join(f'<div class="pl" id="{p}-p{i}">' + (f'<b>{E(str(q["ref"]))}</b>' if q.get("ref") else '<b class="dot"></b>')
                         + f'<div><div class="n">{E(q["n"])}</div></div></div>' for i, q in enumerate(pr["parts"][:6]))
         body = (ground(p, pal) + title(p, pr.get("eyebrow", "ANATOMY"), grad_text(pr.get("title", "핵심 |구성"), "ac"))
-                + f'<div class="cd" id="{p}-bd" style="position: absolute; left: 110px; top: 280px; width: 1690px; height: 670px">'
+                + f'<div class="cd" id="{p}-bd" style="position: absolute; left: 110px; top: 280px; width: 1690px; height: 630px">'
                 f'<img id="{p}-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: {bx - 110}px; top: {by - 280}px; width: {bw}px; height: {bh}px; object-fit: contain" />{fm_html}</div>'
                 f'<div style="position: absolute; {lay}">{parts}</div>')
+        if c.get("source"):
+            body += source_line(p, c)
+            js.append(up(f"#{p}-src", 0.9, dist=16))
         js += heads(p) + [up(f"#{p}-bd", 0.35, 0, 0.9, 60), up(".pl", 1.6, 0.7, 0.7, 24)] + fm_js
         js.append(f'    tl.fromTo(["#{p}-img", "#{p}-fm"], {{ scale: 1 }}, {{ scale: 1.03, duration: {d - 1:.1f}, ease: "none" }}, 0.8);')
         return kscene(p, pal, css, body, js)
@@ -429,7 +438,7 @@ def k4(c, pal, d):
         js += item_swap(p, i, T, keep and bool(bars))
         js.append(count(f"{p}-n{i}", big, T[i]))
     src = c.get("source", "")
-    body = ground(p, pal) + blocks + (f'<div id="{p}-src" style="position: absolute; left: 110px; top: 926px; font-size: 28px; color: {MUTED}">{E(src)}</div>' if src else "")
+    body = ground(p, pal) + blocks + (source_line(p, c) if src else "")
     js.append(up(f"#{p}-src", 0.9, dist=16) if src else "")
     return kscene(p, pal, css, body, js)
 

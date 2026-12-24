@@ -191,9 +191,14 @@ def set_of(world):
     return SETS.get(ALIAS.get(world, world), SETS["field"])
 
 
-def prop(iso, kind, x, y, z, gid, pal):
+# the colour of what lies in the crate when the patent is about that fruit or vegetable (illust.cast's subject); else the palette's
+CROP = {"grape": "#7b55c7", "strawberry": "#e5484d", "tomato": "#e4572e", "pepper": "#d93a2b", "citrus": "#f59a23", "pear": "#d9b64a", "peach": "#f59b8b",
+        "persimmon": "#ee7a22", "plum": "#8e3b6e", "cabbage": "#8cc152", "melon": "#a9c96a", "watermelon": "#3f8f4f", "potato": "#c9a066", "fruit": "#dd4b3e"}
+
+
+def prop(iso, kind, x, y, z, gid, pal, subject=""):
     if kind in ("tree", "crops", "tunnel", "silo"):
         return getattr(iso, kind)(x, y, z, gid)
     if kind == "tubes":
         return iso.tubes(x, y, z, gid, pal)
-    return getattr(iso, kind)(x, y, z, gid, {"crate": pal[0], "jar": pal[2]}.get(kind, pal[1]))
+    return getattr(iso, kind)(x, y, z, gid, {"crate": CROP.get(subject, pal[0]), "jar": pal[2]}.get(kind, pal[1]))

@@ -149,6 +149,7 @@ def _check(path, template, warn):
     if c["palette"] not in PALETTES:
         errs.append(f"palette 잘못됨: {c['palette']}")
     icons = [c["hero"]] + [a["icon"] for a in c["apps"]] + [i.get("icon") for i in c["proof"].get("items", []) if i.get("icon")]
+    icons += [t["icon"] for t in (c.get("features") or {}).get("tiles") or [] if isinstance(t, dict) and t.get("icon")]
     for ic in icons:
         if ic not in ICONS:
             errs.append(f"없는 아이콘: {ic}" + (f' (비슷한 이름: {", ".join(near)})' if (near := MEANS.get(str(ic).lower(), "").split() or difflib.get_close_matches(str(ic), ICONS, 3, 0.6)) else " (쓸 수 있는 이름은 CONTENT_SPEC.md '디자인 필드')"))

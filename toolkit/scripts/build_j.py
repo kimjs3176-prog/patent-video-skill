@@ -355,9 +355,10 @@ def j4(c, pal, d):
             js += sum((illust.twinkle(f"{p}-sp{i}{q}", hx + dx, hy + dy, tc + 0.15 * q) for q, (dx, dy) in enumerate(((-84, 10), (80, -24), (46, 64)))), [])
             if i:
                 js += act.point(T[i] + 0.1, -70) + act.point(T[i] + 0.6, -82)
-        src = c.get("source", "")
-        board = f'<div class="bd cd">{blocks}</div>' + (f'<div id="{p}-src" style="position: absolute; left: 720px; top: 910px; padding: 4px 18px; border-radius: 14px; background: rgba(255, 253, 248, 0.92); font-size: 28px; color: {MUTED}">{E(src)}</div>' if src else "")
-        js.append(up(f"#{p}-src", 0.9, dist=16) if src else "")  # after the board it stands under, not alone in an empty room
+        board = f'<div class="bd cd">{blocks}</div>'
+    src = c.get("source", "")
+    board += (f'<div id="{p}-src" style="position: absolute; left: 720px; top: 910px; padding: 4px 18px; border-radius: 14px; background: rgba(255, 253, 248, 0.92); font-size: 28px; color: {MUTED}">{E(src)}</div>' if src else "")
+    js.append(up(f"#{p}-src", 0.9, dist=16) if src else "")  # after the board it stands under, not alone in an empty room
     body = stage(p, wsvg + haze_svg(0.18) + psvg, over) + board
     return jscene(p, pal, css, body, js)
 
