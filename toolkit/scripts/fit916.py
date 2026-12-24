@@ -140,7 +140,7 @@ def _wrap(html, inner, s, tx, ty):
     def wrap_inside(start, end, level=0):
         run = None
         for a, b, tag in _children(html, start, end):
-            keep = "data-layout-ignore" in tag
+            keep = "data-layout-ignore" in tag and "data-with-content" not in tag  # a picture its labels lie on moves with them (explain.py)
             panel = level < 3 and _full_frame(tag, full) and not keep
             if keep or panel:
                 if run:

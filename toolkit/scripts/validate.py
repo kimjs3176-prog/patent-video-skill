@@ -1,8 +1,8 @@
 """Validate content JSON files against CONTENT_SPEC limits.
 
-Usage: python -I tools/validate.py [--template auto|A..J|S] data/content/*.json
+Usage: python -I tools/validate.py [--template auto|A..K|S] data/content/*.json
 Errors (-) block the video; warnings (~) do not. Without --template every check is an error, signature included (authoring);
-with --template A..J the signature block's problems (template S only) are warnings. Exit code 1 when any file has an error.
+with --template A..K the signature block's problems (template S only) are warnings. Exit code 1 when any file has an error.
 """
 import difflib
 import json
