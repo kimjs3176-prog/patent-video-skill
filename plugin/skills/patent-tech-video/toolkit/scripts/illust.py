@@ -18,7 +18,7 @@ import re
 
 WORLDS = ("farm", "field", "greenhouse", "forest", "sea", "home", "smartfarm", "brewery", "factory", "kitchen", "lab", "winter")
 ANIMALS = ("cow", "dairy", "pig", "chicken", "duck", "goat", "horse", "dog", "cat", "bee", "silkworm", "larva", "boar")
-SUBJECTS = ANIMALS + ("rice", "plant", "tree", "fruit", "drone", "tractor", "mushroom", "fish", "beer", "box", "bowl", "tteok", "flask",
+SUBJECTS = ANIMALS + ("rice", "wheat", "plant", "tree", "fruit", "drone", "tractor", "mushroom", "fish", "beer", "box", "bowl", "tteok", "flask",
                       "kimchi", "jar", "tea", "juice", "bread", "strawberry", "tomato", "pepper", "cabbage",
                       "citrus", "pear", "peach", "persimmon", "plum", "grape", "melon", "watermelon", "ginseng", "potato", "trap", "meter",
                       "tunnel", "snowtunnel", "cream", "pills", "sack", "machine", "dna", "petri", "sprayer", "truck", "flower", "meat", "sausage", "turbine")
@@ -98,6 +98,8 @@ _WORKS = re.compile("장치|시스템|기계|설비|로봇|급이기|살포기|�
 _MUSHROOM = re.compile("버섯|균상")
 _GAME = re.compile("멧돼지|고라니|야생 ?동물|유해 ?조수|포획(?=장|틀|트랩| 장치)")
 _WOODS = re.compile("소나무|재선충|하늘소(?=[ ,·의용]|$)|산림|임목|잣나무|편백|참나무|숲가꾸기|산불|벌목|임도")
+_DRY = re.compile("보리|호밀|귀리|(?<![가-힣])밀(?=[ ,·의]|$)|유색밀|통밀|우리밀|잡곡|수수|기장|메밀|(?<![가-힣])조(?=[ ,·의])|손가락조")
+_PADDY = re.compile("(?<![가-힣])벼|쌀|논(?=[ ,·의에]|$)")
 _WIND = re.compile("풍력 ?발전|해상 ?풍력|풍력 ?단지|풍력 ?터빈")
 _BARN = re.compile("축사|우사(?=[ ,·의용]|$)|돈사|계사(?=[ ,·의용]|$)|양돈장|양계장|가축 ?분뇨|축분|목장|발정|승가|착유|포유기|(?:한우|젖소|육우|송아지|모돈|자돈|육계|산란계)(?! ?(?:고기|육|뼈|사골|곰탕|사료))")
 ANIMAL_HEROES = ("animal", "bee", "pig", "milk", "egg", "feather", "meat")
@@ -202,6 +204,8 @@ def cast(c):
         w, s, p = species(c) or ("farm", "cow", "farmer")
     elif w == "smartfarm" and _PEST_WATCH.search(text):  # a camera or a sensor that counts insects hangs on the trap
         w, s, p = "field", "trap", "farmer"
+    if s == "rice" and _DRY.search(text) and not _PADDY.search(text):  # barley and millet stand on dry soil
+        s = "wheat"
     o = c.get("illust") if isinstance(c.get("illust"), dict) else {}
     w = o.get("world", w) if o.get("world") in WORLDS else w
     s = o.get("subject", s) if o.get("subject") in SUBJECTS else s
@@ -864,25 +868,34 @@ def _larva(p, pal):
     return _silkworm(p, pal, True)
 
 
-def _rice(p, pal):
-    svg = '<ellipse cx="160" cy="392" rx="170" ry="26" fill="#7fb7c9"/><ellipse cx="160" cy="386" rx="130" ry="12" fill="#a9d6e2"/>'
+def _rice(p, pal, dry=False):
+    svg = ('<ellipse cx="160" cy="394" rx="172" ry="26" fill="#8a5f3f"/><ellipse cx="160" cy="387" rx="140" ry="15" fill="#a5764f"/>') if dry else '<ellipse cx="160" cy="392" rx="170" ry="26" fill="#7fb7c9"/><ellipse cx="160" cy="386" rx="130" ry="12" fill="#a9d6e2"/>'
     xs = (60, 110, 160, 210, 260)
     for i, x in enumerate(xs):
         top = 150 + (i % 2) * 24
         gr = ""
-        for k in range(7):
+        for k in range(0 if dry else 7):
             t = k / 6
             gx = (1 - t) ** 2 * (x + 10) + 2 * (1 - t) * t * (x + 46) + t * t * (x + 56)
             gy = (1 - t) ** 2 * top + 2 * (1 - t) * t * (top - 10) + t * t * (top + 64)
             gr += f'<ellipse cx="{gx:.1f}" cy="{gy:.1f}" rx="7" ry="11" fill="{"#e9c357" if k % 2 else "#f2d272"}" transform="rotate({20 + 60 * t:.0f} {gx:.1f} {gy:.1f})"/>'
+        head = f'<path d="M{x + 10} {top} Q {x + 46} {top - 10} {x + 56} {top + 64}" stroke="#c9a53a" stroke-width="4" fill="none"/>'
+        if dry:  # an upright ear with long awns
+            head = "".join(f'<path d="M{x + 10 + 7 * q} {top - 10 * k} l{26 * q} {-62 - 4 * k}" stroke="#d9b75c" stroke-width="3" stroke-linecap="round"/>' for k in range(5) for q in (-1, 1))
+            gr = "".join(f'<ellipse cx="{x + 10 + 9 * q}" cy="{top + 4 - 17 * k}" rx="9" ry="13" fill="{"#e9c357" if k % 2 else "#f2d272"}" transform="rotate({22 * q} {x + 10 + 9 * q} {top + 4 - 17 * k})"/>' for k in range(5) for q in (-1, 1))
         svg += (f'<g id="{p}-s{i}"><path d="M{x} 384 C {x} 300, {x + 6} 220, {x + 10} {top}" stroke="#7fae4c" stroke-width="8" fill="none" stroke-linecap="round"/>'
                 f'<path d="M{x} 364 C {x - 40} 304, {x - 60} 254, {x - 70} 204 C {x - 40} 254, {x - 14} 304, {x + 4} 354 Z" fill="#8cbf55"/>'
                 f'<path d="M{x} 334 C {x + 40} 274, {x + 60} 234, {x + 72} 194 C {x + 46} 244, {x + 20} 294, {x + 2} 329 Z" fill="#9fcb62"/>'
-                f'<path d="M{x + 10} {top} Q {x + 46} {top - 10} {x + 56} {top + 64}" stroke="#c9a53a" stroke-width="4" fill="none"/>{gr}</g>')
+                f'{head}{gr}</g>')
 
     def rig(t0, d):
         return [loop(f"#{p}-s{i}", f"rotation: {4 if i % 2 else -4}", f"{x} 384", 0.9 + 0.13 * i, t0 + 0.1 * i, d - 0.1 * i) for i, x in enumerate(xs)]
     return svg, (160, 410), 400, rig
+
+
+def _wheat(p, pal):
+    """Barley, wheat and the other grains of a dry field: upright ears on bare soil."""
+    return _rice(p, pal, dry=True)
 
 
 def _plant(p, pal):
@@ -1821,7 +1834,7 @@ def _turbine(p, pal):
 
 # the point a callout should touch, in each subject's local units (the glass, not the bottle; the cow's head)
 FOCUS = {"cow": (600, 150), "dairy": (600, 150), "pig": (440, 160), "chicken": (200, 220), "duck": (280, 100), "goat": (430, 100), "horse": (500, 110), "dog": (200, 130), "cat": (200, 130),
-         "bee": (220, 210), "silkworm": (330, 160), "rice": (160, 190), "plant": (150, 130), "tree": (190, 120), "fruit": (232, 160), "drone": (230, 120), "tractor": (160, 200), "beer": (115, 250), "bowl": (180, 130), "tteok": (200, 128), "flask": (175, 300),
+         "bee": (220, 210), "silkworm": (330, 160), "rice": (160, 190), "wheat": (160, 150), "plant": (150, 130), "tree": (190, 120), "fruit": (232, 160), "drone": (230, 120), "tractor": (160, 200), "beer": (115, 250), "bowl": (180, 130), "tteok": (200, 128), "flask": (175, 300),
          "mushroom": (200, 200), "fish": (150, 200), "box": (210, 170), "kimchi": (300, 310), "jar": (180, 190), "tea": (190, 170), "juice": (175, 230), "bread": (200, 170), "strawberry": (228, 320), "tomato": (222, 200),
          "pepper": (214, 180), "cabbage": (230, 170), "larva": (330, 160), "boar": (440, 160), **{k: (232, 160) for k in ("citrus", "pear", "peach", "persimmon", "plum")},
          "grape": (216, 190), "melon": (240, 270), "watermelon": (240, 240), "ginseng": (220, 270), "potato": (290, 268), "trap": (200, 190), "meter": (178, 150),
@@ -1850,7 +1863,7 @@ def fit_height(kind, want, room):
 
 
 SUBJECT_FN = {"cow": _cow, "dairy": _dairy, "pig": _pig, "chicken": _chicken, "duck": _duck, "goat": _goat, "horse": _horse, "dog": _dog, "cat": _cat,
-              "bee": _bee, "silkworm": _silkworm, "rice": _rice, "plant": _plant, "tree": _grown_tree, "fruit": _fruit("fruit"), "drone": _drone, "tractor": _tractor, "mushroom": _mushroom, "fish": _fish, "beer": _beer, "box": _box,
+              "bee": _bee, "silkworm": _silkworm, "rice": _rice, "wheat": _wheat, "plant": _plant, "tree": _grown_tree, "fruit": _fruit("fruit"), "drone": _drone, "tractor": _tractor, "mushroom": _mushroom, "fish": _fish, "beer": _beer, "box": _box,
               "bowl": _bowl, "tteok": _tteok, "flask": _flask, "kimchi": _kimchi, "jar": _jar, "tea": _tea, "juice": _juice, "bread": _bread,
               "strawberry": _strawberry, "tomato": _tomato, "pepper": _pepper, "cabbage": _cabbage,
               **{k: _fruit(k) for k in ("citrus", "pear", "peach", "persimmon", "plum")}, "grape": _grape, "melon": _melon, "watermelon": _watermelon, "ginseng": _ginseng, "potato": _root, "trap": _trap, "meter": _meter, "larva": _larva, "boar": _boar,

@@ -3,6 +3,8 @@
 Each key maps to (svg(a, b, cc) -> SVG 560×440 drawn in place, js(i, t) -> timeline lines for stage i that starts at t).
 build_sig.material() and the journey animation look a key up here after their own keys.
 """
+import re
+
 from build import rgba
 
 V = 'fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.5)" stroke-width="5"'
@@ -123,21 +125,56 @@ def _concentrate_js(i, t):
             f'    tl.fromTo("#jj-m{i} .cf", {{ scaleY: 0.7, transformOrigin: "50% 100%" }}, {{ scaleY: 1.15, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 7, stagger: 0.1 }}, {t + 0.2:.2f});']
 
 
-def _harvest(a, b, cc):
-    """Fruit on the plant ripen, then drop into a basket."""
-    stem = '<path d="M180 400 C 170 300, 200 200, 190 60" fill="none" stroke="#6fa34a" stroke-width="10" stroke-linecap="round" />'
-    leaves = "".join(f'<path d="M{190 + (k % 2) * 4} {110 + k * 60} q {50 if k % 2 else -50} -20 {70 if k % 2 else -70} 10 q {-40 if k % 2 else 40} 20 {-70 if k % 2 else 70} -10 Z" fill="#7cbf52" />' for k in range(4))
-    fruit = [(250, 140), (240, 220), (128, 180), (130, 280)]
-    fr = "".join(f'<circle class="hf" cx="{x}" cy="{y}" r="22" fill="#9ccc65" stroke="#2e5a1c" stroke-width="2" />' for x, y in fruit)
+# what the harvest scene picks, by the words of the step and the product; nothing named: leaves, which fit most plants
+_PICKED = [(re.compile(k), v) for k, v in (
+    ("버섯|자실체|균사체", "mushroom"),
+    ("(?<![가-힣])(?:우리|통|흑|흰|유색|찰|참)?밀(?=[ ,·을이의]|$)|보리|벼(?![룩락])|쌀|수수|기장|귀리|호밀|메밀|율무|곡물|이삭|맥류|아리흑", "grain"),
+    ("인삼|수삼|산양삼|도라지|더덕|감자|고구마|당근|무(?=[ ,]|$)|마늘|양파|생강|황기|뿌리|괴경|근경", "root"),
+    ("토마토|딸기|고추|파프리카|사과|(?<![가-힣])배(?=[ ,]|$)|복숭아|포도|감귤|유자|매실|자두|오미자|베리|블루베리|열매|과실|과일|오이|참외|멜론|수박|호박", "fruit"))]
+_PICK_AT = [(250, 140), (240, 220), (128, 180), (130, 280)]  # where the four picked things start (_harvest_js drops them from here)
+
+
+def picked(text):
+    hits = [(m.start(), v) for rule, v in _PICKED if (m := rule.search(text or ""))]
+    return min(hits)[1] if hits else "leaf"
+
+
+def _harvest(a, b, cc, text="열매"):
+    """What the plant gives (fruit, ears of grain, mushrooms, roots, leaves) drops into a basket."""
+    kind = picked(text)
+    at = "".join
     basket = (f'<path d="M300 330 L480 330 L460 410 L320 410 Z" fill="{rgba(cc, 0.5)}" stroke="rgba(255,255,255,0.6)" stroke-width="4" />'
-              + "".join(f'<line x1="{320 + k * 30}" y1="334" x2="{328 + k * 26}" y2="406" stroke="rgba(255,255,255,0.3)" stroke-width="3" />' for k in range(6)))
-    return stem + leaves + basket + fr
+              + at(f'<line x1="{320 + k * 30}" y1="334" x2="{328 + k * 26}" y2="406" stroke="rgba(255,255,255,0.3)" stroke-width="3" />' for k in range(6)))
+    leaf = "M{0} {1} q {2} -20 {3} 10 q {4} 20 {5} -10 Z"
+    if kind == "fruit":
+        stem = '<path d="M180 400 C 170 300, 200 200, 190 60" fill="none" stroke="#6fa34a" stroke-width="10" stroke-linecap="round" />'
+        leaves = at(f'<path d="{leaf.format(190 + (k % 2) * 4, 110 + k * 60, *((50, 70, -40, -70) if k % 2 else (-50, -70, 40, 70)))}" fill="#7cbf52" />' for k in range(4))
+        return stem + leaves + basket + at(f'<circle class="hf" cx="{x}" cy="{y}" r="22" fill="#9ccc65" stroke="#2e5a1c" stroke-width="2" />' for x, y in _PICK_AT)
+    if kind == "grain":  # an ear on each of the four stalks
+        back = at(f'<path d="M{190 + (x - 190) * 0.25:.0f} 402 Q{190 + (x - 190) * 0.5:.0f} {(y + 402) // 2} {x} {y + 30}" fill="none" stroke="#c9a24a" stroke-width="6" stroke-linecap="round" />' for x, y in _PICK_AT)
+        one = (at(f'<ellipse cx="{s * 10}" cy="{-22 + k * 15}" rx="8" ry="12" transform="rotate({s * 24} {s * 10} {-22 + k * 15})" fill="#e8c465" stroke="#8a6420" stroke-width="2" />'
+                  f'<line x1="{s * 12}" y1="{-30 + k * 15}" x2="{s * 24}" y2="{-58 + k * 15}" stroke="#e8c465" stroke-width="2" />' for k in range(4) for s in (-1, 1))
+               + '<ellipse cx="0" cy="-36" rx="8" ry="12" fill="#e8c465" stroke="#8a6420" stroke-width="2" />')
+    elif kind == "mushroom":  # caps on the side of a log
+        back = ('<rect x="160" y="70" width="64" height="334" rx="20" fill="#8a6242" stroke="#5f4029" stroke-width="4" /><ellipse cx="192" cy="78" rx="30" ry="11" fill="#d8b48a" />'
+                + at(f'<path d="M{176 + k * 16} {120 + k * 40} v {130 - k * 20}" stroke="#5f4029" stroke-width="3" stroke-linecap="round" />' for k in range(3)))
+        one = ('<path d="M-9 4 Q-7 22 -11 32 L11 32 Q7 22 9 4 Z" fill="#f4ead8" stroke="#a58a68" stroke-width="2" />'
+               '<path d="M-32 6 Q-28 -28 0 -28 Q28 -28 32 6 Q0 14 -32 6 Z" fill="#c98f5c" stroke="#7a5232" stroke-width="2" /><circle cx="-10" cy="-10" r="4" fill="#f4ead8" /><circle cx="10" cy="-14" r="3" fill="#f4ead8" />')
+    elif kind == "root":  # roots in the ground, leaves above
+        back = ('<path d="M80 110 H310 V400 Q195 420 80 400 Z" fill="#7a5638" /><path d="M80 110 H310" stroke="#a87b52" stroke-width="8" stroke-linecap="round" />'
+                + at(f'<path d="M{x} 108 q -26 -34 -8 -62 q 22 20 8 62 q 26 -34 34 -44 q 2 34 -34 44 Z" fill="#7cbf52" />' for x in (130, 190, 246)))
+        one = ('<path d="M-13 -28 Q0 -38 13 -28 Q17 0 5 24 Q1 34 -3 42 Q-3 26 -9 16 Q-18 -6 -13 -28 Z" fill="#ecd6ac" stroke="#a5834f" stroke-width="2" />'
+               '<path d="M-10 -12 H4 M-6 4 H8" stroke="#a5834f" stroke-width="2" stroke-linecap="round" />')
+    else:
+        back = '<path d="M180 400 C 170 300, 200 200, 190 60" fill="none" stroke="#6fa34a" stroke-width="10" stroke-linecap="round" />' + at(
+            f'<path d="M188 {y + 26} L{x} {y}" stroke="#6fa34a" stroke-width="5" stroke-linecap="round" />' for x, y in _PICK_AT)
+        one = '<path d="M0 34 Q-34 6 0 -38 Q34 6 0 34 Z" fill="#7cbf52" stroke="#3f7a2a" stroke-width="2" /><path d="M0 32 V-24" stroke="#3f7a2a" stroke-width="2" />'
+    return back + basket + at(f'<g class="hf"><g transform="translate({x} {y})">{one}</g></g>' for x, y in _PICK_AT)
 
 
 def _harvest_js(i, t):
-    pts = [(250, 140), (240, 220), (128, 180), (130, 280)]
     js = [f'    tl.to("#jj-m{i} .hf", {{ fill: "#e0573a", duration: 0.7, stagger: 0.08 }}, {t + 0.3:.2f});']
-    for k, (x, y) in enumerate(pts):  # each fruit lands at its own spot in the basket
+    for k, (x, y) in enumerate(_PICK_AT):  # each one lands at its own spot in the basket
         tx, ty = 340 + k * 34 - x, 310 - y
         js.append(f'    tl.to("#jj-m{i} .hf:nth-of-type({k + 1})", {{ x: {tx}, y: {ty}, duration: 0.5, ease: "power2.in" }}, {t + 0.9 + k * 0.12:.2f});')
     return js

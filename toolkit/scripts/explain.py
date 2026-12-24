@@ -226,6 +226,9 @@ def _spiral_art(s, T, box):
 RAW, PALE, FULL = ("#cbb994", "#a48f64"), ("#f8d79b", "#dd9b3b"), ("#f39a2d", "#c76a10")
 
 
+COLD = re.compile(r"발효|효소|숙성|배양|접종|침지|냉장")  # nothing is heated in these: no steam, no glow
+
+
 def _grain_art(s, T, box):
     x, y, w, h = box
     pts = []
@@ -237,7 +240,8 @@ def _grain_art(s, T, box):
     pts.sort(key=lambda p: -p[2])  # the skin first
     cook, st = _cook(s), s["stages"]
     P = {"pts": [[round(a, 1), round(b, 1)] for a, b, _ in pts], "raw": RAW, "pale": PALE, "full": FULL, "vapour": T["sub"],
-         "stages": [{"lo": m["lo"], "hi": m["hi"], "t": round(0.9 + i * cook, 2), "p": round(cook * 0.72, 2)} for i, m in enumerate(st)]}
+         "stages": [{"lo": round(m["lo"]), "hi": round(m["hi"]), "a": m["lo"], "b": m["hi"], "f": max(len(_num(m[k]).partition(".")[2]) for k in ("lo", "hi")),
+                    "hot": not COLD.search(m["n"]), "t": round(0.9 + i * cook, 2), "p": round(cook * 0.72, 2)} for i, m in enumerate(st)]}
     k = min(w / 1020, h / 860)
     body = "M-500 0C-480 -230 -140 -285 90 -265C360 -240 500 -120 505 10C500 170 280 262 0 262C-290 262 -490 170 -500 0z"
     svg = f"""<defs><radialGradient id="xs-gg" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#fffaf0" /><stop offset="1" stop-color="#dccba8" /></radialGradient>
@@ -404,7 +408,7 @@ def scene(tpl, c, pal, d):
         import build_k as K
         T = {"ink": K.INK, "sub": K.MUTED, "acc": K.acc(pal), "line": "rgba(27, 36, 51, 0.13)", "glass": "#ffffff", "page": (1920, 1080), "d": d}
         css, body, js = core(c, T, (170, 690), (920, 124, 830, 800), (130, 362, 880), 64, 900)
-        body = K.ground("xw", pal) + f'<div class="cd" id="xs-cd" style="position: absolute; left: 90px; top: 84px; width: 1730px; height: 880px"></div>{body}'
+        body = K.ground("xw", pal, c) + f'<div class="cd" id="xs-cd" style="position: absolute; left: 90px; top: 84px; width: 1730px; height: 880px"></div>{body}'
         return K.kscene(SID, pal, css, body, [K.drift("xw", d), '    tl.fromTo("#xs-cd", { opacity: 0, x: -160, y: -92 }, { opacity: 1, x: 0, y: 0, duration: 0.8, ease: "expo.out" }, 0.1);'] + js)
     import build_j as J
     import illust
@@ -454,8 +458,8 @@ def _faults(s):
         else:
             if not isinstance(m.get("d") or "", str) or em_width(m.get("d") or "") > 24:
                 errs.append(f"{at}.d: 24em 이하 문자열")
-            if any(v != int(v) or v > 100 for v in (m["lo"], m["hi"])):
-                errs.append(f"{at}: 비율은 0~100의 정수")
+            if m["hi"] > 100 or 0 < m["lo"] < 1:
+                errs.append(f"{at}: 비율은 % 값(0~100, 0.8이 아니라 80)")
     if errs:
         return errs
     if t == "spiral" and lap_of(s) is None:
@@ -489,8 +493,6 @@ def problems(c, template=None, root=None):
             nums = {m["lo"], m["hi"]} | {float(x) for x in re.findall(r"\d+(?:\.\d+)?", m.get("d") or "")}
             if bad := sorted(v for v in nums if float(v) not in have):
                 errs.append(f'scene "{m["n"]}": {f"청구항 {s["claim"]}" if exact else "공보"}에 없는 수({", ".join(_num(v) for v in bad)})')
-    if isinstance(c.get("signature"), dict) and template in ("A", "S"):
-        warn.append("scene: 시그니처 장면(signature)이 있는 A에는 넣지 않음")
-    if template == "I" and quote_on(c):
-        warn.append("scene: 템플릿 I에서 quote와 자리가 같아 quote만 들어감")
+    if template in ("I", "J", "K") and quote_on(c):
+        warn.append(f"scene: 템플릿 {template}에서 quote와 자리가 같아 quote만 들어감 - 이 특허를 더 잘 보여 주는 하나만 남기기")
     return errs, warn

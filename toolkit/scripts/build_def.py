@@ -15,6 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 import explain  # noqa: E402
+import variety  # noqa: E402
 import optscenes  # noqa: E402
 from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from figtext import fig_cap  # noqa: E402
@@ -753,14 +754,24 @@ TEMPLATES["E"] = TEMPLATES["D"][:5] + (NAVY["#08190f"],)
 
 
 def plan_for(tpl, c):
-    """TEMPLATES[tpl] for this content: I with a claim to quote (optscenes) has it in the place of its drawings' scene."""
+    """TEMPLATES[tpl] for this content: what stands in the place of its drawings' scene (a claim to quote, a moving picture of the key
+    condition, the drawings as a blueprint) and, in J and K, the order of the middle scenes (variety)."""
     w, h, total, slots, scenes, bg = TEMPLATES[tpl]
-    if tpl == "I" and optscenes.quote_on(c):
-        total, slots = optscenes.slots_i(c, total, slots)
-        scenes = {**scenes, "iq-quote": optscenes.quote_scene_i}
+    if tpl in optscenes.QUOTES and optscenes.quote_on(c):
+        qid, make = optscenes.QUOTES[tpl]
+        total, slots = optscenes.slots_quote(c, total, slots, qid)
+        scenes = {**scenes, f"{qid}-quote": make}
     elif explain.on(c):  # a moving picture of the key condition, likewise
         total, slots = explain.swap(c, total, slots)
         scenes = {**scenes, explain.FILE: lambda c, pal, d: explain.scene(tpl, c, pal, d)}
+    elif w > h and optscenes.sheet_figures(c):
+        sid, f = next((s[0], s[1]) for s in slots if s[1].endswith("-figures"))
+        scenes = {**scenes, f: lambda c, pal, d: optscenes.blueprint_figs(sid, c, d)}
+    if tpl in "HIJK" and optscenes.blueprint_on(c):  # D, E and G ask for it in their own scene
+        pid, pf = next((s[0], s[1]) for s in slots if s[1].endswith(("-proof", "-chart")))
+        scenes = {**scenes, pf: lambda c, pal, d: optscenes.blueprint(pid, c, d)}
+    if tpl in "JK":
+        slots = variety.reorder(slots, variety.pick(c, "flow"))
     return w, h, total, slots, scenes, bg
 
 

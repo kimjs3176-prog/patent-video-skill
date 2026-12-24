@@ -183,6 +183,13 @@ class RenderGateTest(unittest.TestCase):
             self.assertEqual(p.main(), 1)
             self.assertEqual(one.call_count, 2)
 
+    def test_first_render_of_a_template_makes_its_folder(self):  # renders_j/ appears with the first log line, and a clean build logs none
+        os.rmdir(self.out.parent)
+        refused = subprocess.CompletedProcess([], 1, "", "reached the renderer")
+        with patch.object(p, "check_project", return_value=(0, [])), patch.object(p, "log"), patch.object(p, "run_tree", return_value=refused) as renderer:
+            self.assertFalse(p.one(str(self.src), True, [], {"i": 0, "n": 1, "t0": time.time()}))
+        renderer.assert_called_once()
+
     def test_render_failure_does_not_leave_previous_verification_valid(self):
         self.out.write_bytes(b"existing")
         ex.record_verified(str(self.out), captions=False, stamp="older")

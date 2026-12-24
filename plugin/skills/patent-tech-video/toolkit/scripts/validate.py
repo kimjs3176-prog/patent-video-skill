@@ -149,6 +149,7 @@ def _check(path, template, warn):
     if c["palette"] not in PALETTES:
         errs.append(f"palette 잘못됨: {c['palette']}")
     icons = [c["hero"]] + [a["icon"] for a in c["apps"]] + [i.get("icon") for i in c["proof"].get("items", []) if i.get("icon")]
+    icons += [t["icon"] for t in (c.get("features") or {}).get("tiles") or [] if isinstance(t, dict) and t.get("icon")]
     for ic in icons:
         if ic not in ICONS:
             errs.append(f"없는 아이콘: {ic}" + (f' (비슷한 이름: {", ".join(near)})' if (near := MEANS.get(str(ic).lower(), "").split() or difflib.get_close_matches(str(ic), ICONS, 3, 0.6)) else " (쓸 수 있는 이름은 CONTENT_SPEC.md '디자인 필드')"))
@@ -287,8 +288,11 @@ def _check(path, template, warn):
     for i, need, have in (sigcheck.slow_stages(c) if not sig else []):  # a block with problems is not built: no timing to check  # the stage card leaves before its text can be read (S journey)
         warn.append(f"signature.stages[{i}]: 단계 카드의 cond({sigcheck.stage_letters(c['signature']['stages'][i])}자)를 읽을 시간 부족"
                     f"({have:.1f}초 < {need:.1f}초) - cond를 줄이세요")
+    import variety
     import optscenes  # it imports build, which the rest of this file does not need
     import explain
+    more, _ = variety.problems(c)
+    errs += more
     for mod in (optscenes, explain):
         e, w = mod.problems(c, template)
         errs += e

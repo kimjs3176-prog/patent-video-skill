@@ -995,6 +995,8 @@ def clear_scenes(out):
 
 
 def build(path):
+    import optscenes
+    import variety
     from visuals import clean_steps  # visuals imports build, so not at module level
     c = clean_steps(json.load(open(path, encoding="utf-8")))
     pal = PALETTES.get(c.get("palette", "blue"), PALETTES["blue"])
@@ -1022,6 +1024,9 @@ def build(path):
     if explain.on(c):  # a moving picture of the key condition in the place of the drawings
         scenes[explain.FILE] = explain.scene("A", c, pal, next(du for _, f, _, du in slots if f == explain.FILE))
         del scenes["sf-figures"]
+    elif optscenes.sheet_figures(c):
+        scenes["sf-figures"] = optscenes.blueprint_figs("sf", c, DUR["sf"], enter("sf"))
+    scenes = {k: variety.stage(c, pal, v) for k, v in scenes.items()}
     for name, body in scenes.items():
         open(os.path.join(out, "compositions", name + ".html"), "w", encoding="utf-8").write(body)
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c, (slots, total)))

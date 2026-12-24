@@ -24,11 +24,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 import optscenes  # noqa: E402
+import variety  # noqa: E402
+import explain  # noqa: E402
 import sigcheck  # noqa: E402
 import build as A  # noqa: E402
 from build import E, PALETTES, ROOT, fit, gtext, rgba, step_mark  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import _dims, add_transitions, copy_figures, step_icon  # noqa: E402
+import showstage  # noqa: E402  (the lit room of the signature videos)
 import stage_art as _art  # noqa: E402  (more stage illustrations)
 from sigcheck import HEX  # noqa: E402
 
@@ -179,7 +182,7 @@ def j_route(c, pal, d):
     return sc("jr", pal, css, body, js, d)
 
 
-def material(key, a, b, cc, name=""):
+def material(key, a, b, cc, name="", text=""):
     """A small illustration of the material at one stage (SVG 560×440, drawn in place)."""
     if key == "puff":
         grains = "".join(f'<ellipse class="gr0" cx="{150 + (i % 6) * 52}" cy="{250 + (i // 6) * 46}" rx="16" ry="9" fill="#efe6d2" />' for i in range(18))
@@ -264,6 +267,8 @@ def material(key, a, b, cc, name=""):
         return (f'<rect x="170" y="40" width="220" height="110" rx="18" {vessel} /><rect x="186" y="80" width="188" height="56" rx="12" fill="#c9a36a" />'
                 f'<path d="M150 160 L410 160 L300 250 L260 250 Z" {vessel} /><line x1="170" y1="176" x2="390" y2="176" stroke="rgba(255,255,255,0.5)" stroke-width="3" stroke-dasharray="8 8" />'
                 f'<rect x="190" y="300" width="180" height="120" rx="16" {vessel} /><rect class="lq" x="204" y="330" width="152" height="80" rx="10" fill="{rgba(b, 0.55)}" />{drops}')
+    if key == "harvest":  # the crop of this patent, not always a fruit
+        return _art.ART[key][0](a, b, cc, f"{name} {text}")
     if key in _art.ART:
         return _art.ART[key][0](a, b, cc)
     return f'<g transform="translate(130 70)">{icon(step_icon(name), 300, "url(#jj-lg)", 3)}</g>'
@@ -277,6 +282,20 @@ def trange(t):
     return f"{lo}~{hi}℃" if lo < 0 or hi < 0 else f"{lo}–{hi}℃"
 
 
+# light on the stage pictures from the upper left: every shape gets a bright and a shaded edge, glass gets a sheen
+_LIGHT = ('<defs><filter id="jj-lit" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="h" />'
+          '<feDiffuseLighting in="h" surfaceScale="5" diffuseConstant="1.05" lighting-color="#ffffff" result="d"><feDistantLight azimuth="225" elevation="52" /></feDiffuseLighting>'
+          '<feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.22" k2="0" k3="0" k4="0" result="s" />'
+          '<feSpecularLighting in="h" surfaceScale="4" specularConstant="0.55" specularExponent="22" lighting-color="#ffffff" result="g"><feDistantLight azimuth="225" elevation="48" /></feSpecularLighting>'
+          '<feComposite in="g" in2="SourceAlpha" operator="in" result="g2" /><feComposite in="s" in2="g2" operator="arithmetic" k1="0" k2="1" k3="0.8" k4="0" /></filter>'
+          '<linearGradient id="jj-gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0.42" /><stop offset="0.14" stop-color="#ffffff" stop-opacity="0.12" /><stop offset="0.6" stop-color="#ffffff" stop-opacity="0.05" />'
+          '<stop offset="0.84" stop-color="#ffffff" stop-opacity="0.26" /><stop offset="1" stop-color="#ffffff" stop-opacity="0.1" /></linearGradient></defs>')
+
+
+def _solid(svg):
+    return '<g filter="url(#jj-lit)">' + svg.replace('fill="rgba(255,255,255,0.06)"', 'fill="url(#jj-gl)"') + "</g>"
+
+
 def j_journey(c, pal, d):
     """The material changes form stage by stage; a thermograph of the stated temperature ranges draws underneath."""
     a, b, cc = pal
@@ -285,10 +304,14 @@ def j_journey(c, pal, d):
     n = len(st)
     S = sigcheck.stage_spans(st, d)  # equal, unless a card has more to read than an equal share allows
     T = [round(0.9 + sum(S[:i]), 2) for i in range(n)]
-    art = "".join(f'<svg class="jm" id="jj-m{i}" width="560" height="440" viewBox="0 0 560 440" style="position: absolute; left: 190px; top: 262px; width: 560px; height: 440px; opacity: 0">{material(s.get("key", ""), a, b, cc, s["n"])}</svg>'
+    hot = sum(1 for s in st if s.get("t")) >= 2  # a temperature strip is drawn: the pictures leave it its room
+    k_ = 1.08 if hot else 1.2
+    aw, ah, ax, ay = 560 * k_, 440 * k_, 540 - 280 * k_, 268
+    foot = ay + 420 * k_  # where the pictures stand
+    art = "".join(f'<svg class="jm" id="jj-m{i}" width="{aw:.0f}" height="{ah:.0f}" viewBox="0 0 560 440" style="position: absolute; left: {ax:.0f}px; top: {ay}px; width: {aw:.0f}px; height: {ah:.0f}px; opacity: 0">{_solid(material(s.get("key", ""), a, b, cc, s["n"], f'{s.get("cond") or ""} {s.get("label") or ""} {sg.get("product") or ""} {c.get("title") or ""}'))}</svg>'
                   for i, s in enumerate(st))
     # thermograph: bands for each stated range, a line through their middles
-    x0, x1, yb, yt = 220, 1700, 905, 740
+    x0, x1, yb, yt = 220, 1700, 905, 800 if hot else 740
     cx = [x0 + (x1 - x0) * (i + 0.5) / n for i in range(n)]
 
     temps = [v for s in st if s.get("t") for v in s["t"]]
@@ -319,7 +342,7 @@ def j_journey(c, pal, d):
     segs = "".join((f'<path class="jj-sg" id="jj-s{k}" d="M{pts[k - 1][1] + hw:.0f} {pts[k - 1][2]:.0f} L{x - hw:.0f} {y:.0f}" {pen} />' if k else "")
                    + f'<path class="jj-sg" id="jj-p{k}" d="M{x - hw:.0f} {y:.0f} L{x + hw:.0f} {y:.0f}" {pen} />' for k, (i, x, y) in enumerate(pts))
     # temperature guides: a few round values inside the strip, labelled on the left
-    tick = next((v for v in (5, 10, 20, 25, 50, 100, 200, 250, 500) if (hi_t - lo_t) / v <= 4), 1000)
+    tick = next((v for v in (5, 10, 20, 25, 50, 100, 200, 250, 500) if (hi_t - lo_t) / v <= 2), 1000)
     guides = "".join(f'<line x1="{x0 - 40}" y1="{ty(v):.0f}" x2="{x1 + 40}" y2="{ty(v):.0f}" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" stroke-dasharray="4 8" />'
                      f'<text x="{x0 - 52}" y="{ty(v) + 9:.0f}" fill="#6e6e82" font-size="26" text-anchor="end">{v:g}</text>'
                      for v in range(int(math.ceil(lo_t / tick) * tick), int(hi_t) + 1, tick) if yt - 10 <= ty(v) <= yb - 14) if len(pts) >= 2 else ""
@@ -356,11 +379,9 @@ def j_journey(c, pal, d):
                     for i, s in enumerate(st))
     body = heading("jj", "MATERIAL JOURNEY", sg.get("title") or f'원료가 |{josa(sg.get("product", "제품"), "이", "가")} 되기까지',
                    f"left: 0px; top: 0px; background: radial-gradient(circle, {rgba(a, 0.26)} 0%, rgba(0,0,0,0) 65%)") + f"""
-      <div id="jj-ped" data-layout-ignore></div>
-      <div id="jj-ring" data-layout-ignore></div>
-      <div id="jj-spec" data-layout-ignore></div>
+      <svg id="jj-ped" width="1920" height="1080" viewBox="0 0 1920 1080" style="position: absolute; inset: 0" data-layout-ignore data-layout-allow-overflow>{_LIGHT}{showstage.pedestal(540, foot - 8, 262 * k_, 24, pal, "jjpd", flat=.2)}</svg>
       {art}
-      <div id="jj-prod" class="grad" style="position: absolute; left: 190px; width: 560px; top: 708px; text-align: center; font-size: 40px; font-weight: 800; white-space: nowrap; opacity: 0">{E(sg.get("product", ""))} 완성</div>
+      <div id="jj-prod" class="grad" style="position: absolute; left: 1040px; top: {690 if hot else 716}px; font-size: 48px; font-weight: 800; white-space: nowrap; opacity: 0">{E(sg.get("product", ""))} 완성</div>
       {cards}
       <svg width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore>
         {pg}
@@ -376,25 +397,16 @@ def j_journey(c, pal, d):
       <div id="jj-dot" style="position: absolute; left: -14px; top: -14px; opacity: 0; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 0 24px {a}" data-layout-ignore></div>
       {labels}
       {temp_cap}"""
-    css = """    .jc { position: absolute; left: 1040px; top: 270px; width: 720px; opacity: 0; }
+    css = f"    .jc {{ top: {270 if hot else 330}px; }}\n" + """    .jc { position: absolute; left: 1040px; width: 720px; opacity: 0; }
     .jc .k { font-size: 28px; font-weight: 600; letter-spacing: 0.3em; color: #a8a8bc; }
     .jc .n { font-size: 60px; font-weight: 800; margin-top: 16px; letter-spacing: -0.03em; white-space: nowrap; }
     .jc .v { font-weight: 800; margin-top: 10px; line-height: 1.05; letter-spacing: -0.03em; white-space: nowrap; }
     .jc .s { font-size: 34px; color: #a8a8bc; margin-top: 18px; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
     .tl { position: absolute; text-align: center; font-size: 28px; color: #8e8ea3; white-space: nowrap; }
     .tl b { display: block; color: #e8e8f0; font-weight: 700; }""" + f"""
-    .jm {{ filter: drop-shadow(0 0 14px {rgba(b, 0.45)}) drop-shadow(0 18px 26px rgba(0, 0, 0, 0.55)); }}
-    #jj-spec {{ position: absolute; left: 262px; top: 276px; width: 300px; height: 190px; border-radius: 50%; transform: rotate(-24deg);
-      background: radial-gradient(ellipse at 40% 35%, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0) 68%); opacity: 0; }}
-    #jj-ring {{ position: absolute; left: 230px; top: 252px; width: 480px; height: 480px; border-radius: 50%;
-      background: conic-gradient(from 0deg, {rgba(a, 0)}, {rgba(a, 0.9)}, {rgba(b, 0.9)}, {rgba(cc, 0)} 70%, {rgba(cc, 0)});
-      -webkit-mask: radial-gradient(circle, transparent 235px, #000 236px, #000 239px, transparent 240px);
-      mask: radial-gradient(circle, transparent 235px, #000 236px, #000 239px, transparent 240px); opacity: 0; }}
-    #jj-ped {{ position: absolute; left: 200px; top: 640px; width: 540px; height: 110px; border-radius: 50%;
-      background: radial-gradient(ellipse, {rgba(b, 0.38)} 0%, {rgba(a, 0.10)} 45%, rgba(0,0,0,0) 70%); opacity: 0; }}"""
-    js = ['    tl.fromTo(".tl", { opacity: 0 }, { opacity: 0.45, duration: 0.4 }, 0.3);',
-          '    tl.fromTo(["#jj-ped", "#jj-ring", "#jj-spec"], { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 1.0, ease: "expo.out", stagger: 0.15 }, 0.6);',
-          f'    tl.fromTo("#jj-ring", {{ rotation: 0 }}, {{ rotation: {round(36 * d)}, duration: {d:.1f}, ease: "none" }}, 0);',
+    .jm {{ filter: drop-shadow(0 0 16px {rgba(b, 0.4)}) drop-shadow(0 16px 18px rgba(0, 0, 0, 0.5)); overflow: visible; }}"""
+    js = ['    tl.fromTo(".tl", { opacity: 0 }, { opacity: 0.72, duration: 0.4 }, 0.3);',
+          '    tl.fromTo("#jj-ped", { opacity: 0, y: 70 }, { opacity: 1, y: 0, duration: 0.9, ease: "expo.out" }, 0.3);',
           f'    tl.set("#jj-rail", {{ scaleX: 0, svgOrigin: "{x0 - 40} {yb}" }}, 0);']
     for i in range(n):  # the rail runs on to each stage as it comes up, and that stage's node lights
         if i == 0:  # the frame around the stage on now: it slides along the rail from stage to stage
@@ -1129,10 +1141,12 @@ import build_sig_types as _types  # noqa: E402  (formula · lineage · claim)
 
 SIG.update(_types.SCENES)
 SIG["cq-quote"] = optscenes.quote_scene_a
+SIG[explain.FILE] = lambda c, pal, d: explain.scene("A", c, pal, d)
+SIG["bf-figures"] = lambda c, pal, d: optscenes.blueprint_figs("bf", c, d, A.enter("bf"))
 
 
 def narrative(c):
-    """The scene list for this patent, sized to its own data (total stays under 60 s)."""
+    """The scene list for this patent, sized to its own data (extra scenes only while the total stays within 70 s)."""
     sg = c["signature"]
     kind = sg["type"]
     head, tail = [("s1", "s1-teaser", 6.0)], [("s6", "s6-apps", 6.5), ("s7", "s7-outro", 6.5)]
@@ -1157,6 +1171,20 @@ def narrative(c):
         mid.append({"ct": ("qr", "qr-result", 9.5), "tubes": ("qv", "qv-tubes", 8.5), "gel": ("qg", "qg-gel", 9.5)}[rk])
         if not sg.get("probe"):
             mid.append(("s5", "s5-features", 7.0))
+    how = variety.pick(c, "flow")
+    at = next((i for i, m in enumerate(mid) if m[0] == "s4"), None)
+    if at is not None and how == "points-first" and mid[at + 1:at + 2] and mid[at + 1][0] == "s5":
+        mid[at], mid[at + 1] = mid[at + 1], mid[at]
+    extra = []
+    if explain.on(c):  # the key condition as a moving picture
+        extra.append((explain.SID, explain.FILE, explain.length(c["scene"])))
+    if kind != "claim" and optscenes.quote_on(c):
+        extra.append(("cq", "cq-quote", optscenes.quote_len(c)))
+    if optscenes.sheet_figures(c):
+        extra.append(("bf", "bf-figures", 6.6))
+    for x in extra:  # one more scene from the gazette while the video stays about a minute
+        if sum(m[2] - 0.5 for m in head + mid + tail) + x[2] <= 70:
+            mid.insert(1 if how == "figures-first" else len(mid), x)
     return head + mid + tail
 
 
@@ -1208,11 +1236,12 @@ def build(path, sub="videos", tag=""):
 
 
 def _write_scenes(c, pal, out, slots, total):
-    frame = {"s1-teaser": lambda: A.s1(c, pal), "s4-proof": lambda: A.s4_anatomy(c, pal) if c["proof"].get("kind") == "anatomy" else A.s4_stats(c, pal, recap=True),
-             "s5-features": lambda: A.s5(c, pal), "s6-apps": lambda: A.s6(c, pal), "s7-outro": lambda: A.s7(c, pal)}
+    show = showstage
+    frame = {"s1-teaser": show.s1, "s4-proof": (lambda c, pal, d: A.s4_anatomy(c, pal)) if c["proof"].get("kind") == "anatomy" else show.s4,
+             "s5-features": show.s5, "s6-apps": show.s6, "s7-outro": show.s7}
     for sid, f, st, du in slots:
-        html = frame[f]() if f in frame else SIG[f](c, pal, du)
-        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(html)
+        html = show.dress(c, pal, sid, du, (frame.get(f) or SIG[f])(c, pal, du))
+        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(variety.stage(c, pal, html, room=True))
     A.SLOTS, A.TOTAL = slots, total
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(A.index(c))
     gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)

@@ -3,6 +3,7 @@
 템플릿을 정하지 않으면 `tools/pick.py`가 특허마다 고른다(SKILL.md "템플릿 자동 선별").
 모든 템플릿은 같은 콘텐츠 JSON 필드를 쓴다: name·sub·headline·chips·process·proof(stats|anatomy)·features·apps.
 세로(9:16) 템플릿은 글자를 y 168~1330px 안에 두고 그 아래는 장식만 둔다(쇼츠·릴스 UI 영역).
+아래 장면 설명은 **기본 뼈대**다. 세부 모양·배치·순서는 특허마다 달라지고(`variety.py`, 콘텐츠 `look`), 청사진·밑줄 긋기·섞기·나선·쌀알은 특허에 맞춰 섞는다(SKILL.md "연출은 고정하지 않고 특허에 맞춰 섞는다").
 모든 마지막 장면에 기술이전 문의처·특허번호·특허권자·면책 문구가 들어간다(기술이전 형태는 넣지 않는다). 문구는 `branding.json` / 콘텐츠의 `branding`.
 
 ## A 언팩 (tools/build.py) 16:9 · 60초
@@ -67,9 +68,11 @@ bowl/cookpot/fork/bread→주방·그릇, 그 밖→실험실·플라스크(제�
 같은 배경이라도 출원번호로 하늘색(낮·노을·맑음)·해·구름·나무 위치·벽 색·시계가 달라진다.
 배경마다 창(집·주방 커튼, 양조장 아치창, 실험실 블라인드, 공장 고창, 스마트팜은 제어 화면)과 앞쪽 소품이 다르고, 장면마다 같은 배경을 다른 거리·방향에서 잡는다(`illust.FRAMES`).
 인물은 출원번호 끝자리가 짝수면 짧은 머리, 홀수면 단발이며 한 영상에서는 같은 인물이 나온다.
-콘텐츠에 `"illust": {"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab|winter", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|larva|boar|rice|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage|citrus|pear|peach|persimmon|plum|grape|melon|watermelon|ginseng|potato|trap|meter|tunnel|snowtunnel|cream|pills|sack|machine|dna|petri|sprayer|truck|flower|meat|sausage|turbine", "person": "farmer|researcher"}`를 넣으면 바꾼다.
+콘텐츠에 `"illust": {"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab|winter", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|larva|boar|rice|wheat|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage|citrus|pear|peach|persimmon|plum|grape|melon|watermelon|ginseng|potato|trap|meter|tunnel|snowtunnel|cream|pills|sack|machine|dna|petri|sprayer|truck|flower|meat|sausage|turbine", "person": "farmer|researcher"}`를 넣으면 바꾼다.
 세계+주인공+손 흔드는 인물과 제목 카드 → 주인공 클로즈업, 스펙 칩 말풍선이 점선으로 이어짐 → 길(실내는 컨베이어) 위 단계 표지판, 재료 토큰이 통통 튀며 이동 →
 인물이 보드를 가리키고 수치 카운트업·막대, 체크와 반짝임(anatomy: 도면+부품 목록) → **도면이 핀으로 꽂힘** → 주인공 양옆으로 특장점 → 활용분야 핀이 떨어지고 카드가 섬 → 엔딩 카드와 인사하는 인물.
+달라지는 것: 주인공이 서는 쪽, 단계(표지판·빨랫줄·물결), 보드 쪽, 도면(핀·빨랫줄·액자), 강점(주인공 둘레·옆), 활용(핀·계단), 제목 밑줄, 장면 순서. 도면 장면 자리에 청사진·청구항 밑줄·설명 장면이 들어갈 수 있다.
+보리·밀·잡곡(손가락조·수수·기장)은 물 댄 논이 아니라 마른 밭의 곧은 이삭(`wheat`)으로 그린다.
 장면 전환: 강조색 가장자리의 크림 종이가 옆으로 지나감.
 
 ## K 아이소메트릭 (tools/build_k.py) 16:9 · 60초
@@ -79,6 +82,7 @@ bowl/cookpot/fork/bread→주방·그릇, 그 밖→실험실·플라스크(제�
 플랫폼에 물건이 하나씩 떨어지고 마지막에 기술 큐브(대표 아이콘)가 놓임, 상자 둘이 큐브 둘레 길을 돎 → 겹친 판이 층층이 열리며 판마다 스펙 칩이 선으로 이어짐 →
 **생산 라인**: 카메라가 제품을 따라 기계에서 기계로 이동, 프레스가 한 번 누를 때마다 제품 색이 진해지고 마지막에 아이콘이 찍힘. 단계 목록은 왼쪽 흰 판에 차례로 켜짐 →
 수치마다 기둥이 바닥에서 솟음(막대가 같은 수면 다음 결과로 높이만 바뀜, 수치가 없으면 큐브, anatomy: 도면+부품 목록) → 도면이 두꺼운 판에 놓임 → 특장점 픽토그램 타일 → 활용분야 섬이 다리로 이어짐 → 완성된 플랫폼과 연락처.
+달라지는 것: 바닥 무늬(마름모·점·줄·십자), 플랫폼(네모·둥근·계단·타일), 물건 자리와 좌우, 개요(판·원반·블록·계단), 기둥(각기둥·원통·쌓은 조각), 강점 타일, 활용 섬, 플랫폼에 서는 물건(특허의 hero·활용분야·단계에서 고름), 장면 순서. 도면 장면 자리에 청사진·청구항 밑줄·설명 장면이 들어갈 수 있다.
 장면 전환: 거대한 큐브가 아래에서 솟아 화면을 덮고 위로 지나감.
 
 ## S 시그니처 (tools/build_sig.py) 16:9 · 40.5~56.5초(유형·데이터별)
@@ -102,6 +106,7 @@ bowl/cookpot/fork/bread→주방·그릇, 그 밖→실험실·플라스크(제�
 장면 길이는 데이터 양(단계·부품·프라이머 수)에 맞춰 정한다(`build_sig.slots_for`: 장면 길이 합 − 겹침 0.5초씩). 전체 길이는 journey 49.5~54.8초 ·
 loop 44.5~54.4초 · sequence 49.5~56.5초 · formula 41.0~46.7초 · lineage 41.0~47.3초 · claim 40.5~47.1초이고, 빌드할 때 `built (A · <유형> · <total>s)`로
 출력된다(= `index.html` 루트의 `data-duration`). 자막 대본은 장면별 한 줄(`signature.narration`), 엔딩에는 자막 없음.
+연출 장면(`scene`, `quote`, 청사진)은 유형과 상관없이 콘텐츠에 있으면 한 장면씩 늘어난다(전체 70초를 넘으면 뒤의 것부터 뺌). 무대(검정·옅은 색·격자·별·빛줄기)와 제목 밑줄, 강점 장면의 순서는 특허마다 달라진다.
 새 유형은 build_sig_types.py에 장면 함수와 `SCENES`·`narrative_mid()` 항목을, build_sig.py `narrative()`에 분기를 추가한다.
 
 ## 공통 후처리 (tools/postprocess.py, produce.py가 빌드마다 실행)
@@ -138,8 +143,8 @@ HyperFrames 팀의 장면 연결 원칙, GSAP 공식 스킬을 바탕으로 정�
 
 ### 그림·표식 원칙 (새 장면을 만들 때)
 기술 선화(isometric technical drawing) 스킬의 규칙 가운데 영상에 맞는 것을 옮겨 왔다. 각 항목에 지금 템플릿의 상태를 적었다.
-- **선택 장면**(콘텐츠에 적을 때만, CONTENT_SPEC "선택 장면"): 청사진 도면은 A·D·E·G의 구성 장면 자리(길이·대본 그대로, 네 템플릿이 같은 화면),
-  청구항 형광펜은 A 청구항 구성형의 티저 다음과 I의 도면 장면 자리. 색은 청사진 `#0d3159`+`#ffc94d`, 형광펜 `#ffe14d`로 고정(팔레트를 따르지 않음).
+- **선택 장면**(콘텐츠에 적을 때만, CONTENT_SPEC "선택 장면"): 청사진 도면은 B·C·F를 뺀 템플릿의 구성 장면 자리(부품 좌표가 있을 때) 또는 도면 장면 자리,
+  청구항 형광펜은 A 시그니처에 한 장면 추가, I·J·K는 도면 장면 자리. 색은 청사진 `#0d3159`+`#ffc94d`, 형광펜 `#ffe14d`로 고정(팔레트를 따르지 않음).
 - **움직이는 설명 장면** `scene`(재료 쌓기·시간 나선·알갱이 변화, `explain.py`): 모든 템플릿의 도면 장면 자리. 가로는 왼쪽 글·오른쪽 그림, 세로는 위 그림·아래 글. 바탕·글자·강조색은 템플릿을 따르고 재료·단계 색은 고정.
   움직임은 매 프레임을 시간의 함수로 계산한다(`explain_js.py`): 렌더 순서와 상관없이 같은 그림이 나온다.
 - **선 굵기는 한 체계로**: 도면·장치 위에 겹쳐 그리는 선(펜으로 그리는 도면 선·지시선·흐름선·표식 링)은 한 장면 안에서 같은 굵기로 쓴다.
