@@ -515,6 +515,7 @@ def one(path, render, want, prog):
     for old in (verification_path(mp4), mp4[:-4] + ".skill"):
         with contextlib.suppress(FileNotFoundError):
             os.remove(old)
+    os.makedirs(render_dir(), exist_ok=True)  # a new project has renders/ only, and nothing may have been logged yet
     with tempfile.TemporaryDirectory(prefix=".candidate-", dir=render_dir()) as staging:
         candidate = os.path.join(staging, os.path.basename(mp4))
         # npx.cmd uses cmd.exe: keep paths relative on Windows (a project path may contain '&').
