@@ -288,8 +288,11 @@ def _check(path, template, warn):
     for i, need, have in (sigcheck.slow_stages(c) if not sig else []):  # a block with problems is not built: no timing to check  # the stage card leaves before its text can be read (S journey)
         warn.append(f"signature.stages[{i}]: 단계 카드의 cond({sigcheck.stage_letters(c['signature']['stages'][i])}자)를 읽을 시간 부족"
                     f"({have:.1f}초 < {need:.1f}초) - cond를 줄이세요")
+    import variety
     import optscenes  # it imports build, which the rest of this file does not need
     import explain
+    more, _ = variety.problems(c)
+    errs += more
     for mod in (optscenes, explain):
         e, w = mod.problems(c, template)
         errs += e

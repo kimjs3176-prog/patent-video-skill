@@ -964,10 +964,15 @@ def auto_sig_script(c):
                                  for e in sg["effects"][:2])
     if sg.get("steps") and sg.get("type") == "lineage":
         out["tree"] = f'{josa(sg.get("variety", "신품종"), "은는")} {sg["steps"][0]["l"]}에서 출발해, {sg["steps"][-1]["l"]}까지 거쳐 선발했습니다.'
+    if optscenes.quote_on(c):
+        said = (c.get("narration") or {}).get("quote")
+        out["quote"] = said if has_words(said) else quote_line(c)
+    if explain.on(c):
+        out["explain"] = sec.get("scene") or base["scene"]
+    if optscenes.sheet_figures(c):  # the drawings on a blue sheet, which only some of the signature videos have
+        said = (c.get("narration") or {}).get("figures")
+        out["figures"] = said if has_words(said) else "명세서에 실린 도면입니다."
     if sg.get("type") == "claim":
-        if optscenes.quote_on(c):
-            said = (c.get("narration") or {}).get("quote")
-            out["quote"] = said if has_words(said) else quote_line(c)
         cl = sg["claim"]
         feat = ", ".join(cl["elements"][i]["n"] for i in cl["feature"]["idx"])
         out["anatomy"] = (f'청구항 {cl["no"]}의 {josa(cl["preamble"], "은는")} {josa(", ".join(e["n"] for e in cl["elements"][:4]), "으로로")} 이루어집니다. '

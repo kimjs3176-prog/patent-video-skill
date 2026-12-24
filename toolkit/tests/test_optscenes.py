@@ -136,7 +136,8 @@ class BlueprintTest(unittest.TestCase):
             self.assertFalse(optscenes.blueprint_on(c))
             self.assertIn(why, optscenes.problems(c, "A")[1][0])
         self.assertTrue(optscenes.problems(self.content(look="blue"), "A")[0])
-        self.assertTrue(optscenes.problems(self.content(), "H")[1])
+        self.assertTrue(optscenes.problems(self.content(), "F")[1])
+        self.assertEqual(optscenes.problems(self.content(), "K"), ([], []))
         self.assertEqual(optscenes.problems(self.content(), "E"), ([], []))
 
     def test_scene(self):

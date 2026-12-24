@@ -140,6 +140,23 @@ Windows에서 파이프·파일로 받는 한글 출력이 깨지지 않게 파�
 
 **A와 S는 한 템플릿이다.** `--template A`는 콘텐츠에 문제없는 `signature` 블록이 있으면 시그니처 장면(아래 S 행)으로, 없으면 A의 8장면으로 만든다. `--template S`는 A의 다른 이름이며 결과는 `videos/`·`renders/`에 놓인다(예전 `videos_s/`·`renders_s/`는 쓰지 않는다). **E는 D의 남색 테마**다(`--template E`, 결과는 `videos_e/`·`renders_e/`).
 
+### 연출은 고정하지 않고 특허에 맞춰 섞는다
+템플릿은 색과 무대를 정할 뿐, 장면 구성의 틀이 아니다. **특허마다 명세서를 보고 어울리는 연출을 골라 넣는다.** 같은 템플릿으로 여러 편을 만들 때 모두 같은 구성으로 두지 않는다.
+
+| 특허에 이런 것이 있으면 | 넣을 연출(콘텐츠 필드) |
+|---|---|
+| 선으로 그린 장치·공정 도면 | **청사진** — 부품 좌표를 찍을 수 있으면 `proof.look: "blueprint"`, 도면을 보여 주기만 하면 `look.figures: "blueprint"` |
+| 배합비(중량부·중량%, 혼합 비율) | **섞기** `scene.type: "blend"` |
+| 이어지는 처리·숙성·발효 시간 | **나선** `scene.type: "spiral"` |
+| 낟알·콩·조직 속에서 늘어나는 비율(호화도, 전환율) | **쌀알** `scene.type: "grain"` |
+| 권리범위가 구체적인 말(수치·순서·구성)로 갈리는 청구항 | **밑줄 긋기** `quote`(청구항 원문 + 쉬운 말) |
+| 위에 해당하는 것이 없음 | 도면 장면을 그대로 두고 `look`의 세부 구성만 달라지게 |
+
+- 한 편에 하나, 많아야 둘(시그니처는 전체 70초 안에서). 근거가 되는 수치·문구·도면이 명세서에 없으면 넣지 않는다. 모양을 바꾸려고 내용을 지어내지 않는다.
+- 여러 건이면 쓰기 전에 특허별로 어떤 연출을 넣을지 표로 정해 한쪽으로 몰리지 않게 하고, 그 표를 사용자에게 짧게 알린다.
+- **세부 구성은 자동으로 달라진다**(`tools/variety.py`): 플랫폼 모양, 개요 쌓기 방식, 기둥, 도면 거는 방식, 강점·활용 배치, 장면 순서, 제목 밑줄, 시그니처 무대가 출원번호마다 다르게 뽑힌다. 특허 내용상 더 맞는 모양이 있으면 콘텐츠의 `look`으로 지정한다(CONTENT_SPEC "세부 구성").
+- 같은 특허를 **다시 만들 때 다른 모습을 원하면** `--look new`를 붙인다. 붙이지 않으면 같은 특허는 같은 모습으로 나온다.
+
 자세한 장면 구성은 `references/templates.md`. S의 길이는 유형마다 다르다: journey 49.5~54.8초, loop 44.5~54.4초, sequence 49.5~56.5초,
 formula 41.0~46.7초, lineage 41.0~47.3초, claim 40.5~47.1초(단계·부품·프라이머 수에 따라).
 
@@ -182,7 +199,7 @@ python -I tools/extract_figs.py --all                           # 평소에는 �
 - 수치는 명세서 그대로. 계산한 배수·감소율을 새로 만들지 않는다. 그래프만 있는 결과는 막대 없이 아이콘 항목으로.
 - 수치가 없는 장치·시스템 특허는 `proof.kind = "anatomy"`로, 부호가 보이는 도면을 고르고 부품마다 도면 부호를 `ref`로 넣는다(확인된 것만).
 - 명세서 모순·오기는 더 타당한 쪽을 쓰고 `notes`에 한 줄 남긴다(나중에 목록 엑셀의 검토 메모가 된다).
-- 선택 장면(CONTENT_SPEC "선택 장면"): 장치 특허의 선 도면은 `proof.look: "blueprint"`(청사진+돋보기, A·D·E·G), 청구항을 쉬운 말로 풀 때는 `quote`(형광펜, A 청구항 구성형·I), 농식품·조성물·공정 특허의 배합비·처리 시간·호화도는 `scene`(재료 쌓기 `blend`·시간 나선 `spiral`·알갱이 변화 `grain`, 모든 템플릿의 도면 장면 자리).
+- **연출 고르기**(위 "연출은 고정하지 않고 특허에 맞춰 섞는다"): 특허마다 청사진·밑줄 긋기(`quote`)·섞기·나선·쌀알(`scene`) 가운데 명세서에 근거가 있는 것을 골라 쓴다. 쓰는 법과 템플릿별 자리는 CONTENT_SPEC "선택 장면".
 - 자막 대본 `narration`(hook·overview·process·proof·figures·features·apps)을 화면 글자를 보완하는 문장으로 쓴다(CONTENT_SPEC "자막 대본"의 글자 수 한도). 비었거나 빠진 항목은 단순 자동 대본으로 채운다. 엔딩에는 자막이 없으므로 outro는 쓰지 않아도 된다.
 - 자동 선별에서 A로 나온 특허(또는 템플릿 S를 고른 때)는 `signature` 블록(유형별 데이터, CONTENT_SPEC "시그니처 장면")을 명세서·도면을 보고 쓴다. 도면 좌표는 도면을 직접 확인해서.
   유형은 journey(식품·공정)·loop(장치)·sequence(프라이머·진단)·formula(조성물·추출물: 배합 → 효능)·lineage(품종·선발 균주: 계보 → 형질)와
@@ -218,10 +235,11 @@ python -I -X utf8 -u tools/produce.py --template A            # 전체 (재실�
 python -I -X utf8 -u tools/produce.py --template B 7 137 146  # 특정 순번만
 python -I -X utf8 -u tools/produce.py 1-100                   # 순번 구간(양 끝 포함, 1~100도 됨) — 렌더러 1
 python -I -X utf8 -u tools/produce.py 101-200                 # 다른 창에서 렌더러 2 (구간이 겹치지 않게)
+python -I -X utf8 -u tools/produce.py --look new 7 137        # 같은 특허를 다른 세부 구성으로 다시 (--look 3: 3번 모습)
 python -I -X utf8 -u tools/produce.py --template C --no-render  # 빌드+검사만
 python -I -X utf8 -u tools/produce.py --template G --no-captions 137  # 자막 없이
 ```
-- 인자는 `--template` 값, 플래그(`--vertical`·`--no-render`·`--no-captions`·`--keep-renders`, brief.json에서 끈 자막을 다시 켤 때 `--captions`), 순번(`137`)과 구간(`1-100`, `101~205`)뿐이다. 그 밖의 인자(오타 `--templte`, 전각·긴 대시가 섞인 `1–100` 등)는
+- 인자는 `--template` 값, 플래그(`--vertical`·`--no-render`·`--no-captions`·`--keep-renders`, `--look new|번호`, brief.json에서 끈 자막을 다시 켤 때 `--captions`), 순번(`137`)과 구간(`1-100`, `101~205`)뿐이다. 그 밖의 인자(오타 `--templte`, 전각·긴 대시가 섞인 `1–100` 등)는
   무시하지 않고 오류로 바로 멈춘다(예전처럼 '전체'로 처리되지 않음).
 - **산출물 파일 규칙**: 렌더링이 끝날 때마다 `patents/{출원번호}.mp4`(예: `patents/1020240012345.mp4`)와 썸네일 `patents/{출원번호}.jpg`(3초 지점 표지 프레임), 자막 `patents/{출원번호}.srt`로 내보낸다(`tools/export.py`).
   템플릿별 작업 사본은 A `renders/<순번>-<출원번호>.mp4`, 나머지 `renders_<t>/<순번>-<출원번호>_<t>.mp4`로 남고, 같은 특허를 다른 템플릿으로 다시 렌더링하면 `patents/`의 파일은 최신 것으로 바뀐다.
@@ -243,7 +261,7 @@ python -I tools/annotate_lists.py "<목록1.xlsx>" "<목록2.xlsx>"   # 사본 <
 ```
 최종 점검: (S로 만들었으면) `sigcheck.py` 구조 오류 0건, 모든 출원번호의 `patents/{출원번호}.mp4`·`.jpg` 존재, 길이(A 60 / B 50 / C 49.5 / D 60 / E 60 / F 40.5 / G 60 / H 57.5 / I 56 / K 60초.
 S는 고정값이 없고 유형·데이터마다 40.5~56.5초이므로, 빌드 때 출력되는 `<slug> built (A · <유형> · <total>s)`의 total
-(= `videos/<slug>/index.html` 루트의 `data-duration`)과 ffprobe 길이가 ±0.2초 안인지 본다. `scene`을 넣은 영상은 0~5초 길어진다. 그 밖에는 60초를 넘기지 않는다), 영상 스트림(효과음이 있으면 소리 스트림도), mp4가 JSON보다 새 파일.
+(= `videos/<slug>/index.html` 루트의 `data-duration`)과 ffprobe 길이가 ±0.2초 안인지 본다. `scene`·`quote`를 넣은 영상은 0~5초 길어지고, 연출 장면을 더한 시그니처는 70초까지다. 그 밖에는 60초를 넘기지 않는다), 영상 스트림(효과음이 있으면 소리 스트림도), mp4가 JSON보다 새 파일.
 전달 메시지(간결하게): 편수·길이·템플릿, 확인이 필요한 점(명세서 모순 처리, 공개특허 건, 도면 부호 미확인 건, 소리는 측정만 함).
 
 ## 수정 요청 대응

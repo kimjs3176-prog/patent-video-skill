@@ -24,6 +24,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 import optscenes  # noqa: E402
+import variety  # noqa: E402
+import explain  # noqa: E402
 import sigcheck  # noqa: E402
 import build as A  # noqa: E402
 from build import E, PALETTES, ROOT, fit, gtext, rgba, step_mark  # noqa: E402
@@ -1129,10 +1131,12 @@ import build_sig_types as _types  # noqa: E402  (formula · lineage · claim)
 
 SIG.update(_types.SCENES)
 SIG["cq-quote"] = optscenes.quote_scene_a
+SIG[explain.FILE] = lambda c, pal, d: explain.scene("A", c, pal, d)
+SIG["bf-figures"] = lambda c, pal, d: optscenes.blueprint_figs("bf", c, d, A.enter("bf"))
 
 
 def narrative(c):
-    """The scene list for this patent, sized to its own data (total stays under 60 s)."""
+    """The scene list for this patent, sized to its own data (extra scenes only while the total stays within 70 s)."""
     sg = c["signature"]
     kind = sg["type"]
     head, tail = [("s1", "s1-teaser", 6.0)], [("s6", "s6-apps", 6.5), ("s7", "s7-outro", 6.5)]
@@ -1157,6 +1161,20 @@ def narrative(c):
         mid.append({"ct": ("qr", "qr-result", 9.5), "tubes": ("qv", "qv-tubes", 8.5), "gel": ("qg", "qg-gel", 9.5)}[rk])
         if not sg.get("probe"):
             mid.append(("s5", "s5-features", 7.0))
+    how = variety.pick(c, "flow")
+    at = next((i for i, m in enumerate(mid) if m[0] == "s4"), None)
+    if at is not None and how == "points-first" and mid[at + 1:at + 2] and mid[at + 1][0] == "s5":
+        mid[at], mid[at + 1] = mid[at + 1], mid[at]
+    extra = []
+    if explain.on(c):  # the key condition as a moving picture
+        extra.append((explain.SID, explain.FILE, explain.length(c["scene"])))
+    if kind != "claim" and optscenes.quote_on(c):
+        extra.append(("cq", "cq-quote", optscenes.quote_len(c)))
+    if optscenes.sheet_figures(c):
+        extra.append(("bf", "bf-figures", 6.6))
+    for x in extra:  # one more scene from the gazette while the video stays about a minute
+        if sum(m[2] - 0.5 for m in head + mid + tail) + x[2] <= 70:
+            mid.insert(1 if how == "figures-first" else len(mid), x)
     return head + mid + tail
 
 
@@ -1212,7 +1230,7 @@ def _write_scenes(c, pal, out, slots, total):
              "s5-features": lambda: A.s5(c, pal), "s6-apps": lambda: A.s6(c, pal), "s7-outro": lambda: A.s7(c, pal)}
     for sid, f, st, du in slots:
         html = frame[f]() if f in frame else SIG[f](c, pal, du)
-        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(html)
+        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(variety.stage(c, pal, html))
     A.SLOTS, A.TOTAL = slots, total
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(A.index(c))
     gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)

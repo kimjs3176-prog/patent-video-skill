@@ -65,7 +65,7 @@ class ExplainTest(unittest.TestCase):
             self.assertTrue(self.check(bad)[0], bad)
             self.assertFalse(explain.on(content(bad)))
         self.assertTrue(explain.problems(content("blend"))[0])
-        self.assertTrue(self.check(BLEND, "A", signature={"type": "claim"})[1])
+        self.assertEqual(self.check(BLEND, "A", signature={"type": "claim"}), ([], []))  # one more scene among the signature ones
 
     def test_slots(self):
         """It stands where the drawings stood; the scenes after it move back by what it needs more; no scene: nothing changes."""
