@@ -181,7 +181,7 @@ def j_route(c, pal, d):
     return sc("jr", pal, css, body, js, d)
 
 
-def material(key, a, b, cc, name=""):
+def material(key, a, b, cc, name="", text=""):
     """A small illustration of the material at one stage (SVG 560×440, drawn in place)."""
     if key == "puff":
         grains = "".join(f'<ellipse class="gr0" cx="{150 + (i % 6) * 52}" cy="{250 + (i // 6) * 46}" rx="16" ry="9" fill="#efe6d2" />' for i in range(18))
@@ -266,6 +266,8 @@ def material(key, a, b, cc, name=""):
         return (f'<rect x="170" y="40" width="220" height="110" rx="18" {vessel} /><rect x="186" y="80" width="188" height="56" rx="12" fill="#c9a36a" />'
                 f'<path d="M150 160 L410 160 L300 250 L260 250 Z" {vessel} /><line x1="170" y1="176" x2="390" y2="176" stroke="rgba(255,255,255,0.5)" stroke-width="3" stroke-dasharray="8 8" />'
                 f'<rect x="190" y="300" width="180" height="120" rx="16" {vessel} /><rect class="lq" x="204" y="330" width="152" height="80" rx="10" fill="{rgba(b, 0.55)}" />{drops}')
+    if key == "harvest":  # the crop of this patent, not always a fruit
+        return _art.ART[key][0](a, b, cc, f"{name} {text}")
     if key in _art.ART:
         return _art.ART[key][0](a, b, cc)
     return f'<g transform="translate(130 70)">{icon(step_icon(name), 300, "url(#jj-lg)", 3)}</g>'
@@ -287,7 +289,7 @@ def j_journey(c, pal, d):
     n = len(st)
     S = sigcheck.stage_spans(st, d)  # equal, unless a card has more to read than an equal share allows
     T = [round(0.9 + sum(S[:i]), 2) for i in range(n)]
-    art = "".join(f'<svg class="jm" id="jj-m{i}" width="560" height="440" viewBox="0 0 560 440" style="position: absolute; left: 190px; top: 262px; width: 560px; height: 440px; opacity: 0">{material(s.get("key", ""), a, b, cc, s["n"])}</svg>'
+    art = "".join(f'<svg class="jm" id="jj-m{i}" width="560" height="440" viewBox="0 0 560 440" style="position: absolute; left: 190px; top: 262px; width: 560px; height: 440px; opacity: 0">{material(s.get("key", ""), a, b, cc, s["n"], f'{s.get("cond") or ""} {s.get("label") or ""} {sg.get("product") or ""} {c.get("title") or ""}')}</svg>'
                   for i, s in enumerate(st))
     # thermograph: bands for each stated range, a line through their middles
     x0, x1, yb, yt = 220, 1700, 905, 740

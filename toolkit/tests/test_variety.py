@@ -133,5 +133,16 @@ class VarietyTest(unittest.TestCase):
         self.assertNotIn("paddy", str(iso.cast_of("field", "wheat", ["rice", "leaf", "rice"])))
 
 
+class HarvestArt(unittest.TestCase):
+    """The harvest step of a signature journey shows the patent's own crop; it used to show red fruit for wheat and mushrooms."""
+
+    def test_kind(self):
+        import stage_art
+        for text, kind in (("아리흑 원료 흑밀과 신미찰의 교배", "grain"), ("균주 선발 고목의 자실체 일부를 채취", "mushroom"), ("도라지 뿌리", "root"),
+                           ("토마토 수확", "fruit"), ("찻잎 채취", "leaf"), ("밀폐 용기", "leaf"), ("쌀 수확", "grain")):
+            self.assertEqual(stage_art.picked(text), kind, text)
+            self.assertEqual(stage_art._harvest("#aaa", "#bbb", "#cccccc", text).count('class="hf"'), 4)  # the motion moves four things
+
+
 if __name__ == "__main__":
     unittest.main()
