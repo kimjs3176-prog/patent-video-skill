@@ -2,7 +2,9 @@
 import filecmp
 import os
 import sys
+import tempfile
 import unittest
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -23,6 +25,30 @@ class BundleTest(unittest.TestCase):
         self.assertEqual(sorted(src), sorted(have), hint)
         stale = [rel for rel in src if not filecmp.cmp(src[rel], have[rel], shallow=False)]
         self.assertEqual(stale, [], hint)
+
+    def test_one_skill_in_the_plugin(self):
+        """Codex finds every SKILL.md below skills/ at any depth: a second one would answer the same requests."""
+        found = [os.path.join(root, f) for root, _, files in os.walk(os.path.join(bundle_plugin.PLUGIN, "skills"))
+                 for f in files if f == "SKILL.md"]
+        self.assertEqual(len(found), 1, found)
+
+    def test_skill_text_needs_no_claude_only_variable(self):
+        """${CLAUDE_SKILL_DIR} is filled in by Claude Code alone; Codex leaves it as written, so commands would fail."""
+        skill = os.path.dirname(bundle_plugin.DEST)
+        docs = [os.path.join(skill, "SKILL.md")]
+        docs += [os.path.join(skill, "references", f) for f in os.listdir(os.path.join(skill, "references")) if f.endswith(".md")]
+        for doc in docs:
+            with open(doc, encoding="utf-8") as fh:
+                self.assertNotIn("${CLAUDE_", fh.read(), doc)
+
+    def test_skill_zip_has_one_top_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "s.zip")
+            bundle_plugin.zip_folder(os.path.dirname(bundle_plugin.DEST), path, "patent-tech-video")
+            with zipfile.ZipFile(path) as z:
+                names = [n.replace("\\", "/") for n in z.namelist()]
+        self.assertIn("patent-tech-video/SKILL.md", names)
+        self.assertEqual({n.split("/")[0] for n in names}, {"patent-tech-video"})
 
 
 if __name__ == "__main__":

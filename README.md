@@ -3,11 +3,12 @@
 </p>
 
 <p align="center">
-  <strong>출원번호만 주면, 명세서 수집부터 자막이 들어간 MP4까지 만드는 Claude Code 스킬</strong>
+  <strong>출원번호만 주면, 명세서 수집부터 자막이 들어간 MP4까지 만드는 Claude Code · Codex(GPT) 스킬</strong>
 </p>
 
 <p align="center">
   <img alt="Claude Code skill" src="https://img.shields.io/badge/Claude_Code-skill-d97757">
+  <img alt="Codex plugin" src="https://img.shields.io/badge/Codex-plugin-10a37f">
   <img alt="HyperFrames 0.10.58" src="https://img.shields.io/badge/HyperFrames-0.10.58-111111">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776ab">
   <img alt="Node.js 22.19+" src="https://img.shields.io/badge/Node.js-22.19%2B-5fa04e">
@@ -31,7 +32,7 @@
 **특허마다 그 기술이 실제로 움직이는 구조를 뽑아** 모션그래픽으로 설계한 뒤, HyperFrames로 자막이 들어간 MP4를 만드는 스킬입니다.
 한 건이든 수백 건이든 같은 흐름이고, 키가 없어도 끝까지 동작합니다.
 
-> **English** — A Claude Code plugin (`plugin/`) plus an open-source toolkit (`toolkit/`) for Korean patent technology-introduction videos. Give it application numbers or an
+> **English** — A plugin for Claude Code and OpenAI Codex (`plugin/`) plus an open-source toolkit (`toolkit/`) for Korean patent technology-introduction videos. Give it application numbers or an
 > Excel list: it fetches bibliographic data, registered claims, gazette text and drawings from KIPRIS Plus (or a PDF you
 > already downloaded), reads each specification to choose the motion that fits that invention, writes the content and the
 > caption script, and renders a captioned 16:9 or 9:16 MP4 with HyperFrames in one of eleven templates. By default a video has
@@ -87,6 +88,7 @@ patents/1020190145266.srt   ← 자막
 | **터미널에서 한 줄로** (Claude Code 2.1.292 이상) | 아래 첫 번째 명령 |
 | **Claude Code 대화창에서 한 줄로** (2.1.275 이상) | 아래 두 번째 명령 |
 | **Claude 데스크톱 Cowork** | Customize → Plugins → **Add marketplace**에 `kimjs3176-prog/patent-video-skill` 입력 → Discover에서 **Patent Tech Video** 설치 |
+| **OpenAI Codex · ChatGPT** | [GPT에서 쓰기](#gptcodexchatgpt에서-쓰기) |
 | **웹의 Claude Code** (클라우드 세션) | [claude.ai/customize/plugins](https://claude.ai/customize/plugins)에서 같은 주소로 마켓플레이스를 추가하고 설치한 뒤 **새 세션** 시작. 내 컴퓨터에 설치한 플러그인은 클라우드 세션에 나타나지 않습니다 |
 
 ```bash
@@ -98,6 +100,7 @@ claude plugin install patent-tech-video --marketplace kimjs3176-prog/patent-vide
 ```
 
 이전 버전에서는 `/plugin marketplace add kimjs3176-prog/patent-video-skill` 뒤에 `/plugin install patent-tech-video@patent-video-skill`을 실행합니다.
+
 Team·Enterprise 요금제는 조직 관리자의 설정에 따라 플러그인 추가가 제한될 수 있습니다. 파일로 올려야 하면 `python toolkit/bundle_plugin.py --zip DIR`로 만든 `patent-tech-video.zip`을 Plugins 화면의 업로드로 넣습니다.
 
 > **"커스텀 커넥터 추가"와는 다릅니다.** 커스텀 커넥터(Add custom connector)는 원격 MCP 서버의 주소(URL)를 넣는 기능입니다.
@@ -105,7 +108,7 @@ Team·Enterprise 요금제는 조직 관리자의 설정에 따라 플러그인 
 
 **2. 실행 환경 준비** — 파이썬 패키지와 Node.js 22.19+·ffmpeg를 준비합니다(처음 한 번, [툴킷 설치](#툴킷-설치)의 표).
 
-**3. Claude Code에 맡기기** — "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 플러그인 안의 툴킷으로 프로젝트를 만든 뒤 기본값(특허 내용에 따른 템플릿 자동 선별, 자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
+**3. Claude Code(또는 Codex)에 맡기기** — "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 플러그인 안의 툴킷으로 프로젝트를 만든 뒤 기본값(특허 내용에 따른 템플릿 자동 선별, 자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
 
 <details>
 <summary><b>직접 명령으로 돌리기</b></summary>
@@ -115,7 +118,7 @@ python -I ~/patent-video-skill/toolkit/scripts/setup_project.py ~/patent-video-d
 cd ~/patent-video-demo
 python -I tools/master_list.py "추천특허.xlsx"                     # 또는 출원번호·등록번호들
 python -I -X utf8 -u tools/kipris.py --all                         # .env의 KIPRIS_API_KEY 사용
-#  … data/content/<순번>-<출원번호>.json 작성 (Claude가 CONTENT_SPEC에 따라) …
+#  … data/content/<순번>-<출원번호>.json 작성 (에이전트가 CONTENT_SPEC에 따라) …
 python -I -X utf8 tools/validate.py data/content/*.json
 python -I -X utf8 tools/storycheck.py data/content/*.json   # 이야기·대본 점검(명세서 대조)
 python -I -X utf8 tools/sigcheck.py data/content/*.json
@@ -127,6 +130,25 @@ python -I -X utf8 -u tools/produce.py 1-100                        # 순번 구�
 RAM 8GB 이하 PC는 렌더 worker가 1개로 고정되어 더 느립니다. `renders*/produce.log`의 RENDERED 줄에 진행(`[i/N]`)과 남은 시간이 찍힙니다.
 
 </details>
+
+### GPT(Codex·ChatGPT)에서 쓰기
+
+같은 플러그인이 OpenAI Codex에도 그대로 설치됩니다(codex-cli 0.180.0에서 설치·스킬 인식 확인).
+
+```bash
+codex plugin marketplace add kimjs3176-prog/patent-video-skill
+```
+
+```bash
+codex plugin add patent-tech-video@patent-video-skill
+```
+
+설치한 뒤 Codex를 새로 열고 "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청합니다. 실행 환경(아래 2번)은 똑같이 필요합니다.
+Codex는 기본으로 네트워크와 작업 폴더 밖 쓰기를 막으므로, 수집·렌더 명령에서 승인을 묻거나 설정이 필요합니다.
+설정 방법과 도구 차이는 [references/GPT.md](plugin/skills/patent-tech-video/references/GPT.md)에 있습니다.
+
+**ChatGPT 웹**에는 `python toolkit/bundle_plugin.py --zip DIR`로 만든 `patent-tech-video-skill.zip`을 스킬 업로드로 넣습니다(스킬 기능이 열려 있는 요금제·워크스페이스만).
+ChatGPT 웹에서의 실행은 시험하지 못했습니다. 렌더링에는 Node.js·ffmpeg·네트워크가 필요하므로, 웹에서는 콘텐츠 JSON 작성까지만 하고 영상은 PC(Claude Code·Codex·직접 명령)에서 만드는 흐름으로 안내합니다.
 
 ## 작동 방식
 
@@ -146,7 +168,7 @@ flowchart LR
 |---|---|---|
 | 1. 준비 | 프로젝트 폴더, 폰트·템플릿 복사, 엑셀·출원번호로 제작 순서 정리 | `setup_project.py`, `master_list.py` |
 | 2. 명세 수집 | 서지·청구항·공보 전문·도면 | `kipris.py`, `extract_figs.py` |
-| 3. 특징 구조화 | 한 문장 요약 + 다섯 질문 → `signature` (도면을 직접 열어 좌표를 찍음) | Claude / 서브에이전트, `sigcheck.py` |
+| 3. 특징 구조화 | 한 문장 요약 + 다섯 질문 → `signature` (도면을 직접 열어 좌표를 찍음) | Claude·GPT / 서브에이전트, `sigcheck.py` |
 | 4. 콘텐츠 작성 | 스토리보드(한 줄 줄거리 → 장면별 메시지) 먼저, 명세서 수치 그대로, 읽기 쉬운 문장의 자막 대본 | `validate.py`, `storycheck.py`, `narration.py --check-captions` |
 | 5. 빌드·검사·렌더 | 템플릿 빌드 → (9:16) 화면 맞춤 → 자막 → HyperFrames 검사 → 렌더 → 렌더 결과 검사 → 화면 검사 → `patents/`로 내보내기 | `produce.py`, `fit916.py`, `captions.py`, `rendercheck.py`, `framecheck.py`, `export.py` |
 | 6. 마무리 | 원본 엑셀 사본의 마지막 열에 영상 파일명 기재 | `annotate_lists.py` |
