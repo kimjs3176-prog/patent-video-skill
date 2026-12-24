@@ -9,6 +9,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import build
 import build_def
+import build_ghi
 import build_j
 import build_k
 import build_sig
@@ -18,6 +19,7 @@ import narration
 import optscenes
 import variety
 
+REGISTERED = (build_ghi, build_j, build_k)  # importing them adds G to K to TEMPLATES
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -102,7 +104,6 @@ class VarietyTest(unittest.TestCase):
 
     def test_quote_in_every_template(self):
         c = {**content(), "quote": {"claim": 1, "text": "물을 뿌리고 볕에 말리는 방법", "marks": [{"t": "물을 뿌리고", "n": "적시기"}, {"t": "볕에 말리는", "n": "말리기"}]}}
-        import build_ghi  # noqa: F401  registers G, H and I
         for tpl in "IJK":
             _, _, _, slots, scenes, _ = build_def.plan_for(tpl, c)
             sid, f, _, du = next(s for s in slots if s[1].endswith("-quote"))

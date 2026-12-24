@@ -214,7 +214,7 @@ def j3(c, pal, d):
     tops = [(300, 322)[i % 2] if how == "wave" else 318 if how == "rope" else 312 for i in range(n)]
     if how == "rope":
         knots = [(x + s * w * .3, 300 + 9 * (1 - ((x + s * w * .3 - 960) / 960) ** 2)) for x in cx for s in (-1, 1)]
-        posts = f'<path d="M-20 296 Q 960 318 1940 296" stroke="#a8744c" stroke-width="7" fill="none"/>' + "".join(f'<rect x="{x - 7:.0f}" y="{y - 14:.0f}" width="14" height="42" rx="5" fill="#d9ab7c" stroke="#a8744c" stroke-width="2"/>' for x, y in knots)
+        posts = '<path d="M-20 296 Q 960 318 1940 296" stroke="#a8744c" stroke-width="7" fill="none"/>' + "".join(f'<rect x="{x - 7:.0f}" y="{y - 14:.0f}" width="14" height="42" rx="5" fill="#d9ab7c" stroke="#a8744c" stroke-width="2"/>' for x, y in knots)
     else:
         posts = "".join(f'<rect x="{x - 7:.0f}" y="{y + 416}" width="14" height="{ry - 30 - y - 416}" rx="6" fill="{post}"/>' for x, y in zip(cx, tops))
     carrier = c["process"].get("carrier", "")

@@ -11,7 +11,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import build  # noqa: E402
 import build_def  # noqa: E402
-import build_j  # noqa: E402,F401  (registers template J)
+import build_j  # noqa: E402
 import build_k  # noqa: E402
 import illust  # noqa: E402
 import iso  # noqa: E402
@@ -22,6 +22,7 @@ import validate  # noqa: E402
 EXAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "plugin", "skills", "patent-tech-video",
                        "references", "examples", "137-1020190145266.json")
 PAL = build.PALETTES["green"]
+REGISTERED = (build_j, build_k)  # importing them adds J and K to TEMPLATES
 
 
 def content(**more):
@@ -92,6 +93,12 @@ class Scenes(unittest.TestCase):
         self.assertEqual(k4(6, "축냉재를 식힌다", (500, 600)), 6)
         self.assertEqual(k4(6, "축냉재를 식힌다", (1600, 400)), 6)
         self.assertEqual(k4(6, "축냉재를 식힌다 " + "찬 공기로 빠르게 " * 3, (1600, 400)), 0)  # two lines do not fit in a row beneath a long figure
+
+    def test_button_mushrooms_have_white_caps(self):
+        white, brown = (scenes(content(hero="mushroom", title=t))["k1-hook"] for t in ("양송이버섯 이물질 제거장치", "표고버섯 재배 방법"))
+        self.assertIn(iso.CROP["button"], white)
+        self.assertNotIn("#c98a5a", white)
+        self.assertIn("#c98a5a", brown)
 
     def test_six_steps_fit_beside_the_line(self):
         c = content()

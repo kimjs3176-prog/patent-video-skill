@@ -149,6 +149,6 @@ def stage(c, pal, html, room=False):
     if m and pen != "none":
         sid = m[1]
         look = "height: 6px" if pen == "line" else "height: 0.42em; opacity: 0.38"
-        html = html.replace(m[0], f'<div id="{sid}-title"><i id="{sid}-ul" style="position: absolute; left: 0; bottom: 0.02em; width: 100%; {look}; border-radius: 3px; background: linear-gradient(90deg, {pal[0]}, {pal[1]}); transform-origin: 0% 50%"></i><span class="tm" style="position: relative">', 1)
+        html = html.replace(m[0], f'<div id="{sid}-title"><i id="{sid}-ul" style="position: absolute; left: 0; bottom: 0.1em; width: 100%; {look}; border-radius: 3px; background: linear-gradient(90deg, {pal[0]}, {pal[1]}); transform-origin: 0% 50%"></i><span class="tm" style="position: relative">', 1)
         html = html.replace(f'    tl.fromTo("#{sid}-title .tm"', f'    tl.fromTo("#{sid}-ul", {{ scaleX: 0 }}, {{ scaleX: 1, duration: 0.8, ease: "power2.inOut" }}, 1.0);\n    tl.fromTo("#{sid}-title .tm"', 1)
     return html

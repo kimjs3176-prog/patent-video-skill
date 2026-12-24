@@ -8,11 +8,11 @@ import time
 import build as A
 import illust
 import variety
-from build import (E, beat_mark, contact, contact_label, count_js, disclaimer, em_width, enter, fit, gtext, head, holder_line, line_count,
+from build import (E, beat_mark, contact, contact_label, count_js, disclaimer, enter, fit, gtext, head, holder_line, line_count,
                    reading_starts, rgba)
 from build_def import darken, tint
 from icons import ICONS
-from iso import CORE, HIGH, THING, Iso, cast_of, prop
+from iso import CORE, HIGH, THING, Iso, cast_of, prop, subject_of
 
 GREY = "#76839c"
 DEEP = 1230  # the room runs on below the frame: while captions are on, captions.py moves the scene up (BAND) and this part comes into view
@@ -113,7 +113,7 @@ NAMED = (("유채(?!색)|카놀라", "rapeseed"),)  # a crop the cast has no pic
 def company(c):
     """(the thing in the middle or None, its subject, the four things round it)."""
     from visuals import process_icons
-    place, subject = illust.cast(c)[:2]
+    place, subject = illust.cast(c)[0], subject_of(c)
     icons = [x.get("icon") for x in c["apps"]] + process_icons(c, c["process"]["steps"])
     turn = variety.number(c) % len(icons)
     text = " ".join(str(c.get(k) or "") for k in ("title", "sub"))
@@ -356,17 +356,18 @@ def s4(c, pal, d):
 
 def s5(c, pal, d):
     """The strengths: the hero in a tall case, six cases beside it, each with its solid pictogram."""
-    from visuals import spotlight, topic_icon
+    from visuals import spotlight, tile_icons
     a, b, cc = pal
     f = c["features"]
     tiles = f["tiles"][:6]
     big = f["big"]
     flip = variety.pick(c, "s-side") == "left"
     x_big, x0 = (1340, 120) if flip else (120, 600)
+    icons = [n or "check" for n in tile_icons(c, tiles)]  # never the same picture twice (two funnels); a tick where the words name nothing
     art, th = "", ""
     for i, t in enumerate(tiles):
         x, y = x0 + (i % 3) * 406, 274 if i < 3 else 627
-        art += f'<g id="s5-i{i}">{sign(t.get("icon") or topic_icon(t["l"] + " " + t["s"], "spark"), x + 84, y + 72, 88, pal, f"s5m{i}")}</g>'
+        art += f'<g id="s5-i{i}">{sign(icons[i], x + 84, y + 72, 88, pal, f"s5m{i}")}</g>'
         th += (f'<div class="s5-tile" id="s5-t{i}" style="left: {x}px; top: {y}px"><div class="v grad" style="font-size: {fit(t["v"], 68, 318)}px">{E(t["v"])}</div>'
                f'<div class="l">{E(t["l"])}</div><div class="s">{E(t["s"])}</div></div>')
     hx, hy = x_big + 230, 590
@@ -413,7 +414,7 @@ def s6(c, pal, d):
     n = len(apps)
     w, gap = 326, 20
     x0 = (1920 - (n * w + (n - 1) * gap)) // 2
-    subject, used = illust.cast(c)[1], set()
+    subject, used = subject_of(c), set()
     art, th = "", ""
     for i, ap in enumerate(apps):
         x = x0 + i * (w + gap) + w / 2

@@ -25,7 +25,7 @@ from build import beat_mark, step_mark, reading_starts, contact, contact_label, 
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
-from iso import CORE, HIGH, INK, RIGS, THING, C, Iso, cast_of, prop  # noqa: E402
+from iso import CORE, HIGH, INK, RIGS, THING, C, Iso, cast_of, prop, subject_of  # noqa: E402
 from visuals import ROOT, _dims, ITEM_CSS, call_ring, spotlight, item_swap, same_chart, bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, row_figures, process_icons, chip_icons, clean_steps, tile_art  # noqa: E402
 
 MUTED = "#55617a"
@@ -37,7 +37,7 @@ K_SLOTS = [("k1", "k1-hook", 0.0, 8.0), ("k2", "k2-summary", 7.5, 6.5), ("k3", "
 
 # what rides the line, by the patent's subject; else a box
 WARE = {**dict.fromkeys(("flask", "pills", "juice", "beer", "tea", "cream", "jar", "kimchi", "ginseng", "petri", "dairy"), "can"),
-        **dict.fromkeys(("strawberry", "cabbage", "tomato", "pepper", "plant", "fruit", "citrus", "pear", "peach", "persimmon", "plum", "grape", "potato", "mushroom", "rice", "wheat", "tteok", "larva", "fish"), "tray")}
+        **dict.fromkeys(("strawberry", "cabbage", "tomato", "pepper", "plant", "fruit", "citrus", "pear", "peach", "persimmon", "plum", "grape", "potato", "mushroom", "button", "rice", "wheat", "tteok", "larva", "fish"), "tray")}
 
 
 def acc(pal):
@@ -152,7 +152,7 @@ def inner(iso, x, y, z, k):
 
 def world(p, c, pal, iso, d, entry):
     """The platform with the patent's world on it: (svg, js). entry: the blocks drop in (k1), or stand there already (k7)."""
-    place, subject = illust.cast(c)[:2]
+    place, subject = illust.cast(c)[0], subject_of(c)
     hero = c.get("hero") or "spark"
     steps = process_icons(c, c["process"]["steps"])
     second = next((n for n in steps if n != hero), "spark")
@@ -667,7 +667,7 @@ def k6(c, pal, d):
                 f'<path class="{p}-ds" d="M{cx[i]:.0f} {cy[i] + 10:.0f}L{cx[i + 1]:.0f} {cy[i + 1] + 10:.0f}" stroke="{tint(pal[1], 0.4)}" stroke-width="5" stroke-dasharray="14 18" stroke-linecap="round" opacity="0" />')
     w = pitch - 26
     isle, things, used = variety.pick(c, "k-isle"), variety.pick(c, "k-uses") == "things", set()
-    subject = illust.cast(c)[1]
+    subject = subject_of(c)
     for i, ap in enumerate(apps):
         iso = Iso(cx[i], cy[i] - 2.2 * u, u)
         top = tint(pal[1], .82) if not ap.get("claim") else "#ffffff"

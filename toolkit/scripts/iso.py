@@ -3,6 +3,7 @@
 The world: x runs to the lower right, y to the lower left, z up, in units of u px. Seen are the top, the left (y+) and the right (x+)
 face of a thing, in three tones of one colour. Things further back are drawn first (the caller's order)."""
 import math
+import re
 
 from build_def import darken, tint
 from icons import ICONS
@@ -267,7 +268,6 @@ class Iso:
         out = self.shadow(x, y + .3, 2.6, 2.0)
         for bx, bz in ((.65, .64), (1.95, .64), (1.3, 1.76)):
             out += self.disc_y(x + bx, z + bz, y + .4, y + 2.2, .64, col)
-            c = self.p(x + bx, y + 2.2, z + bz)
             for r in (.45, .26, .1):
                 pts = [(x + bx + r * math.cos(math.pi * q / 10), y + 2.2, z + bz + r * math.sin(math.pi * q / 10)) for q in range(21)]
                 out += f'<polyline points="{self.pts(*pts)}" fill="none" stroke="{darken(col, .22)}" stroke-width="2.5" />'
@@ -539,7 +539,7 @@ def set_of(world):
 
 # the colour of what lies in the crate when the patent is about that fruit or vegetable (illust.cast's subject); else the palette's
 CROP = {"grape": "#7b55c7", "strawberry": "#e5484d", "tomato": "#e4572e", "pepper": "#d93a2b", "citrus": "#f59a23", "pear": "#d9b64a", "peach": "#f59b8b",
-        "persimmon": "#ee7a22", "plum": "#8e3b6e", "cabbage": "#8cc152", "melon": "#a9c96a", "watermelon": "#3f8f4f", "potato": "#c9a066", "fruit": "#dd4b3e"}
+        "persimmon": "#ee7a22", "plum": "#8e3b6e", "cabbage": "#8cc152", "melon": "#a9c96a", "watermelon": "#3f8f4f", "potato": "#c9a066", "fruit": "#dd4b3e", "button": "#fffaf0"}
 
 
 # which rig stands on a step's machine, by the step's pictogram
@@ -547,7 +547,7 @@ RIGS = {"gear": "hopper", "bowl": "hopper", "tool": "hopper", "seed": "hopper", 
         "flask": "still", "filter": "still", "beer": "still", "bottle": "still", "clock": "still", "snow": "chill", "fan": "chill", "sprout": "bed", "leaf": "bed", "tree": "bed", "flower": "bed", "tractor": "bed", "sensor": "mast", "chip": "mast", "wifi": "mast", "phone": "mast"}
 # the thing in the middle of the platform, by what the patent is about (illust.cast's subject), and how high it stands; else the cube
 CORE = {"rice": "paddy", "wheat": "grainfield", "plant": "planter", "strawberry": "berries", "tomato": "berries", "pepper": "berries", "cabbage": "cabbages", "sack": "bales", "ginseng": "roots", "cow": "cow", "dairy": "dairy", "pig": "pig", "boar": "pig",
-        "chicken": "hens", "duck": "hens", "tteok": "cooker", "bowl": "bowl", "meter": "station", "flask": "flask", "petri": "dishes", "pills": "pills", "cream": "jar", "mushroom": "mushrooms", "fish": "pond", "tractor": "tractor",
+        "chicken": "hens", "duck": "hens", "tteok": "cooker", "bowl": "bowl", "meter": "station", "flask": "flask", "petri": "dishes", "pills": "pills", "cream": "jar", "mushroom": "mushrooms", "button": "mushrooms", "fish": "pond", "tractor": "tractor",
         "drone": "drone", "truck": "lorry", "tunnel": "tunnel", "snowtunnel": "tunnel", "jar": "jar", "kimchi": "jar", "tea": "bowl", "juice": "bottle", "beer": "bottle", "tree": "tree", "box": "pallet", "machine": "machine", "fruit": "crate",
         "citrus": "crate", "pear": "crate", "peach": "crate", "persimmon": "crate", "plum": "crate", "grape": "crate", "melon": "crate", "watermelon": "crate", "potato": "crate"}
 HIGH = {"rapeseed": 2.2, "paddy": 1.3, "grainfield": 1.3, "planter": 1.8, "berries": 2.5, "cabbages": 1.4, "bales": 2.6, "sacks": 2.3, "roots": 2.5, "cow": 2.1, "dairy": 1.9, "pig": 1.7, "hens": 1.3, "cooker": 2.1, "bowl": 2.0, "station": 3.6, "flask": 2.8, "dishes": .5,
@@ -559,6 +559,13 @@ THING = {"factory": "works", "truck": "lorry", "animal": "cow", "pig": "pig", "m
          "capsule": "pills", "bowl": "bowl", "cookpot": "cooker", "cup": "jar", "sprout": "planter", "leaf": "planter", "seed": "sacks", "rice": "paddy", "recycle": "bales", "snow": "coldroom", "basket": "crate", "apple": "crate", "box": "pallet",
          "tractor": "tractor", "home": "tunnel", "tree": "tree", "mushroom": "mushrooms", "fish": "pond", "drone": "drone", "sensor": "station", "chart": "machine", "phone": "machine", "chip": "machine", "spray": "tank", "filter": "tank", "water": "tank",
          "beer": "tank", "drop": "bottle", "sun": "crops", "flower": "planter", "carrot": "crate", "meat": "coldroom", "bread": "cooker", "pot": "jar", "gauge": "tank", "gear": "machine", "heart": "pills"}
+
+
+def subject_of(c):
+    """illust.cast's subject, but white caps for button mushrooms (양송이, 팽이): the brown ones are shiitake."""
+    import illust
+    s = illust.cast(c)[1]
+    return "button" if s == "mushroom" and re.search("양송이|팽이버섯|백색", " ".join(str(c.get(k) or "") for k in ("title", "sub"))) else s
 
 
 def cast_of(place, subject, icons):
@@ -580,8 +587,10 @@ def cast_of(place, subject, icons):
 
 
 def prop(iso, kind, x, y, z, gid, pal, subject=""):
-    if kind in ("tree", "crops", "tunnel", "silo", "paddy", "grainfield", "planter", "rapeseed", "cabbages", "bales", "sacks", "pallet", "coldroom", "cow", "dairy", "pig", "hens", "roots", "mushrooms", "pond"):
+    if kind in ("tree", "crops", "tunnel", "silo", "paddy", "grainfield", "planter", "rapeseed", "cabbages", "bales", "sacks", "pallet", "coldroom", "cow", "dairy", "pig", "hens", "roots", "pond"):
         return getattr(iso, kind)(x, y, z, gid)
+    if kind == "mushrooms":
+        return iso.mushrooms(x, y, z, gid, CROP.get(subject, "#c98a5a"))
     if kind == "berries":
         return iso.berries(x, y, z, gid, CROP.get(subject, "#e5484d"))
     if kind == "tubes":
