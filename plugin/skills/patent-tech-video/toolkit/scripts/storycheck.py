@@ -18,6 +18,7 @@ import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)  # python -I leaves the script's own folder out: the drawing check imports visuals
 
 # words that sell instead of tell: allowed only when the specification itself uses them
 HYPE = ("획기적", "혁신적", "혁신", "세계 최초", "최초", "세계 최고", "최고", "최상", "완벽", "탁월", "놀라운", "압도적", "유일", "독보적", "최첨단", "차세대")

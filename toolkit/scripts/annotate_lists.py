@@ -1,6 +1,6 @@
 """Write copies of the source Excel lists with a last column naming each row's video file(s).
 
-Usage: python -I -X utf8 tools/annotate_lists.py [--template auto|A..J|S] <list.xlsx> [...]
+Usage: python -I -X utf8 tools/annotate_lists.py [--template auto|A..K|S] <list.xlsx> [...]
 The column lists the deliverable patents/{출원번호}.mp4 (see tools/export.py); --template X lists that template's
 renders_* file name instead.
 Copies are saved next to the originals as <name>_영상파일명.xlsx; originals are never modified.

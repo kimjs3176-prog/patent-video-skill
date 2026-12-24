@@ -1,6 +1,7 @@
 """The optional moving picture of the key condition: blend, spiral, grain (explain.py)."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -95,6 +96,28 @@ class ExplainTest(unittest.TestCase):
                 fh.write(explain_js.js(s["type"]))
             r = subprocess.run(["node", "--check", p], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
+
+    @unittest.skipUnless(shutil.which("node"), "node")
+    def test_a_short_last_step_is_seen(self):
+        """Its arc is shorter than the round end of the line, which therefore takes its colour (and lies under the arcs)."""
+        s = {"type": "spiral", "claim": 1, "stages": [num("발효", 4, 4, u="일"), num("증숙", 1, 1, u="시간")]}
+        svg, _, js, _ = explain._spiral_art(s, {"ink": "#000000"}, (0, 0, 880, 850))
+        self.assertLess(svg.index('id="xs-head"'), svg.index('id="xs-arc0"'))
+        page = """const E = {}; const document = { getElementById: (id) => E[id] = E[id] || { a: {}, setAttribute(k, v) { this.a[k] = v; } } };
+""" + explain_js.js("spiral") + "\n".join(js[:2]) + """
+draw(P.t0 + 0.5); const first = E["xs-head"].a.fill; draw(P.t0 + P.D); console.log(first, E["xs-head"].a.fill);"""
+        r = subprocess.run(["node", "-e", page], capture_output=True, text=True)
+        self.assertEqual(r.stdout.split(), list(explain.HUES[:2]), r.stderr)
+
+    def test_the_shares_stay_large(self):
+        """Three steps with their conditions came out at 14 px in the tall templates."""
+        s = {**GRAIN, "stages": [num(n, lo, hi, d="110~120℃ · 1~10분") for n, lo, hi in (("증기 처리", 18, 77), ("숙성", 60, 80), ("증숙", 90, 95))]}
+        for tpl in "ABCDEFGHIJK":
+            for k in (1, 2, 3):
+                html = explain.scene(tpl, content({**s, "stages": s["stages"][:k]}), build.PALETTES["green"], 9)
+                sizes = [int(v) for v in re.findall(r'<em style="[^"]*font-size: (-?\d+)px', html)]
+                self.assertEqual(len(sizes), k)
+                self.assertGreaterEqual(min(sizes), 44, (tpl, k))
 
     def test_laps(self):
         lap = lambda *st: explain.lap_of({"stages": [num("가", v, v, u=u) for v, u in st]})  # noqa: E731

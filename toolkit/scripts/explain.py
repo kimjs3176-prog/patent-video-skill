@@ -213,9 +213,9 @@ def _spiral_art(s, T, box):
     P = {"cx": round(cx, 1), "cy": round(cy, 1), "r0": round(r0, 1), "pitch": round(pitch, 2), "lap": lap, "W": W, "total": round(total, 4), "unit": unit, "stages": stages, "D": _turn(s), "t0": 0.8}
     mr = r0 - W / 2 - (34 if pitch else 48)
     ticks = "".join(f'<div class="xs-tk" style="left: {cx + mr * math.sin(2 * math.pi * i / len(marks)) - 60:.0f}px; top: {cy - mr * math.cos(2 * math.pi * i / len(marks)) - 20:.0f}px">{t}</div>' for i, t in enumerate(marks))
-    svg = (f'<g id="xs-turn"><path id="xs-track" d="" fill="none" stroke="{T["ink"]}" stroke-opacity="0.09" stroke-width="{W}" stroke-linecap="round" />'
+    svg = (f'<g id="xs-turn"><path id="xs-track" d="" fill="none" stroke="{T["ink"]}" stroke-opacity="0.09" stroke-width="{W}" stroke-linecap="round" /><circle id="xs-head" r="{W / 2}" fill="{HUES[0]}" />'
            + "".join(f'<path id="xs-arc{i}" d="" fill="none" stroke="{HUES[i]}" stroke-width="{W}" />' for i in range(len(stages)))
-           + f'<circle id="xs-tail" r="{W / 2}" fill="{HUES[0]}" /><circle id="xs-head" r="{W / 2}" fill="{HUES[0]}" /><circle id="xs-hand" r="{W * 0.21:.1f}" fill="#ffffff" /></g>')
+           + f'<circle id="xs-tail" r="{W / 2}" fill="{HUES[0]}" /><circle id="xs-hand" r="{W * 0.21:.1f}" fill="#ffffff" /></g>')
     lab = f'{ticks}<div id="xs-lap" style="left: {cx - 110:.0f}px; top: {cy - 26:.0f}px">1{unit}</div>'
     js = [f"    const P = {json.dumps(P)};", "    const draw = XS.spiral(P), paint = draw;", "    let last = -9;",
           '    P.stages.forEach((s, i) => { const t = Math.max(draw.at(s.a), last + 0.45); last = t; tl.fromTo("#xs-r" + i, { opacity: 0, x: -22 }, { opacity: 1, x: 0, duration: 0.7, ease: "power3.out" }, t); });']
@@ -302,12 +302,18 @@ def _list(s, T, rows, x, w, y0, y1):
         nm = max(fit(max((r[1] for r in rows), key=em_width), min(46, pitch * 0.2), w), 30)
         ds = max(28, fit(max((r[2].get("d") or "" for r in rows), key=em_width), 32, w)) if any(r[2].get("d") for r in rows) else 0  # no line under the names: no room for it
         big = round(min(112, (pitch - 22 - nm * 1.25 - ds * 1.3) / 1.1))
+        at = f"left: -4px; top: {nm * 1.25 + ds * 1.3 + 4:.0f}px"
+        if big < 44:  # three steps under a tall picture: no height left for the share below its lines, so it stands at the row's right
+            left = max(max(em_width(r[1]) * nm, em_width(r[2].get("d") or "") * ds) for r in rows)
+            side = round(min(84, (pitch - 26) / 1.1, (w - left - 36) / max(em_width(span(r[2], "%")) for r in rows)))
+            if side > big:
+                big, at = side, f"right: 0; top: {max(0, (nm * 1.25 + ds * 1.3 - side * 1.1) / 2):.0f}px"
         out = ""
         for i, (_, name, m, _, _) in enumerate(rows):
             y = y0 + i * pitch
             out += (f'<div class="xs-r" id="xs-r{i}" style="left: {x}px; top: {y:.0f}px; width: {w}px; height: {pitch - 14:.0f}px"><b style="left: 0; top: 0; font-size: {nm}px">{E(name)}</b>'
                     + (f'<span style="left: 0; top: {nm * 1.25 + 2:.0f}px; font-size: {ds}px">{E(m["d"])}</span>' if m.get("d") else "") +
-                    f'<em style="left: -4px; top: {nm * 1.25 + ds * 1.3 + 4:.0f}px; font-size: {big}px"><span class="xs-v" id="xs-v{i}" style="position: static; color: inherit; font-weight: inherit; line-height: inherit">{span(m)}</span>%</em></div>')
+                    f'<em style="{at}; font-size: {big}px"><span class="xs-v" id="xs-v{i}" style="position: static; color: inherit; font-weight: inherit; line-height: inherit">{span(m)}</span>%</em></div>')
         done = E(s.get("done") or "익은 전분")
         rng = any(r[2]["hi"] > r[2]["lo"] for r in rows)
         ly = y1 - 44

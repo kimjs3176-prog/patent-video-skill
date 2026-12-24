@@ -2,6 +2,7 @@
 import copy
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -23,6 +24,13 @@ def levels(found, level):
 
 
 class StoryTest(unittest.TestCase):
+    def test_runs_as_documented(self):
+        """python -I tools/storycheck.py leaves the script's folder out of the path: a content with a drawing's parts stopped it."""
+        r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(HERE, "..", "scripts", "storycheck.py"), os.path.join(EX, "007-1020190166418.json")],
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertIn("007-1020190166418", r.stdout)
+
     def root_with(self, c, text):
         d = tempfile.mkdtemp()
         p = os.path.join(d, "data", "patents", c["appno"])

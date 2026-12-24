@@ -90,7 +90,8 @@ SPIRAL = r"""  // ---- spiral: one lap a day (or hour, half day, week). One spee
     const draw = (t) => {
       const h = ease((t - t0) / D) * total, H = Math.max(cap(0), h - cap(h)), p = pt(H);
       stages.forEach((s, i) => $("arc" + i).setAttribute("d", H > s.a + 1e-4 && s.b > cap(0) ? arc(Math.max(cap(0), s.a), Math.min(H, s.b)) : ""));
-      const on = stages.filter((s) => s.b - s.a > total / 160 && s.a <= H).pop() || stages[0];
+      // the round end lies under the arcs, so only its front half shows: it has the colour of the time its edge stands at, or a last step shorter than it was never seen
+      const on = stages.filter((s) => s.b - s.a > total / 160 && s.a <= h).pop() || stages[0];
       for (const id of ["head", "hand"]) set($(id), { cx: p[0].toFixed(2), cy: p[1].toFixed(2) });
       $("head").setAttribute("fill", on.c); $("hand").setAttribute("opacity", 1 - ss(t0 + D - 0.2, t0 + D + 0.4, t));
       $("lap").textContent = Math.min(Math.floor(h / lap + 1e-6), Math.ceil(total / lap - 1e-6) - 1) + 1 + P.unit;
