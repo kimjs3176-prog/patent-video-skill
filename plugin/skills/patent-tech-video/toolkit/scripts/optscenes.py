@@ -16,6 +16,7 @@ import re
 import subprocess
 
 import build as A
+import figaim
 from build import E, ROOT, em_width, fit
 
 BLUE, INK, PALE, AMBER = "#0d3159", "#e2f0ff", "#a9c8e8", "#ffc94d"
@@ -251,7 +252,16 @@ def blueprint(sid, c, d, enter=None):
     ox, oy = bx + (bw - iw) / 2, by + (bh - ih) / 2
     R = 165
     zoom = min(2.4, max(1.9, 2 * R / max(1, min(iw, ih)) * 1.3))
-    pos = [(ox + (p["x"] * W - cx) * s, oy + (p["y"] * H - cy) * s) if _placed(p) else None for p in parts]
+    # the part itself, also when the content's point sits on its number; in a block diagram the middle of its box
+    aims = [figaim.aim(_figure(c), p["x"], p["y"]) if _placed(p) else None for p in parts]
+
+    def at(x, y):
+        return ox + (x * W - cx) * s, oy + (y * H - cy) * s
+    pos = [at(a[0], a[1]) if a else None for a in aims]
+    held = [(*at(*a[2][:2]), *at(*a[2][2:])) if a and a[2] else None for a in aims]
+    big = max((((b[2] - b[0]) ** 2 + (b[3] - b[1]) ** 2) ** 0.5 for b in held if b), default=0)
+    if big:  # the largest box fits in the glass
+        zoom = max(1.4, min(zoom, 2 * (R - 10) / big))
 
     def lens(p):  # the glass stays on the sheet; the part is always in its middle
         px, py = p
@@ -263,7 +273,8 @@ def blueprint(sid, c, d, enter=None):
         f'<div class="bp-row" id="{sid}-r{i}" style="top: {top + i * pitch:.0f}px; height: {pitch:.0f}px"><u id="{sid}-u{i}"></u>'
         f'<div class="n">{E(p["n"])}' + (f'<i>{E(str(p["ref"]))}</i>' if p.get("ref") not in (None, "") else "") + f'</div><div class="d">{E(p.get("d") or "")}</div></div>'
         for i, p in enumerate(parts))
-    dots = "".join(f'<div class="bp-dot" id="{sid}-m{i}" style="left: {p[0] - 13:.0f}px; top: {p[1] - 13:.0f}px"></div>' for i, p in enumerate(pos) if p)
+    dots = "".join(f'<div class="bp-dot box" id="{sid}-m{i}" style="left: {b[0] - 5:.0f}px; top: {b[1] - 5:.0f}px; width: {b[2] - b[0] + 10:.0f}px; height: {b[3] - b[1] + 10:.0f}px"></div>' if (b := held[i])
+                   else f'<div class="bp-dot" id="{sid}-m{i}" style="left: {p[0] - 13:.0f}px; top: {p[1] - 13:.0f}px"></div>' for i, p in enumerate(pos) if p)
     no = re.search(r"도\s*(\d+[a-z]?)", str(pr.get("figcap") or ""))
     title = pr.get("title") or "핵심 |구성"
     ink = f'assets/fig/{E(_ink_name(c))}'
@@ -275,6 +286,7 @@ def blueprint(sid, c, d, enter=None):
     #{sid}-fig {{ position: absolute; left: {ox:.0f}px; top: {oy:.0f}px; width: {iw:.0f}px; height: {ih:.0f}px; }}
     #{sid}-fig img {{ display: block; width: 100%; height: 100%; }}
     .bp-dot {{ position: absolute; width: 26px; height: 26px; border-radius: 50%; border: 4px solid {AMBER}; background: {A.rgba(BLUE, 0.6)}; }}
+    .bp-dot.box {{ border-radius: 6px; background: none; }}
     #{sid}-lens {{ position: absolute; left: 0; top: 0; width: {2 * R}px; height: {2 * R}px; border-radius: 50%; border: 4px solid {AMBER}; background: #0a2747; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }}
     #{sid}-lens img {{ position: absolute; left: 0; top: 0; width: {iw * zoom:.0f}px; height: {ih * zoom:.0f}px; max-width: none; }}
     .bp-row {{ position: absolute; left: {lx}px; width: {lw}px; padding-top: 15px; border-top: 2px solid {A.rgba(INK, 0.32)}; }}
@@ -318,7 +330,7 @@ def blueprint(sid, c, d, enter=None):
     # the glass goes away and the whole drawing stands there with all its parts
     js += [f'    tl.to("#{sid}-lens", {{ scale: 0, opacity: 0, duration: 0.45, ease: "power3.in" }}, {end + 0.05:.2f});',
            f'    tl.to(".bp-row", {{ opacity: 1, duration: 0.4, ease: "power1.out" }}, {end + 0.45:.2f});',
-           f'    tl.fromTo(".bp-dot", {{ scale: 1 }}, {{ scale: 1.35, duration: 0.25, ease: "power2.out", stagger: 0.05, immediateRender: false }}, {end + 0.45:.2f});',
+           f'    tl.fromTo(".bp-dot", {{ scale: 1 }}, {{ scale: 1.15, duration: 0.25, ease: "power2.out", stagger: 0.05, immediateRender: false }}, {end + 0.45:.2f});',
            f'    tl.to(".bp-dot", {{ scale: 1, duration: 0.3, ease: "power2.inOut", stagger: 0.05 }}, {end + 0.75:.2f});',
            f"    tl.set({{}}, {{}}, {d});"]
     return _sheet(sid, css, body, js, enter)
@@ -531,6 +543,11 @@ def problems(c, template=None, root=None):
         warn.append(f"proof.look 청사진 불가: {why} → 보통 구성 장면으로 만듦")
     elif look and template and template in "BCF":
         warn.append(f"proof.look: 세로형 {template}에는 청사진 장면이 없음(가로형 A·D·E·G~K)")
+    seen = set()
+    for where, n, x, y in figaim.on_numbers(c, root or ROOT):
+        if (n, x, y) not in seen:
+            seen.add((n, x, y))
+            warn.append(f"{where} '{n}': x·y가 부품이 아니라 부호 숫자 위에 있음 → 부품 자리는 x {x}, y {y}쯤(도면에서 확인)")
     q = c.get("quote")
     if q is None:
         return errs, warn
