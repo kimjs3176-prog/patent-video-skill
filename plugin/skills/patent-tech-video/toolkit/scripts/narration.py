@@ -968,7 +968,8 @@ def auto_sig_script(c):
         said = (c.get("narration") or {}).get("quote")
         out["quote"] = said if has_words(said) else quote_line(c)
     if explain.on(c):
-        out["explain"] = sec.get("scene") or base["scene"]
+        said = (c.get("narration") or {}).get("scene")
+        out["explain"] = said if has_words(said) else auto_script(c)["scene"]
     if optscenes.sheet_figures(c):  # the drawings on a blue sheet, which only some of the signature videos have
         said = (c.get("narration") or {}).get("figures")
         out["figures"] = said if has_words(said) else "명세서에 실린 도면입니다."

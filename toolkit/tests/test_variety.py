@@ -14,6 +14,7 @@ import build_k
 import build_sig
 import illust
 import iso
+import narration
 import optscenes
 import variety
 
@@ -119,6 +120,9 @@ class VarietyTest(unittest.TestCase):
         self.assertEqual([m[0] for m in slots if m[0] != "xs"], plain)
         self.assertEqual(len(slots), len(plain) + 1)
         self.assertLessEqual(sum(m[2] - 0.5 for m in slots), 70)
+        self.assertTrue(narration.sig_script(c)["explain"])  # the generated line
+        c["narration"] = {**(c.get("narration") or {}), "scene": "발효하면 속이 익습니다."}
+        self.assertEqual(narration.sig_script(c)["explain"], "발효하면 속이 익습니다.")
         c["look"]["flow"] = "figures-first"
         self.assertEqual(build_sig.narrative(c)[2][0], "xs")
 
