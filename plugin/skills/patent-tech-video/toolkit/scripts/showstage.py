@@ -15,6 +15,7 @@ from icons import ICONS
 from iso import CORE, HIGH, THING, Iso, cast_of, prop
 
 GREY = "#76839c"
+DEEP = 1230  # the room runs on below the frame: while captions are on, captions.py moves the scene up (BAND) and this part comes into view
 # the small print of the black stage is brighter here: a grey that was made for pure black sinks into a lit room
 BRIGHT = {"#8e8ea3": "#c3c5d6", "#6e6e82": "#aeb1c6", "#9a9aae": "#c8cad9", "#a8a8bc": "#cfd1df", "#b4b4c8": "#d5d7e4", "#b4b4c4": "#d5d7e4"}
 
@@ -40,14 +41,14 @@ def room(c, pal, sid, d, hy=780, strength=1.0):
                  f'<path d="M-300 {hy + 90}Q960 {hy - 150} 2220 {hy + 90}" fill="none" stroke="{tint(b, .45)}" stroke-width="5" stroke-opacity="{0.55 * k:.2f}" />')
     else:  # halo: a ring lamp under the ceiling
         for i, (rx, o) in enumerate(((820, .3), (640, .5), (470, .28))):
-            wall += f'<ellipse cx="960" cy="96" rx="{rx}" ry="{rx * .13:.0f}" fill="none" stroke="{tint((a, b, cc)[i], .35)}" stroke-width="{(5, 9, 4)[i]}" stroke-opacity="{o * k:.2f}" />'
+            wall += f'<ellipse cx="960" cy="66" rx="{rx}" ry="{rx * .075:.0f}" fill="none" stroke="{tint((a, b, cc)[i], .35)}" stroke-width="{(5, 9, 4)[i]}" stroke-opacity="{o * k:.2f}" />'
         wall += f'<path d="M500 110L1420 110L1840 {hy}L80 {hy}z" fill="url(#{g}s)" opacity="{0.3 * k:.2f}" />'
-    floor = "".join(f'<path d="M{960 + i * 60} {hy}L{960 + i * 330} 1080" />' for i in range(-16, 17))
+    floor = "".join(f'<path d="M{960 + i * 60} {hy}L{960 + i * (60 + 270 * (DEEP - hy) / (1080 - hy)):.0f} {DEEP}" />' for i in range(-16, 17))
     y, step = float(hy), 9.0
-    while y < 1080:
+    while y < DEEP:
         floor += f'<path d="M0 {y:.0f}H1920" />'
         y, step = y + step, step * 1.5
-    html = (f'<svg id="{g}" width="2000" height="1080" viewBox="-40 0 2000 1080" style="position: absolute; left: -40px; top: 0" data-layout-ignore data-layout-allow-overflow><defs>'
+    html = (f'<svg id="{g}" width="2000" height="{DEEP}" viewBox="-40 0 2000 {DEEP}" style="position: absolute; left: -40px; top: 0" data-layout-ignore data-layout-allow-overflow><defs>'
             f'<linearGradient id="{g}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{darken(b, .93)}" /><stop offset="1" stop-color="{darken(b, .72)}" /></linearGradient>'
             f'<linearGradient id="{g}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{darken(b, .66)}" /><stop offset="0.5" stop-color="{darken(b, .87)}" /><stop offset="1" stop-color="#05070b" /></linearGradient>'
             f'<linearGradient id="{g}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{b}" stop-opacity="0" /><stop offset="0.55" stop-color="{b}" stop-opacity="0.45" /><stop offset="1" stop-color="{tint(b, .2)}" stop-opacity="0.8" /></linearGradient>'
@@ -55,8 +56,8 @@ def room(c, pal, sid, d, hy=780, strength=1.0):
             f'<radialGradient id="{g}c"><stop offset="0" stop-color="{cc}" stop-opacity="0.32" /><stop offset="1" stop-color="{cc}" stop-opacity="0" /></radialGradient>'
             f'<radialGradient id="{g}v" cx="0.5" cy="0.5" r="0.72"><stop offset="0.45" stop-color="#03050a" stop-opacity="0" /><stop offset="1" stop-color="#03050a" stop-opacity="0.82" /></radialGradient>'
             f'</defs><rect x="-40" width="2000" height="{hy}" fill="url(#{g}w)" /><g id="{g}-w">{wall}</g>'
-            f'<rect x="-40" y="{hy}" width="2000" height="{1080 - hy}" fill="url(#{g}f)" /><g stroke="{tint(b, .3)}" stroke-width="1.6" stroke-opacity="{0.17 * k:.2f}" fill="none">{floor}</g>'
-            f'<ellipse cx="1560" cy="250" rx="760" ry="460" fill="url(#{g}c)" opacity="{0.75 * k:.2f}" /><ellipse cx="960" cy="{hy}" rx="900" ry="46" fill="url(#{g}h)" opacity="{0.8 * k:.2f}" /><rect x="-40" width="2000" height="1080" fill="url(#{g}v)" /></svg>')
+            f'<rect x="-40" y="{hy}" width="2000" height="{DEEP - hy}" fill="url(#{g}f)" /><g stroke="{tint(b, .3)}" stroke-width="1.6" stroke-opacity="{0.17 * k:.2f}" fill="none">{floor}</g>'
+            f'<ellipse cx="1560" cy="250" rx="760" ry="460" fill="url(#{g}c)" opacity="{0.75 * k:.2f}" /><ellipse cx="960" cy="{hy}" rx="900" ry="46" fill="url(#{g}h)" opacity="{0.8 * k:.2f}" /><rect x="-40" width="2000" height="{DEEP}" fill="url(#{g}v)" /></svg>')
     return html, f'    tl.fromTo("#{g}-w", {{ x: -14 }}, {{ x: 14, duration: {d}, ease: "none" }}, 0);'
 
 
@@ -192,18 +193,18 @@ def s1(c, pal, d):
     na, nb = split(c["name"])
     size = fit(na + nb, 176, 1560)
     chars = "".join(f'<span class="c{g}">{E(ch) if ch != " " else "&nbsp;"}</span>' for part, g in ((na, ""), (nb, " grad")) for ch in part)
-    cx, cy, rx = 960, 752, 292
+    cx, cy, rx = 960, 772, 292
     _, subject, (left, back, low, right, far) = company(c)
     around = ""
     for i, (kind, x, y, wide, high) in enumerate(((back, 545, 690, 210, 200), (far, 1375, 690, 210, 200), (left, 255, 785, 300, 270), (right, 1665, 785, 300, 270))):
         around += f'<g id="s1-w{i}">{pedestal(x, y, wide * .56, 22, pal, f"s1q{i}", .6)}{stand(kind, x, y, wide, high, f"s1w{i}", pal, subject)}</g>'
     mt, mjs = motes("s1", rgba(tint(b, .4), 0.8), d, n=16, seed=11)
-    css = f"""    #s1-eyebrow {{ left: 0; right: 0; top: 74px; text-align: center; letter-spacing: 0.42em; font-size: 30px; color: #dfe1ec; }}
-    #s1-name {{ position: absolute; left: 0; right: 0; top: {212 - size * 0.55:.0f}px; text-align: center; font-size: {size}px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }}
+    css = f"""    #s1-eyebrow {{ left: 0; right: 0; top: 124px; text-align: center; letter-spacing: 0.42em; font-size: 30px; color: #dfe1ec; }}
+    #s1-name {{ position: absolute; left: 0; right: 0; top: {250 - size * 0.55:.0f}px; text-align: center; font-size: {size}px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }}
     #s1-name .c {{ display: inline-block; }}
-    #s1-sub {{ position: absolute; left: 0; right: 0; top: 322px; text-align: center; font-size: {fit(c["sub"], 48, 1500)}px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }}
-    #s1-meta {{ position: absolute; left: 0; right: 0; top: 392px; text-align: center; font-size: 30px; font-weight: 500; color: #d5d7e4; }}"""
-    body = f"""      {SVG}{beams("s1", cx, cy, rx, pal)}{around}{ripple("s1", cx, cy, rx, pal)}{core(c, pal, "s1", cx, cy, 540, 330, rx, 42)}</svg>
+    #s1-sub {{ position: absolute; left: 0; right: 0; top: 350px; text-align: center; font-size: {fit(c["sub"], 48, 1500)}px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }}
+    #s1-meta {{ position: absolute; left: 0; right: 0; top: 416px; text-align: center; font-size: 30px; font-weight: 500; color: #d5d7e4; }}"""
+    body = f"""      {SVG}{beams("s1", cx, cy, rx, pal)}{around}{ripple("s1", cx, cy, rx, pal)}{core(c, pal, "s1", cx, cy, 540, 305, rx, 42)}</svg>
       <div id="s1-motes" data-layout-ignore>{mt}</div>
       <div id="s1-eyebrow" class="eyebrow">{time.strftime("%Y")} TECH REVEAL</div>
       <div id="s1-name" aria-label="{E(na + nb)}">{chars}</div>

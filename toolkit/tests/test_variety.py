@@ -167,6 +167,18 @@ class ShowStage(unittest.TestCase):
         tops = [int(x) for x in re.findall(r'class="s4-val[^>]*top: (\d+)px', show.s4(c, pal, 12))]
         self.assertAlmostEqual(tops[0] - tops[1], 0.25 * 390 + 12, delta=2)  # 12: the larger letters of this technology's value
 
+    def test_room_for_the_caption_lift(self):
+        """captions.py moves a scene up: its first line stays in the frame and the floor goes on below."""
+        import re
+        import build
+        import captions
+        import showstage as show
+        html = show.s1(content(), build.PALETTES["green"], 6)
+        lift = captions.BAND["wide"]
+        self.assertGreaterEqual(int(re.search(r"#s1-eyebrow {[^}]*top: (\d+)px", html)[1]) - lift, 40)
+        self.assertGreaterEqual(show.DEEP, 1080 + lift)
+        self.assertIn(f'viewBox="-40 0 2000 {show.DEEP}"', html)
+
     def test_wide_charts_fall_back(self):
         import showstage as show
         self.assertFalse(show._fits({"bars": [{"l": "가", "v": 1}] * 5}, 0))
