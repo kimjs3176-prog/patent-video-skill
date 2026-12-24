@@ -16,6 +16,7 @@ import build_def  # noqa: E402
 import build_ghi  # noqa: E402
 import build_j  # noqa: E402
 import build_k  # noqa: E402
+import captions  # noqa: E402
 import explain  # noqa: E402
 import explain_js  # noqa: E402
 import fit916  # noqa: E402
@@ -117,6 +118,14 @@ draw(P.t0 + 0.5); const first = E["xs-head"].a.fill; draw(P.t0 + P.D); console.l
         self.assertEqual(len(runs), 2)
         for part in ('id="xs-art"', 'id="xs-lap"', 'id="xs-t"'):
             self.assertIn(part, runs[1])
+
+    def test_template_i_keeps_its_masthead(self):
+        """With captions I's scenes are scaled, not moved up: this one was moved, and its masthead left the frame."""
+        host = '<div id="{0}" data-composition-id="{0}" data-composition-src="compositions/{0}-{1}.html" style="z-index: 1"></div>'
+        news = captions.shift_scenes(host.format("i1", "front") + host.format("xs", "explain"), 64, 1920, 1080)
+        self.assertEqual((news.count("scale("), news.count("translateY(")), (2, 0))
+        other = captions.shift_scenes(host.format("k1", "hook") + host.format("xs", "explain"), 64, 1920, 1080)
+        self.assertEqual((other.count("scale("), other.count("translateY(")), (0, 2))
 
     def test_the_shares_stay_large(self):
         """Three steps with their conditions came out at 14 px in the tall templates."""

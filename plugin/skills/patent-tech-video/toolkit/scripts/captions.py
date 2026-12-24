@@ -208,6 +208,11 @@ def lift_footers(out, on=False):
 EXT_MARK = "<!-- captions: scene background runs on -->"
 
 
+def scaled(name, news):
+    """This scene keeps a masthead at the very top: template I's own scenes, and explain.py's (xs-…) in a video of I (news)."""
+    return name.startswith(SCALE_PREFIX) or (news and name.startswith("xs-"))
+
+
 def extend_scenes(out, band):
     """Let each scene's background run on into the room the shift opens (band 0 takes it back). The boxes grow by a transparent
     border: what is placed inside them is measured from the padding box and stays where it was, and only the background, painted
@@ -215,13 +220,14 @@ def extend_scenes(out, band):
     so the root is left alone and the layer's new height is stated outright. .beat is C's full-frame colour panel, .wash a
     full-frame tint or grain layer."""
     import glob
+    news = os.path.exists(os.path.join(out, "compositions", "i1-front.html"))
     for p in glob.glob(os.path.join(out, "compositions", "*.html")):
         name = os.path.basename(p)
         s = open(p, encoding="utf-8").read()
         s2 = re.sub(re.escape(EXT_MARK) + r"<style>[^<]*</style>", "", s)
         if band and name not in ("tx.html", "captions.html"):
             n = 2 * band
-            sides, at = (("border", f"left: -{n}px !important; top: -{n}px !important") if name.startswith(SCALE_PREFIX) else ("border-bottom", f"bottom: -{n}px"))
+            sides, at = (("border", f"left: -{n}px !important; top: -{n}px !important") if scaled(name, news) else ("border-bottom", f"bottom: -{n}px"))
             size = f"height: calc(100% + {n}px) !important;" if sides != "border" else f"width: calc(100% + {2 * n}px) !important; height: calc(100% + {2 * n}px) !important;"
             wash = f"inset: -{n}px" if sides == "border" else at
             css = (f'#root {{ overflow: visible; }} '
@@ -235,13 +241,14 @@ def extend_scenes(out, band):
 def shift_scenes(html, band, w, h):
     """Move every scene host up by `band` px (or scale it from the top centre for templates with a top masthead);
     band 0 restores them. The transition and caption layers stay where they are."""
+    news = "compositions/i1-front.html" in html
     def fix(m):
         tag, src = m.group(0), m.group(1)
         tag = re.sub(r' data-cap-shift="1" style="([^"]*?); transform: [^;"]*; transform-origin: [^;"]*"', r' style="\1"', tag)
         name = os.path.basename(src)
         if not band or name in ("tx.html", "captions.html"):
             return tag
-        tf = (f"scale({(h - SCALE_BAND) / h:.4f}); transform-origin: 50% 0" if name.startswith(SCALE_PREFIX)
+        tf = (f"scale({(h - SCALE_BAND) / h:.4f}); transform-origin: 50% 0" if scaled(name, news)
               else f"translateY(-{band}px); transform-origin: 50% 0")
         return re.sub(r' style="([^"]*)"', lambda s: f' data-cap-shift="1" style="{s.group(1)}; transform: {tf}"', tag, count=1)
     return re.sub(r'<div id="[^"]+" data-composition-id="[^"]+" data-composition-src="(compositions/[^"]+)"[^>]*>', fix, html)

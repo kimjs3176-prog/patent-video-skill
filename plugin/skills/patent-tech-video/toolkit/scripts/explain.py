@@ -282,7 +282,7 @@ def core(c, T, text, art, top, size=66, note_y=None):
     .xs-r u {{ position: absolute; height: 7px; border-radius: 4px; transform-origin: 0% 50%; }}
     .xs-r em {{ position: absolute; font-style: normal; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: {T["acc"]}; }}
     #xs-res {{ text-align: center; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }}
-    .xs-tk {{ width: 120px; text-align: center; font-size: 28px; line-height: 40px; font-weight: 500; color: {T["sub"]}; }}
+    .xs-tk {{ width: 120px; text-align: center; font-size: {T.get("small", 28)}px; line-height: 40px; font-weight: 500; color: {T["sub"]}; }}
     #xs-lap {{ width: 220px; text-align: center; font-size: 40px; line-height: 52px; font-weight: 800; color: {T["ink"]}; white-space: nowrap; }}"""
     d = T["d"]
     js = [explain_js.js(s["type"])] + js + [f'    const clock = {{ t: 0 }}; tl.to(clock, {{ t: {d}, duration: {d}, ease: "none", onUpdate: () => paint(clock.t) }}, 0); paint(0);',
@@ -300,7 +300,7 @@ def _list(s, T, rows, x, w, y0, y1):
     if s["type"] == "grain":
         pitch = min(300, (y1 - y0 - 60) / n)
         nm = max(fit(max((r[1] for r in rows), key=em_width), min(46, pitch * 0.2), w), 30)
-        ds = max(28, fit(max((r[2].get("d") or "" for r in rows), key=em_width), 32, w)) if any(r[2].get("d") for r in rows) else 0  # no line under the names: no room for it
+        ds = max(T.get("small", 28), fit(max((r[2].get("d") or "" for r in rows), key=em_width), 32, w)) if any(r[2].get("d") for r in rows) else 0  # no line under the names: no room for it
         big = round(min(112, (pitch - 22 - nm * 1.25 - ds * 1.3) / 1.1))
         at = f"left: -4px; top: {nm * 1.25 + ds * 1.3 + 4:.0f}px"
         if big < 44:  # three steps under a tall picture: no height left for the share below its lines, so it stands at the row's right
@@ -394,7 +394,7 @@ def scene(tpl, c, pal, d):
         css, body, js = core(c, T, **WIDE)
         return G.hscene(SID, c, d, G.h_css(c) + css, body, "\n".join(js))
     if tpl == "I":
-        T = {"ink": "#121212", "sub": "#4d4d4d", "acc": G.NEWS_RED, "line": "#ddd7c8", "glass": "#fffdf7", "page": (1920, 1080), "d": d, "tf": 'font-family: "SrcSerif", "NotoSerifKR", serif; font-weight: 700;'}
+        T = {"ink": "#121212", "sub": "#4d4d4d", "acc": G.NEWS_RED, "line": "#ddd7c8", "glass": "#fffdf7", "page": (1920, 1080), "d": d, "small": 30, "tf": 'font-family: "SrcSerif", "NotoSerifKR", serif; font-weight: 700;'}
         css, body, js = core(c, T, (120, 760), (980, 125, 820, 810), (134, 366, 930), 60, 5000)
         body = re.sub(r'<div id="xs-n".*?</div>', "", body)
         js = [x for x in js if '"#xs-n"' not in x]
