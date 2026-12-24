@@ -111,7 +111,7 @@ GRAINS = r"""  // ---- grains: a hundred granules in one kernel. Heat goes in fr
     stages.forEach((s) => { const was = full.map((v, k) => [v, some[k]]);
       pts.forEach((_, k) => { const at = s.t + 0.15 + s.p * 0.55 * (k / Math.max(1, s.lo)); if (k < s.lo && was[k][0] > 1e8) full[k] = at; else if (k >= s.lo && k < s.hi && was[k][0] > 1e8 && was[k][1] > 1e8) some[k] = s.t + 0.15 + s.p * (0.55 + 0.45 * ((k - s.lo) / Math.max(1, s.hi - s.lo))); }); });
     const draw = (t) => {
-      let heat = 0; stages.forEach((s) => { heat = Math.max(heat, ss(s.t - 0.2, s.t + 0.4, t) * (1 - ss(s.t + s.p, s.t + s.p + 0.7, t))); });
+      let heat = 0; stages.forEach((s) => { if (!s.hot) return; heat = Math.max(heat, ss(s.t - 0.2, s.t + 0.4, t) * (1 - ss(s.t + s.p, s.t + s.p + 0.7, t))); });
       G.forEach((o, k) => {
         const a = ss(some[k], some[k] + 0.5, t), b = ss(full[k], full[k] + 0.5, t), u = Math.max(a * 0.62, b), pop = (x) => { const d = t - x; return d > 0 && d < 1.4 ? Math.sin(d * 15) * Math.exp(-d * 4.2) : 0; };
         const j = pop(full[k]) + 0.7 * pop(some[k]), r = 17.5 + 7 * u, tr = heat * 0.7, q = k * 2.4;
@@ -126,8 +126,8 @@ GRAINS = r"""  // ---- grains: a hundred granules in one kernel. Heat goes in fr
       steam.forEach((e, k) => { const u = ((t * 0.52 + rnd(k + 3)) % 1), x0 = -330 + 82 * k + 24 * rnd(k), y0 = -265 + 55 * Math.abs(k - 4) / 4 - 105 * u; let d = "M" + f1(x0) + " " + f1(y0);
         for (let i = 1; i <= 8; i++) d += "L" + f1(x0 + 11 * Math.sin(i * 0.9 + t * 4 + k)) + " " + f1(y0 - i * 9);
         set(e, { d, opacity: (heat * 0.75 * Math.sin(Math.PI * u)).toFixed(3) }); });
-      stages.forEach((s, i) => { const lo = Math.round(s.lo * ss(s.t + 0.15, s.t + 0.15 + s.p * 0.55, t)), hi = Math.round(s.lo + (s.hi - s.lo) * ss(s.t + s.p * 0.55, s.t + s.p + 0.1, t));
-        $("v" + i).textContent = s.hi > s.lo && t >= s.t + s.p * 0.55 ? s.lo + "~" + hi : String(lo); });
+      stages.forEach((s, i) => { const lo = (s.a * ss(s.t + 0.15, s.t + 0.15 + s.p * 0.55, t)).toFixed(s.f), hi = (s.a + (s.b - s.a) * ss(s.t + s.p * 0.55, s.t + s.p + 0.1, t)).toFixed(s.f);
+        $("v" + i).textContent = s.b > s.a && t >= s.t + s.p * 0.55 ? s.a + "~" + hi : lo; });
     };
     return draw;
   };

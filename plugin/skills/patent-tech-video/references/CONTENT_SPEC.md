@@ -46,11 +46,11 @@
 
 ## 디자인 필드
 - palette: amber(식품·발효·곡물), green(작물·재배·친환경·토양), violet(바이오·기능성·화장품), aqua(장치·물·스마트팜·센서), rose(축산·반려동물·건강), blue(미생물·의약·분석·소프트웨어) 중 택1
-- hero, apps[].icon, proof.items[].icon: 아래 이름 중에서만
+- hero, apps[].icon, proof.items[].icon, features.tiles[].icon(선택. 이름으로 그림을 고르지 못하면 체크 표시가 나오므로 그때 지정): 아래 이름 중에서만
   beer rice flask leaf sprout cell dna pot drop snow chip fan shield bowl globe capsule bottle factory cup chart thermo gauge clock scale ruler bolt gear spark home hand coins pin fork animal tractor sun seed fish box water sensor mushroom bee
   up down alert pig egg milk meat sausage feather apple carrot flower tree bread drone phone camera map wifi solar bulb spray filter recycle truck doc microscope vaccine virus cookpot flow people tool basket heart medal target check
 - template(선택): `"G"`처럼 적으면 이 특허는 자동 선별(`tools/pick.py`) 대신 그 템플릿으로 만든다. 보통은 쓰지 않는다. palette·hero는 자동 선별의 근거로도 쓰이므로 특허의 분야·소재에 맞게 고른다.
-- illust(선택, 템플릿 J만): `{"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab|winter", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|larva|boar|rice|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage|citrus|pear|peach|persimmon|plum|grape|melon|watermelon|ginseng|potato|trap|meter|tunnel|snowtunnel|cream|pills|sack|machine|dna|petri|sprayer|truck|flower|meat|sausage|turbine", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
+- illust(선택, 템플릿 J만): `{"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab|winter", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|larva|boar|rice|wheat|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage|citrus|pear|peach|persimmon|plum|grape|melon|watermelon|ginseng|potato|trap|meter|tunnel|snowtunnel|cream|pills|sack|machine|dna|petri|sprayer|truck|flower|meat|sausage|turbine", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
 
 ## 스키마
 ```json
@@ -66,7 +66,7 @@
   "source": "",
   "features": {"title": "", "big": {"l": "", "s": ""}, "tiles": [{"v": "", "l": "", "s": ""}, x6]},
   "apps": [{"icon": "", "n": "", "s": "줄1<br />줄2", "claim": true}, x5],
-  "quote": 선택(아래 "선택 장면"), "scene": 선택(아래 "움직이는 설명 장면"),
+  "quote": 선택(아래 "선택 장면"), "scene": 선택(아래 "움직이는 설명 장면"), "look": 선택(아래 "세부 구성"),
   "notes": "선택: 명세서 모순·판단 근거",
   "narration": {"hook": "", "overview": "", "process": "", "proof": "", "figures": "", "features": "", "apps": "", "outro": ""},
   "say": {"DEW POT": "듀 팟"},
@@ -76,12 +76,12 @@
 - branding(선택): 이 특허만 엔딩 문구를 바꿀 때. 쓴 키만 적용되고 나머지는 프로젝트 `branding.json` → 스킬 기본값을 따른다.
   특허권자는 공보의 (73) 특허권자 / (71) 출원인에서 자동으로 들어가므로 보통 쓰지 않는다. 공보에서 잘못 읽혔을 때만 `holder`를 쓴다
   (`{institute}`는 `institute`로 바뀜, 빈 문자열 `""`은 그 줄을 비움). 문의처·면책이 모두 같다면 `branding.json`만 고친다.
-- **선택 장면 두 가지**(`optscenes.py`. 쓰지 않으면 영상은 전과 같다. 둘 다 `validate.py --template X`가 쓸 수 있는지 알려 준다):
-  - **청사진 도면** `"look": "blueprint"`를 `proof`(anatomy) 안에 — A·D·E·G의 구성 장면이 청사진으로 바뀐다: 도면의 선만 흰색으로 그려지고, 돋보기가 부품을 차례로 옮겨 다니며
-    오른쪽 목록의 같은 줄이 켜진다. **선으로 그린 도면만**(사진·음영 그림이면 경고 후 보통 장면), `x`·`y`가 있는 부품 2개 이상. 돋보기가 짚은 곳이 2배로 커지므로 `x`·`y`는 부품 위에 정확히.
-    장치·기계 특허에서 사용자가 원하거나 도면이 자세할 때 쓴다.
+- **선택 장면**(`optscenes.py`. 특허에 맞는 것을 골라 쓴다. 둘 다 `validate.py --template X`가 쓸 수 있는지 알려 준다):
+  - **청사진 도면** `"look": "blueprint"`를 `proof`(anatomy) 안에 — A·D·E·G·H·I·J·K의 구성 장면이 청사진으로 바뀐다: 도면의 선만 흰색으로 그려지고, 돋보기가 부품을 차례로 옮겨 다니며
+    오른쪽 목록의 같은 줄이 켜진다. **선으로 그린 도면만**(사진·음영 그림이면 경고 후 보통 장면), `x`·`y`가 있는 부품 2개 이상. 돋보기가 짚은 곳이 2배로 커지므로 `x`·`y`는 부품 위에 정확히(부호 숫자 위가 아니라). 숫자 위에 찍힌 점은 지시선을 따라 부품으로 옮기고, 블록도에서는 그 상자 전체를 비추며 테두리를 켠다(`figaim.py`).
+    부품 좌표 없이 **도면 장면만** 청사진 한 장(도면 1~3개)으로 바꾸려면 `"look": {"figures": "blueprint"}`. 선 도면이 둘 이상이거나 도면이 하나뿐이면 저절로 청사진이 뽑히기도 한다. 사진·전기영동·속이 찬 막대그래프·표는 청사진에서 빠진다. 그래서 `narration.figures`는 **실제로 나오는 도면만** 말한다(빌드 뒤 그 장면을 보고 맞춘다). 시그니처에서는 청사진 장면이 하나 늘어난다.
   - **청구항 형광펜** `"quote": {"claim": 1, "title": "청구항 1, |쉬운 말로", "text": "…청구항 원문…", "marks": [{"t": "원문 속 문구", "n": "쉬운 말", "s": "짧은 풀이(선택)"}, 2~3개]}` —
-    A의 청구항 구성형(`signature.type: "claim"`)은 구성 장면 앞에 한 장면이 늘고(+7.6~10.2초, 전체 60초 안), I는 **도면 장면 자리**에 들어간다(전체 56.6~59.2초). 도면이 없는 특허에 특히 맞는다.
+    A의 청구항 구성형(`signature.type: "claim"`)은 구성 장면 앞에 한 장면이 늘고(+7.6~10.2초, 전체 60초 안), I·J·K는 **도면 장면 자리**에 들어간다. A의 다른 시그니처 유형에서도 장면이 하나 늘어난다(전체 70초 안). 도면이 없는 특허에 특히 맞는다.
     - `text`는 등록 청구항을 **한 글자도 바꾸지 않고** 옮기고, 뺀 곳은 `…`로 쓴다(띄어쓰기와 괄호 속 부호 `(12)`는 빼도 됨). 공보와 다르면 오류로 막는다. 190자 안(약 6~8줄).
     - `marks[].t`(34자)는 `text`에 그대로 있는 말을 읽는 순서대로. `n`(18자)은 존댓말 한 문장("싫어하는 소리를 냅니다"), `s`(26자)는 보충.
     - 쉬운 말은 **권리범위를 넓히거나 좁히지 않게**: 청구항에 없는 수치는 오류, "모든·항상·반드시" 같은 단정은 경고. 청구항에 없는 효과·용도도 쓰지 않는다. 화면 아래에 "권리범위는 청구항 원문을 따릅니다"가 항상 붙는다.
@@ -93,9 +93,19 @@
   - **시간 나선** `{"type": "spiral", "claim": 1, "title": "한 바퀴가 하루, |세 바퀴 넘게", "stages": [{"n": "수침", "lo": 20, "hi": 28, "u": "시간"}, …2~6개]}` — 한 바퀴가 하루(전체가 짧으면 한 시간·열두 시간, 길면 일주일로 자동)인
     나선이 멈추지 않고 한 번에 그려진다. `u`는 분·시간·일·주. 모두 더해 4주 반까지. `title`을 비우면 "한 바퀴가 하루"처럼 맞는 말이 들어간다(직접 쓰면 바퀴 수가 맞는지 확인).
   - **알갱이 속 변화** `{"type": "grain", "claim": 1, "eyebrow": "쌀알 속 변화", "title": "두 번에 나눠 |전분을 익힙니다", "done": "익은 전분", "stages": [{"n": "증기 처리", "d": "110~120℃ · 1~10분", "lo": 18, "hi": 77}, …1~3개]}` —
-    알갱이 100개가 100%. 겉에서 안으로 열이 들며 알갱이가 부풀어 색이 바뀐다. 아래 값(`lo`)은 진한 색, 범위의 나머지는 옅은 색. **낟알·콩처럼 속이 익거나 바뀌는 비율**(호화도 등)에만, 단계가 갈수록 늘어나는 정수 %.
+    알갱이 100개가 100%. 겉에서 안으로 열이 들며 알갱이가 부풀어 색이 바뀐다. 아래 값(`lo`)은 진한 색, 범위의 나머지는 옅은 색. **낟알·콩처럼 속이 익거나 바뀌는 비율**(호화도 등)에만, 단계가 갈수록 늘어나는 %(0~100). 74.85처럼 소수도 되고 화면에는 값 그대로, 알갱이는 반올림한 개수로 나온다. 0.8 같은 비율이 아니라 80으로 쓴다.
   - 공통: 범위가 아니면 `lo`와 `hi`에 같은 값. 숫자는 `claim`의 청구항에 있는 값 그대로(없는 수는 오류). 명세서 본문의 값이면 `"claim": 0`과 `"source": "실시예 1"`. 대본은 `narration.scene`(40자).
-    A의 시그니처 구성과, I에서 `quote`를 함께 쓴 때는 들어가지 않는다(경고).
+    I·J·K에서 `quote`를 함께 쓰면 자리가 같아 `quote`만 나온다(경고). A의 시그니처에서는 장면이 하나 늘어나고, 대본은 `narration.scene`을 읽는다.
+    발효·효소·숙성·배양·접종·침지·냉장 단계는 김과 열빛 없이 그려진다.
+- **세부 구성** `"look"`(`variety.py`, 선택): 비우면 출원번호마다 저절로 달라진다. 특허 내용에 더 맞는 모양이 있을 때만 그 항목을 적는다(적지 않은 항목은 계속 저절로).
+  `{"seed": 2}`는 묶음을 통째로 다른 모습으로. 값이 틀리면 `validate.py`가 쓸 수 있는 값을 알려 준다.
+  - 공통: `figures` plain|blueprint(도면 장면을 청사진으로), `flow` figures-last|figures-first|points-first(도면·강점 장면의 순서), `underline` line|marker|none(제목의 강조 낱말), `pen` marker|line(청구항 표시)
+  - K: `k-ground` rhombs|dots|stripes|plus, `k-base` slab|round|step|tiles, `k-place` sides|corner, `k-flip` no|yes, `k-facts` layers|discs|blocks|stairs, `k-column` block|drum|slices, `k-tile` slab|disc|cube, `k-isle` square|round, `k-uses` things|cubes
+  - J: `j-side` right|left, `j-steps` posts|rope|wave, `j-board` right|left, `j-figures` pins|rope|frames, `j-points` around|beside, `j-uses` pins|steps
+  - A: `s-stage` black|tint|grid|stars|beams
+  - S(시그니처): `s-room` slats|arches|horizon|halo(무대 배경) · `s-column` prism|segments|glass(성과 기둥) · `s-side` right|left(주인공이 서는 쪽)
+    무대에는 특허의 작물·제품이 입체로 서고(`illust.subject`로 바꿀 수 있음), 활용 장면은 `apps[].icon`에 맞는 사물이 선다.
+  - 예: 통·탱크 장치 → `k-column: "drum"`, 층을 이루는 소재 → `k-facts: "layers"`, 물 흐름·발효 → `j-steps: "wave"`, 제어·데이터 → `s-room: "slats"`.
 - bars: `t`를 비우면 `v`+단위로 채워진다. 하이라이트(이 기술) 항목에 `"hi": true`, max는 막대 최대값보다 약간 크게. bars가 없으면 item에 icon 지정.
 - stats item은 각 4초 이상 보이므로 1~3개.
 - `proof.items[].delta`(선택, 8자): 명세서가 **직접 적은** 변화량(예 `"50% 감소"`). J와 A의 요약 타일에서 수치 옆 배지로 보인다. 없으면 배지가 없고(두 막대 값이 같게 적혀 있으면 `동일`), 막대 값으로 증감률·배수를 계산해 붙이지 않는다.
@@ -202,7 +212,7 @@
   key(그림): soak(침지·당침) · cut(절단) · steam(증숙) · heat(가열·데침·효소처리) · boil(끓임+홉) · dry(건조) · roast(로스팅) ·
   fry(유탕) · freeze(동결·냉각) · ferment(발효) · mix(혼합·배합) · extract/filter(추출·여과·농축) · puff(팽화) · mash(당화) ·
   cold(저온 숙성 → 완제품 잔) · mill(분쇄·제분·도정) · form(성형·분할·고형화·겔화) · inoculate(접종) · sterilize(살균·멸균) ·
-  coat(코팅·분무·도포) · pack(포장·충진·실링) · concentrate(농축·증발) · harvest(수확·채취) · extrude(압출) ·
+  coat(코팅·분무·도포) · pack(포장·충진·실링) · concentrate(농축·증발) · harvest(수확·채취: 단계·제품명으로 이삭·버섯·뿌리·열매·잎이 바뀜) · extrude(압출) ·
   bake(굽기) · sprout(발아) · grow(재배·생육) · wash(세척·박피) · char(탄화·열분해) · thaw(해동) · light(광 조사·LED) · sonicate(초음파).
   **key는 단계마다 필수**(빠지거나 목록에 없으면 validate/sigcheck 오류) — 목록에 꼭 맞는 그림이 없으면 재료가 겪는 가장 가까운 변화를 고른다.
   선택: 명세서가 기존 공정의 한 단계를 없앤다고 **명시**할 때만 `conventional` · `removed` · `removed_note` · `route_note` · `route_label`

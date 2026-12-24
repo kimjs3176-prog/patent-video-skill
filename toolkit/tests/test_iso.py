@@ -3,6 +3,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import unittest
 import xml.dom.minidom
 from unittest import mock
@@ -10,6 +11,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import build  # noqa: E402
 import build_def  # noqa: E402
+import build_j  # noqa: E402,F401  (registers template J)
 import build_k  # noqa: E402
 import illust  # noqa: E402
 import iso  # noqa: E402
@@ -105,6 +107,39 @@ class Scenes(unittest.TestCase):
             page = build_k.kf(content(), PAL, 6.6)
         self.assertIn('id="kf-ar0"', page)
         self.assertNotIn("<img", page)
+
+
+class Source(unittest.TestCase):
+    def test_parts_scene_names_its_source(self):
+        """K and J left the source line out where the result scene shows the drawing and its parts."""
+        src = "자료: 등록특허 제10-1002656호 도 1a"
+        parts = [{"n": "광검출기", "ref": "20"}, {"n": "컴퓨터", "ref": "30"}]
+        for key in "KJ":
+            slots, makers = build_def.TEMPLATES[key][3:5]
+            f, d = next((x[1], x[3]) for x in slots if x[1].endswith("proof"))
+            mod = sys.modules[makers[f].__module__]
+            for dims in ((1510, 1232), (1780, 1003)):  # beside the parts, and across the whole board
+                c = content(source=src, proof={"kind": "anatomy", "title": "선별장치 |구성", "figure": "a.jpg", "parts": parts})
+                with mock.patch.object(mod, "_dims", return_value=dims):
+                    self.assertIn(src, makers[f](c, PAL, d).replace("\u2060", ""), (key, dims))
+                    self.assertNotIn("-src", makers[f](dict(c, source=""), PAL, d), (key, dims))
+
+    def test_unknown_tile_icon_is_reported(self):
+        """A name outside the icon list was drawn as a spark without a word."""
+        c = content()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, os.path.basename(EXAMPLE))
+            for name, found in (("gauge", False), ("no-such-icon", True)):
+                c["features"]["tiles"][0]["icon"] = name
+                with open(path, "w", encoding="utf-8") as fh:
+                    json.dump(c, fh, ensure_ascii=False)
+                self.assertEqual("없는 아이콘" in str(validate.check(path)), found, name)
+
+    def test_crate_holds_the_patents_fruit(self):
+        w = iso.Iso(0, 0, 50)
+        grape = iso.prop(w, "crate", 0, 0, 0, "g", PAL, "grape")
+        self.assertNotEqual(grape, iso.prop(w, "crate", 0, 0, 0, "g", PAL))
+        self.assertEqual(iso.prop(w, "crate", 0, 0, 0, "g", PAL, "box"), iso.prop(w, "crate", 0, 0, 0, "g", PAL))  # no fruit: the palette
 
 
 if __name__ == "__main__":

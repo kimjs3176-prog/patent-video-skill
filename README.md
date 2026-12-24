@@ -298,6 +298,7 @@ KIPRIS Plus 서비스키(kipris.or.kr에서 발급)는 프로젝트 폴더의 `.
 |---|---|---|
 | `KIPRIS_API_KEY` | 프로젝트 `.env` | [KIPRIS 키 설정](#kipris-키-설정). 없으면 공보 PDF를 받아 `kipris.py --pdf`로 추출 |
 | 기술이전 문의처·면책 문구 | 프로젝트 `branding.json` | 특허마다 다르면 콘텐츠 JSON의 `branding` |
+| 같은 특허를 다른 세부 구성으로 다시 | `--look new` | 기본은 같은 특허면 같은 모습. 세부 구성은 특허마다 저절로 달라짐 |
 | 툴킷 업데이트 뒤에도 기존 영상 유지 | `--keep-renders` | 기본은 툴킷(도구·템플릿)이 바뀌면 이미 만든 영상도 다시 렌더 |
 | 자막 끄기 | `--no-captions` (기본값은 `brief.json`의 `captions`) | 자막 없이 화면만 |
 
