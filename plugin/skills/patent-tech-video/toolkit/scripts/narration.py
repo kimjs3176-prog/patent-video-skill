@@ -158,7 +158,7 @@ _LENGTH = {"km": "킬로미터", "cm": "센티미터", "mm": "밀리미터", "dm
 _POWER = {"2": "제곱", "3": "세제곱"}
 DOSE = {"mg": "밀리그램", "g": "그램", "μg": "마이크로그램", "µg": "마이크로그램"}  # 30 mg/kg/day
 _ELEMENT = {"Ca": "칼슘", "Mg": "마그네슘", "Fe": "철", "Zn": "아연", "Na": "나트륨", "Cu": "구리", "Mn": "망가니즈", "Se": "셀레늄"}  # two-letter symbols only: K and P are read as letters
-PER = {"s": "초", "min": "분", "h": "시간", "hr": "시간", "10a": "10아르", "a": "아르", "ha": "헥타르", "mL": "밀리리터", "ml": "밀리리터", "dL": "데시리터", "cm": "센티미터", "L": "리터", "kg": "킬로그램", "g": "그램", "head": "마리", "well": "웰", "mol": "몰", "t": "톤"}  # 'per' denominators
+PER = {"s": "초", "min": "분", "h": "시간", "hr": "시간", "10a": "10아르", "a": "아르", "ha": "헥타르", "mL": "밀리리터", "ml": "밀리리터", "dL": "데시리터", "cm": "센티미터", "L": "리터", "kg": "킬로그램", "g": "그램", "head": "마리", "well": "웰", "mol": "몰", "t": "톤", "ea": "개"}  # 'per' denominators
 AREA = [(u + p, _POWER[_plain(p)] + k) for u, k in _LENGTH.items() for p in "²³"] + [
     (ch, _POWER[nf[-1]] + _LENGTH[nf[:-1]]) for ch in "㎟㎠㎡㎢㎣㎤㎥㎦" for nf in [unicodedata.normalize("NFKC", ch)]]
 AREAS = "|".join(sorted({k for _, k in AREA}, key=len, reverse=True))  # 제곱미터 … after a slash: kg/m² is per square metre
@@ -256,7 +256,8 @@ def speak(text):
     t = re.sub(r"(?<![A-Za-z0-9*])([Lab])\*(?![A-Za-z0-9*])", r"\1", t)
     t = re.sub(r"(?<![A-Za-z])[Aa][Ww](?![A-Za-z])(?=\s*(?:[\d<>≤≥]|값|가|이|는|은|를|을))", "수분활성도", t)
     t = re.sub(r"(?<=\d)\s*cP(?![A-Za-z])", " 센티푸아즈", t)
-    t = re.sub(r"(?<![A-Za-z])C\s*/\s*N\s*(?:(비|율)|ratio(?![A-Za-z]))", lambda m: "탄질" + {"율": "률"}.get(m.group(1), m.group(1) or "비"), t)  # C/N 비 → 탄질비
+    t = re.sub(r"(?<![\d/])(50)\s*/\s*(60)\s*Hz(?![A-Za-z])", r"\1, \2 Hz", t)  # the two mains frequencies, not a rate
+    t = re.sub(r"(?<![A-Za-z])C\s*[/:]\s*N\s*(?:(비|율)|ratio(?![A-Za-z]))", lambda m: "탄질" + {"율": "률"}.get(m.group(1), m.group(1) or "비"), t)  # C/N 비 → 탄질비
     # a fertilizer rate: N-P₂O₅-K₂O = 10-5-8 kg/10a → 10아르당 질소, 인산, 칼리 각각 10, 5, 8 킬로그램 (the dashes were read as
     # ranges and the oxides by their chemical names)
     t = re.sub(r"(?<![A-Za-z])\(?\s*N\s*-\s*(?:P₂O₅|P2O5|P)\s*-\s*(?:K₂O|K2O|K)(?![A-Za-z0-9₀-₉])\s*\)?\s*(?:=|:)?\s*(?:\(([^()]*)\))?\s*"
@@ -326,7 +327,7 @@ def speak(text):
                lambda m: f"{m.group(1)} 대 {m.group(2)} 시간" if int(m.group(1)) + int(m.group(2)) == 24 else m.group(), t)
     t = re.sub(r"(\d+(?:\s*(?:회)?\s*[~∼〜-]\s*\d+)?)\s*회\s*/\s*(일|주|월|년)", lambda m: f'{dict(일="하루", 주="주", 월="월", 년="연")[m.group(2)]} '
                + re.sub(r"\s*(?:회)?\s*[~∼〜-]\s*", "에서 ", m.group(1)) + "회", t)  # 1회/일 → 하루 1회, 1~2회/일 → 하루 1에서 2회
-    t = re.sub(r"(?<![\d/.])(\d)\s*/\s*(\d{1,2})(?=\s*(?:로|으로|수준|이하|이상|가량|정도|만큼))", r"\2분의 \1", t)  # 1/3로 → 3분의 1로
+    t = re.sub(r"(?<![\d/.])(\d)\s*/\s*(\d{1,2})(?=\s*(?:로|으로|수준|이하|이상|가량|정도|만큼|인치))", r"\2분의 \1", t)  # 1/3로 → 3분의 1로
     t = re.sub(r"(?<![\d.])(\d+)\s*\^\s*(-?)(\d+)", lambda m: f"{m.group(1)}의 {'마이너스 ' if m.group(2) else ''}{m.group(3)}제곱", t)  # 10^6 → 10의 6제곱
     t = re.sub(r"(?<![A-Za-z])[Pp]\s*<\s*(0\.\d+)", r"P값 \1 미만", t)  # P<0.05 → P값 0.05 미만
     t = re.sub(r"(?<=약 )(\d)\s*/\s*(\d{1,2})(?![\d/.])", r"\2분의 \1", t)  # 약 1/3 → 약 3분의 1
@@ -401,7 +402,7 @@ def speak(text):
     t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?))\s*S\s*/\s*(cm|m)(?![A-Za-z])",
                lambda m: f"{PER.get(m.group(2), '미터')}당 {m.group(1)} 지멘스", t)
     # a rate after a spoken unit: 3,250 킬로그램/10a → 10아르당 3,250 킬로그램, 2 밀리그램/L → 리터당 2 밀리그램
-    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|a|mL|dL|L|kg|g|t|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z])(?!(?<=[가-힣])(?!입니다|이며|이고|이다|이어|이었|였|인 |일 때|이하|이상|미만)[가-힣])",
+    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|ea|a|mL|dL|L|kg|g|t|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z])(?!(?<=[가-힣])(?!입니다|이며|이고|이다|이어|이었|였|인 |일 때|이하|이상|미만)[가-힣])",
                lambda m: _say(("하루 " if m.group(2) in ("일", "day") else f"{PER.get(m.group(2), m.group(2))}당 ") + m.group(1), m.group(3)), t)
     # a count per area, time or container: 5마리/㎡ → 제곱미터당 5마리, 100주/10a → 10아르당 100주, 2,500톤/년 → 연간 2,500톤 (the slash
     # was a pause: 5마리, 제곱미터). 주 is a plant only over an area: 2주/월 is weeks
@@ -423,6 +424,7 @@ def speak(text):
     t = re.sub(rf"(?<![\w<>])([<>≤≥＜＞])\s*((?:\S+당 )?\d[\d,]*(?:\.\d+)?(?:의 (?:마이너스 )?\d+제곱)?(?:\s*(?:{spoken}|[A-Za-z]+))?)",
                lambda m: f'{m.group(2)} {dict(zip("<>≤≥＜＞", ["미만", "초과", "이하", "이상", "미만", "초과"]))[m.group(1)]}', t)
     t = re.sub(r"(?:(?<=\s)|^)-(\S+당 )(?=\d)", r"\1마이너스 ", t)  # -1.5℃/h → 시간당 마이너스 1.5도 (the sign stayed before 시간당)
+    t = re.sub(r"(?<![가-힣\d])((?:10)?[가-힣]+당) \1 (?=\d)", r"\1 ", t)  # 시간당 200 kg/h, 10a당 500 kg/10a: per hour is said once
     t = re.sub(r"(?<![\d.])-(\d+(?:\.\d+)?)도", r"영하 \1도", t)  # -40도 → 영하 40도
     t = re.sub(r"(?<![\d.])-(\d+(?:\.\d+)?)에서 (?=영하)", r"영하 \1에서 ", t)
     t = re.sub(r"(?:(?<=\s)|^)-(?=\d)", "마이너스 ", t)  # 수분퍼텐셜 -1.5 메가파스칼 (the sign was dropped)

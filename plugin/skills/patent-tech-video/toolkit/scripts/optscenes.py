@@ -225,6 +225,8 @@ def _sheet_css(sid):
 
 
 def _sheet(sid, css, body, js, enter):
+    if sid[0] == "i":  # captions scale I's scenes, so its small text is 30 px (build_ghi)
+        css = css.replace("font-size: 28px", "font-size: 30px")
     from build_def import scene
     html = scene(sid, 1920, 1080, css, body, "\n".join(js), "blueprint", enter=enter is None)
     return html if enter is None else html.replace("gsap.timeline({ paused: true });", "gsap.timeline({ paused: true });\n    " + enter, 1)
