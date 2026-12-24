@@ -19,7 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
 import illust  # noqa: E402
-from build import beat_mark, step_mark, reading_starts, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
+from build import beat_mark, step_mark, reading_starts, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, line_count, wrap_fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
@@ -362,15 +362,19 @@ def k4(c, pal, d):
     .pl {{ display: flex; align-items: center; gap: 20px; flex: 0 1 112px; border-bottom: 2px solid #e6ecf3; }}
     .pl b {{ min-width: 58px; height: 52px; padding: 0 12px; border-radius: 12px; background: {a}; color: #fff; font-size: 28px; text-align: center; line-height: 52px; }}
     .pl b.dot {{ min-width: 18px; width: 18px; height: 18px; padding: 0; margin: 0 20px; border-radius: 5px; }}
-    .pl .n {{ font-size: 34px; font-weight: 700; color: {INK}; white-space: nowrap; }}"""
+    .pl .n {{ font-size: 34px; font-weight: 700; color: {INK}; white-space: nowrap; line-height: 1.25; }}
+    .pl .s {{ font-size: 28px; color: {MUTED}; line-height: 1.25; }}"""
     if pr.get("kind") == "anatomy":
         wh = _dims(os.path.join(ROOT, "data", "patents", c["appno"], pr["figure"]))
         wide = bool(wh) and wh[0] / wh[1] > 1.7
         bx, by, bw, bh = (150, 300, 1600, 395) if wide else (150, 300, 900, 590)
         lay = "left: 150px; top: 712px; width: 1600px; height: 185px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px" if wide else "left: 1130px; top: 300px; width: 620px; height: 590px; display: flex; flex-direction: column; justify-content: center"
         fm_html, fm_js = fig_markers(c, pr, p, (bx - 110, by - 280, bw, bh), 1.6, 0.7)
+        named = pr["parts"][:6]
+        room = (425 if wide else 540, 185 / -(-len(named) // 3) if wide else 590 / len(named))  # a row's text width and height
+        says = [E(str(q.get("d") or "")) for q in named] if all(48 + 35 * line_count(str(q.get("d") or ""), 28, room[0]) <= room[1] for q in named) else [""] * len(named)
         parts = "".join(f'<div class="pl" id="{p}-p{i}">' + (f'<b>{E(str(q["ref"]))}</b>' if q.get("ref") else '<b class="dot"></b>')
-                        + f'<div><div class="n">{E(q["n"])}</div></div></div>' for i, q in enumerate(pr["parts"][:6]))
+                        + f'<div><div class="n">{E(q["n"])}</div>' + (f'<div class="s">{says[i]}</div>' if says[i] else "") + '</div></div>' for i, q in enumerate(named))
         body = (ground(p, pal) + title(p, pr.get("eyebrow", "ANATOMY"), grad_text(pr.get("title", "핵심 |구성"), "ac"))
                 + f'<div class="cd" id="{p}-bd" style="position: absolute; left: 110px; top: 280px; width: 1690px; height: 630px">'
                 f'<img id="{p}-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: {bx - 110}px; top: {by - 280}px; width: {bw}px; height: {bh}px; object-fit: contain" />{fm_html}</div>'

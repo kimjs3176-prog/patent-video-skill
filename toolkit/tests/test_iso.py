@@ -83,6 +83,16 @@ class Scenes(unittest.TestCase):
         self.assertAlmostEqual(rise[1] / rise[0], 2, places=2)
         self.assertAlmostEqual(rise[1], 260, delta=1)
 
+    def test_parts_say_what_they_do_where_there_is_room(self):  # 863 showed five names beside an empty half of the board
+        def k4(n, d, wh):
+            parts = [{"n": "축냉재", "d": d, "ref": 34, "x": 0.4, "y": 0.4}] * n
+            c = content(proof={"kind": "anatomy", "title": "축냉기 |구성", "figure": "fig.png", "parts": parts})
+            with mock.patch.object(build_k, "_dims", lambda p: wh):
+                return build_k.k4(c, PAL, 11).count("축냉재를 식힌다")
+        self.assertEqual(k4(6, "축냉재를 식힌다", (500, 600)), 6)
+        self.assertEqual(k4(6, "축냉재를 식힌다", (1600, 400)), 6)
+        self.assertEqual(k4(6, "축냉재를 식힌다 " + "찬 공기로 빠르게 " * 3, (1600, 400)), 0)  # two lines do not fit in a row beneath a long figure
+
     def test_six_steps_fit_beside_the_line(self):
         c = content()
         c["process"]["steps"] = (c["process"]["steps"] * 2)[:6]
