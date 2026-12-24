@@ -1,6 +1,7 @@
 """The optional moving picture of the key condition: blend, spiral, grain (explain.py)."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -15,8 +16,10 @@ import build_def  # noqa: E402
 import build_ghi  # noqa: E402
 import build_j  # noqa: E402
 import build_k  # noqa: E402
+import captions  # noqa: E402
 import explain  # noqa: E402
 import explain_js  # noqa: E402
+import fit916  # noqa: E402
 import narration  # noqa: E402
 
 REGISTERED = (build_ghi, build_j, build_k)  # importing them adds G to K to TEMPLATES
@@ -95,6 +98,44 @@ class ExplainTest(unittest.TestCase):
                 fh.write(explain_js.js(s["type"]))
             r = subprocess.run(["node", "--check", p], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
+
+    @unittest.skipUnless(shutil.which("node"), "node")
+    def test_a_short_last_step_is_seen(self):
+        """Its arc is shorter than the round end of the line, which therefore takes its colour (and lies under the arcs)."""
+        s = {"type": "spiral", "claim": 1, "stages": [num("발효", 4, 4, u="일"), num("증숙", 1, 1, u="시간")]}
+        svg, _, js, _ = explain._spiral_art(s, {"ink": "#000000"}, (0, 0, 880, 850))
+        self.assertLess(svg.index('id="xs-head"'), svg.index('id="xs-arc0"'))
+        page = """const E = {}; const document = { getElementById: (id) => E[id] = E[id] || { a: {}, setAttribute(k, v) { this.a[k] = v; } } };
+""" + explain_js.js("spiral") + "\n".join(js[:2]) + """
+draw(P.t0 + 0.5); const first = E["xs-head"].a.fill; draw(P.t0 + P.D); console.log(first, E["xs-head"].a.fill);"""
+        r = subprocess.run(["node", "-e", page], capture_output=True, text=True)
+        self.assertEqual(r.stdout.split(), list(explain.HUES[:2]), r.stderr)
+
+    def test_the_picture_moves_with_its_labels(self):
+        """fit916 moves F's content but not its decorations: the picture stayed behind and the dial's hours lay beside the ring."""
+        html = fit916._wrap(explain.scene("F", content(SPIRAL), build.PALETTES["green"], 9), "xs-in", 1.0, 0.0, 75.0)
+        runs = html.split('<div class="fit916"')
+        self.assertEqual(len(runs), 2)
+        for part in ('id="xs-art"', 'id="xs-lap"', 'id="xs-t"'):
+            self.assertIn(part, runs[1])
+
+    def test_template_i_keeps_its_masthead(self):
+        """With captions I's scenes are scaled, not moved up: this one was moved, and its masthead left the frame."""
+        host = '<div id="{0}" data-composition-id="{0}" data-composition-src="compositions/{0}-{1}.html" style="z-index: 1"></div>'
+        news = captions.shift_scenes(host.format("i1", "front") + host.format("xs", "explain"), 64, 1920, 1080)
+        self.assertEqual((news.count("scale("), news.count("translateY(")), (2, 0))
+        other = captions.shift_scenes(host.format("k1", "hook") + host.format("xs", "explain"), 64, 1920, 1080)
+        self.assertEqual((other.count("scale("), other.count("translateY(")), (0, 2))
+
+    def test_the_shares_stay_large(self):
+        """Three steps with their conditions came out at 14 px in the tall templates."""
+        s = {**GRAIN, "stages": [num(n, lo, hi, d="110~120℃ · 1~10분") for n, lo, hi in (("증기 처리", 18, 77), ("숙성", 60, 80), ("증숙", 90, 95))]}
+        for tpl in "ABCDEFGHIJK":
+            for k in (1, 2, 3):
+                html = explain.scene(tpl, content({**s, "stages": s["stages"][:k]}), build.PALETTES["green"], 9)
+                sizes = [int(v) for v in re.findall(r'<em style="[^"]*font-size: (-?\d+)px', html)]
+                self.assertEqual(len(sizes), k)
+                self.assertGreaterEqual(min(sizes), 44, (tpl, k))
 
     def test_laps(self):
         lap = lambda *st: explain.lap_of({"stages": [num("가", v, v, u=u) for v, u in st]})  # noqa: E731
