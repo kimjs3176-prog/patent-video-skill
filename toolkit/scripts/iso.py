@@ -221,6 +221,23 @@ class Iso:
                 out += self.blade(gx, gy, z + .75, .75, -.13, darken(GREEN, .12)) + self.blade(gx, gy, z + .75, .85, .13, tint(GREEN, .15 * ((q + r) % 2)))
         return out
 
+    def rapeseed(self, x, y, z, i, col="#f6cf2f"):
+        """A bed of rape in flower."""
+        out = self.box(x + .1, y + .1, z, 2.4, 2.4, .5, "#e4ebf3") + self.poly(SOIL, (x + .25, y + .25, z + .5), (x + 2.35, y + .25, z + .5), (x + 2.35, y + 2.35, z + .5), (x + .25, y + 2.35, z + .5))
+        n = 0
+        for a in range(4):
+            for b in range(4):
+                px, py, h = x + .5 + a * .53, y + .5 + b * .53, 1.15 + (a * 5 + b * 3) % 4 * .14
+                for lean in (-.24, .24):
+                    out += self.blade(px, py, z + .5, h * .62, lean, GREEN, 9)
+                out += self.blade(px, py, z + .5, h, 0, darken(GREEN, .15), 6)
+                cx, cy = self.p(px, py, z + .5 + h)
+                r = .1 * self.u
+                for dx, dy, k in ((-1.25, .9, .9), (1.25, .9, .9), (-.7, -.2, 1), (.75, -.1, 1), (0, -1.1, 1.05), (0, .6, 1.15)):
+                    out += f'<circle cx="{cx + dx * r:.1f}" cy="{cy + dy * r:.1f}" r="{r * k:.1f}" fill="{(col, tint(col, .3), darken(col, .1))[n % 3]}" />'
+                    n += 1
+        return out
+
     def berries(self, x, y, z, i, col="#e5484d"):
         """A growing bench: leaves on top, fruit hanging over its edge."""
         out = self.shadow(x, y + .5, 2.6, 1.6)
@@ -533,7 +550,7 @@ CORE = {"rice": "paddy", "wheat": "grainfield", "plant": "planter", "strawberry"
         "chicken": "hens", "duck": "hens", "tteok": "cooker", "bowl": "bowl", "meter": "station", "flask": "flask", "petri": "dishes", "pills": "pills", "cream": "jar", "mushroom": "mushrooms", "fish": "pond", "tractor": "tractor",
         "drone": "drone", "truck": "lorry", "tunnel": "tunnel", "snowtunnel": "tunnel", "jar": "jar", "kimchi": "jar", "tea": "bowl", "juice": "bottle", "beer": "bottle", "tree": "tree", "box": "pallet", "machine": "machine", "fruit": "crate",
         "citrus": "crate", "pear": "crate", "peach": "crate", "persimmon": "crate", "plum": "crate", "grape": "crate", "melon": "crate", "watermelon": "crate", "potato": "crate"}
-HIGH = {"paddy": 1.3, "grainfield": 1.3, "planter": 1.8, "berries": 2.5, "cabbages": 1.4, "bales": 2.6, "sacks": 2.3, "roots": 2.5, "cow": 2.1, "dairy": 1.9, "pig": 1.7, "hens": 1.3, "cooker": 2.1, "bowl": 2.0, "station": 3.6, "flask": 2.8, "dishes": .5,
+HIGH = {"rapeseed": 2.2, "paddy": 1.3, "grainfield": 1.3, "planter": 1.8, "berries": 2.5, "cabbages": 1.4, "bales": 2.6, "sacks": 2.3, "roots": 2.5, "cow": 2.1, "dairy": 1.9, "pig": 1.7, "hens": 1.3, "cooker": 2.1, "bowl": 2.0, "station": 3.6, "flask": 2.8, "dishes": .5,
         "pills": 2.1, "jar": 2.1, "mushrooms": 2.5, "pond": .6, "tractor": 2.3, "drone": 2.8, "lorry": 1.9, "tunnel": 1.8, "bottle": 2.8, "tree": 3.3, "pallet": 2.4, "machine": 2.1, "crate": 1.5, "coldroom": 2.5, "tank": 2.8, "works": 3.0, "house": 2.5,
         "silo": 4.0, "tubes": 2.0, "crops": .9}
 LOW = ("crops", "crate", "tubes", "bales", "sacks", "planter", "paddy", "grainfield", "cabbages", "dishes", "hens", "pond", "bowl", "lorry", "pallet", "berries")  # may stand in front of the middle
@@ -563,7 +580,7 @@ def cast_of(place, subject, icons):
 
 
 def prop(iso, kind, x, y, z, gid, pal, subject=""):
-    if kind in ("tree", "crops", "tunnel", "silo", "paddy", "grainfield", "planter", "cabbages", "bales", "sacks", "pallet", "coldroom", "cow", "dairy", "pig", "hens", "roots", "mushrooms", "pond"):
+    if kind in ("tree", "crops", "tunnel", "silo", "paddy", "grainfield", "planter", "rapeseed", "cabbages", "bales", "sacks", "pallet", "coldroom", "cow", "dairy", "pig", "hens", "roots", "mushrooms", "pond"):
         return getattr(iso, kind)(x, y, z, gid)
     if kind == "berries":
         return iso.berries(x, y, z, gid, CROP.get(subject, "#e5484d"))

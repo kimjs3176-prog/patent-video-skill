@@ -25,8 +25,10 @@ AXES = {
     # J illustrated
     "j-side": ("right", "left"), "j-steps": ("posts", "rope", "wave"), "j-board": ("right", "left"),
     "j-figures": ("pins", "rope", "frames"), "j-points": ("around", "beside"), "j-uses": ("pins", "steps"),
-    # A and S
+    # A
     "s-stage": ("black", "tint", "grid", "stars", "beams"),
+    # signature: the show room, the shape of the result columns, the side the hero stands on
+    "s-room": ("slats", "arches", "horizon", "halo"), "s-column": ("prism", "segments", "glass"), "s-side": ("right", "left"),
 }
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -123,12 +125,13 @@ def underline(c, sel, t, col, last=0.8):
     return css, f'    tl.fromTo("{sel}", {{ backgroundSize: "0% {band}" }}, {{ backgroundSize: "100% {band}", duration: {last}, ease: "power2.inOut" }}, {t:.2f});'
 
 
-def stage(c, pal, html):
-    """A's black stage (its plain and its signature scenes) with this patent's backdrop, and a line drawn under each scene's title."""
+def stage(c, pal, html, room=False):
+    """A's black stage (its plain and its signature scenes) with this patent's backdrop, and a line drawn under each scene's title. room: the scene has
+    the signature's show room behind it (showstage.py), only the line is drawn."""
     import re
     from build import rgba
     from build_def import darken
-    how, b = pick(c, "s-stage"), pal[1]
+    how, b = "black" if room else pick(c, "s-stage"), pal[1]
     dots = "background-image: radial-gradient(circle, rgba(255, 255, 255, 0.075) 1.5px, rgba(255, 255, 255, 0) 2.2px); background-size: 48px 48px; background-position: 24px 12px;"
     deep = f"background: linear-gradient(150deg, {darken(b, 0.8)} 0%, #050507 62%);"
     if how == "tint":

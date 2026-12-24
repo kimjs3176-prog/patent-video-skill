@@ -102,8 +102,10 @@
   - 공통: `figures` plain|blueprint(도면 장면을 청사진으로), `flow` figures-last|figures-first|points-first(도면·강점 장면의 순서), `underline` line|marker|none(제목의 강조 낱말), `pen` marker|line(청구항 표시)
   - K: `k-ground` rhombs|dots|stripes|plus, `k-base` slab|round|step|tiles, `k-place` sides|corner, `k-flip` no|yes, `k-facts` layers|discs|blocks|stairs, `k-column` block|drum|slices, `k-tile` slab|disc|cube, `k-isle` square|round, `k-uses` things|cubes
   - J: `j-side` right|left, `j-steps` posts|rope|wave, `j-board` right|left, `j-figures` pins|rope|frames, `j-points` around|beside, `j-uses` pins|steps
-  - A·S: `s-stage` black|tint|grid|stars|beams
-  - 예: 통·탱크 장치 → `k-column: "drum"`, 층을 이루는 소재 → `k-facts: "layers"`, 물 흐름·발효 → `j-steps: "wave"`, 제어·데이터 → `s-stage: "grid"`.
+  - A: `s-stage` black|tint|grid|stars|beams
+  - S(시그니처): `s-room` slats|arches|horizon|halo(무대 배경) · `s-column` prism|segments|glass(성과 기둥) · `s-side` right|left(주인공이 서는 쪽)
+    무대에는 특허의 작물·제품이 입체로 서고(`illust.subject`로 바꿀 수 있음), 활용 장면은 `apps[].icon`에 맞는 사물이 선다.
+  - 예: 통·탱크 장치 → `k-column: "drum"`, 층을 이루는 소재 → `k-facts: "layers"`, 물 흐름·발효 → `j-steps: "wave"`, 제어·데이터 → `s-room: "slats"`.
 - bars: `t`를 비우면 `v`+단위로 채워진다. 하이라이트(이 기술) 항목에 `"hi": true`, max는 막대 최대값보다 약간 크게. bars가 없으면 item에 icon 지정.
 - stats item은 각 4초 이상 보이므로 1~3개.
 - `proof.items[].delta`(선택, 8자): 명세서가 **직접 적은** 변화량(예 `"50% 감소"`). J와 A의 요약 타일에서 수치 옆 배지로 보인다. 없으면 배지가 없고(두 막대 값이 같게 적혀 있으면 `동일`), 막대 값으로 증감률·배수를 계산해 붙이지 않는다.

@@ -144,5 +144,35 @@ class HarvestArt(unittest.TestCase):
             self.assertEqual(stage_art._harvest("#aaa", "#bbb", "#cccccc", text).count('class="hf"'), 4)  # the motion moves four things
 
 
+class ShowStage(unittest.TestCase):
+    """The signature's show room: every room and column form builds, ids are unique, and columns are as high as their values say."""
+
+    def test_scenes(self):
+        import re
+        import build
+        import showstage as show
+        c, pal = content(), build.PALETTES["green"]
+        c["proof"] = {"kind": "stats", "items": [{"big": "50", "u": "%", "l": "가", "bars": [{"l": "전", "v": 25, "t": "25"}, {"l": "후", "v": 50, "t": "50", "hi": True}], "max": 100},
+                                                 {"big": "2배", "l": "나", "icon": "leaf"}]}
+        for room in variety.AXES["s-room"]:
+            for form in variety.AXES["s-column"]:
+                c["look"] = {"s-room": room, "s-column": form}
+                for scene, d in ((show.s1, 6), (show.s4, 12), (show.s5, 7), (show.s6, 6.5), (show.s7, 6.5)):
+                    html = scene(c, pal, d)
+                    ids = re.findall(r'\bid="([^"]+)"', html)
+                    self.assertEqual(len(ids), len(set(ids)), [x for x in ids if ids.count(x) > 1][:4])
+                    self.assertFalse(re.findall(r"\b(?:nan|None)\b", re.sub(r'"none"', "", html))[:3])
+                    for sel in set(re.findall(r'fromTo\("#([\w-]+)"', html)):
+                        self.assertIn(sel, ids)
+        tops = [int(x) for x in re.findall(r'class="s4-val[^>]*top: (\d+)px', show.s4(c, pal, 12))]
+        self.assertAlmostEqual(tops[0] - tops[1], 0.25 * 390 + 12, delta=2)  # 12: the larger letters of this technology's value
+
+    def test_wide_charts_fall_back(self):
+        import showstage as show
+        self.assertFalse(show._fits({"bars": [{"l": "가", "v": 1}] * 5}, 0))
+        self.assertFalse(show._fits({"bars": [{"l": "가", "v": -1}, {"l": "나", "v": 1}]}, 0))
+        self.assertTrue(show._fits({}, 0))
+
+
 if __name__ == "__main__":
     unittest.main()
