@@ -12,7 +12,7 @@
       "name": "patent-tech-video",
       "source": "./plugin",
       "description": "Turns Korean patent numbers or a spreadsheet of them into narrated, captioned MP4 technology-introduction videos. The skill guides the agent (Claude, or GPT in Codex) through fetching KIPRIS Plus data, structuring each invention into a motion scene of its own and writing the content and narration; the rendering toolkit (Python scripts, templates, fonts) is bundled in the plugin; Node.js 22+, ffmpeg and the Python packages in its requirements.txt are still needed.",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "license": "MIT",
       "keywords": [
         "patent",

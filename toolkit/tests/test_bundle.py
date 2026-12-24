@@ -1,5 +1,6 @@
 """The plugin carries a copy of the toolkit (toolkit/bundle_plugin.py): it must match the toolkit it was made from."""
 import filecmp
+import json
 import os
 import sys
 import tempfile
@@ -40,6 +41,14 @@ class BundleTest(unittest.TestCase):
         for doc in docs:
             with open(doc, encoding="utf-8") as fh:
                 self.assertNotIn("${CLAUDE_", fh.read(), doc)
+
+    def test_plugin_and_marketplace_versions_match(self):
+        """An installed plugin is updated by its version number: both files must be raised together."""
+        with open(os.path.join(bundle_plugin.PLUGIN, ".claude-plugin", "plugin.json"), encoding="utf-8") as fh:
+            plugin = json.load(fh)
+        with open(os.path.join(bundle_plugin.REPO, ".claude-plugin", "marketplace.json"), encoding="utf-8") as fh:
+            listed = next(p for p in json.load(fh)["plugins"] if p["name"] == plugin["name"])
+        self.assertEqual(plugin["version"], listed["version"])
 
     def test_skill_zip_has_one_top_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
