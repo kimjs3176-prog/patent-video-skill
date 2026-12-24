@@ -267,7 +267,7 @@ def core(c, T, text, art, top, size=66, note_y=None):
     ny = note_y or lb + 24
     body = head + f'<div id="xs-list">{_list(s, T, rows, x, w, ly, lb)}</div>{lab}<div id="xs-n" style="left: {x}px; top: {ny}px; font-size: {max(28, fit(note(s), 28, w if note_y is None else 1600))}px">{E(note(s))}</div>'
     W, H = T["page"]
-    body = f'<svg id="xs-art" viewBox="0 0 {W} {H}" data-layout-ignore data-layout-allow-overflow>{svg}</svg>' + body
+    body = f'<svg id="xs-art" viewBox="0 0 {W} {H}" data-with-content data-layout-ignore data-layout-allow-overflow>{svg}</svg>' + body
     css = f"""
     #xs-art {{ position: absolute; left: 0; top: 0; width: {W}px; height: {H}px; overflow: visible; }}
     #xs-e, #xs-t, #xs-n, .xs-r, #xs-res, .xs-tk, #xs-lap {{ position: absolute; }}

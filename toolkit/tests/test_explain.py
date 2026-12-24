@@ -18,6 +18,7 @@ import build_j  # noqa: E402
 import build_k  # noqa: E402
 import explain  # noqa: E402
 import explain_js  # noqa: E402
+import fit916  # noqa: E402
 import narration  # noqa: E402
 
 REGISTERED = (build_ghi, build_j, build_k)  # importing them adds G to K to TEMPLATES
@@ -108,6 +109,14 @@ class ExplainTest(unittest.TestCase):
 draw(P.t0 + 0.5); const first = E["xs-head"].a.fill; draw(P.t0 + P.D); console.log(first, E["xs-head"].a.fill);"""
         r = subprocess.run(["node", "-e", page], capture_output=True, text=True)
         self.assertEqual(r.stdout.split(), list(explain.HUES[:2]), r.stderr)
+
+    def test_the_picture_moves_with_its_labels(self):
+        """fit916 moves F's content but not its decorations: the picture stayed behind and the dial's hours lay beside the ring."""
+        html = fit916._wrap(explain.scene("F", content(SPIRAL), build.PALETTES["green"], 9), "xs-in", 1.0, 0.0, 75.0)
+        runs = html.split('<div class="fit916"')
+        self.assertEqual(len(runs), 2)
+        for part in ('id="xs-art"', 'id="xs-lap"', 'id="xs-t"'):
+            self.assertIn(part, runs[1])
 
     def test_the_shares_stay_large(self):
         """Three steps with their conditions came out at 14 px in the tall templates."""
