@@ -11,7 +11,7 @@
   <img alt="HyperFrames 0.10.58" src="https://img.shields.io/badge/HyperFrames-0.10.58-111111">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776ab">
   <img alt="Node.js 22.19+" src="https://img.shields.io/badge/Node.js-22.19%2B-5fa04e">
-  <img alt="Templates" src="https://img.shields.io/badge/templates-10-ff9f43">
+  <img alt="Templates" src="https://img.shields.io/badge/templates-11-ff9f43">
   <img alt="Formats" src="https://img.shields.io/badge/16%3A9_%C2%B7_9%3A16-mp4-7c5cff">
   <img alt="Captions" src="https://img.shields.io/badge/captions-%ED%95%9C%EA%B5%AD%EC%96%B4-2ea44f">
 </p>
@@ -34,7 +34,7 @@
 > **English** — A Claude Code plugin (`plugin/`) plus an open-source toolkit (`toolkit/`) for Korean patent technology-introduction videos. Give it application numbers or an
 > Excel list: it fetches bibliographic data, registered claims, gazette text and drawings from KIPRIS Plus (or a PDF you
 > already downloaded), reads each specification to choose the motion that fits that invention, writes the content and the
-> caption script, and renders a captioned 16:9 or 9:16 MP4 with HyperFrames in one of ten templates. By default a video has
+> caption script, and renders a captioned 16:9 or 9:16 MP4 with HyperFrames in one of eleven templates. By default a video has
 > no voice: the script is burned in as captions timed over each scene (plus an .srt), and a frame check flags only the scenes
 > a person should watch. Needs Node.js 22.19+, ffmpeg and Python 3.10+. Patent data goes to kipris.or.kr only; the script
 > never leaves the machine. An optional voice-over (`--narrate`) is available in the toolkit only.
@@ -60,14 +60,14 @@ patents/1020190145266.srt   ← 자막
 ## 주요 기능
 
 - **특허마다 다른 모션** — "무엇이 바뀌나·흐르나·알아보나"를 먼저 뽑아(특징 구조화) 시그니처 템플릿 S의 장면으로 만듭니다.
-- **템플릿 10종** — A~I와 S. 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
+- **템플릿 11종** — A~J와 S(=A). 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
 - **도면을 그래픽으로** — 흑백 선 도면은 선을 자동으로 뽑아 그려 내고(`figtrace.py`), "부호의 설명" 대조표와 측정 격자(`figmap.py`)로 부품 위치에 표식을 찍습니다.
 - **장면에 맞춘 자막 분량** — 자막은 장면이 시작하고 약 0.6초 뒤 나와 다음 장면 직전까지 머뭅니다. 그 시간에 읽을 수 있는 만큼(공백 제외 초당 약 9자)만 앞 문장부터 남기고, 첫 문장도 안 되면 콘텐츠로 만든 짧은 문장으로 바꿉니다. 그마저 안 되는 장면만 `NO-FIT`으로 알려 줍니다. `narration.py --check-captions`로 빌드 없이 미리 확인합니다.
 - **묻지 않고 기본값으로** — 템플릿·자막·문의처는 기본값으로 바로 시작하고(한 줄로 알림), 대상이나 KIPRIS 키처럼 진행이 막힐 때만 묻습니다. 정한 값은 `brief.json`에 남아 이후 실행의 기본값이 됩니다.
 - **렌더 결과 검사** — 렌더된 파일의 해상도·길이·오디오·디코딩을 확인하고, 나레이션 영상의 음량을 -14 LUFS로 맞추며, 완성 영상의 소리를 받아써 잘리거나 빠진 나레이션 줄을 알려 줍니다(결과는 `<영상>.rendercheck.txt`).
 - **화면 검사** — 렌더된 영상을 장면별로 살펴 빈 화면, 대비가 너무 낮은 화면, 등장 뒤 멈춰 버린 화면을 `FRAME`으로 알려 줍니다(렌더는 막지 않음, 결과는 `<영상>.framecheck.txt`).
 - **자막 기본 포함** — 화면 아래에서 조금 띄운 둥근 배경 상자에 대본을 쓴 그대로 자막으로 굽고(장면은 그만큼 위로 올라가 겹치지 않음) `.srt`도 함께 냅니다. 숫자·단위는 화면과 같은 표기("약 50배", "80~100℃")이고, 줄은 "낮출 수 있는"처럼 의존명사를 떼지 않고 나눕니다. 영상에 음성 해설은 넣지 않습니다(툴킷의 선택 기능 [음성 나레이션](#선택-음성-나레이션)은 따로 켤 때만).
-- **세로 영상 화면 맞춤** — 9:16(B·C·F)은 장면마다 내용을 실제로 재어 화면 가운데로 옮기고 여유가 있으면 최대 1.3배 키워, 아래 절반이 비지 않게 합니다(배경과 장식은 그대로).
+- **세로 영상 화면 맞춤** — 9:16 중 B·C는 세로 전체 높이에 맞춰 자체 배치하고, F는 `fit916.py`가 장면마다 내용을 실제로 재어 화면 가운데로 옮기고 여유가 있으면 최대 1.3배 키웁니다(배경과 장식은 그대로).
 - **엔딩 문구** — 기술이전 문의처·면책 문구는 `branding.json`, 특허권자는 공보의 (73) 특허권자(공개공보는 (71) 출원인)를 씁니다.
 - **키 없이도 끝까지** — KIPRIS 키가 없으면 공보 PDF를 받아 `kipris.py --pdf`로 씁니다.
 
@@ -134,7 +134,7 @@ flowchart LR
   B --> C[특징 구조화<br/>signature]
   C --> D[콘텐츠 JSON<br/>수치·대본]
   D --> E{validate<br/>sigcheck}
-  E --> F[템플릿 빌드<br/>A~I · S]
+  E --> F[템플릿 빌드<br/>A~J · S]
   F --> G[자막<br/>장면별 대본]
   G --> H[HyperFrames<br/>check · render<br/>화면 검사]
   H --> I[patents/출원번호<br/>.mp4 · .jpg · .srt]
@@ -146,7 +146,7 @@ flowchart LR
 | 2. 명세 수집 | 서지·청구항·공보 전문·도면 | `kipris.py`, `extract_figs.py` |
 | 3. 특징 구조화 | 한 문장 요약 + 다섯 질문 → `signature` (도면을 직접 열어 좌표를 찍음) | Claude / 서브에이전트, `sigcheck.py` |
 | 4. 콘텐츠 작성 | 스토리보드(한 줄 줄거리 → 장면별 메시지) 먼저, 명세서 수치 그대로, 읽기 쉬운 문장의 자막 대본 | `validate.py`, `storycheck.py`, `narration.py --check-captions` |
-| 5. 빌드·검사·렌더 | 템플릿 빌드 → (9:16) 화면 맞춤 → 자막 → HyperFrames 검사 → 렌더 → 렌더 결과 검사 → 화면 검사 → `patents/`로 내보내기 | `produce.py`, `fit916.py`, `captions.py`, `rendercheck.py`, `framecheck.py`, `export.py` |
+| 5. 빌드·검사·렌더 | 템플릿 빌드 → (9:16 F) 화면 맞춤 → 자막 → HyperFrames 검사 → 렌더 → 렌더 결과 검사 → 화면 검사 → `patents/`로 내보내기 | `produce.py`, `fit916.py`, `captions.py`, `rendercheck.py`, `framecheck.py`, `export.py` |
 | 6. 마무리 | 원본 엑셀 사본의 마지막 열에 영상 파일명 기재 | `annotate_lists.py` |
 
 자세한 사용법은 [`SKILL.md`](plugin/skills/patent-tech-video/SKILL.md), 템플릿 구성과 모션 원칙은 [`references/templates.md`](plugin/skills/patent-tech-video/references/templates.md),
@@ -158,7 +158,7 @@ flowchart LR
 
 <table>
   <tr>
-    <td width="50%"><b>A 언팩</b> · 16:9 · 60초<br><sub>검은 무대의 그라디언트 코드네임, 스펙 칩, 도면 스포트라이트. 발표회·전시용</sub><br><img src="docs/previews/template-a.jpg" alt="템플릿 A"></td>
+    <td width="50%"><b>A 언팩</b> · 16:9 · 60초<br><sub>검은 무대의 그라디언트 코드네임, 스펙 칩, 도면 스포트라이트, 성과 요약 타일. 발표회·전시용</sub><br><img src="docs/previews/template-a.jpg" alt="템플릿 A"></td>
     <td width="50%"><b>D 그린 에디토리얼</b> · 16:9 · 60초<br><sub>민트 종이와 숲색 인터루드, 유리 카드. 기관 홍보형</sub><br><img src="docs/previews/template-d.jpg" alt="템플릿 D"></td>
   </tr>
   <tr>
@@ -171,13 +171,15 @@ flowchart LR
   </tr>
 </table>
 
+- **J 일러스트 스토리** · 16:9 · 60초 — 외부 그림 없이 코드로 그린 평면 벡터 일러스트(농장·논·온실·숲·바다·집·스마트팜·양조장·공장·주방·실험실)와 움직이는 주인공·인물. 대중 홍보·교육형(`--template J`).
+
 **세로형 숏폼 (9:16)**
 
 <table>
   <tr>
     <td width="33%"><b>B 카드뉴스</b> · 50초<br><sub>흰 카드가 옆으로 넘어가는 정보형</sub><br><img src="docs/previews/template-b.jpg" alt="템플릿 B"></td>
     <td width="33%"><b>C 키네틱</b> · 49.5초<br><sub>원색 면과 거대 숫자·단어로 끊어 가는 릴스형</sub><br><img src="docs/previews/template-c.jpg" alt="템플릿 C"></td>
-    <td width="33%"><b>F 스테이트먼트</b> · 40.5초<br><sub>한 화면 한 메시지의 짧은 광고형</sub><br><img src="docs/previews/template-f.jpg" alt="템플릿 F"></td>
+    <td width="33%"><b>F 스테이트먼트</b> · 40.5초<br><sub>한 화면 한 메시지의 짧은 광고형(다중 성과 순환 지원)</sub><br><img src="docs/previews/template-f.jpg" alt="템플릿 F"></td>
   </tr>
 </table>
 

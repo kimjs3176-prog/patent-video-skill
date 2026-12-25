@@ -31,23 +31,23 @@
   - name: 영문 대문자 코드네임 2단어, 공백 포함 13자 이내, 뒤 단어 앞에 `|`(그라디언트 구분). 예 `"DEW |POT"`, `"POP RICE |BREW"`
   - sub: 한글 20자 이내 (기술 한 줄 설명)
   - headline, process.title, features.title, proof.title: 22자 이내, 강조할 끝부분 앞에 `|`
-  - chips[].k 11자, chips[].v+u 10자(한글은 8자) 이내
-  - process.steps[].n 9자, d 16자, big+u 8자(한글이면 4자) — big은 그 단계의 핵심 수치(조건) 또는 영문 동사 1단어(SENSE, COOL…)
+  - chips[].k 11자, chips[].v+u 9.5em(한글 9자 안팎) 이내
+  - process.steps[].n 9자, d 16자, big+u 7.5em 이내 — big은 그 단계의 핵심 측정값(숫자)만, 수치가 없으면 `""`
   - process.note 40자 이내
-  - process.carrier(선택) 8자 이내 — 공정을 따라 이동하는 재료·대상 이름(팽화미, 줄기세포). D·E 공정 장면에서 단계를 감싸며 이동하는 테두리 위에 붙는다. 없으면 테두리만 움직인다
-  - proof.items[].big+u 8자, l 12자, s 2줄(`<br />`로 구분, 줄당 18자)
+  - process.carrier(선택) 8자 이내 — 공정을 따라 이동하는 재료·대상 이름(팽화미, 줄기세포). D·E·J 공정 장면에서 이동 표식에 붙는다. 없으면 표식만 움직인다
+  - proof.items[].big+u 7em, l 12자, s 2줄(`<br />`로 구분, 줄당 18자)
   - bars[].l 14자, bars[].t 8자
   - anatomy parts[].n 10자, d 21자 (최대 6개). `d`는 이름표의 값 줄이므로, 명세서에 그 부품의 수치·조건이 있으면 그것을 쓴다(예: n "가열부", d "80~100℃로 가열". A·D·E·G·H·I에 보이고, B·C·F·J는 이름만 보임)
   - features.big.l 12자, big.s 13자; tiles[] 6개: v 7자(한글 5자), l 8자, s 11자
   - apps[] 5개: n 8자, s 2줄(`<br />`, 줄당 9자)
-  - source 50자 이내: "자료: 등록특허 제10-XXXXXXX호 명세서 (표/도/실시예)"
+  - source 48em 이내: "자료: 등록특허 제10-XXXXXXX호 명세서 (표/도/실시예)"
 - 등록특허면 `"patlabel": "등록특허"`, regno = 등록번호(10-XXXXXXX, 뒤 -0000 제거). 공개특허(미등록)면 `"patlabel": "공개특허"`, regno = 공개번호.
 - institute: 전문의 "주관기관" 또는 "과제수행기관명"(또는 rnd)에 농촌진흥청 소속 기관(국립농업과학원·국립식량과학원·국립원예특작과학원·국립축산과학원)이 있으면 "농촌진흥청 국립○○원", 없으면 "농촌진흥청". 다른 부처 기관(국립산림과학원·국립종자원 등)은 농촌진흥청을 붙이지 않고 그 기관명 그대로 쓴다.
 
 ## 디자인 필드
 - palette: amber(식품·발효·곡물), green(작물·재배·친환경·토양), violet(바이오·기능성·화장품), aqua(장치·물·스마트팜·센서), rose(축산·반려동물·건강), blue(미생물·의약·분석·소프트웨어) 중 택1
 - hero, apps[].icon, proof.items[].icon: 아래 이름 중에서만
-  beer rice flask leaf sprout cell dna pot drop snow chip fan shield bowl globe capsule bottle factory cup chart thermo gear spark home hand coins pin fork animal tractor sun seed fish box water sensor mushroom bee
+  beer rice flask leaf sprout cell dna pot drop snow chip fan shield bowl cookpot globe capsule bottle factory cup chart thermo gear spark home hand coins pin fork animal tractor sun seed fish box water sensor mushroom bee flow
 - illust(선택, 템플릿 J만): `{"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|rice|plant|mushroom|fish|beer|box|bowl|tteok|flask", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
 
 ## 스키마
@@ -75,7 +75,7 @@
   (`{institute}`는 `institute`로 바뀜, 빈 문자열 `""`은 그 줄을 비움). 문의처·면책이 모두 같다면 `branding.json`만 고친다.
 - bars: 하이라이트(이 기술) 항목에 `"hi": true`, max는 막대 최대값보다 약간 크게. bars가 없으면 item에 icon 지정.
 - stats item은 각 4초 이상 보이므로 1~3개.
-- `proof.items[].delta`(선택, 8자): 명세서가 **직접 적은** 변화량(예 `"50% 감소"`). J와 A의 요약 타일에서 수치 옆 배지로 보인다. 없으면 배지가 없고(두 막대 값이 같게 적혀 있으면 `동일`), 막대 값으로 증감률·배수를 계산해 붙이지 않는다.
+- `proof.items[].delta`(선택, 8자): 명세서가 **직접 적은** 변화량(예 `"50% 감소"`). 모든 템플릿(A~J)의 성과 장면(A는 하단 요약 타일 포함)에서 배지로 보인다. 없으면 배지가 없고(두 막대 값이 같게 적혀 있으면 `동일`), 막대 값으로 증감률·배수를 계산해 붙이지 않는다.
 - `process.steps[].big`은 **명세서의 측정값**(온도·시간·비율 등 숫자)만. 수치가 없는 단계는 `""`로 둔다(MIX·DRY 같은 영단어 금지 —
   빌드 때 숫자가 없는 값은 자동으로 숨겨진다). 온도 단계는 `u`를 `°C`로, 범위는 `160–200`처럼 쓰면
   A·D 템플릿이 그 특허의 온도 프로파일(단계별 범위 띠와 이어지는 선)을 공정 장면에 그린다(온도 단계 2개 이상일 때).
@@ -128,7 +128,7 @@
     ○ "먼저 감자를 썰어 전분을 빼고, 식초 물에 살짝 데칩니다. 한 번 튀긴 다음 급속 냉각하고, 다시 튀겨 완성합니다."
 - **읽을 시간**: 자막은 장면이 시작하고 약 0.6초 뒤 나와 다음 장면 직전까지, 장면 길이 − 약 1.5초 동안 머문다. 그 안에 공백 제외 **초당 약 9자**까지 읽히는 것으로 본다
   (6초 장면이면 약 40자). 넘치면 뒤 문장부터 빠지고, 첫 문장도 안 되면 콘텐츠 필드로 만든 짧은 대체 문장("강점은 ○○입니다.", "○○에 활용됩니다." 등)이 나오며,
-  그마저 안 되는 장면만 자막 없이 렌더된다(`produce.log`에 `NO-FIT` 경고). A~I의 분량은 위 섹션별 글자 한도를 따른다(`validate.py`가 검사).
+  그마저 안 되는 장면만 자막 없이 렌더된다(`produce.log`에 `NO-FIT` 경고). A~J의 분량은 위 섹션별 글자 한도를 따른다(`validate.py`가 검사).
   B·C·F 숏폼은 장면이 3~5초로 짧아 한도 안의 줄도 다 들어가지 않을 수 있다. 쓴 문장을 그대로 살리려면 숏폼 장면용 줄을 약 20자 이내로 쓰고,
   렌더 뒤 `captions.txt`에서 장면별로 나온 문장을 확인한다. 시그니처(S)는 장면 길이로 분량을 정한다(아래 `narration`).
 - 없으면 내용 필드로 단순 대본을 자동 생성한다(품질 낮음 → 대량 제작 때도 작성 권장). 자동 대본은 장면마다 콘텐츠에서 둘째 문장(다른 성과 수치, 중간 공정,
@@ -239,7 +239,7 @@
   - claim: teaser 6 · anatomy 3+1.8×구성 수(9~13) · tree 3+1.4×종속항 수(+1.6, evidence가 있을 때; 8~12) · features 7 · apps 6.5
   - sequence: teaser 6 · problem 6 · primers 2.6+1.9×프라이머 수(12~16) · (probe 9, 있을 때) · result 9.5 / tubes 8.5 / gel 9.5 · (features 7, 프로브가 없을 때) · apps 6.5
   - 영상 전체(장면 길이 합 − 겹침 0.5초씩): journey 49.5~54.8초 · loop 44.5~54.4초 · sequence 49.5~56.5초 · formula 41.0~46.7초 · lineage 41.0~47.3초 ·
-    claim 40.5~47.1초. 그 영상의 정확한 길이는 빌드 때 출력되는 `built (S · <유형> · <total>s)`.
+    claim 40.5~47.1초. 그 영상의 정확한 길이는 빌드 때 출력되는 `built (A · <유형> · <total>s)`.
 - `narration`(시그니처 안, 권장): 장면별 한 줄 대본. 키는 위 장면 이름(teaser · route/journey · parts/run/path · problem/primers/probe/result/tubes/gel · mix/effect · tree/traits · anatomy/tree(claim) ·
   proof · features · apps 중 그 영상에 있는 것). **(장면 길이 − 2초) × 약 5자 안팎**이 알맞다(공백·문장부호 제외. 예: teaser 6초 → 20자, apps 6.5초 → 22,
   features 7초 → 25, route 7.5초 → 27, proof 12초 → 50, journey 16.1초 → 70, 18.8초 → 84 — 예시 137의 대본이 이 분량이다).

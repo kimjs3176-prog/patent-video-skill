@@ -1,6 +1,6 @@
 """Build, check and render every content JSON in production order. Resumable.
 
-Usage: python -I -X utf8 -u tools/produce.py [--template A..I|S] [--narrate [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]]
+Usage: python -I -X utf8 -u tools/produce.py [--template A..J|S] [--narrate [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]]
        [--no-captions] [--no-render] [--keep-renders] [order | N-M | N~M ...]
 Orders pick contents by their file-name prefix (7 137 146); N-M or N~M is an inclusive range (1-100, 101~205), so two renderers
 can split a batch. An unknown argument stops the run instead of being ignored. Needs Node.js 22.19+ (hyperframes@0.10.58).
