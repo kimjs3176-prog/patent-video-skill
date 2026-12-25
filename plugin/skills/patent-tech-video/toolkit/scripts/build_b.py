@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 from build import clear_scenes, contact, contact_label, disclaimer, holder_line, E, E_br, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
+from visuals import bar_max, delta_text, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
 
 W, H = 1080, 1920
 SLOTS = [("b1", "b1-cover", 0.0, 5.0), ("b2", "b2-summary", 4.5, 6.5), ("b3", "b3-process", 10.5, 10.0),
@@ -228,8 +228,11 @@ def b4(c, pal, d):
                 js.append(f'tl.fromTo("#b4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.004, min(1, br["v"] / mx)):.4f}, duration: 0.9, ease: "power3.out" }}, {bar_at(T[i] + 0.4, j, bars):.2f});')
         else:
             rows = f'<div style="position: absolute; left: 280px; top: 800px">{icon(it.get("icon") or step_icon(it["l"], "chart"), 400, "url(#b4-lg)", 4)}</div>'
+        dl = delta_text(it)
+        dl_html = f'<span class="b4-dl{" same" if dl == "동일" else ""}">{E(dl)}</span>' if dl else ""
+        lw = max(360, 830 - (int(em_width(dl) * 34) + 64)) if dl else 830
         blocks += (f'<div class="b4-it" id="b4-i{i}"><div class="big" style="font-size: {fit(big, 210, 840)}px">{E(it["big"])}<small>{E(it.get("u", ""))}</small></div>'
-                   f'<div class="l" style="font-size: {fit(it["l"], 66, 830)}px">{E(it["l"])}</div><div class="s" style="font-size: {fit_lines(it.get("s"), 40, 830)}px">{E_br(it.get("s", ""))}</div>{rows}</div>')
+                   f'<div class="l" style="font-size: {fit(it["l"], 66, lw)}px">{E(it["l"])}{dl_html}</div><div class="s" style="font-size: {fit_lines(it.get("s"), 40, 830)}px">{E_br(it.get("s", ""))}</div>{rows}</div>')
         if i > 0:
             js.append(f'tl.to("#b4-i{i - 1}", {{ opacity: 0, x: -60, duration: 0.3, ease: "power2.in" }}, {T[i] - 0.3:.2f});')
         js.append(f'tl.fromTo("#b4-i{i}", {{ opacity: 0, x: 60 }}, {{ opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }}, {T[i]:.2f});')
@@ -238,6 +241,8 @@ def b4(c, pal, d):
     .b4-it .big {{ position: absolute; left: 60px; top: 130px; font-family: Outfit, NotoKR; font-weight: 800; color: {acc}; line-height: 1; letter-spacing: -0.04em; white-space: nowrap; }}
     .b4-it .big small {{ font-size: 0.34em; margin-left: 6px; }}
     .b4-it .l {{ position: absolute; left: 60px; top: 385px; white-space: nowrap; font-weight: 900; letter-spacing: -0.03em; }}
+    .b4-dl {{ display: inline-block; margin-left: 16px; padding: 6px 20px; border-radius: 26px; background: {acc}; color: #fff; font-size: 34px; font-weight: 800; letter-spacing: 0; vertical-align: 10px; }}
+    .b4-dl.same {{ background: #e5e7eb; color: {INK}; }}
     .b4-it .s {{ position: absolute; left: 60px; right: 60px; top: 490px; line-height: 1.5; font-weight: 600; color: {SUB}; }}
     .b4-row {{ position: absolute; left: 60px; right: 60px; height: 110px; }}
     .b4-row .lab {{ position: absolute; left: 0; top: 0; line-height: 52px; font-weight: 700; color: {SUB}; white-space: nowrap; }}

@@ -99,13 +99,20 @@ class Builders(unittest.TestCase):
         c["process"]["steps"][0]["big"] = "25"
         self.assertIn("<span>조건</span>", build_ghi.i2(c, None, 7))
 
-    def test_one_item_proof_scene_gets_no_line_about_the_rest(self):  # F said 73.74% and 무독성 over the 50배 card alone
-        c = json.load(open(EXAMPLE, encoding="utf-8"))
+    def test_f4_shows_multiple_proof_items_and_one_item_filter_works(self):
+        import build_def
+        with open(EXAMPLE, encoding="utf-8") as f:
+            c = json.load(f)
         c.pop("narration", None)
-        c["proof"] = {"items": [{"l": "수율", "big": "50", "u": "배"}, {"l": "회복률", "big": "73.74", "u": "%"}]}
+        c["proof"] = {"items": [{"l": "수율", "big": "50", "u": "배", "delta": "50배 증가"}, {"l": "회복률", "big": "73.74", "u": "%"}]}
+        html = build_def.f4(c, build.PALETTES["amber"], 7.5)
+        self.assertIn('id="f4-i0"', html)
+        self.assertIn('id="f4-i1"', html)
+        self.assertIn("50배 증가", html)
         slot = lambda sid: [(sid, f"compositions/{sid}-proof.html", 10.0, 7.5)]
-        self.assertIn("proof", narration.plan(c, slot("d4"))[3])
-        self.assertNotIn("proof", narration.plan(c, slot("f4"))[3])
+        self.assertIn("proof", narration.plan(c, slot("f4"))[3])
+        with unittest.mock.patch.object(narration, "ONE_ITEM_PROOF", {"x4"}):
+            self.assertNotIn("proof", narration.plan(c, slot("x4"))[3])
 
     def test_bar_scale_is_never_zero(self):
         self.assertEqual(bar_max({}, [{"v": 0}, {"v": 0}]), 1.0)
@@ -304,6 +311,66 @@ class HighAuditFixes(unittest.TestCase):
             "process": {"steps": []}, "features": {"tiles": []}, "apps": [],
         }
         self.assertNotIn("proof", narration.auto_extra(c))
+
+
+class TemplateUpgrades(unittest.TestCase):
+    def test_delta_badge_appears_across_all_templates(self):
+        import build_b
+        import build_c
+        import build_def
+        import build_ghi
+        import build_j
+        with open(EXAMPLE, encoding="utf-8") as f:
+            c = json.load(f)
+        c["proof"]["items"][0]["delta"] = "38% 감소"
+        pal = build.PALETTES["amber"]
+        for name, html in (
+            ("A", build.s4_stats(c, pal)),
+            ("B", build_b.b4(c, pal, 9.5)),
+            ("C", build_c.c4(c, pal, 10.0)),
+            ("D", build_def.d4(c, pal, 13.0)),
+            ("F", build_def.f4(c, pal, 7.5)),
+            ("G", build_ghi.g4(c, pal, 13.0)),
+            ("H", build_ghi.h3(c, pal, 13.0)),
+            ("I", build_ghi.i3(c, pal, 13.0)),
+            ("J", build_j.j4(c, pal, 12.0)),
+        ):
+            self.assertIn("38% 감소", html, name)
+        # Template A defaults to recap tiles when 2+ proof items exist
+        self.assertIn("s4-tiles", build.s4_stats(c, pal))
+
+    def test_layout_and_motion_upgrades(self):
+        import build_def
+        import build_ghi
+        import build_j
+        import visuals
+        with open(EXAMPLE, encoding="utf-8") as f:
+            c = json.load(f)
+        pal = build.PALETTES["amber"]
+        # Circular cover_figure uses 68% inscribed-square pad so corners are not clipped
+        with unittest.mock.patch.object(visuals, "pick_figures", return_value=[{"file": "fig-p1-IM1.jpg", "page": 1}]):
+            self.assertIn("max-width: 68%", visuals.cover_figure(c, 540))
+            self.assertIn("max-width: 78%", visuals.cover_figure(c, 540, "40px"))
+        # H5 with 4 apps rotates nodes by 45deg so no link sits at 90deg over #h5-name
+        c4 = dict(c, apps=c["apps"][:4])
+        h5_html = build_ghi.h5(c4, pal, 6.0)
+        self.assertNotIn("top: 798px", h5_html)
+        # I3 chart reserves right margin for value labels
+        i3_html = build_ghi.i3(c, pal, 13.0)
+        self.assertIn("left: 1250px; top: 400px; width: 410px", i3_html)
+        # J3 long carrier starts far enough off-screen left
+        c_long = json.loads(json.dumps(c))
+        c_long["process"]["carrier"] = "아주긴재료이름여덟자"
+        j3_html = build_j.j3(c_long, pal, 10.0)
+        self.assertNotIn("x: -120", j3_html)
+        # F4 anatomy clips zoom inside rounded card
+        c_anat = json.loads(json.dumps(c))
+        c_anat["proof"] = {"kind": "anatomy", "figure": "fig.png", "parts": [{"n": "본체", "d": "설명", "ref": "10"}]}
+        self.assertIn("overflow: hidden", build_def.f4(c_anat, pal, 7.5))
+        # No CSS blur tweens remain in A, C, D, J builders
+        for html in (build.s1(c, pal), build.s2(c, pal), build.s3(c, pal), build.s7(c, pal),
+                     build_def.d1(c, pal, 6.5), build_j.j1(c, pal, 7.0)):
+            self.assertNotIn('filter: "blur(', html)
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ import build_def  # noqa: E402
 from build import contact, contact_label, disclaimer, holder_line, E, E_br, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
+from visuals import bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, particle_text, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
 
 def oneline(s):
@@ -191,6 +191,8 @@ def g4(c, pal, d):
     .blk {{ position: absolute; inset: 0; opacity: 0; }}
     .big {{ font-weight: 900; letter-spacing: -0.05em; line-height: 0.9; white-space: nowrap; }}
     .big small {{ font-size: 0.36em; color: {RED}; margin-left: 8px; letter-spacing: -0.02em; }}
+    .gdl {{ display: inline-block; margin-left: 16px; padding: 4px 14px; background: {RED}; color: #fff; font-size: 30px; font-weight: 800; letter-spacing: 0; vertical-align: 8px; }}
+    .gdl.same {{ background: #0e0e0e; }}
     .vb {{ position: absolute; bottom: 0; transform-origin: 50% 100%; background: rgba(14, 14, 14, 0.16); }}
     .vb.hi {{ background: {RED}; }}
     .vv {{ position: absolute; font-size: 36px; font-weight: 800; text-align: center; white-space: nowrap; }}
@@ -245,13 +247,15 @@ def g4(c, pal, d):
             right = (f'<div style="position: absolute; left: 1120px; top: 240px; width: 560px; height: 560px; border: 2px solid #0e0e0e; display: flex; align-items: center; justify-content: center">'
                      f'<div style="position: absolute; right: -2px; top: -2px; width: 90px; height: 90px; background: {RED}"></div>{icon(it.get("icon") or step_icon(it["l"], "chart"), 320, "#0e0e0e", 3)}</div>')
             js.append(draw(f"#g4-k{i} .ic", T[i] + 0.4))
+        dl = delta_text(it)
+        dl_html = f'<span class="gdl{" same" if dl == "동일" else ""}">{E(dl)}</span>' if dl else ""
         blocks += f"""
       <div class="blk" id="g4-k{i}">
         <div class="ar" style="position: absolute; right: -40px; top: 80px; font-size: 900px; font-weight: 900; line-height: 0.8; letter-spacing: -0.06em; color: #0e0e0e; opacity: 0.05; white-space: nowrap" data-layout-ignore>{E(ghost)}</div>
         <div style="position: absolute; left: 160px; top: 170px; width: 800px">
           <div class="lab"><span class="ar">03</span> — {E(pr.get("eyebrow", "PERFORMANCE"))}</div>
           <div class="big ar" style="margin-top: 40px; font-size: {fit(big + u, 250, 780)}px"><span id="g4-n{i}">{E(big)}</span><small>{E(u)}</small></div>
-          <div class="h" style="margin-top: 44px; font-size: 56px">{E(it["l"])}</div>
+          <div class="h" style="margin-top: 44px; font-size: {fit(it["l"] + (" " + dl if dl else ""), 56, 780)}px">{E(it["l"])}{dl_html}</div>
           <div class="sub" style="margin-top: 20px">{E_br(it.get("s", ""))}</div>
         </div>{right}</div>"""
         swap(js, "g4", i, T)
@@ -526,6 +530,8 @@ def h3(c, pal, d):
     .blk {{ position: absolute; inset: 0; opacity: 0; }}
     .big {{ font-weight: 800; letter-spacing: -0.045em; line-height: 1; white-space: nowrap; color: {ct}; }}
     .big small {{ font-size: 0.38em; margin-left: 6px; }}
+    .hdl {{ display: inline-block; margin-left: 14px; padding: 4px 18px; border-radius: 22px; background: {core}; color: #fff; font-size: 30px; font-weight: 800; letter-spacing: 0; vertical-align: 6px; }}
+    .hdl.same {{ background: #e2dbcd; color: #2b2722; }}
     .hb {{ margin: 0 0 44px; }}
     .hb .nm {{ font-size: 32px; font-weight: 700; display: flex; justify-content: space-between; white-space: nowrap; }}
     .hb .nm b {{ font-family: "Manrope", "Pretendard"; font-size: 38px; font-weight: 800; }}
@@ -571,12 +577,14 @@ def h3(c, pal, d):
             right = (f'<div style="position: absolute; left: 1100px; top: 210px; width: 600px; height: 600px; border-radius: 50%; background: {rgba(node, 0.16)}; display: flex; align-items: center; justify-content: center">'
                      f'<div class="card" style="width: 400px; height: 400px; border-radius: 50%; display: flex; align-items: center; justify-content: center">{icon(it.get("icon") or step_icon(it["l"], "chart"), 220, ct, 4)}</div></div>')
             js.append(draw(f"#h3-k{i} .ic", T[i] + 0.4))
+        dl = delta_text(it)
+        dl_html = f'<span class="hdl{" same" if dl == "동일" else ""}">{E(dl)}</span>' if dl else ""
         blocks += f"""
       <div class="blk" id="h3-k{i}">
         <div class="card" style="position: absolute; left: 120px; top: 180px; width: 800px; height: 680px; padding: 64px">
           <div class="eye"><span class="mr">{E(pr.get("eyebrow", "PERFORMANCE"))}</span></div>
           <div class="big mr" style="margin-top: 36px; font-size: {fit(big + u, 200, 672)}px"><span id="h3-n{i}">{E(big)}</span><small>{E(u)}</small></div>
-          <div class="h" style="margin-top: 36px; font-size: 54px">{E(it["l"])}</div>
+          <div class="h" style="margin-top: 36px; font-size: {fit(it["l"] + (" " + dl if dl else ""), 54, 672)}px">{E(it["l"])}{dl_html}</div>
           <div class="sub" style="margin-top: 18px">{E_br(it.get("s", ""))}</div></div>{right}</div>"""
         swap(js, "h3", i, T)
         js.append(count(f"h3-n{i}", big, T[i] + 0.3))
@@ -658,7 +666,7 @@ def h5(c, pal, d):
     apps = c["apps"][:5]
     k = len(apps)
     cx, cy = 960, 560
-    angles = [-90 + 360 / k * i for i in range(k)]
+    angles = [-135, -45, 45, 135] if k == 4 else [-90 + 360 / k * i for i in range(k)]
     pts, paths = radial(cx, cy, 560, 290, angles, 110, 0.14)
     links = "".join(f'<path class="lk" d="{p}" pathLength="1" />' for p in paths)
     nodes = ""
@@ -839,10 +847,12 @@ def i3(c, pal, d):
     .blk {{ position: absolute; inset: 0; opacity: 0; }}
     .big {{ font-family: "SrcSerif", "NotoSerifKR", serif; font-weight: 700; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }}
     .big small {{ font-size: 0.38em; margin-left: 6px; color: {NEWS_RED}; }}
+    .idl {{ display: inline-block; margin-left: 14px; padding: 4px 14px; border: 2px solid {NEWS_RED}; color: {NEWS_RED}; font-size: 28px; font-weight: 700; letter-spacing: 0; vertical-align: 6px; }}
+    .idl.same {{ border-color: #6b675e; color: #4d4d4d; }}
     .gl {{ position: absolute; top: 0; bottom: 0; width: 1px; background: #cfc9bb; }}
     .tk {{ position: absolute; top: -48px; width: 160px; margin-left: -80px; text-align: center; font-size: 30px; color: #555; }}
     .br {{ position: absolute; left: 0; height: 120px; }}
-    .br .lb {{ position: absolute; right: calc(100% + 24px); top: 0; height: 120px; width: 270px; display: flex; align-items: center; justify-content: flex-end; text-align: right; font-size: 30px; font-weight: 600; line-height: 1.3; }}
+    .br .lb {{ position: absolute; right: calc(100% + 24px); top: 0; height: 120px; width: 230px; display: flex; align-items: center; justify-content: flex-end; text-align: right; font-size: 30px; font-weight: 600; line-height: 1.3; }}
     .br .fl {{ position: absolute; left: 0; top: 34px; height: 52px; background: #a9a296; transform-origin: 0% 50%; }}
     .br.hi .fl {{ background: {NEWS_RED}; }}
     .br .lb .me {{ display: block; font-size: 30px; font-weight: 700; color: {NEWS_RED}; letter-spacing: 0.04em; }}  /* 본 특허: under the label, not after the value (ran off the right edge) */
@@ -875,7 +885,7 @@ def i3(c, pal, d):
         bars = fit_bars(it.get("bars"), 4)
         if bars:
             mx = bar_max(it, bars)
-            W = 470
+            W = 410
             grid = "".join(f'<div class="gl" style="left: {W * f:.0f}px"></div><div class="tk mono" style="left: {W * f:.0f}px">{t}</div>'
                            for f, t in zip((0, 0.5, 1), _ticks(mx)))
             rows = ""
@@ -889,17 +899,19 @@ def i3(c, pal, d):
             right = (f'<div style="position: absolute; left: 1000px; top: 200px; width: 800px">'
                      f'<div style="font-size: 30px; font-weight: 800">{E(it["l"])}</div>'
                      f'<div style="font-size: 30px; color: #555; margin-top: 4px">항목별 비교 · 명세서 수치</div></div>'
-                     f'<div style="position: absolute; left: 1290px; top: 400px; width: {W}px; height: {len(bars) * 130 - 10}px">{grid}{rows}</div>')
+                     f'<div style="position: absolute; left: 1250px; top: 400px; width: {W}px; height: {len(bars) * 130 - 10}px">{grid}{rows}</div>')
         else:
             right = (f'<div style="position: absolute; left: 1140px; top: 200px; width: 560px; height: 620px; background: #efeadf; border: 1px solid #d8d3c7; display: flex; align-items: center; justify-content: center">'
                      f'{icon(it.get("icon") or step_icon(it["l"], "chart"), 300, "#121212", 2.6)}</div>')
             js.append(draw(f"#i3-k{i} .ic", T[i] + 0.4))
+        dl = delta_text(it)
+        dl_html = f'<span class="idl mono{" same" if dl == "동일" else ""}">{E(dl)}</span>' if dl else ""
         blocks += f"""
       <div class="blk" id="i3-k{i}">
         <div style="position: absolute; left: 120px; top: 170px; width: 800px">
           <div class="kick">{E(pr.get("eyebrow", "PERFORMANCE"))} · {i + 1}/{len(items)}</div>
           <div class="big" style="margin-top: 36px; font-size: {fit(big + u, 210, 780)}px"><span id="i3-n{i}">{E(big)}</span><small>{E(u)}</small></div>
-          <div style="margin-top: 36px; font-size: 52px; font-weight: 800; letter-spacing: -0.03em">{E(it["l"])}</div>
+          <div style="margin-top: 36px; font-size: {fit(it["l"] + (" " + dl if dl else ""), 52, 780)}px; font-weight: 800; letter-spacing: -0.03em">{E(it["l"])}{dl_html}</div>
           <div class="dek" style="margin-top: 18px">{E_br(it.get("s", ""))}</div></div>
         <div style="position: absolute; left: 960px; top: 170px; width: 1px; height: 760px; background: #cfc9bb"></div>{right}</div>"""
         swap(js, "i3", i, T)

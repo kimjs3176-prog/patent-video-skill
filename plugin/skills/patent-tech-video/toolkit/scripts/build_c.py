@@ -14,7 +14,7 @@ import gsapjs  # noqa: E402
 from build import clear_scenes, contact, contact_label, disclaimer, holder_line, E, E_br, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
-from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
+from visuals import bar_max, delta_text, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
 
 W, H = 1080, 1920
 DARK, PAPER = "#0d0d12", "#f3efe6"
@@ -68,8 +68,8 @@ def words(text, cls="w"):
 
 
 def slam(sel, t, stagger=0.09):
-    return (f'    tl.fromTo("{sel}", {{ opacity: 0, scale: 1.45, filter: "blur(10px)" }}, '
-            f'{{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.32, ease: "expo.out", stagger: {stagger} }}, {t:.2f});')
+    return (f'    tl.fromTo("{sel}", {{ opacity: 0, scale: 1.45 }}, '
+            f'{{ opacity: 1, scale: 1, duration: 0.32, ease: "expo.out", stagger: {stagger} }}, {t:.2f});')
 
 
 def _later(i):
@@ -212,17 +212,20 @@ def c4(c, pal, d):
                          f'<div class="trk" style="background: {track}"><div class="fill" id="c4-f{i}-{j}" style="background: {band_bg}"></div></div></div>')
                 js.append(f'    tl.fromTo("#c4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 0.6, ease: "expo.out" }}, {bar_at(T[i] + 0.5, j, bars):.2f});')
         num = re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", it["big"].replace(",", ""))
+        dl = delta_text(it)
+        dl_html = f'<span class="c4-dl" style="background: {fg}; color: {bg}">{E(dl)}</span>' if dl else ""
         divs.append(f"""
       <div class="beat" id="c4-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
         <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.16em">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
         <div class="k pop" style="top: 330px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 330, 940)}px; line-height: 1; white-space: nowrap"><span id="c4-n{i}">{E(it["big"])}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
-        <div class="k pop" style="top: 710px; font-size: {fit(it["l"], 88, 936)}px">{E(it["l"])}</div>
+        <div class="k pop" style="top: 710px; font-size: {fit(it["l"] + (" " + dl if dl else ""), 88, 936)}px">{E(it["l"])}{dl_html}</div>
         <div class="k pop" style="top: 836px; font-size: {fit_lines(it.get("s"), 48, 926)}px; font-weight: 700; line-height: 1.4">{E_br(it.get("s", ""))}</div>
         <div style="position: absolute; left: 72px; right: 72px; top: 1050px; height: 620px">{rows}</div>
       </div>""")
         if num:
             count_js.append(build_count(f"#c4-n{i}", it["big"], T[i] + 0.15, 0.9, "expo.out"))
-    extra = """    .band { position: absolute; left: 0; right: 0; height: 130px; }
+    extra = """    .c4-dl { display: inline-block; margin-left: 18px; padding: 6px 20px; font-size: 38px; font-weight: 900; letter-spacing: 0; vertical-align: 12px; }
+    .band { position: absolute; left: 0; right: 0; height: 130px; }
     .band span { position: absolute; left: 0; top: 0; line-height: 60px; font-weight: 800; white-space: nowrap; }
     .band em { position: absolute; right: 0; top: 0; font-style: normal; font-size: 50px; line-height: 60px; font-weight: 900; }
     .band .trk { position: absolute; left: 0; right: 0; top: 72px; height: 56px; }

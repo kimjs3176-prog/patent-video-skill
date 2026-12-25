@@ -102,12 +102,14 @@ def temp_profile(sid, steps, xs, top, h, times, line, band, dot="#ffffff", capti
     return html, js
 
 
-def cover_figure(c, size, radius="50%", pad=0.78):
+def cover_figure(c, size, radius="50%", pad=None):
     """The specification's front-page drawing on a white plate (the patent's own picture for a cover), or None."""
     from build import E
     figs = pick_figures(c, 1)
     if not figs:
         return None
+    if pad is None:
+        pad = 0.68 if radius == "50%" else 0.78  # 0.68 fits inside a circle's inscribed square (1/sqrt(2) ≈ 0.707)
     return (f'<div class="cover-fig" style="width: {size}px; height: {size}px; border-radius: {radius}; background: #fff; display: flex; align-items: center; '
             f'justify-content: center; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.35)"><img src="assets/fig/{E(figs[0]["file"])}" alt="대표 도면" '
             f'style="max-width: {pad * 100:.0f}%; max-height: {pad * 100:.0f}%; object-fit: contain" /></div>')

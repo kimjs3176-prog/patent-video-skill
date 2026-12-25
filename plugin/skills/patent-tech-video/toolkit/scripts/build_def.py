@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
 from build import clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, E_br, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
+from visuals import bar_max, delta_text, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
 FONT = """    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
@@ -192,7 +192,7 @@ def d1(c, pal, d):
     .gname {{ color: {a1}; font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: 0.02em; }}"""
     js = "\n".join(['    tl.fromTo("#d1-art", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1.2, ease: "expo.out" }, 0);', '    tl.fromTo("#d1-art .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 2.2, ease: "power2.inOut", stagger: 0.12 }, 0.2);',
                     '    tl.fromTo("#d1-art", { scale: 1.08 }, { scale: 1, duration: 6.5, ease: "none" }, 0);',
-                    up("#d1-e", 0.3), '    tl.fromTo("#d1-t", { opacity: 0.35, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)", duration: 1.2, ease: "expo.out" }, 0.1);', up("#d1-b", 1.6), up("#d1-chips .chip", 2.2, 0.15)])
+                    up("#d1-e", 0.3), '    tl.fromTo("#d1-t", { opacity: 0.35, y: 20 }, { opacity: 1, y: 0, duration: 1.0, ease: "expo.out" }, 0.1);', up("#d1-b", 1.6), up("#d1-chips .chip", 2.2, 0.15)])
     return scene("d1", 1920, 1080, css, body, js, "dark", enter=False)
 
 
@@ -312,12 +312,16 @@ def d4(c, pal, d):
                    for j, br in enumerate(bars[:4])]
         else:
             right = f'<div class="card" style="position: absolute; left: 1080px; top: 250px; width: 600px; height: 560px; display: flex; align-items: center; justify-content: center">{icon(it.get("icon") or step_icon(it["l"], "chart"), 320, "url(#d4-lg)", 3)}</div>'
+        dl = delta_text(it)
+        dl_html = f'<span class="dl{" same" if dl == "동일" else ""}" id="d4-dl{i}">{E(dl)}</span>' if dl else ""
+        if dl:
+            js.append(f'    tl.fromTo("#d4-dl{i}", {{ opacity: 0, scale: 0.5 }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }}, {T[i] + 1.3:.2f});')
         blocks += f"""
       <div class="blk" id="d4-k{i}">
         <div style="position: absolute; left: 160px; top: 310px; width: 760px">
           <div class="eye">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
           <div class="bigstat gr" style="margin-top: 18px; font-size: {fit(big + it.get("u", ""), 150, 700)}px"><span id="d4-n{i}">{E(big)}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
-          <div class="h" style="margin-top: 26px; font-size: 64px">{E(it["l"])}</div>
+          <div class="h" style="margin-top: 26px; font-size: {fit(it["l"] + (" " + dl if dl else ""), 64, 760)}px">{E(it["l"])}{dl_html}</div>
           <div class="sub" style="margin-top: 22px">{E_br(it.get("s", ""))}</div>
         </div>{right}</div>"""
         if i > 0:
@@ -326,7 +330,7 @@ def d4(c, pal, d):
         js.append(count(f"d4-n{i}", big, T[i] + 0.3))
         js.append(f'    tl.fromTo("#d4-k{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut" }}, {T[i] + 0.4:.2f});' if not bars else "")
     body = f"""{grad_defs("d4-lg", darken(a1, 0.3), darken(a3, 0.2))}{blocks}<div class="foot2">{E(c.get("source", ""))}</div>"""
-    css += "\n    .blk { position: absolute; inset: 0; opacity: 0; }"
+    css += f'\n    .blk {{ position: absolute; inset: 0; opacity: 0; }}\n    .dl {{ display: inline-block; margin-left: 16px; padding: 4px 18px; border-radius: 24px; background: {darken(a2, 0.32)}; color: #fff; font-size: 32px; font-weight: 800; letter-spacing: 0; vertical-align: middle; }}\n    .dl.same {{ background: #e3e8e1; color: #13261c; }}'
     return scene("d4", 1920, 1080, css, body, "\n".join(x for x in js if x), "light")
 
 
@@ -525,7 +529,7 @@ def f4(c, pal, d):
         pn = (len(pr["parts"][:6]) + 1) // 2
         body = f"""
       <div class="t" id="f4-t" style="top: 230px; font-size: {fit(plain(pr.get("title", "핵심 |구성")), 84, 920)}px">{grad_text(pr.get("title", "핵심 |구성"), "acc")}</div>
-      <div class="card" id="f4-c" style="top: 410px; height: {820 + pn * 104 + 50}px">
+      <div class="card" id="f4-c" style="top: 410px; height: {820 + pn * 104 + 50}px; overflow: hidden">
         <img id="f4-img" src="assets/fig/{E(pr["figure"])}" alt="{E(pr.get("figcap", "도면"))}" style="position: absolute; left: 40px; top: 40px; width: 820px; height: 740px; object-fit: contain" />{fm_html}
         <div style="position: absolute; left: 50px; right: 40px; top: 820px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px">{parts}</div></div>"""
         css = f_css(pal) + f"""
@@ -535,33 +539,49 @@ def f4(c, pal, d):
                         up(".pr", 1.0, 0.45, 0.5, 20)])
         js = js + "\n" + "\n".join(fm_js)
         return scene("f4", 1080, 1920, css, body, js, "dep")
-    it = pr["items"][0]
-    bars = fit_bars(it.get("bars"), 4)
-    rows = ""
-    js = []
-    if bars:
-        mx = bar_max(it, bars)
-        cols = [darken(b, 0.2), darken(cc, 0.15), darken(a, 0.25), "#9aa0a6"]
-        for j, br in enumerate(bars[:4]):
-            rows += (f'<div class="sr"><span style="font-size: {fit(br["l"], 40, 560)}px">{E(br["l"])}</span><em>{E(br.get("t", ""))}</em><div class="tr"><i id="f4-f{j}" style="background: {cols[0] if br.get("hi") else "#b8bcc2"}"></i></div></div>')
-            js.append(f'    tl.fromTo("#f4-f{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 1, ease: "expo.out" }}, {bar_at(1.6, j, bars):.2f});')
-    big = it["big"]
-    body = f"""
-      <div class="t" id="f4-t" style="top: 240px; font-size: {fit(it["l"], 96, 920)}px">{E(it["l"])}</div>
-      <div class="card" id="f4-c" style="top: 430px; padding: 60px 60px 54px">
-        <div>
-          <div id="f4-badge" style="height: 340px; padding: 0 30px; border-radius: 48px; background: {darken(b, 0.25)}; color: #fff; display: flex; align-items: center; justify-content: center; font-family: Outfit, Pretendard; font-weight: 800; font-size: {fit(big + it.get("u", ""), 220, 680)}px; white-space: nowrap"><span id="f4-n">{E(big)}</span><span style="font-size: 0.45em">{E(it.get("u", ""))}</span></div>
-          <div style="margin-top: 36px; font-size: {fit_lines(it.get("s"), 42, 770)}px; font-weight: 600; color: #55555a; line-height: 1.45; text-align: center">{E_br(it.get("s", ""))}</div></div>
-        <div style="margin-top: 40px">{rows}</div>
-        <div style="margin-top: 44px; font-size: 30px; color: #6e6e73">{E(c.get("source", ""))}</div></div>"""
+    items = pr["items"][:3]
+    k = len(items)
+    span = (d - 0.6) / k
+    T = [round(0.35 + i * span, 2) for i in range(k)]
+    cols = [darken(b, 0.2), darken(cc, 0.15), darken(a, 0.25), "#9aa0a6"]
+    blocks, js = "", []
+    for i, it in enumerate(items):
+        bars = fit_bars(it.get("bars"), 4)
+        rows = ""
+        if bars:
+            mx = bar_max(it, bars)
+            for j, br in enumerate(bars[:4]):
+                rows += (f'<div class="sr"><span style="font-size: {fit(br["l"], 40, 560)}px">{E(br["l"])}</span><em>{E(br.get("t", ""))}</em><div class="tr"><i id="f4-f{i}-{j}" style="background: {cols[0] if br.get("hi") else "#b8bcc2"}"></i></div></div>')
+                js.append(f'    tl.fromTo("#f4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.01, min(1, br["v"] / mx)):.4f}, duration: 0.85, ease: "expo.out" }}, {bar_at(T[i] + 0.65, j, bars):.2f});')
+        else:
+            rows = f'<div style="display: flex; justify-content: center; margin: 24px 0">{icon(it.get("icon") or step_icon(it["l"], "chart"), 240, darken(b, 0.28), 4)}</div>'
+        big = it["big"]
+        dl = delta_text(it)
+        dl_html = f'<div class="fdl{" same" if dl == "동일" else ""}">{E(dl)}</div>' if dl else ""
+        blocks += f"""
+      <div class="f4-it" id="f4-i{i}">
+        <div class="t" style="top: 240px; font-size: {fit(it["l"], 96, 920)}px">{E(it["l"])}</div>
+        <div class="card" style="top: 430px; padding: 54px 60px 50px">
+          <div>
+            <div class="f4-badge" style="height: 320px; padding: 0 30px; border-radius: 48px; background: {darken(b, 0.25)}; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+              <div style="font-family: Outfit, Pretendard; font-weight: 800; font-size: {fit(big + it.get("u", ""), 210, 680)}px; line-height: 1; white-space: nowrap"><span id="f4-n{i}">{E(big)}</span><span style="font-size: 0.45em">{E(it.get("u", ""))}</span></div>{dl_html}</div>
+            <div style="margin-top: 32px; font-size: {fit_lines(it.get("s"), 42, 770)}px; font-weight: 600; color: #55555a; line-height: 1.45; text-align: center">{E_br(it.get("s", ""))}</div></div>
+          <div style="margin-top: 36px">{rows}</div>
+          <div style="margin-top: 40px; font-size: 30px; color: #6e6e73">{E(c.get("source", ""))}</div></div></div>"""
+        if i > 0:
+            js.append(f'    tl.to("#f4-i{i - 1}", {{ opacity: 0, x: -50, duration: 0.3, ease: "power2.in" }}, {T[i] - 0.3:.2f});')
+        js.append(f'    tl.fromTo("#f4-i{i}", {{ opacity: 0, y: 24 }}, {{ opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }}, {T[i]:.2f});')
+        js.append(count(f"f4-n{i}", big, T[i] + 0.2, 0.9))
     css = f_css(pal) + """
-    .sr { display: grid; grid-template-columns: 1fr auto; align-items: end; row-gap: 12px; margin: 36px 0; }
+    .f4-it { position: absolute; inset: 0; opacity: 0; }
+    .fdl { display: inline-block; padding: 6px 22px; border-radius: 22px; background: rgba(255, 255, 255, 0.2); color: #fff; font-size: 34px; font-weight: 800; }
+    .fdl.same { background: rgba(0, 0, 0, 0.22); }
+    .sr { display: grid; grid-template-columns: 1fr auto; align-items: end; row-gap: 12px; margin: 32px 0; }
     .sr span { font-weight: 700; white-space: nowrap; }
     .sr .tr { grid-column: 1 / -1; height: 38px; border-radius: 19px; background: #ececf0; overflow: hidden; position: relative; }
     .sr .tr i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 19px; transform-origin: 0% 50%; transform: scaleX(0); }
     .sr em { font-style: normal; font-size: 46px; font-weight: 800; text-align: right; white-space: nowrap; }"""
-    js = [up("#f4-t", 0.3), pop("#f4-c", 0.6), count("f4-n", big, 0.9, 1.2)] + js + ['    tl.to("#f4-c", { y: -12, duration: 6.5, ease: "none" }, 1);']
-    return scene("f4", 1080, 1920, css, body, "\n".join(x for x in js if x), "dep")
+    return scene("f4", 1080, 1920, css, blocks, "\n".join(x for x in js if x), "dep")
 
 
 def ff(c, pal, d):

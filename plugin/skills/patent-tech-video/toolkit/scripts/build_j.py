@@ -106,7 +106,7 @@ def j1(c, pal, d):
     js = [cam(p, d, 1.06, 1.0)] + amb(0, d)
     js += [illust.pop(f"#{p}-sub", so, 0.5, 0.8, "back.out(1.5)", 0.4)] + srig(1.3, d - 1.3)
     js += [illust.pop(f"#{p}-per", act.origin, 0.9, 0.7, "back.out(1.6)", 0.4)] + act.idle(1.6, d - 1.6) + act.wave(2.0, 3)
-    js += ['    tl.fromTo("#j1-t", { opacity: 0.35, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 1.0, ease: "expo.out" }, 0);',
+    js += ['    tl.fromTo("#j1-t", { opacity: 0.35, y: 18 }, { opacity: 1, y: 0, duration: 0.9, ease: "expo.out" }, 0);',
            up(f"#{p}-e", 0.3), up(f"#{p}-b", 1.0), up(f"#{p}-chips .ch", 1.5, 0.15)]
     # a beat after the wave: the subject shows off (sparkles, a squash) and the name chip nods
     for q, (dx, dy) in enumerate(SPK):
@@ -189,7 +189,7 @@ def j3(c, pal, d):
         post = "#b98557"
     posts = "".join(f'<rect x="{x - 7:.0f}" y="728" width="14" height="{ry - 30 - 728}" rx="6" fill="{post}"/>' for x in cx)
     carrier = c["process"].get("carrier", "")
-    lab = ""
+    lab, lw = "", 0
     if carrier:
         lw = 30 * len(carrier) * 0.95 + 44
         # under the token, clear of the step cards above it (the token hops when it moves on)
@@ -205,7 +205,7 @@ def j3(c, pal, d):
                   f'<div class="nm" style="font-size: {tt}px">{even_wrap(st["n"], tt, w - 40)}</div>'
                   + (f'<div class="bg" style="font-size: {bs}px">{E(st["big"]) or "&nbsp;"}<small>{E(st.get("u", ""))}</small></div>' if any(x["big"] for x in steps) else "") +
                   f'<div class="ds">{E(st["d"])}</div></div>')
-    body = stage(p, wsvg + haze_svg(0.32) + road + posts + tok) + title(p, "기술 핵심", grad_text(c["process"]["title"], "ac"), 60) + cards
+    body = stage(p, wsvg + haze_svg(0.32) + road + posts + tok) + title(p, "기술 핵심", grad_text(c["process"]["title"], "ac"), fit(plain(c["process"]["title"]), 60, 1500)) + cards
     css = f"""
     .sc {{ position: absolute; top: 312px; height: 416px; padding: 28px 18px; text-align: center; border: 4px solid rgba(255, 255, 255, 0); }}
     .sw {{ position: absolute; top: 312px; height: 416px; border-radius: 30px; background: rgba(255, 252, 245, 0.42); border: 3px dashed rgba(255, 255, 255, 0.95); }}
@@ -218,8 +218,9 @@ def j3(c, pal, d):
     T = [1.0 + i * (d - 2.2) / max(1, n - 1 + 0.4) for i in range(n)]
     js = [cam(p, d, 1.0, 1.02)] + amb(0, d) + [up(f"#{p}-tc", 0.2, 0, 0.9, 30)]
     js.append(f'    tl.fromTo("#{p}-belt", {{ strokeDashoffset: 0 }}, {{ strokeDashoffset: {-80 * int(d * 2)}, duration: {d:.2f}, ease: "none" }}, 0);' if indoor else "")
-    js.append(f'    gsap.set("#{p}-tk", {{ x: -120 }});')
-    js.append(f'    tl.fromTo("#{p}-tk", {{ x: -120 }}, {{ x: {cx[0]:.0f}, duration: 0.8, ease: "power2.out" }}, {T[0] - 0.8:.2f});')
+    start_x = -max(120, int(lw / 2 + 24))
+    js.append(f'    gsap.set("#{p}-tk", {{ x: {start_x} }});')
+    js.append(f'    tl.fromTo("#{p}-tk", {{ x: {start_x} }}, {{ x: {cx[0]:.0f}, duration: 0.8, ease: "power2.out" }}, {T[0] - 0.8:.2f});')
     for i in range(n):
         t = T[i]
         if i:

@@ -1094,7 +1094,7 @@ def plan(c, slots):
     return texts, section_of, shorts, extra, merged
 
 
-ONE_ITEM_PROOF = {"f4"}  # F's proof scene draws proof.items[0] alone (an anatomy proof has no extra line to drop)
+ONE_ITEM_PROOF = set()  # scenes that draw proof.items[0] alone (all templates now show items[:3])
 READ_CPS = 9.0  # captions without a voice: at most this many letters (spaces aside) per second on screen
 
 

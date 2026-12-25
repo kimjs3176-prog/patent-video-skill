@@ -27,7 +27,7 @@ import sigcheck  # noqa: E402
 import build as A  # noqa: E402
 from build import E, PALETTES, ROOT, fit, gtext, rgba  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import _dims, add_transitions, copy_figures, step_icon  # noqa: E402
+from visuals import _dims, add_transitions, copy_figures, fig_drawing, step_icon  # noqa: E402
 import stage_art as _art  # noqa: E402  (more stage illustrations)
 from sigcheck import HEX  # noqa: E402
 
@@ -546,7 +546,11 @@ def l_parts(c, pal, d):
     a, b, cc = pal
     sg = c["signature"]
     co = sg["callouts"]
-    pl, m = plate(c, sg["figure"], "lp", 120, 230, 840, 760)
+    rect, m = figure_box(c, sg["figure"], 120, 230, 840, 760)
+    ix, iy, iw, ih = rect
+    pl = (f'<div class="fp" id="lp-plate" style="left: 120px; top: 230px; width: 840px; height: 760px"></div>'
+          f'<img id="lp-img" src="assets/fig/{E(sg["figure"])}" alt="명세서 도면" style="position: absolute; left: {ix:.0f}px; top: {iy:.0f}px; width: {iw:.0f}px; height: {ih:.0f}px" />')
+    draw_html, draw_js = fig_drawing(c, {"figure": sg["figure"]}, "lp", ix, iy, iw, ih, 1.1)
     n = len(co)
     rows, dots, lines, pings = "", "", "", []
     top0 = 560 - n * 124 / 2 + 60
@@ -564,13 +568,18 @@ def l_parts(c, pal, d):
     body = heading("lp", "ANATOMY", sg.get("parts_title") or f'{c["sub"]}의 |구성',
                    f"left: 900px; top: -300px; background: radial-gradient(circle, {rgba(b, 0.28)} 0%, rgba(0,0,0,0) 65%)") + f"""
       {pl}
+      {draw_html}
       {sc_html}
       <svg width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore>{lines}</svg>
       {dots}{rows}
-      <div class="cap" style="left: 140px; top: 1004px">{E(sg.get("figcap", ""))} · 부호는 도면 번호</div>"""
+      <div class="cap" style="left: 140px; top: 980px">{E(sg.get("figcap", ""))} · 부호는 도면 번호</div>"""
     step = (d - 2.2) / n
-    js = ['    tl.fromTo(["#lp-plate", "#lp-img"], { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8, ease: "expo.out" }, 0.3);',
-          f'    tl.fromTo("#lp-img", {{ scale: 1.04 }}, {{ scale: 1, duration: {d - 0.5:.1f}, ease: "power1.out" }}, 0.3);', *sc_js]
+    js = ['    tl.fromTo("#lp-plate", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8, ease: "expo.out" }, 0.3);']
+    if draw_js:
+        js += draw_js + [f'    tl.fromTo("#lp-img", {{ scale: 1.04 }}, {{ scale: 1, duration: {d - 0.5:.1f}, ease: "power1.out" }}, 0.3);']
+    else:
+        js += ['    tl.fromTo("#lp-img", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8, ease: "expo.out" }, 0.3);',
+               f'    tl.fromTo("#lp-img", {{ scale: 1.04 }}, {{ scale: 1, duration: {d - 0.5:.1f}, ease: "power1.out" }}, 0.3);', *sc_js]
     for i in range(n):
         t = 1.1 + i * step
         js += [f'    tl.fromTo("#lp-d{i}", {{ scale: 0 }}, {{ scale: 1, duration: 0.5, ease: "back.out(1.7)" }}, {t:.2f});', pings[i](t + 0.2),
@@ -865,7 +874,7 @@ def q_primers(c, pal, d):
       <div id="qs-cnt" style="position: absolute; right: 160px; top: 120px; text-align: right"><div class="grad" style="font-size: 96px; font-weight: 800; line-height: 1"><span id="qs-n">0</span>/{len(lay)}</div>
         <div style="font-size: 28px; color: #a8a8bc">인식 부위</div></div>
       {rows}
-      <div class="cap" style="position: absolute; left: 160px; top: 1010px; font-size: 28px; color: #8e8ea3">{E(sg.get("primers_cap", ""))}</div>"""
+      <div class="cap" style="position: absolute; left: 160px; top: 980px; font-size: 28px; color: #8e8ea3">{E(sg.get("primers_cap", ""))}</div>"""
     css = MONO + """
     .rg { position: absolute; height: 48px; border-radius: 10px; border: 2px dashed rgba(255,255,255,0.28); display: flex; align-items: center; justify-content: center; }
     .rg span { font-size: 28px; font-weight: 800; color: #8e8ea3; }
