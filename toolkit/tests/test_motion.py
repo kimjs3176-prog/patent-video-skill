@@ -259,6 +259,18 @@ class VoiceByResult(unittest.TestCase):
                 got = narration.by_result(d, "d3-process.html", 10.0, 10.6, 18.0, "먼저 촬영합니다. 이어서 분석합니다. 마지막으로 안내합니다.", c, "v")
         self.assertEqual([round(p[0], 1) for p in got], [10.7, 13.1, 15.5])
 
+    def test_a_line_about_the_first_result_keeps_it_on_screen(self):  # 95% was said over the next result's 88%
+        def starts(line):
+            c = v.clean_steps({"proof": {"items": [{"big": "95", "u": "%", "l": "수집량"}, {"big": "88", "u": "%", "l": "경사각 80°"}, {"big": "3", "l": "단계"}]},
+                               "narration": {"proof": line}})
+            return build.reading_starts(0.4, 11.4, c["proof"]["items"])
+        even = starts(None)
+        held = starts("수직 벽에서는 30%만 모였습니다. 경사각 40°에서는 95%가 모입니다.")
+        self.assertGreater(held[1], even[1] + 2)
+        self.assertGreaterEqual(min(b - a for a, b in zip(held[1:], held[2:] + [11.8])), 2.5)
+        self.assertEqual(starts("소비자 75명 평가에서 점수가 비교예보다 높았습니다."), even)  # a line about all of them
+        self.assertEqual(starts("수집량은 95%입니다. 경사각 80°에서도 88%입니다."), even)  # told one by one
+
     def test_too_long_for_its_result_is_voiced_whole(self):
         self.assertIsNone(self.voiced(7.0))
 

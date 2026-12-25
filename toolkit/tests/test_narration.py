@@ -13,6 +13,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from narration import changed, josa, on_beats, on_steps, sentences, speak, spoken  # noqa: E402
 
 SPEAK = [
+    ("2.5 kg/두/일", "하루 마리당 2.5 킬로그램."),
+    ("0.5회/분", "분당 0.5회."),
+    ("1~2회/시간", "시간당 1에서 2회."),
+    ("0.5 m/sec", "초당 0.5 미터."),
+    ("질소 5.2 kg N/10a", "질소 10아르당 5.2 킬로그램."),
+    ("1:1,000 희석액", "1 대 1,000 희석액."),
+    ("1/5,000a 포트", "5,000분의 1 아르 포트."),
+    ("30a 규모", "30아르 규모."),
+    ("3-4월 파종", "3에서 4월 파종."),
     # units and figures
     ("25℃", "25도."),
     ("1,000 rpm", "1,000 알피엠."),
