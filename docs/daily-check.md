@@ -141,7 +141,7 @@
 | 날짜 | 이름·주소 | 라이선스 | 결정 | 이유 |
 |---|---|---|---|---|
 | 2026-12-26 (새벽) | HyperFrames 0.10.72 | Apache-2.0 | 보류 | 12-25 하루에 0.10.70~72가 나옴. 하루 이상 새 버전이 없을 때 시험 |
-| 2026-12-26 (새벽) | labelkeep (github.com/moire-luy/labelkeep) | MIT | 거절 | 작품 캡션에서 크기·가격 표기가 줄 끝에서 갈라지지 않게 묶는 웹용 JS. 대상이 작품 크기·에디션·가격뿐이고, 숫자와 단위 묶기는 `nobr`가 이미 함 |
+| 2026-12-26 (새벽) | labelkeep (github.com/moire-luy/labelkeep) | MIT | 거절 | 작품 캡션에서 크기·가격 표기가 줄 끝에서 갈라지지 않게 묶는 웹용 JS. 대상이 작품 크기·에디션·가격뿐임. 띄어 쓴 단위(`72.7 × 60.6 cm`)를 한 줄로 묶는 기능은 이 스킬에도 없음: 남은 과제로 둠(README만 읽음) |
 | 2026-12-26 (새벽) | kinetic-launch-video-studio-skill (github.com/0xashiQQ/kinetic-launch-video-studio-skill) | MIT(README 표기) | 거절 | HyperFrames·GSAP 제품 출시 영상 스킬. 박자에 맞춘 빠른 컷과 효과음, 실제 앱 화면이 전제라 기술 소개 영상과 맞지 않음 |
 | 2026-12-25 (오후) | HyperFrames 0.10.70 | Apache-2.0 | 보류 | 12-25 00:16(UTC)에 또 새 버전. 하루 이상 새 버전이 없을 때 시험 |
 | 2026-12-25 (오후) | korean-tts-skill (github.com/ko9ma7/korean-tts-skill) | MIT | 거절 | 원고를 자막과 TTS 대본으로 나누는 지침과 검사 스크립트(v0.1). speak()와 정답표가 같은 일을 자동으로 하고 단위 규칙이 더 많음 |
