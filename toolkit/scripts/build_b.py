@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
+from build import clear_scenes, contact, contact_label, disclaimer, holder_line, E, E_br, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
 
@@ -229,7 +229,7 @@ def b4(c, pal, d):
         else:
             rows = f'<div style="position: absolute; left: 280px; top: 800px">{icon(it.get("icon") or step_icon(it["l"], "chart"), 400, "url(#b4-lg)", 4)}</div>'
         blocks += (f'<div class="b4-it" id="b4-i{i}"><div class="big" style="font-size: {fit(big, 210, 840)}px">{E(it["big"])}<small>{E(it.get("u", ""))}</small></div>'
-                   f'<div class="l" style="font-size: {fit(it["l"], 66, 830)}px">{E(it["l"])}</div><div class="s" style="font-size: {fit_lines(it.get("s"), 40, 830)}px">{it.get("s", "")}</div>{rows}</div>')
+                   f'<div class="l" style="font-size: {fit(it["l"], 66, 830)}px">{E(it["l"])}</div><div class="s" style="font-size: {fit_lines(it.get("s"), 40, 830)}px">{E_br(it.get("s", ""))}</div>{rows}</div>')
         if i > 0:
             js.append(f'tl.to("#b4-i{i - 1}", {{ opacity: 0, x: -60, duration: 0.3, ease: "power2.in" }}, {T[i] - 0.3:.2f});')
         js.append(f'tl.fromTo("#b4-i{i}", {{ opacity: 0, x: 60 }}, {{ opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }}, {T[i]:.2f});')

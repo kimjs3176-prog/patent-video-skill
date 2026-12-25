@@ -92,6 +92,18 @@ class StoryTest(unittest.TestCase):
         self.assertTrue(storycheck.check({"appno": "1"}))
         self.assertTrue(storycheck.check({"process": 3, "features": [], "proof": None}))
 
+    def test_chemical_commas_and_korean_percent_claims(self):
+        self.assertEqual(storycheck.numbers("2,4-D 처리와 1,2,3단계, 총 1,200원"), ["2", "4", "1", "2", "3", "1200"])
+        c = load("137-1020190145266.json")
+        c["narration"]["proof"] = "쓴맛이 25퍼센트 감소했습니다."
+        with tempfile.TemporaryDirectory() as root:
+            d = os.path.join(root, "data", "patents", c["appno"])
+            os.makedirs(d)
+            with open(os.path.join(d, "fulltext.txt"), "w", encoding="utf-8") as f:
+                f.write("쓴맛이 25% 감소하였으며 2,4-D 조건에서 확인하였다.")
+            found = storycheck.check(c, root)
+            self.assertFalse(any("25퍼센트" in m for _, m in levels(found, "오류")))
+
 
 if __name__ == "__main__":
     unittest.main()

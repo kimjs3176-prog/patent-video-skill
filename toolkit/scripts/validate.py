@@ -67,10 +67,11 @@ def _check(path, template, warn):
         return [f"JSON 오류: {e}"]
 
     # a null or a number where the builders expect text passes the length checks below (they read None as "") but
-    # crashes every build: only narration lines may be null (a scene left without a caption, CONTENT_SPEC)
+    # crashes every build: only narration lines may be null (a scene left without a caption, CONTENT_SPEC), and a Ct
+    # that was not detected (sigcheck: signature.result.<sensitivity|specificity>[i].ct is a number or null)
     def nulls(x, at):
         if x is None:
-            if not re.search(r"(^|\.)narration\.", at):
+            if not re.search(r"(^|\.)narration\.", at) and not re.fullmatch(r"signature\.result\.\w+\[\d+\]\.ct", at):
                 errs.append(f"{at}: null 대신 빈 문자열 \"\" 또는 필드 삭제")
         elif isinstance(x, dict):
             for k, v in x.items():

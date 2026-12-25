@@ -17,7 +17,7 @@ def _mill(a, b, cc):
     dust = "".join(f'<circle class="md" cx="{256 + (i % 5) * 12}" cy="262" r="{3 + i % 2}" fill="#f3e9d2" opacity="0" />' for i in range(10))
     return (f'<path d="M190 100 L370 100 L310 180 L250 180 Z" {V} />{grains}{rollers}{dust}'
             f'<path d="M150 410 L410 410" stroke="rgba(255,255,255,0.4)" stroke-width="5" stroke-linecap="round" />'
-            f'<path id="mh" class="mh" d="M170 408 Q280 300 390 408 Z" fill="#f3e9d2" stroke="{a}" stroke-width="2" />')
+            f'<path class="mh" d="M170 408 Q280 300 390 408 Z" fill="#f3e9d2" stroke="{a}" stroke-width="2" />')
 
 
 def _mill_js(i, t):

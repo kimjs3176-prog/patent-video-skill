@@ -16,11 +16,17 @@ REPO = os.path.dirname(HERE)
 PLUGIN = os.path.join(REPO, "plugin")
 DEST = os.path.join(PLUGIN, "skills", "patent-tech-video", "toolkit")
 PARTS = ("scripts", "assets", "skills", "requirements.txt")
+# Local-only files, gitignored: the Korean fonts fetch_fonts.py downloads (each over the plugin's 5 MiB per-file limit)
+# and assets/sfx/ (sound effects that may not be redistributed). A checkout used as the skill has them; the plugin must not.
+LOCAL_ONLY = ("assets/fonts/NotoSansKR-VF.ttf", "assets/fonts_serif/NotoSerifKR-VF.ttf")
 
 
 def wanted(rel):
-    parts = rel.replace("\\", "/").split("/")
-    return "__pycache__" not in parts and not rel.endswith((".pyc", ".bak"))
+    rel = rel.replace("\\", "/")
+    parts = rel.split("/")
+    if "__pycache__" in parts or rel.endswith((".pyc", ".bak", ".part")):
+        return False
+    return "/".join(parts[:2]) != "assets/sfx" and rel not in LOCAL_ONLY
 
 
 def sources():
@@ -58,11 +64,17 @@ def zip_plugin(outdir):
             dirs[:] = [d for d in dirs if d != "__pycache__"]
             for f in files:
                 full = os.path.join(root, f)
+                inside = os.path.relpath(full, DEST)
+                if os.path.abspath(full) == os.path.abspath(path) or (not inside.startswith("..") and not wanted(inside)):
+                    continue
                 z.write(full, os.path.relpath(full, PLUGIN))
     print("wrote", path)
 
 
 if __name__ == "__main__":
+    i = sys.argv.index("--zip") if "--zip" in sys.argv else None
+    if i is not None and i + 1 >= len(sys.argv):
+        sys.exit("usage: bundle_plugin.py [--zip DIR]")
     bundle()
-    if "--zip" in sys.argv:
-        zip_plugin(sys.argv[sys.argv.index("--zip") + 1])
+    if i is not None:
+        zip_plugin(sys.argv[i + 1])

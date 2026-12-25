@@ -21,7 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
 import illust  # noqa: E402
-from build import contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, wrap_fit  # noqa: E402
+from build import contact, contact_label, disclaimer, even_wrap, holder_line, E, E_br, fit, fit_lines, wrap_fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import bar_max, delta_text, fit_bars, fig_markers, bar_at, add_transitions, copy_figures, fig_boxes, pick_figures, process_icons, STEP_ICONS, clean_steps  # noqa: E402
@@ -321,7 +321,7 @@ def j4(c, pal, d):
         <div class="blk" id="{p}-k{i}"><span class="eyb">{E(pr.get("eyebrow", "PERFORMANCE"))}</span>
           <div class="lb">{E(it["l"])}{dl_html}</div>
           <div class="rw"><div class="bn" style="font-size: {fit(big + it.get("u", ""), 160, 480)}px"><span id="{p}-n{i}">{E(big)}</span><small>{E(it.get("u", ""))}</small></div>
-            <div class="s" style="font-size: {max(28, fit_lines(it.get("s", ""), 32, 440))}px">{it.get("s", "")}</div></div>
+            <div class="s" style="font-size: {max(28, fit_lines(it.get("s", ""), 32, 440))}px">{E_br(it.get("s", ""))}</div></div>
           <div style="margin-top: 20px">{rows}</div></div>"""
             if i > 0:
                 js.append(f'    tl.to("#{p}-k{i - 1}", {{ opacity: 0, duration: 0.35, ease: "power2.in" }}, {T[i] - 0.35:.2f});')
@@ -467,7 +467,7 @@ def j6(c, pal, d):
         size = min(fit(x, 31, w - 44) for x in lines)
         return f"{size}px; line-height: 1.3" if ap.get("claim") and len(lines) > 1 else f"{size}px"
     cards = "".join(f'<div class="uc cd" id="{p}-c{i}" style="left: {cx[i] - w / 2:.0f}px; width: {w:.0f}px"><div class="ic">{icon(ap["icon"], 64, a, 5)}</div>'
-                    f'<h4 style="font-size: {fit(ap["n"], 42, w - 40)}px">{E(ap["n"])}</h4><p style="font-size: {ps(ap)}">{ap["s"]}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>'
+                    f'<h4 style="font-size: {fit(ap["n"], 42, w - 40)}px">{E(ap["n"])}</h4><p style="font-size: {ps(ap)}">{E_br(ap["s"])}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>'
                     for i, ap in enumerate(apps))
     body = stage(p, wsvg, over) + haze(0.1) + title(p, "활용 분야", '기술이전 시 <span class="ac">활용분야</span>', 60) + cards
     css = f"""
@@ -480,12 +480,12 @@ def j6(c, pal, d):
     js.append(f'    tl.fromTo("#{p}-rt", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: {0.5 + 0.35 * k:.2f}, ease: "power1.inOut" }}, 0.7);')
     for i in range(k):
         t = 0.8 + i * 0.35
-        js.append(f'    tl.fromTo("#{p}-pn{i}", {{ y: -500, opacity: 1 }}, {{ y: 0, duration: 0.7, ease: "bounce.out" }}, {t:.2f});')
+        js.append(f'    tl.fromTo("#{p}-pn{i}", {{ y: -1000, opacity: 0 }}, {{ y: 0, opacity: 1, duration: 0.7, ease: "back.out(1.7)" }}, {t:.2f});')
         js.append(f'    tl.fromTo("#{p}-ln{i}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.3 }}, {t + 0.5:.2f});')
         js.append(f'    tl.fromTo("#{p}-c{i}", {{ opacity: 0, scale: 0.6, y: 80 }}, {{ opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "back.out(1.7)" }}, {t + 0.45:.2f});')
         js.append(f'    tl.fromTo("#{p}-c{i} .ic", {{ scale: 0.3 }}, {{ scale: 1, duration: 0.6, ease: "back.out(2.4)" }}, {t + 0.6:.2f});')
         js.append(f'    tl.fromTo("#{p}-pn{i} .psh", {{ opacity: 0 }}, {{ opacity: 0.15, duration: 0.25 }}, {t + 0.25:.2f});')  # a shadow only once it lands
-    js.append(f'    gsap.set("{",".join(f"#{p}-pn{i}" for i in range(k))}", {{ y: -500 }});')
+    js.append(f'    gsap.set("{",".join(f"#{p}-pn{i}" for i in range(k))}", {{ y: -1000, opacity: 0 }});')
     return jscene(p, pal, css, body, js)
 
 

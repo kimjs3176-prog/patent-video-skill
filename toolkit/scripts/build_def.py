@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gsapjs  # noqa: E402
-from build import clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
+from build import clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, E_br, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, pick_figures, process_icon, step_icon, clean_steps  # noqa: E402
 
@@ -318,7 +318,7 @@ def d4(c, pal, d):
           <div class="eye">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
           <div class="bigstat gr" style="margin-top: 18px; font-size: {fit(big + it.get("u", ""), 150, 700)}px"><span id="d4-n{i}">{E(big)}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
           <div class="h" style="margin-top: 26px; font-size: 64px">{E(it["l"])}</div>
-          <div class="sub" style="margin-top: 22px">{it.get("s", "")}</div>
+          <div class="sub" style="margin-top: 22px">{E_br(it.get("s", ""))}</div>
         </div>{right}</div>"""
         if i > 0:
             js.append(f'    tl.to("#d4-k{i - 1}", {{ opacity: 0, duration: 0.4, ease: "power2.in" }}, {T[i] - 0.4:.2f});')
@@ -388,7 +388,7 @@ def d6(c, pal, d):
     a1, a2, a3 = pal
     apps = c["apps"][:5]
     cards = "".join(f'<div class="uc card" id="d6-c{i}"><div class="ic" style="width: 96px; height: 96px; border-radius: 28px">{icon(ap["icon"], 58, "url(#d6-lg)", 5)}</div>'
-                    f'<h4>{E(ap["n"])}</h4><p>{ap["s"]}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>' for i, ap in enumerate(apps))
+                    f'<h4>{E(ap["n"])}</h4><p>{E_br(ap["s"])}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>' for i, ap in enumerate(apps))
     body = f"""{grad_defs("d6-lg", darken(a1, 0.3), darken(a3, 0.2))}
       <div style="position: absolute; left: 0; right: 0; top: 140px; text-align: center">
         <div class="eye" id="d6-e">활용 분야</div>
@@ -551,7 +551,7 @@ def f4(c, pal, d):
       <div class="card" id="f4-c" style="top: 430px; padding: 60px 60px 54px">
         <div>
           <div id="f4-badge" style="height: 340px; padding: 0 30px; border-radius: 48px; background: {darken(b, 0.25)}; color: #fff; display: flex; align-items: center; justify-content: center; font-family: Outfit, Pretendard; font-weight: 800; font-size: {fit(big + it.get("u", ""), 220, 680)}px; white-space: nowrap"><span id="f4-n">{E(big)}</span><span style="font-size: 0.45em">{E(it.get("u", ""))}</span></div>
-          <div style="margin-top: 36px; font-size: {fit_lines(it.get("s"), 42, 770)}px; font-weight: 600; color: #55555a; line-height: 1.45; text-align: center">{it.get("s", "")}</div></div>
+          <div style="margin-top: 36px; font-size: {fit_lines(it.get("s"), 42, 770)}px; font-weight: 600; color: #55555a; line-height: 1.45; text-align: center">{E_br(it.get("s", ""))}</div></div>
         <div style="margin-top: 40px">{rows}</div>
         <div style="margin-top: 44px; font-size: 30px; color: #6e6e73">{E(c.get("source", ""))}</div></div>"""
     css = f_css(pal) + """

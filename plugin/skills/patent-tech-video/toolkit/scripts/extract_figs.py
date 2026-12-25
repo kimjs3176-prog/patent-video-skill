@@ -68,6 +68,26 @@ def pbm(raw, w, h, invert):
     return f"P4\n{w} {h}\n".encode() + body
 
 
+def single_filter(v):
+    """The image's one filter name, or None for a chain (Flate then CCITT…): only its first stage would be undone."""
+    f = v.get("/Filter")
+    if isinstance(f, list):
+        if len(f) != 1:
+            return None
+        f = f[0]
+    return f.get_object() if hasattr(f, "get_object") else f
+
+
+def decode_parms(v):
+    """/DecodeParms as a dict: a one-filter array, an indirect reference or a null entry all happen in gazettes."""
+    p = v.get("/DecodeParms")
+    p = p.get_object() if hasattr(p, "get_object") else p
+    if isinstance(p, list):
+        p = p[0] if p else None
+        p = p.get_object() if hasattr(p, "get_object") else p
+    return p if isinstance(p, dict) else {}
+
+
 def extract(appno):
     pdf = os.path.join(ROOT, "data", "raw", appno + ".pdf")
     outdir = os.path.join(ROOT, "data", "patents", appno)
@@ -86,26 +106,24 @@ def extract(appno):
             bpc = 1 if v.get("/ImageMask") == True else int(v.get("/BitsPerComponent", 8))  # image masks are 1-bit, BPC optional
             if w < 300 or bpc != 1:
                 continue
-            filt = v.get("/Filter")
-            filt = filt[0] if isinstance(filt, list) else filt
+            filt = single_filter(v)
             decode = [float(x) for x in v.get("/Decode", [0, 1])]
             inverted = decode[0] == 1
             png = os.path.join(outdir, f"fig-p{i + 1}-{re.sub(r'[^A-Za-z0-9_-]', '_', name[1:])}.png")
             tmp = png[:-4] + (".tif" if filt == "/CCITTFaxDecode" else ".pbm")
             try:
                 if filt == "/CCITTFaxDecode":
-                    p = v.get("/DecodeParms") or {}
-                    p = p[0] if isinstance(p, list) else p
+                    p = decode_parms(v)
                     k = int(p.get("/K", 0))
                     black1 = (p.get("/BlackIs1", False) == True) != inverted  # a pypdf BooleanObject(False) is truthy
-                    open(tmp, "wb").write(tiff_ccitt(v._data, int(p.get("/Columns", w)), int(p.get("/Rows", h)), k, black1))
+                    # /Rows 0 (or absent) means "as many as /Height" (ISO 32000-1, Table 11)
+                    open(tmp, "wb").write(tiff_ccitt(v._data, int(p.get("/Columns") or w), int(p.get("/Rows") or h), k, black1))
                 elif filt == "/FlateDecode":
                     z = zlib.decompressobj()
                     raw = z.decompress(v._data, MAX_RAW + 1)
                     if len(raw) > MAX_RAW:
                         raise ValueError(f"Flate image larger than {MAX_RAW // 2**20} MB")
-                    p = v.get("/DecodeParms") or {}
-                    p = p[0] if isinstance(p, list) else p
+                    p = decode_parms(v)
                     if int(p.get("/Predictor", 1)) >= 10:
                         colors, pbpc = int(p.get("/Colors", 1)), int(p.get("/BitsPerComponent", 8))
                         raw = png_unpredict(raw, (int(p.get("/Columns", 1)) * colors * pbpc + 7) // 8, max(1, colors * pbpc // 8))

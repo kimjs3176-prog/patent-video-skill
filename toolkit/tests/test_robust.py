@@ -229,5 +229,82 @@ class Engine(unittest.TestCase):
         self.assertNotIn('tl.set("#c3-b2"', js)  # the last one stays to the end
 
 
+class HighAuditFixes(unittest.TestCase):
+    def test_html_escape_preserves_br_only(self):
+        self.assertEqual(build.E_br("pH < 5.0<br/>R&D<br>OK"), "pH &lt; 5.0<br />R&amp;D<br />OK")
+        with open(EXAMPLE, encoding="utf-8") as f:
+            c = json.load(f)
+        c["proof"]["items"][0]["s"] = "pH < 5.0<br />R&D 기준"
+        c["apps"][0]["s"] = "농업 &amp;<br />식품 <유통>"
+        html_a = build.s4_stats(c, build.PALETTES["amber"])
+        self.assertIn("pH &lt; 5.0<br />R&amp;D 기준", html_a)
+        html_s6 = build.s6(c, build.PALETTES["amber"])
+        self.assertIn("식품 &lt;유통&gt;", html_s6)
+        import build_ghi
+        html_g6 = build_ghi.g6(c, build.PALETTES["amber"], 6.0)
+        self.assertIn("식품 &lt;유통&gt;", html_g6)
+
+    def test_bad_jpeg_segment_length_does_not_loop(self):
+        import visuals
+        with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
+            f.write(b"\xff\xd8\xff\xe0\x00\x00")  # APP0 with length 0
+            p = f.name
+        try:
+            self.assertIsNone(visuals._dims_of(p))
+        finally:
+            os.remove(p)
+
+    def test_c2_without_bar_omits_empty_band(self):
+        import build_c
+        with open(EXAMPLE, encoding="utf-8") as f:
+            c = json.load(f)
+        c["headline"] = "강조 구분 없는 제목"
+        html = build_c.c2(c, build.PALETTES["amber"], 4.4)
+        self.assertNotIn("c2-band", html)
+        self.assertNotIn("data-hidden", html)
+
+    def test_j6_pins_start_offscreen_and_hidden(self):
+        import build_j
+        with open(EXAMPLE, encoding="utf-8") as f:
+            c = json.load(f)
+        html = build_j.j6(c, build.PALETTES["amber"], 6.0)
+        self.assertIn("{ y: -1000, opacity: 0 }", html)
+        self.assertNotIn("y: -500", html)
+
+    def test_validate_allows_signature_ct_null(self):
+        def add_ct_null(c):
+            c["signature"] = {"type": "sequence", "result": {"kind": "ct", "sensitivity": [{"l": "NTC", "ct": None}]}}
+        self.assertEqual([e for e in errors(add_ct_null) if ".ct:" in e], [])
+
+    def test_duplicate_signature_stage_keys_use_scoped_selectors(self):
+        import build_sig
+        with open(EXAMPLE, encoding="utf-8") as f:
+            c = json.load(f)
+        c["signature"] = {
+            "type": "journey",
+            "title": "공정|비교",
+            "stages": [
+                {"key": "puff", "n": "1차 팽화", "val": "1 MPa", "cond": "가압"},
+                {"key": "puff", "n": "2차 팽화", "val": "2 MPa", "cond": "재가압"},
+                {"key": "cold", "n": "1차 숙성", "val": "5℃", "cond": "냉각"},
+                {"key": "cold", "n": "2차 숙성", "val": "2℃", "cond": "완성"},
+            ],
+        }
+        html = build_sig.j_journey(c, build.PALETTES["amber"], 16.0)
+        self.assertNotIn('id="jj-needle"', html)
+        self.assertNotIn('id="jj-glass"', html)
+        self.assertIn("#jj-m0 .jj-needle", html)
+        self.assertIn("#jj-m1 .jj-needle", html)
+        self.assertIn("#jj-m2 .jj-glass", html)
+        self.assertIn("#jj-m3 .jj-glass", html)
+
+    def test_auto_extra_skips_unlabelled_proof_item(self):
+        c = {
+            "proof": {"kind": "stats", "items": [{"l": "수율", "big": "50", "u": "%"}, {"big": "73", "u": "%"}]},
+            "process": {"steps": []}, "features": {"tiles": []}, "apps": [],
+        }
+        self.assertNotIn("proof", narration.auto_extra(c))
+
+
 if __name__ == "__main__":
     unittest.main()

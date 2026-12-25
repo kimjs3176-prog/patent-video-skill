@@ -104,11 +104,12 @@ def temp_profile(sid, steps, xs, top, h, times, line, band, dot="#ffffff", capti
 
 def cover_figure(c, size, radius="50%", pad=0.78):
     """The specification's front-page drawing on a white plate (the patent's own picture for a cover), or None."""
+    from build import E
     figs = pick_figures(c, 1)
     if not figs:
         return None
     return (f'<div class="cover-fig" style="width: {size}px; height: {size}px; border-radius: {radius}; background: #fff; display: flex; align-items: center; '
-            f'justify-content: center; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.35)"><img src="assets/fig/{figs[0]["file"]}" alt="대표 도면" '
+            f'justify-content: center; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.35)"><img src="assets/fig/{E(figs[0]["file"])}" alt="대표 도면" '
             f'style="max-width: {pad * 100:.0f}%; max-height: {pad * 100:.0f}%; object-fit: contain" /></div>')
 
 
@@ -322,9 +323,17 @@ def _dims_of(path):
             m = b[0]
             if m in (0xD8, 0x01) or 0xD0 <= m <= 0xD7:
                 continue
-            ln = struct.unpack(">H", f.read(2))[0]
+            raw = f.read(2)
+            if len(raw) < 2:
+                return None
+            ln = struct.unpack(">H", raw)[0]
+            if ln < 2:
+                return None
             if m in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
-                h, w = struct.unpack(">xHH", f.read(5))
+                sof = f.read(5)
+                if len(sof) < 5:
+                    return None
+                h, w = struct.unpack(">xHH", sof)
                 return w, h
             f.seek(ln - 2, 1)
 

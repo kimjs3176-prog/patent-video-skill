@@ -288,7 +288,7 @@ def speak(text):
     t = re.sub(r"(\d[\d.,]*(?:\s*%?\s*[~∼〜–]\s*\d[\d.,]*)?)\s*%\s*RH\b", r"상대습도 \1%", t)  # 60 %RH → 상대습도 60퍼센트, 60~70% RH → 상대습도 60~70%
     t = re.sub(r"(℃|°C|(?<=\d)도)\s*/\s*(?=상대습도)", r"\1, ", t)  # 25 °C/60 %RH → 25도, 상대습도 60퍼센트
     t = re.sub(r"\(?\s*\b([wv])/\1(?:/\1)+\b\s*\)?", lambda m: " 중량비" if m.group(1) == "w" else " 부피비", t)  # 1:3:6 (w/w/w)
-    t = re.sub(r"(?<![A-Za-z/])(w/v|v/v|w/w)(?![A-Za-z/%])",  # (w/v) after a concentration
+    t = re.sub(r"(?<![A-Za-z/])(w/v|v/v|w/w)(?![A-Za-z/]|\s*%)",  # (w/v) after a concentration; 0.1 w/w % is a unit below
                lambda m: {"w/v": "중량 대 부피", "v/v": "부피 대 부피", "w/w": "중량 대 중량"}[m.group(1)], t)  # 당도: 12 °Brix, °Brix 12
     t = re.sub(r"(\d|°C|℃|%|(?<=\d)도)\s*±\s*(\d)", r"\1 플러스마이너스 \2", t)  # 6.5±0.2, 36.5 °C ± 0.5 °C
     t = re.sub(r"/\s*kg\s*(?:BW|bw|b\.w\.)\s*/", "/kg/", t)  # 1 g/kg BW/day: the same dose per body weight per day
@@ -586,7 +586,7 @@ def auto_extra(c):
         lines = []
         for it in (pr.get("items") or [])[1:3]:
             val = speak(f'{it.get("big", "")}{it.get("u", "")}').rstrip(".")
-            if it.get("l") and has_words(val) or re.search(r"[0-9]", val):
+            if it.get("l") and has_words(val):  # has_words counts digits too; no label → no '<label>은' line
                 lines.append(_value_line(it))
         if lines:
             out["proof"] = "또한 " + " ".join(lines)
