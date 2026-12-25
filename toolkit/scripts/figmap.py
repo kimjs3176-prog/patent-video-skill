@@ -28,14 +28,14 @@ SIGN = re.compile(r"(?<![0-9A-Za-z])([0-9]{1,4}[a-z]?(?:[-_][0-9a-z]+)?|S[0-9]{2
 
 
 def ref_table(appno):
-    """{sign: name} from the specification's 부호의 설명 section (empty when the section is missing)."""
+    """{sign: name} from the specification's 부호의 설명 section, then the signs it leaves out from the text itself."""
     p = os.path.join(ROOT, "data", "patents", appno, "fulltext.txt")
     if not os.path.exists(p):
         return {}
     t = open(p, encoding="utf-8", errors="replace").read()
     i = t.find("부호의 설명")
     if i < 0:
-        return {}
+        return spoken_signs(t)
     sec = t[i + 6:i + 6 + 4000]
     for stop in ("【", "청구범위", "청구항", "요약서"):
         j = sec.find(stop)
@@ -46,7 +46,29 @@ def ref_table(appno):
         name = re.sub(r"\s+", " ", name).strip(" ,·;")
         if name and sign not in out and len(name) <= 30:
             out[sign] = name
-    return out
+    return out | {k: v for k, v in spoken_signs(t).items() if k not in out}
+
+
+_SPOKEN = re.compile(r"((?:제\s?\d+\s?)?(?:[가-힣A-Za-z]+ )?[가-힣A-Za-z]*[가-힣])\s?\((\d{1,4}[a-z]?)\)")
+
+
+def spoken_signs(t):
+    """{sign: name} as the text writes them, 이송바퀴(215): the word before a sign, when it is there twice or more. A list of
+    signs often names only the main parts."""
+    said = {}
+    for name, sign in _SPOKEN.findall(re.sub(r"\[\d{4}\]", "", re.sub(r"\s+", " ", t))):
+        if m := re.fullmatch(r"(제\s?\d+) ?(.+)", name):  # 제 1이송장치: the number belongs to the name
+            word = m[1] + (m[2].split(" ")[-1] if m[2].count(" ") else m[2])
+        else:
+            word = name.split(" ")[-1]
+        if len(word) > 1 and not re.fullmatch(r"도|식|수학식|단계|표|상기|실시예|비교예|제조예|청구항", word):
+            said.setdefault(sign, []).append(word)
+    out = {}
+    for sign, words in said.items():
+        best = max(dict.fromkeys(words), key=words.count)
+        if words.count(best) >= 2 and words.count(best) * 2 >= len(words):
+            out[sign] = best
+    return dict(sorted(out.items(), key=lambda x: (int(re.match(r"\d+", x[0])[0]), x[0])))
 
 
 def grid(appno, fn):

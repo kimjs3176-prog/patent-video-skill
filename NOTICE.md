@@ -19,7 +19,7 @@ that does not match. The files are unmodified apart from the name they are saved
 
 ## Icons (in this repository)
 
-`toolkit/scripts/icons.py` holds 40 outline icons from **Tabler Icons** 3.35.0 (https://github.com/tabler/tabler-icons, npm
+`toolkit/scripts/icons.py` holds 71 outline icons from **Tabler Icons** 3.35.0 (https://github.com/tabler/tabler-icons, npm
 `@tabler/icons@3.35.0`, integrity sha512-yYXe+gJ56xlZFiXwV9zVoe3FWCGuZ/D7/G4ZIlDtGxSx5CGQK110wrnT29gUj52kEZoxqF7oURTk97GQxELOFQ==),
 path data unchanged, each icon's paths joined into one and given a soft fill under its closed shapes.
 

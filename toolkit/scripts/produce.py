@@ -1,16 +1,19 @@
 """Build, check and render every content JSON in production order. Resumable.
 
-Usage: python -I -X utf8 -u tools/produce.py [--template A..J|S] [--narrate [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]]
-       [--no-captions] [--no-render] [--keep-renders] [order | N-M | N~M ...]
+Usage: python -I -X utf8 -u tools/produce.py [--template auto|A..K|S] [--vertical] [--narrate [--voice F1 | M1 | ko-KR-SunHiNeural | Kore]]
+       [--no-captions] [--no-render] [--keep-renders] [--look new|N] [order | N-M | N~M ...]
 Orders pick contents by their file-name prefix (7 137 146); N-M or N~M is an inclusive range (1-100, 101~205), so two renderers
 can split a batch. An unknown argument stops the run instead of being ignored. Needs Node.js 22.19+ (hyperframes@0.10.58).
-Template A writes renders/<order>-<appno>.mp4; template X writes renders_x/... A adds the signature scenes when the content
+Without --template (or with auto) each patent gets the template that fits its content (tools/pick.py; --vertical: among the
+9:16 ones). Template A writes renders/<order>-<appno>.mp4; template X writes renders_x/... A adds the signature scenes when the content
 has a signature block (S is an alias of A); E is D in a navy colour theme. By default a video has no voice-over: it carries
 burned-in captions of its script, timed over each scene (narration.subtitle, no speech synthesis). --narrate (or
 "narration": true in brief.json) adds a synthesized voice-over (suffix _nar); its narration.txt (voice + lines) is kept beside
 the mp4, and a different --voice re-renders. --no-captions leaves the captions out; the .srt goes beside the mp4 and to
 patents/, and turning captions on or off re-renders (the .srt beside the mp4 records which way it was made). A render made by an older
 version of the skill (tools, templates) is made again; --keep-renders keeps it.
+--look new makes the wanted patents again with other details (variety.py: shapes, sides, order of scenes, blueprint, underlines);
+--look N asks for that version, 0 the first. The number is kept, so a run that was cut off is resumed without --look.
 Each successful render is also delivered as patents/{출원번호}.mp4 with a thumbnail patents/{출원번호}.jpg (tools/export.py).
 One log line per video in renders*/produce.log; RENDERED lines carry [i/N] and the estimated time left.
 Videos carry no background music: captions, the transition sound effects and, with --narrate, the voice-over.
@@ -34,7 +37,7 @@ sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 from hfpin import HF, NODE_MIN, NPX, node_version, run_tree  # noqa: E402
 
 FLAGS = {"--narrate", "--no-narrate", "--captions", "--no-captions", "--music", "--no-music", "--stt", "--no-stt", "--no-story", "--no-render",
-         "--no-3d", "--keep-renders"}  # --no-3d, --music, --no-music: no effect (3D cover, background music removed); --keep-renders: see stamp()
+         "--no-3d", "--keep-renders", "--vertical"}  # --no-3d, --music, --no-music: no effect (3D cover, background music removed); --keep-renders: see stamp()
 
 
 def die(msg):
@@ -58,8 +61,10 @@ def options(argv):
     """Flags and the orders to make. Anything unknown stops the run: a typo ('--templte', '1–100') must not mean 'everything'.
     brief.json gives the defaults (template, voice, narration, captions, stt); arguments override them."""
     b = brief()
-    tpl = b.get("templates") or b.get("template") or "A"
-    o = {"template": tpl[0] if isinstance(tpl, list) else tpl, "voice": b.get("voice"), "flags": set(), "want": []}
+    tpl = b.get("templates") or b.get("template") or "auto"
+    o = {"template": tpl[0] if isinstance(tpl, list) else tpl, "voice": b.get("voice"), "look": None, "flags": set(), "want": []}
+    if str(b.get("format", "")).replace(" ", "") == "9:16":  # the shape auto picks among (an explicit template has its own)
+        o["flags"].add("--vertical")
     for key in ("narration", "captions", "stt"):  # a 'false' in brief.json is the --no-… flag
         if b.get(key) is False:
             o["flags"].add("--no-" + {"narration": "narrate"}.get(key, key))
@@ -68,7 +73,7 @@ def options(argv):
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a in ("--template", "--voice"):
+        if a in ("--template", "--voice", "--look"):
             if i + 1 >= len(argv) or argv[i + 1].startswith("-"):
                 die(f"{a} needs a value")
             o[a[2:]] = argv[i + 1]
@@ -90,8 +95,12 @@ def options(argv):
             die(f"unknown argument {a!r} (see the usage at the top of tools/produce.py)")
         i += 1
     o["template"] = o["template"].upper()
-    if o["template"] not in tuple("ABCDEFGHIJS"):  # the keys of BUILDERS, and S (ALIAS: made as A)
-        die(f"--template {o['template']}: one of A-J or S")
+    if o["template"] not in ("AUTO", *"ABCDEFGHIJKS"):  # the keys of BUILDERS, S (ALIAS: made as A), and AUTO (pick.py)
+        die(f"--template {o['template']}: auto, or one of A-K or S")
+    if o["look"] is not None and not re.fullmatch(r"new|[0-9]{1,6}", o["look"]):
+        die(f"--look {o['look']}: new, or a number (0 the first look)")
+    if "--vertical" in argv and o["template"] not in ("AUTO", "B", "C", "F"):
+        die(f"--vertical: template {o['template']} is 16:9 - leave --template out, or use B, C or F")
     return o
 
 
@@ -159,10 +168,13 @@ import build_c  # noqa: E402
 import build_def  # noqa: E402
 import build_ghi  # noqa: E402
 import build_j  # noqa: E402
+import build_k  # noqa: E402
 import build_sig  # noqa: E402
 import sigcheck  # noqa: E402
+import variety  # noqa: E402
 from validate import check as validate  # noqa: E402
 import storycheck  # noqa: E402
+import pick  # noqa: E402
 from export import delivery_current, export, record_verified, verification, verification_path  # noqa: E402
 import narration  # noqa: E402
 import captions  # noqa: E402
@@ -178,7 +190,9 @@ HYPERFRAMES = [NPX, "--yes", HF]
 ENV = dict(os.environ, HYPERFRAMES_SKIP_SKILLS="1")
 
 
-TEMPLATE = "A"
+TEMPLATE = "A"  # with AUTO, the template of the content in hand (use())
+AUTO = False  # no template asked for: pick.py chooses one per patent
+VERTICAL = False  # AUTO among the 9:16 templates
 NARRATE = True
 CAPTIONS = True
 STAMP = ""  # this skill version (stamp()), set by main()
@@ -210,8 +224,20 @@ def has_signature(path):
 BUILDERS = {"A": build_a_or_signature, "B": build_b.build, "C": build_c.build,
             "D": lambda p: build_def.build("D", p), "E": lambda p: build_def.build("E", p), "F": lambda p: build_def.build("F", p),
             "G": lambda p: build_ghi.build("G", p), "H": lambda p: build_ghi.build("H", p), "I": lambda p: build_ghi.build("I", p),
-            "J": build_j.build}
+            "J": build_j.build, "K": build_k.build}
 ALIAS = {"S": "A"}  # S (signature) is A since A adds the signature scenes itself; E stays a template: D in navy
+
+
+def use(path):
+    """With AUTO, make TEMPLATE the one that fits this content; the reason (for the log), or None when a template was given."""
+    global TEMPLATE
+    if not AUTO:
+        return None
+    try:
+        TEMPLATE, why, _ = pick.pick(json.load(open(path, encoding="utf-8")), VERTICAL)
+    except Exception:  # unreadable or misshapen content: validate says what is wrong with it
+        TEMPLATE, why = "B" if VERTICAL else "A", "content could not be read"
+    return why
 
 
 def render_dir():
@@ -297,6 +323,7 @@ def newest_input(path):
     # can also turn the signature scenes on, sigcheck requiring their drawing)
     srcs = [path, os.path.join(ROOT, "branding.json"), os.path.join(ROOT, "brief.json")]
     srcs += glob.glob(os.path.join(ROOT, "data", "patents", appno, "*"))
+    srcs.append(os.path.join(ROOT, "data", "looks", appno))  # --look gave it another one
     return max(os.path.getmtime(p) for p in srcs if os.path.exists(p))
 
 
@@ -334,6 +361,7 @@ def due(path, render, want):
     """one() will build this file (for the [i/N] count)."""
     try:
         order = order_of(path)
+        use(path)  # target() below is the picked template's file
         return order is not None and wanted(order, want) and not (render and current(path, target(os.path.basename(path)[:-5])))
     except OSError:  # removed or renamed meanwhile
         return False
@@ -350,10 +378,11 @@ def progress(prog):
 
 
 def main():
-    global TEMPLATE, NARRATE, VOICE, CAPTIONS, STT, KEEP, STAMP, STORY
+    global TEMPLATE, AUTO, VERTICAL, NARRATE, VOICE, CAPTIONS, STT, KEEP, STAMP, STORY
     o = options(sys.argv[1:])
     KEEP, STAMP = "--keep-renders" in o["flags"], stamp()
-    TEMPLATE, VOICE = ALIAS.get(o["template"], o["template"]), o["voice"] or VOICE
+    AUTO, VERTICAL = o["template"] == "AUTO", "--vertical" in o["flags"]
+    TEMPLATE, VOICE = "A" if AUTO else ALIAS.get(o["template"], o["template"]), o["voice"] or VOICE
     NARRATE = "--narrate" in o["flags"]  # off by default: captions only; --narrate adds the voice-over
     CAPTIONS = "--no-captions" not in o["flags"]
     STORY = "--no-story" not in o["flags"]
@@ -364,6 +393,11 @@ def main():
     render, want = "--no-render" not in o["flags"], o["want"]
     if NARRATE:  # again here (cheap): main() is also called on its own, without the __main__ block's voice_first()
         VOICE = voice_ready(narration, VOICE)
+    if o["look"] is not None:
+        for p in sorted(glob.glob(os.path.join(ROOT, "data", "content", "*.json"))):
+            if order_of(p) is not None and wanted(order_of(p), want):
+                slug = os.path.basename(p)[:-5]
+                log(f"{slug} look {variety.renew(slug.split('-', 1)[1], None if o['look'] == 'new' else int(o['look']))}")
     done, failed = set(), set()
     matched = 0
     prog = {"i": 0, "n": 0, "t0": time.time()}
@@ -404,6 +438,7 @@ def one(path, render, want, prog):
         return False
     if not wanted(order, want):
         return True
+    why = use(path)
     slug = os.path.basename(path)[:-5]
     appno = slug.split("-", 1)[1]
     mp4 = target(slug)
@@ -414,7 +449,9 @@ def one(path, render, want, prog):
             log(f"{slug} exported {os.path.relpath(dst, ROOT)} {os.path.relpath(jpg, ROOT)}")
         return True
     prog["i"] += 1
-    notes = []  # validate's non-blocking findings (long unbroken words; for A-J the S-only signature block)
+    if why:
+        log(f"{slug} template {TEMPLATE} (auto): {why}")
+    notes = []  # validate's non-blocking findings (long unbroken words; for A-K the S-only signature block)
     v = validate(path, TEMPLATE, notes)
     if notes:
         log(f"{slug} note (not blocking {TEMPLATE}): {' / '.join(notes)[:400]}")
@@ -489,7 +526,7 @@ def one(path, render, want, prog):
     for old in (verification_path(mp4), mp4[:-4] + ".skill"):
         with contextlib.suppress(FileNotFoundError):
             os.remove(old)
-    os.makedirs(render_dir(), exist_ok=True)  # setup_project.py makes renders/ only; renders_<t>/ may not exist yet
+    os.makedirs(render_dir(), exist_ok=True)  # a new project has renders/ only, and nothing may have been logged yet
     with tempfile.TemporaryDirectory(prefix=".candidate-", dir=render_dir()) as staging:
         candidate = os.path.join(staging, os.path.basename(mp4))
         # npx.cmd uses cmd.exe: keep paths relative on Windows (a project path may contain '&').

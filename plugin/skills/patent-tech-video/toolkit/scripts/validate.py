@@ -1,14 +1,16 @@
 """Validate content JSON files against CONTENT_SPEC limits.
 
-Usage: python -I tools/validate.py [--template A..J|S] data/content/*.json
+Usage: python -I tools/validate.py [--template auto|A..K|S] data/content/*.json
 Errors (-) block the video; warnings (~) do not. Without --template every check is an error, signature included (authoring);
-with --template A..J the signature block's problems (template S only) are warnings. Exit code 1 when any file has an error.
+with --template A..K the signature block's problems (template S only) are warnings. Exit code 1 when any file has an error.
 """
+import difflib
 import json
 import math
 import os
 import re
 import sys
+import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from icons import ICONS  # noqa: E402
@@ -18,7 +20,7 @@ import sigcheck  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPNO = re.compile(r"\d{13}")
 FIGURE = re.compile(r"fig-p\d+-[A-Za-z0-9_-]+\.(jpg|png)")  # a bare file name in data/patents/<appno>/
-TEMPLATES = tuple("ABCDEFGHIJS")
+TEMPLATES = tuple("ABCDEFGHIJKS")
 # word-break: keep-all never wraps inside a space-free word, so a long compound (바이러스명) runs off the frame, or with
 # overflow-wrap: anywhere is cut at whatever syllable meets the edge. The tightest boxes (the 9:16 covers C c1-sub, B b1-sub,
 # F f1-t) hold 10 Hangul syllables and cut 11; 9em (10 syllables by em_width) leaves room for its estimate of Latin capitals.
@@ -47,15 +49,34 @@ def _show(v, n=24):  # a value echoed in a message: a 400-digit number or a long
     return s if len(s) <= n else s[:n] + "…"
 
 
+def _where(e):
+    """The section the failing line of _check reads: "KeyError 'big'" alone did not say whose big is missing."""
+    line = next((f.line or "" for f in reversed(traceback.extract_tb(e.__traceback__)) if f.name == "_check"), "")
+    at = [k for k, rx in (("features", r'\bf\["|c\["features'), ("features.tiles[]", r'\bt\["'), ("chips[]", r'\bch\["|c\["chips'), ("process.steps[]", r'\bst?\["'),
+                          ("proof", r'\bpr\["|c\["proof'), ("proof.items[]", r'\bit\["'), ("apps[]", r'\ba\["|c\["apps')) if re.search(rx, line)]
+    return f" - {', '.join(at)} 확인" if at else ""
+
+
+# names an author reaches for that are drawn under another one: said by meaning, since "feed" is spelled like "seed" but is a bowl
+MEANS = {"cow": "animal", "cattle": "animal", "livestock": "animal", "dog": "animal", "cat": "animal", "horse": "animal", "goat": "animal", "chicken": "feather egg", "poultry": "feather egg",
+         "duck": "feather", "plant": "sprout leaf", "crop": "rice sprout", "grain": "rice seed", "wheat": "rice", "feed": "bowl basket", "food": "bowl fork", "vegetable": "carrot leaf",
+         "fruit": "apple", "insect": "bee", "bug": "bee", "larva": "bee", "medicine": "capsule", "pill": "capsule", "drug": "capsule", "hospital": "heart", "doctor": "heart people",
+         "skin": "drop heart", "cosmetic": "drop bottle", "cream": "bottle drop", "lab": "flask microscope", "research": "microscope", "greenhouse": "sprout home", "house": "home",
+         "building": "home factory", "money": "coins", "cost": "coins", "energy": "bolt", "power": "bolt", "battery": "bolt", "fire": "thermo", "heat": "thermo", "temperature": "thermo",
+         "cold": "snow", "ice": "snow", "wind": "fan", "air": "fan", "ship": "globe truck", "export": "globe", "world": "globe", "time": "clock", "machine": "gear", "robot": "gear",
+         "settings": "gear", "soil": "sprout", "fertilizer": "sprout", "search": "target", "eye": "camera", "monitor": "chart", "computer": "chip", "user": "people", "farmer": "people",
+         "child": "people", "elderly": "people", "drink": "cup", "tea": "cup", "juice": "bottle", "wine": "bottle", "safety": "shield", "protect": "shield", "dna_test": "dna"}
+
+
 def check(path, template=None, warns=None):
     """Problems in one content JSON (empty list when it is ready to build); never raises on malformed content.
-    template: the template being made (A-J, S). None checks everything as for S (content authoring); for A-J the
+    template: the template being made (A-K, S). None checks everything as for S (content authoring); for A-K the
     signature block's problems become warnings, since only S reads it. warns: a list that collects the non-blocking notes."""
     w = [] if warns is None else warns
     try:
         return _check(path, (template or "S").upper(), w)
     except (KeyError, TypeError, AttributeError, IndexError, ValueError, OverflowError) as e:  # Overflow: a huge int as float
-        return [f"구조 오류(필드 형식·누락): {type(e).__name__} {e}"]
+        return [f"구조 오류(필드 형식·누락): {type(e).__name__} {e}" + _where(e)]
 
 
 def _check(path, template, warn):
@@ -66,12 +87,17 @@ def _check(path, template, warn):
     except Exception as e:
         return [f"JSON 오류: {e}"]
 
-    # a null or a number where the builders expect text passes the length checks below (they read None as "") but
-    # crashes every build: only narration lines may be null (a scene left without a caption, CONTENT_SPEC), and a Ct
-    # that was not detected (sigcheck: signature.result.<sensitivity|specificity>[i].ct is a number or null)
+    def obj(x):  # a misshapen S-only block is sigcheck's to report (an error for S, a note for A-K), not a crash here
+        return x if isinstance(x, dict) else {}
+    sig = obj(c.get("signature"))
+    ct_result = obj(sig.get("result")).get("kind") == "ct"
+
+    # Only silent narration lines and an undetected Ct can be null.
     def nulls(x, at):
         if x is None:
-            if not re.search(r"(^|\.)narration\.", at) and not re.fullmatch(r"signature\.result\.\w+\[\d+\]\.ct", at):
+            if ct_result and re.fullmatch(r"signature\.result\.(?:sensitivity|specificity)\[\d+\]\.ct", at):
+                return
+            if not re.search(r"(^|\.)narration\.", at):
                 errs.append(f"{at}: null 대신 빈 문자열 \"\" 또는 필드 삭제")
         elif isinstance(x, dict):
             for k, v in x.items():
@@ -107,12 +133,32 @@ def _check(path, template, warn):
         errs.append(f"파일명의 출원번호 {m.group(2)}와 appno {c['appno']}가 다름")
     if m and str(c["order"]) != str(int(m.group(1))):
         warn.append(f"파일명의 순번 {int(m.group(1))}와 order {c['order']}가 다름")
+    if isinstance(c["proof"], dict):
+        kind = c["proof"].get("kind")
+        if kind not in ("stats", "anatomy"):
+            errs.append(f"proof.kind 잘못됨: {_show(kind)} → stats(수치, 막대는 items[].bars) 또는 anatomy(도면 구성)")
+        else:
+            key, need = ("items", ("big", "l")) if kind == "stats" else ("parts", ("n", "x", "y"))
+            rows = c["proof"].get(key)
+            for i, it in enumerate(rows if isinstance(rows, list) else []):
+                if isinstance(it, dict) and (gone := [k for k in need if k not in it]):
+                    errs.append(f"proof.{key}[{i}]에 {', '.join(gone)} 없음")
+                for k, b in enumerate(it.get("bars") or [] if isinstance(it, dict) and isinstance(it.get("bars"), list) else []):
+                    if isinstance(b, dict) and (gone := [x for x in ("l", "v") if x not in b]):
+                        errs.append(f"proof.{key}[{i}].bars[{k}]에 {', '.join(gone)} 없음")
+            if not isinstance(rows, list) or not rows:
+                errs.append(f"proof.{key} 없음({kind})")
+        if errs:
+            return errs
+    if c.get("template") not in (None, "") and str(c["template"]).upper() not in TEMPLATES:
+        errs.append(f"template 잘못됨: {_show(c['template'])} (A~K 또는 S, 자동 선별은 필드 삭제)")
     if c["palette"] not in PALETTES:
         errs.append(f"palette 잘못됨: {c['palette']}")
     icons = [c["hero"]] + [a["icon"] for a in c["apps"]] + [i.get("icon") for i in c["proof"].get("items", []) if i.get("icon")]
+    icons += [t["icon"] for t in (c.get("features") or {}).get("tiles") or [] if isinstance(t, dict) and t.get("icon")]
     for ic in icons:
         if ic not in ICONS:
-            errs.append(f"없는 아이콘: {ic}")
+            errs.append(f"없는 아이콘: {ic}" + (f' (비슷한 이름: {", ".join(near)})' if (near := MEANS.get(str(ic).lower(), "").split() or difflib.get_close_matches(str(ic), ICONS, 3, 0.6)) else " (쓸 수 있는 이름은 CONTENT_SPEC.md '디자인 필드')"))
     lim("name", c["name"], 8.6)
     lim("sub", c["sub"], 20)
     lim("headline", c["headline"], 26)
@@ -213,9 +259,6 @@ def _check(path, template, warn):
     if not appno:
         errs.append("appno는 숫자 13자리 문자열")
 
-    def obj(x):  # a misshapen S-only block is sigcheck's to report (an error for S, a note for A-J), not a crash here
-        return x if isinstance(x, dict) else {}
-    sig = obj(c.get("signature"))
     for at, fn in [("proof.figure", c["proof"].get("figure")), ("signature.figure", sig.get("figure")),
                    ("signature.run.figure", obj(sig.get("run")).get("figure")), ("signature.path.figure", obj(sig.get("path")).get("figure"))]:
         if fn is not None and not figure_ok(fn):
@@ -224,7 +267,7 @@ def _check(path, template, warn):
         if ("x" in part) != ("y" in part) or any(not (isinstance(part.get(k), (int, float)) and 0 <= part[k] <= 1) for k in ("x", "y") if k in part):
             errs.append(f"proof.parts[{i}]: x·y는 함께, 도면 비율 0~1")
     # the signature block: is the technology's own structure there? A builds its signature scenes only from a block
-    # without problems (produce.has_signature) and its eight plain scenes otherwise, so for A-J its problems
+    # without problems (produce.has_signature) and its eight plain scenes otherwise, so for A-K its problems
     # (a missing second drawing, a typo in the S-only data) are notes to fix before an S run, not a reason to skip.
     # The file-name and markup checks above stay errors for every template: they guard what goes into any page.
     sig = [f"signature: {e}" for e in sigcheck.problems(c)]
@@ -248,8 +291,17 @@ def _check(path, template, warn):
     for i, need, have in (sigcheck.slow_stages(c) if not sig else []):  # a block with problems is not built: no timing to check  # the stage card leaves before its text can be read (S journey)
         warn.append(f"signature.stages[{i}]: 단계 카드의 cond({sigcheck.stage_letters(c['signature']['stages'][i])}자)를 읽을 시간 부족"
                     f"({have:.1f}초 < {need:.1f}초) - cond를 줄이세요")
+    import variety
+    import optscenes  # it imports build, which the rest of this file does not need
+    import explain
+    more, _ = variety.problems(c)
+    errs += more
+    for mod in (optscenes, explain):
+        e, w = mod.problems(c, template)
+        errs += e
+        warn += w
     nar = c.get("narration") or {}
-    budget = {"hook": 30, "overview": 30, "process": 45, "proof": 50, "figures": 25, "features": 30, "apps": 30, "outro": 25}
+    budget = {"hook": 30, "overview": 30, "process": 45, "proof": 50, "figures": 25, "scene": 40, "quote": 40, "features": 30, "apps": 30, "outro": 25}
     for k, v in nar.items():
         if k not in budget:
             errs.append(f"narration 알 수 없는 항목: {k}")
@@ -265,19 +317,28 @@ def _check(path, template, warn):
     return errs
 
 
+def picked(path):
+    """The template produce.py --template auto would make of this content (None, so everything is checked, if unreadable)."""
+    import pick
+    try:
+        return pick.pick(json.load(open(path, encoding="utf-8")))[0]
+    except Exception:
+        return None
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Korean messages on a legacy console code page
     args, tpl = sys.argv[1:], None
-    if "--template" in args:  # the template about to be made: A-J turn signature problems into warnings
+    if "--template" in args:  # the template about to be made: A-K turn signature problems into warnings
         i = args.index("--template")
         tpl = (args[i + 1:i + 2] or [""])[0].upper()
         args = args[:i] + args[i + 2:]
-        if tpl not in TEMPLATES:
-            sys.exit(f"validate: --template {tpl or '?'}: one of A-J or S")
+        if tpl != "AUTO" and tpl not in TEMPLATES:
+            sys.exit(f"validate: --template {tpl or '?'}: auto, or one of A-K or S")
     bad = nw = 0
     for p in args:
         w = []
-        e = check(p, tpl, w)
+        e = check(p, picked(p) if tpl == "AUTO" else tpl, w)
         bad, nw = bad + bool(e), nw + len(w)
         if e or w:
             print(os.path.basename(p))

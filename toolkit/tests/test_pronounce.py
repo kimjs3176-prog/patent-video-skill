@@ -15,7 +15,9 @@ class Compare(unittest.TestCase):
     def test_numbers_read_either_way(self):
         self.assertEqual(_numbers("기존 일곱 단계 가운데, 90도"), ["7", "90"])
         self.assertEqual(_numbers("오십 배"), ["50"])
-        self.assertEqual(_numbers("백 배 증가, 천 배 확대"), ["100", "1000"])
+        self.assertEqual(_numbers("십 명, 백 배 증가, 천 배 확대, 만 개"), ["10", "100", "1000", "10000"])
+        self.assertEqual(_numbers("이 단계"), [])
+        self.assertNotIn("310000", _numbers("3만 개"))  # never append the digits of 10000
         self.assertEqual(_compare("백 배 높습니다.", "100배 높습니다.")[1], [])
         self.assertEqual(_numbers("이것만 남습니다"), [])  # particle 만 without counter is not 10000
 

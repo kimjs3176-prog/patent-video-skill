@@ -68,8 +68,7 @@ def _numbers(s):
     """The figures a line says, written in digits whichever way they were said (다섯 단계, 오십 배, 50배 → 5, 50, 50)."""
     s = re.sub(r"(?<![가-힣])(" + "|".join(sorted(_NATIVE, key=len, reverse=True)) + r")" + _COUNTER,
                lambda m: str(_NATIVE[m.group(1)]), s)
-    # one syllable only for 십·백·천·만 (speak() says 100배 as 백 배): a lone 이·사·오 is as often a word (이 단계)
-    s = re.sub(r"(?<![가-힣])([일이삼사오육칠팔구십백천만]{2,}|[십백천만])" + _COUNTER, lambda m: str(_sino_value(m.group(1))), s)
+    s = re.sub(r"(?<![가-힣\d])([일이삼사오육칠팔구십백천만]{2,}|[십백천만])" + _COUNTER, lambda m: str(_sino_value(m.group(1))), s)
     return re.findall(r"\d+(?:\.\d+)?", s.replace(",", ""))
 
 

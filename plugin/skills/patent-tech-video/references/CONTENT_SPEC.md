@@ -9,7 +9,7 @@
 - `data/master.json`: order, appno, title, status
 - `data/patents/<appno>/biblio.json`: 서지·요약·청구항(등록 청구항 = 권리범위, 가장 신뢰), rnd(과제정보)
 - `data/patents/<appno>/fulltext.txt`: 공보 전문(발명의 효과·실시예·표). 공개공보일 수 있으니 청구항은 biblio.json 우선
-- `data/patents/<appno>/fig-*.jpg / fig-*.png`: 도면 이미지(png = 흑백 기계도면, 부호 확인에 적합) (anatomy용, 필요할 때만 Read로 확인)
+- `data/patents/<appno>/fig-*.jpg / fig-*.png`: 도면 이미지(png = 흑백 기계도면, 부호 확인에 적합) (anatomy용, 필요할 때만 이미지로 열어 확인)
 
 ## 절대 규칙 (사실성)
 1. 모든 수치·조건·효과는 명세서/청구항에 적힌 그대로. 계산해서 새 주장을 만들지 않는다(예: 23.6→14.6을 "38% 감소"로 쓰지 않음, "N배"는 명세서에 그 표현이 있을 때만).
@@ -17,7 +17,7 @@
 3. 청구항에 직접 포함된 용도는 apps 항목에 `"claim": true` (최대 3개).
 4. 수치 데이터가 없는 특허(장치·시스템 등)는 proof.kind = "anatomy"로 하고, 구성요소 번호가 보이는 도면(사시도 등)을 figure로 지정. 부품 순서를 도면 부호 순서와 맞추고 source에 "(부호는 도면 번호와 동일)"을 적되, 실제로 일치할 때만.
    각 부품에 `x`·`y`(그 도면 이미지의 가로·세로 비율 0~1)를 넣으면 모든 템플릿의 구성 장면에서 **도면 위 그 부품 자리에 부호 표식**이
-   목록과 같은 순서로 나타난다. 도면을 Read로 직접 열어, 부호의 지시선을 따라간 끝 **부품 위**(부호 글자가 아니라)를 찍는다.
+   목록과 같은 순서로 나타난다. 도면을 이미지로 직접 열어, 부호의 지시선을 따라간 끝 **부품 위**(부호 글자가 아니라)를 찍는다.
    확신이 없는 부품은 x·y를 빼면 표식만 생략된다(틀린 표식보다 낫다). 시그니처 loop의 callouts와 같은 도면이면 같은 좌표를 쓴다.
    블록도·순서도처럼 상자 안에 글자가 있는 도면은 상자 오른쪽 위 모서리 안쪽에 찍어 글자를 가리지 않게 한다.
    찍는 방법은 `tools/FIGURE_ANALYSIS.md`(setup이 스킬의 `references/`에서 복사) — `python -I tools/figmap.py <파일>`이 부호 대조표와 10×10 격자 도면을 만들어 준다.
@@ -31,24 +31,26 @@
   - name: 영문 대문자 코드네임 2단어, 공백 포함 13자 이내, 뒤 단어 앞에 `|`(그라디언트 구분). 예 `"DEW |POT"`, `"POP RICE |BREW"`
   - sub: 한글 20자 이내 (기술 한 줄 설명)
   - headline, process.title, features.title, proof.title: 22자 이내, 강조할 끝부분 앞에 `|`
-  - chips[].k 11자, chips[].v+u 9.5em(한글 9자 안팎) 이내
-  - process.steps[].n 9자, d 16자, big+u 7.5em 이내 — big은 그 단계의 핵심 측정값(숫자)만, 수치가 없으면 `""`
+  - chips[].k 11자, chips[].v+u 10자(한글은 8자) 이내
+  - process.steps[].n 9자, d 16자, big+u 8자(한글이면 4자) — big은 그 단계의 핵심 수치(조건) 또는 영문 동사 1단어(SENSE, COOL…)
   - process.note 40자 이내
-  - process.carrier(선택) 8자 이내 — 공정을 따라 이동하는 재료·대상 이름(팽화미, 줄기세포). D·E·J 공정 장면에서 이동 표식에 붙는다. 없으면 표식만 움직인다
-  - proof.items[].big+u 7em, l 12자, s 2줄(`<br />`로 구분, 줄당 18자)
+  - process.carrier(선택) 8자 이내 — 공정을 따라 이동하는 재료·대상 이름(팽화미, 줄기세포). D·E 공정 장면에서 단계를 감싸며 이동하는 테두리 위에 붙는다. 없으면 테두리만 움직인다
+  - proof.items[].big+u 8자, l 12자, s 2줄(`<br />`로 구분, 줄당 18자, 결과가 3개면 합쳐서 11어절 안: 차례로 바뀌어 다 읽을 시간이 없음)
   - bars[].l 14자, bars[].t 8자
-  - anatomy parts[].n 10자, d 21자 (최대 6개). `d`는 이름표의 값 줄이므로, 명세서에 그 부품의 수치·조건이 있으면 그것을 쓴다(예: n "가열부", d "80~100℃로 가열". A·D·E·G·H·I에 보이고, B·C·F·J는 이름만 보임)
+  - anatomy parts[].n 10자, d 21자 (최대 6개). `d`는 이름표의 값 줄이므로, 명세서에 그 부품의 수치·조건이 있으면 그것을 쓴다(예: n "가열부", d "80~100℃로 가열". A·D·E·G·H·I·K에 보이고, B·C·F·J는 이름만 보임)
   - features.big.l 12자, big.s 13자; tiles[] 6개: v 7자(한글 5자), l 8자, s 11자
   - apps[] 5개: n 8자, s 2줄(`<br />`, 줄당 9자)
-  - source 48em 이내: "자료: 등록특허 제10-XXXXXXX호 명세서 (표/도/실시예)"
+  - source 50자 이내: "자료: 등록특허 제10-XXXXXXX호 명세서 (표/도/실시예)"
 - 등록특허면 `"patlabel": "등록특허"`, regno = 등록번호(10-XXXXXXX, 뒤 -0000 제거). 공개특허(미등록)면 `"patlabel": "공개특허"`, regno = 공개번호.
 - institute: 전문의 "주관기관" 또는 "과제수행기관명"(또는 rnd)에 농촌진흥청 소속 기관(국립농업과학원·국립식량과학원·국립원예특작과학원·국립축산과학원)이 있으면 "농촌진흥청 국립○○원", 없으면 "농촌진흥청". 다른 부처 기관(국립산림과학원·국립종자원 등)은 농촌진흥청을 붙이지 않고 그 기관명 그대로 쓴다.
 
 ## 디자인 필드
 - palette: amber(식품·발효·곡물), green(작물·재배·친환경·토양), violet(바이오·기능성·화장품), aqua(장치·물·스마트팜·센서), rose(축산·반려동물·건강), blue(미생물·의약·분석·소프트웨어) 중 택1
-- hero, apps[].icon, proof.items[].icon: 아래 이름 중에서만
-  beer rice flask leaf sprout cell dna pot drop snow chip fan shield bowl cookpot globe capsule bottle factory cup chart thermo gear spark home hand coins pin fork animal tractor sun seed fish box water sensor mushroom bee flow
-- illust(선택, 템플릿 J만): `{"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab", "subject": "cow|rice|plant|mushroom|fish|beer|box|bowl|tteok|flask", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
+- hero, apps[].icon, proof.items[].icon, features.tiles[].icon(선택. 이름으로 그림을 고르지 못하면 체크 표시가 나오므로 그때 지정): 아래 이름 중에서만
+  beer rice flask leaf sprout cell dna pot drop snow chip fan shield bowl globe capsule bottle factory cup chart thermo gauge clock scale ruler bolt gear spark home hand coins pin fork animal tractor sun seed fish box water sensor mushroom bee
+  up down alert pig egg milk meat sausage feather apple carrot flower tree bread drone phone camera map wifi solar bulb spray filter recycle truck doc microscope vaccine virus cookpot flow people tool basket heart medal target check
+- template(선택): `"G"`처럼 적으면 이 특허는 자동 선별(`tools/pick.py`) 대신 그 템플릿으로 만든다. 보통은 쓰지 않는다. palette·hero는 자동 선별의 근거로도 쓰이므로 특허의 분야·소재에 맞게 고른다.
+- illust(선택, 템플릿 J만): `{"world": "farm|field|greenhouse|forest|sea|home|smartfarm|brewery|factory|kitchen|lab|winter", "subject": "cow|dairy|pig|chicken|duck|goat|horse|dog|cat|bee|silkworm|larva|boar|rice|wheat|plant|tree|fruit|drone|tractor|mushroom|fish|beer|box|bowl|tteok|flask|kimchi|jar|tea|juice|bread|strawberry|tomato|pepper|cabbage|citrus|pear|peach|persimmon|plum|grape|melon|watermelon|ginseng|potato|trap|meter|tunnel|snowtunnel|cream|pills|sack|machine|dna|petri|sprayer|truck|flower|meat|sausage|turbine", "person": "farmer|researcher"}`. 빼면 hero로 고른다(templates.md J).
 
 ## 스키마
 ```json
@@ -64,6 +66,7 @@
   "source": "",
   "features": {"title": "", "big": {"l": "", "s": ""}, "tiles": [{"v": "", "l": "", "s": ""}, x6]},
   "apps": [{"icon": "", "n": "", "s": "줄1<br />줄2", "claim": true}, x5],
+  "quote": 선택(아래 "선택 장면"), "scene": 선택(아래 "움직이는 설명 장면"), "look": 선택(아래 "세부 구성"),
   "notes": "선택: 명세서 모순·판단 근거",
   "narration": {"hook": "", "overview": "", "process": "", "proof": "", "figures": "", "features": "", "apps": "", "outro": ""},
   "say": {"DEW POT": "듀 팟"},
@@ -73,9 +76,39 @@
 - branding(선택): 이 특허만 엔딩 문구를 바꿀 때. 쓴 키만 적용되고 나머지는 프로젝트 `branding.json` → 스킬 기본값을 따른다.
   특허권자는 공보의 (73) 특허권자 / (71) 출원인에서 자동으로 들어가므로 보통 쓰지 않는다. 공보에서 잘못 읽혔을 때만 `holder`를 쓴다
   (`{institute}`는 `institute`로 바뀜, 빈 문자열 `""`은 그 줄을 비움). 문의처·면책이 모두 같다면 `branding.json`만 고친다.
-- bars: 하이라이트(이 기술) 항목에 `"hi": true`, max는 막대 최대값보다 약간 크게. bars가 없으면 item에 icon 지정.
+- **선택 장면**(`optscenes.py`. 특허에 맞는 것을 골라 쓴다. 둘 다 `validate.py --template X`가 쓸 수 있는지 알려 준다):
+  - **청사진 도면** `"look": "blueprint"`를 `proof`(anatomy) 안에 — A·D·E·G·H·I·J·K의 구성 장면이 청사진으로 바뀐다: 도면의 선만 흰색으로 그려지고, 돋보기가 부품을 차례로 옮겨 다니며
+    오른쪽 목록의 같은 줄이 켜진다. **선으로 그린 도면만**(사진·음영 그림이면 경고 후 보통 장면), `x`·`y`가 있는 부품 2개 이상. 돋보기가 짚은 곳이 2배로 커지므로 `x`·`y`는 부품 위에 정확히(부호 숫자 위가 아니라). 숫자 위에 찍힌 점은 지시선을 따라 부품으로 옮기고, 블록도에서는 그 상자 전체를 비추며 테두리를 켠다(`figaim.py`).
+    부품 좌표 없이 **도면 장면만** 청사진 한 장(도면 1~3개)으로 바꾸려면 `"look": {"figures": "blueprint"}`. 선 도면이 둘 이상이거나 도면이 하나뿐이면 저절로 청사진이 뽑히기도 한다. 사진·전기영동·속이 찬 막대그래프·표는 청사진에서 빠진다. 그래서 `narration.figures`는 **실제로 나오는 도면만** 말한다(빌드 뒤 그 장면을 보고 맞춘다). 시그니처에서는 청사진 장면이 하나 늘어난다.
+  - **청구항 형광펜** `"quote": {"claim": 1, "title": "청구항 1, |쉬운 말로", "text": "…청구항 원문…", "marks": [{"t": "원문 속 문구", "n": "쉬운 말", "s": "짧은 풀이(선택)"}, 2~3개]}` —
+    A의 청구항 구성형(`signature.type: "claim"`)은 구성 장면 앞에 한 장면이 늘고(+7.6~10.2초, 전체 60초 안), I·J·K는 **도면 장면 자리**에 들어간다. A의 다른 시그니처 유형에서도 장면이 하나 늘어난다(전체 70초 안). 도면이 없는 특허에 특히 맞는다.
+    - `text`는 등록 청구항을 **한 글자도 바꾸지 않고** 옮기고, 뺀 곳은 `…`로 쓴다(띄어쓰기와 괄호 속 부호 `(12)`는 빼도 됨). 공보와 다르면 오류로 막는다. 190자 안(약 6~8줄).
+    - `marks[].t`(34자)는 `text`에 그대로 있는 말을 읽는 순서대로. `n`(18자)은 존댓말 한 문장("싫어하는 소리를 냅니다"), `s`(26자)는 보충.
+    - 쉬운 말은 **권리범위를 넓히거나 좁히지 않게**: 청구항에 없는 수치는 오류, "모든·항상·반드시" 같은 단정은 경고. 청구항에 없는 효과·용도도 쓰지 않는다. 화면 아래에 "권리범위는 청구항 원문을 따릅니다"가 항상 붙는다.
+    - 대본은 `narration.quote`(40자, 시그니처에서는 `signature.narration.quote`도 가능). 비우면 쉬운 말을 이어 읽는다.
+- **움직이는 설명 장면** `"scene"`(`explain.py`, 선택. 모든 템플릿 A~K의 **도면 장면 자리**에 들어간다. 도면이 없거나 도면보다 조건이 핵심인 농식품·조성물·공정 특허에 쓴다. 0~5초 길어짐):
+  - **재료 쌓기** `{"type": "blend", "claim": 1, "title": "재료가 모여 |콩 소시지로", "result": "콩 소시지 반죽", "u": "중량부", "items": [{"n": "콩 분말", "lo": 100, "hi": 100}, {"n": "물", "lo": 140, "hi": 180}, …2~8개]}` —
+    그릇이 기울며 재료를 병에 차례로 붓고(가루는 봉긋이 쌓였다 무너지고, 액체는 물결과 방울), 거품기가 저어 한 덩어리가 된다. 층 두께는 범위의 가운데 값. 가루·액체와 색은 이름으로 고르며, 틀리면 `"form": "powder|liquid"`, `"c": "#e3b85a"`로 지정.
+    `items`는 모두 **같은 단위**(중량부·중량%). `n`은 11자 안.
+  - **시간 나선** `{"type": "spiral", "claim": 1, "title": "한 바퀴가 하루, |세 바퀴 넘게", "stages": [{"n": "수침", "lo": 20, "hi": 28, "u": "시간"}, …2~6개]}` — 한 바퀴가 하루(전체가 짧으면 한 시간·열두 시간, 길면 일주일로 자동)인
+    나선이 멈추지 않고 한 번에 그려진다. `u`는 분·시간·일·주. 모두 더해 4주 반까지. `title`을 비우면 "한 바퀴가 하루"처럼 맞는 말이 들어간다(직접 쓰면 바퀴 수가 맞는지 확인).
+  - **알갱이 속 변화** `{"type": "grain", "claim": 1, "eyebrow": "쌀알 속 변화", "title": "두 번에 나눠 |전분을 익힙니다", "done": "익은 전분", "stages": [{"n": "증기 처리", "d": "110~120℃ · 1~10분", "lo": 18, "hi": 77}, …1~3개]}` —
+    알갱이 100개가 100%. 겉에서 안으로 열이 들며 알갱이가 부풀어 색이 바뀐다. 아래 값(`lo`)은 진한 색, 범위의 나머지는 옅은 색. **낟알·콩처럼 속이 익거나 바뀌는 비율**(호화도 등)에만, 단계가 갈수록 늘어나는 %(0~100). 74.85처럼 소수도 되고 화면에는 값 그대로, 알갱이는 반올림한 개수로 나온다. 0.8 같은 비율이 아니라 80으로 쓴다.
+  - 공통: 범위가 아니면 `lo`와 `hi`에 같은 값. 숫자는 `claim`의 청구항에 있는 값 그대로(없는 수는 오류). 명세서 본문의 값이면 `"claim": 0`과 `"source": "실시예 1"`. 대본은 `narration.scene`(40자).
+    I·J·K에서 `quote`를 함께 쓰면 자리가 같아 `quote`만 나온다(경고). A의 시그니처에서는 장면이 하나 늘어나고, 대본은 `narration.scene`을 읽는다.
+    발효·효소·숙성·배양·접종·침지·냉장 단계는 김과 열빛 없이 그려진다.
+- **세부 구성** `"look"`(`variety.py`, 선택): 비우면 출원번호마다 저절로 달라진다. 특허 내용에 더 맞는 모양이 있을 때만 그 항목을 적는다(적지 않은 항목은 계속 저절로).
+  `{"seed": 2}`는 묶음을 통째로 다른 모습으로. 값이 틀리면 `validate.py`가 쓸 수 있는 값을 알려 준다.
+  - 공통: `figures` plain|blueprint(도면 장면을 청사진으로), `flow` figures-last|figures-first|points-first(도면·강점 장면의 순서), `underline` line|marker|none(제목의 강조 낱말), `pen` marker|line(청구항 표시)
+  - K: `k-ground` rhombs|dots|stripes|plus, `k-base` slab|round|step|tiles, `k-place` sides|corner, `k-flip` no|yes, `k-facts` layers|discs|blocks|stairs, `k-column` block|drum|slices, `k-tile` slab|disc|cube, `k-isle` square|round, `k-uses` things|cubes
+  - J: `j-side` right|left, `j-steps` posts|rope|wave, `j-board` right|left, `j-figures` pins|rope|frames, `j-points` around|beside, `j-uses` pins|steps
+  - A: `s-stage` black|tint|grid|stars|beams
+  - S(시그니처): `s-room` slats|arches|horizon|halo(무대 배경) · `s-column` prism|segments|glass(성과 기둥) · `s-side` right|left(주인공이 서는 쪽)
+    무대에는 특허의 작물·제품이 입체로 서고(`illust.subject`로 바꿀 수 있음), 활용 장면은 `apps[].icon`에 맞는 사물이 선다.
+  - 예: 통·탱크 장치 → `k-column: "drum"`, 층을 이루는 소재 → `k-facts: "layers"`, 물 흐름·발효 → `j-steps: "wave"`, 제어·데이터 → `s-room: "slats"`.
+- bars: `t`를 비우면 `v`+단위로 채워진다. 하이라이트(이 기술) 항목에 `"hi": true`, max는 막대 최대값보다 약간 크게. bars가 없으면 item에 icon 지정.
 - stats item은 각 4초 이상 보이므로 1~3개.
-- `proof.items[].delta`(선택, 8자): 명세서가 **직접 적은** 변화량(예 `"50% 감소"`). 모든 템플릿(A~J)의 성과 장면(A는 하단 요약 타일 포함)에서 배지로 보인다. 없으면 배지가 없고(두 막대 값이 같게 적혀 있으면 `동일`), 막대 값으로 증감률·배수를 계산해 붙이지 않는다.
+- `proof.items[].delta`(선택, 8자): 명세서가 **직접 적은** 변화량(예 `"50% 감소"`). J와 A의 요약 타일에서 수치 옆 배지로 보인다. 없으면 배지가 없고(두 막대 값이 같게 적혀 있으면 `동일`), 막대 값으로 증감률·배수를 계산해 붙이지 않는다.
 - `process.steps[].big`은 **명세서의 측정값**(온도·시간·비율 등 숫자)만. 수치가 없는 단계는 `""`로 둔다(MIX·DRY 같은 영단어 금지 —
   빌드 때 숫자가 없는 값은 자동으로 숨겨진다). 온도 단계는 `u`를 `°C`로, 범위는 `160–200`처럼 쓰면
   A·D 템플릿이 그 특허의 온도 프로파일(단계별 범위 띠와 이어지는 선)을 공정 장면에 그린다(온도 단계 2개 이상일 때).
@@ -109,10 +142,12 @@
 필드 이름은 `narration`이지만 소리로 읽히지 않는다. 장면마다 화면 하단 자막 상자에 쓴 그대로 나오는 **한두 문장의 설명**이다.
 화면 글자(개조식)를 그대로 옮기지 말고, 같은 사실을 **읽기 쉬운 문장**으로 쓴다. 장면마다 1~2문장.
 엔딩(outro)에는 자막이 없다 — `outro`를 써도 나오지 않는다.
-- 글자 한도(공백 제외): hook 30 · overview 30 · process 45 · proof 50 · figures 25 · features 30 · apps 30 · outro 25.
+- 글자 한도(공백 제외): hook 30 · overview 30 · process 45 · proof 50 · figures 25 · quote 40 · scene 40(선택 장면) · features 30 · apps 30 · outro 25.
   넘치면 템플릿별로 뒤 문장부터 잘리므로, **문장 하나만 남아도 말이 되게** 핵심을 앞 문장에 둔다.
 - 수치는 명세서 그대로, 화면과 같은 표기로(`0.6–1.1 MPa`, `80~100℃`, `%`). 계산한 배수 금지.
 - figures: 실제 도면 종류를 확인했을 때만 구체적으로("공정도와 사진"), 아니면 "명세서 도면으로 구조를 살펴봅니다." 정도.
+  도면 장면에 나올 도면과 이름은 자동으로 정해진다: `python -I -X utf8 tools/figtext.py <출원번호>`가 공보의 "도면의 간단한 설명"에서 읽은 파일별 번호·이름
+  (예: `도 7 광검출기의 확대사시도`)을 보여 준다. 구조도·사진이 시험 그래프보다 먼저 뽑힌다. figures 문장은 이 이름을 보고 쓴다.
 - outro: 자막이 없다(엔딩은 화면만). 면책 문구도 화면 표기로만.
 - 기관명·코드네임은 화면에 있으므로 반복하지 않아도 된다. 과장·광고성 표현("획기적", "최고") 금지.
 - **자연스러운 문장**(다큐멘터리 자막처럼):
@@ -128,7 +163,7 @@
     ○ "먼저 감자를 썰어 전분을 빼고, 식초 물에 살짝 데칩니다. 한 번 튀긴 다음 급속 냉각하고, 다시 튀겨 완성합니다."
 - **읽을 시간**: 자막은 장면이 시작하고 약 0.6초 뒤 나와 다음 장면 직전까지, 장면 길이 − 약 1.5초 동안 머문다. 그 안에 공백 제외 **초당 약 9자**까지 읽히는 것으로 본다
   (6초 장면이면 약 40자). 넘치면 뒤 문장부터 빠지고, 첫 문장도 안 되면 콘텐츠 필드로 만든 짧은 대체 문장("강점은 ○○입니다.", "○○에 활용됩니다." 등)이 나오며,
-  그마저 안 되는 장면만 자막 없이 렌더된다(`produce.log`에 `NO-FIT` 경고). A~J의 분량은 위 섹션별 글자 한도를 따른다(`validate.py`가 검사).
+  그마저 안 되는 장면만 자막 없이 렌더된다(`produce.log`에 `NO-FIT` 경고). A~I의 분량은 위 섹션별 글자 한도를 따른다(`validate.py`가 검사).
   B·C·F 숏폼은 장면이 3~5초로 짧아 한도 안의 줄도 다 들어가지 않을 수 있다. 쓴 문장을 그대로 살리려면 숏폼 장면용 줄을 약 20자 이내로 쓰고,
   렌더 뒤 `captions.txt`에서 장면별로 나온 문장을 확인한다. 시그니처(S)는 장면 길이로 분량을 정한다(아래 `narration`).
 - 없으면 내용 필드로 단순 대본을 자동 생성한다(품질 낮음 → 대량 제작 때도 작성 권장). 자동 대본은 장면마다 콘텐츠에서 둘째 문장(다른 성과 수치, 중간 공정,
@@ -177,7 +212,7 @@
   key(그림): soak(침지·당침) · cut(절단) · steam(증숙) · heat(가열·데침·효소처리) · boil(끓임+홉) · dry(건조) · roast(로스팅) ·
   fry(유탕) · freeze(동결·냉각) · ferment(발효) · mix(혼합·배합) · extract/filter(추출·여과·농축) · puff(팽화) · mash(당화) ·
   cold(저온 숙성 → 완제품 잔) · mill(분쇄·제분·도정) · form(성형·분할·고형화·겔화) · inoculate(접종) · sterilize(살균·멸균) ·
-  coat(코팅·분무·도포) · pack(포장·충진·실링) · concentrate(농축·증발) · harvest(수확·채취) · extrude(압출) ·
+  coat(코팅·분무·도포) · pack(포장·충진·실링) · concentrate(농축·증발) · harvest(수확·채취: 단계·제품명으로 이삭·버섯·뿌리·열매·잎이 바뀜) · extrude(압출) ·
   bake(굽기) · sprout(발아) · grow(재배·생육) · wash(세척·박피) · char(탄화·열분해) · thaw(해동) · light(광 조사·LED) · sonicate(초음파).
   **key는 단계마다 필수**(빠지거나 목록에 없으면 validate/sigcheck 오류) — 목록에 꼭 맞는 그림이 없으면 재료가 겪는 가장 가까운 변화를 고른다.
   선택: 명세서가 기존 공정의 한 단계를 없앤다고 **명시**할 때만 `conventional` · `removed` · `removed_note` · `route_note` · `route_label`
@@ -239,7 +274,7 @@
   - claim: teaser 6 · anatomy 3+1.8×구성 수(9~13) · tree 3+1.4×종속항 수(+1.6, evidence가 있을 때; 8~12) · features 7 · apps 6.5
   - sequence: teaser 6 · problem 6 · primers 2.6+1.9×프라이머 수(12~16) · (probe 9, 있을 때) · result 9.5 / tubes 8.5 / gel 9.5 · (features 7, 프로브가 없을 때) · apps 6.5
   - 영상 전체(장면 길이 합 − 겹침 0.5초씩): journey 49.5~54.8초 · loop 44.5~54.4초 · sequence 49.5~56.5초 · formula 41.0~46.7초 · lineage 41.0~47.3초 ·
-    claim 40.5~47.1초. 그 영상의 정확한 길이는 빌드 때 출력되는 `built (A · <유형> · <total>s)`.
+    claim 40.5~47.1초. 그 영상의 정확한 길이는 빌드 때 출력되는 `built (S · <유형> · <total>s)`.
 - `narration`(시그니처 안, 권장): 장면별 한 줄 대본. 키는 위 장면 이름(teaser · route/journey · parts/run/path · problem/primers/probe/result/tubes/gel · mix/effect · tree/traits · anatomy/tree(claim) ·
   proof · features · apps 중 그 영상에 있는 것). **(장면 길이 − 2초) × 약 5자 안팎**이 알맞다(공백·문장부호 제외. 예: teaser 6초 → 20자, apps 6.5초 → 22,
   features 7초 → 25, route 7.5초 → 27, proof 12초 → 50, journey 16.1초 → 70, 18.8초 → 84 — 예시 137의 대본이 이 분량이다).

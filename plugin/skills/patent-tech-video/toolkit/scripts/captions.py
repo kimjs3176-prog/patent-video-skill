@@ -208,6 +208,11 @@ def lift_footers(out, on=False):
 EXT_MARK = "<!-- captions: scene background runs on -->"
 
 
+def scaled(name, news):
+    """This scene keeps a masthead at the very top: template I's own scenes, and explain.py's (xs-…) in a video of I (news)."""
+    return name.startswith(SCALE_PREFIX) or (news and name.startswith("xs-"))
+
+
 def extend_scenes(out, band):
     """Let each scene's background run on into the room the shift opens (band 0 takes it back). The boxes grow by a transparent
     border: what is placed inside them is measured from the padding box and stays where it was, and only the background, painted
@@ -215,13 +220,14 @@ def extend_scenes(out, band):
     so the root is left alone and the layer's new height is stated outright. .beat is C's full-frame colour panel, .wash a
     full-frame tint or grain layer."""
     import glob
+    news = os.path.exists(os.path.join(out, "compositions", "i1-front.html"))
     for p in glob.glob(os.path.join(out, "compositions", "*.html")):
         name = os.path.basename(p)
         s = open(p, encoding="utf-8").read()
         s2 = re.sub(re.escape(EXT_MARK) + r"<style>[^<]*</style>", "", s)
         if band and name not in ("tx.html", "captions.html"):
             n = 2 * band
-            sides, at = (("border", f"left: -{n}px !important; top: -{n}px !important") if name.startswith(SCALE_PREFIX) else ("border-bottom", f"bottom: -{n}px"))
+            sides, at = (("border", f"left: -{n}px !important; top: -{n}px !important") if scaled(name, news) else ("border-bottom", f"bottom: -{n}px"))
             size = f"height: calc(100% + {n}px) !important;" if sides != "border" else f"width: calc(100% + {2 * n}px) !important; height: calc(100% + {2 * n}px) !important;"
             wash = f"inset: -{n}px" if sides == "border" else at
             css = (f'#root {{ overflow: visible; }} '
@@ -235,16 +241,77 @@ def extend_scenes(out, band):
 def shift_scenes(html, band, w, h):
     """Move every scene host up by `band` px (or scale it from the top centre for templates with a top masthead);
     band 0 restores them. The transition and caption layers stay where they are."""
+    news = "compositions/i1-front.html" in html
     def fix(m):
         tag, src = m.group(0), m.group(1)
         tag = re.sub(r' data-cap-shift="1" style="([^"]*?); transform: [^;"]*; transform-origin: [^;"]*"', r' style="\1"', tag)
         name = os.path.basename(src)
         if not band or name in ("tx.html", "captions.html"):
             return tag
-        tf = (f"scale({(h - SCALE_BAND) / h:.4f}); transform-origin: 50% 0" if name.startswith(SCALE_PREFIX)
+        tf = (f"scale({(h - SCALE_BAND) / h:.4f}); transform-origin: 50% 0" if scaled(name, news)
               else f"translateY(-{band}px); transform-origin: 50% 0")
         return re.sub(r' style="([^"]*)"', lambda s: f' data-cap-shift="1" style="{s.group(1)}; transform: {tf}"', tag, count=1)
     return re.sub(r'<div id="[^"]+" data-composition-id="[^"]+" data-composition-src="(compositions/[^"]+)"[^>]*>', fix, html)
+
+
+def named(cue, names):
+    """[(position 0..1 in the cue, item)] for the items (their label and value, spotlight's names) a caption speaks of. A label
+    counts when each of its words is there by its first two syllables ("공정 단순화" in "공정은 단순해지고"), or its first
+    word of three or more syllables; a value when it stands there as its own number."""
+    text = re.sub(r"\s", "", cue)
+    found = {}  # position -> (score, item): of two items beginning with the same word, the closer one
+    for i, forms in enumerate(names):
+        best = None
+        for form in forms:
+            words = re.findall(r"[0-9A-Za-z가-힣.,%–-]+", form)
+            if not words:
+                continue
+            if re.fullmatch(r"[\d.,%–-]+", "".join(words)):
+                m = re.search(r"(?<![\d.])" + re.escape("".join(words)) + r"(?![\d.]*\d)", text)
+                hit = (1.0, m.start()) if m else None
+            else:
+                at = [text.find(w if len(w) < 3 else w[:2]) for w in words]
+                share = sum(x >= 0 for x in at) / len(words)
+                head = text.find(words[0][:3]) if len(words[0]) >= 3 else -1
+                hit = ((share, min(x for x in at if x >= 0)) if share == 1 else (share, head) if head >= 0 else None)
+            if hit and (best is None or hit[0] > best[0]):
+                best = hit
+        if best and (best[1] not in found or best[0] > found[best[1]][0]):
+            found[best[1]] = (best[0], i)
+    return [(p / max(1, len(text)), i) for p, (_, i) in sorted(found.items())]
+
+
+def link_focus(out, html, cs):
+    """In the scenes with a list to walk (visuals.spotlight), light the items the captions name, as they name them; a scene
+    whose captions name none keeps its walk through all of them. Returns how many lists were linked."""
+    import json
+    from visuals import FOCUS, focus_js
+    linked = 0
+    for src, st in re.findall(r'data-composition-src="(compositions/[^"]+)" data-start="([\d.]+)"', html):
+        p = os.path.join(out, src)
+        if not os.path.exists(p):
+            continue
+        s, st = open(p, encoding="utf-8").read(), float(st)
+
+        def fix(m):
+            nonlocal linked
+            f = json.loads(m.group(1))
+            hits = [(a + (b - a) * pos - st, i) for a, b, t in cs if st <= a < st + f["to"] for pos, i in named(t, f["names"])]
+            early = [h for h in hits if h[0] <= f["from"]]  # said before the list is up: only the last of them is still being spoken of
+            hits, beats = early[-1:] + hits[len(early):], []
+            for t, i in hits:  # in the order they are said, each long enough to be seen
+                if not beats or beats[-1][0] != i:
+                    beats.append((i, max(t, f["from"], beats[-1][1] + 0.5 if beats else 0)))
+            beats = [(i, t) for i, t in beats if t + 0.5 <= f["to"]]
+            if not beats:
+                return m.group(0)
+            linked += 1
+            turns = [(i, t, beats[k + 1][1] if k + 1 < len(beats) else f["to"]) for k, (i, t) in enumerate(beats)]
+            return "\n".join([f"    /* focus {m.group(1)} */"] + focus_js(f["sel"], f["on"], f["off"], turns) + ["    /* focus end */"])
+        s2 = FOCUS.sub(fix, s)
+        if s2 != s:
+            open(p, "w", encoding="utf-8").write(s2)
+    return linked
 
 
 def retime(out):
@@ -275,6 +342,7 @@ def mount(out, lines, words=None):
     band = BAND["tall" if h > w else "wide"] if cs else 0
     html = shift_scenes(html, band, w, h)
     extend_scenes(out, band)
+    link_focus(out, html, cs)
     if not cs:
         if os.path.exists(cap):
             os.remove(cap)

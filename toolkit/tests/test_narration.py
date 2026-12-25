@@ -10,9 +10,23 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 
-from narration import josa, sentences, speak, spoken  # noqa: E402
+from narration import changed, josa, on_beats, on_steps, sentences, speak, spoken  # noqa: E402
 
 SPEAK = [
+    ("3만 원/톤", "톤당 3만 원."),
+    ("1세대/년", "연간 1세대."),
+    ("≒ 3배", "약 3배."),
+    ("B/C율 1.8", "비용 편익 비율 1.8."),
+    ("8:2로 섞은", "8 대 2로 섞은."),
+    ("2.5 kg/두/일", "하루 마리당 2.5 킬로그램."),
+    ("0.5회/분", "분당 0.5회."),
+    ("1~2회/시간", "시간당 1에서 2회."),
+    ("0.5 m/sec", "초당 0.5 미터."),
+    ("질소 5.2 kg N/10a", "질소 10아르당 5.2 킬로그램."),
+    ("1:1,000 희석액", "1 대 1,000 희석액."),
+    ("1/5,000a 포트", "5,000분의 1 아르 포트."),
+    ("30a 규모", "30아르 규모."),
+    ("3-4월 파종", "3에서 4월 파종."),
     # units and figures
     ("25℃", "25도."),
     ("1,000 rpm", "1,000 알피엠."),
@@ -103,6 +117,8 @@ SPEAK = [
     ("C2H4 농도", "에틸렌 농도."),
     ("GA₃ 100 ppm", "지베렐린산 100 피피엠."),
     ("총 페놀 12 mg GAE/g", "총 페놀 그램당 12 밀리그램 GAE."),
+    ("ORAC 1,200 μmol TE/g", "ORAC 그램당 1,200 마이크로몰 TE."),
+    ("3.1 mmol Trolox/g", "그램당 3.1 밀리몰 Trolox."),
     ("10 a당 500 kg", "10아르당 500 킬로그램."),
     ("Hunter L* 값", "Hunter L 값."),
     ("L*a*b* 색도", "L, a, b 색도."),
@@ -175,6 +191,19 @@ SPEAK = [
     # rates
     ("3,250 kg/10a", "10아르당 3,250 킬로그램."),
     ("2-3 g/주", "주당 2에서 3 그램."),
+    ("3~5마리/㎡로 사육", "제곱미터당 3에서 5마리로 사육."),
+    ("8포기/㎡를 심고", "제곱미터당 8포기를 심고."),
+    ("6,000주/10a 재식", "10아르당 6,000주 재식."),
+    ("10만 마리/㎡", "제곱미터당 10만 마리."),
+    ("2,500톤/년을 처리", "연간 2,500톤을 처리."),
+    ("30개/분으로 선별", "분당 30개로 선별."),
+    ("-1.5℃/h로 냉각", "시간당 마이너스 1.5도로 냉각."),
+    ("시간당 200 kg/h", "시간당 200 킬로그램."),
+    ("10a당 500 kg/10a", "10아르당 500 킬로그램."),
+    ("350 g/ea", "개당 350 그램."),
+    ("1/2인치 배관", "2분의 1인치 배관."),
+    ("C:N비 25", "탄질비 25."),
+    ("50/60Hz 전원", "50, 60 헤르츠 전원."),
     ("10~20 mg/L", "리터당 10에서 20 밀리그램."),
     ("1~3 mL/min", "분당 1에서 3 밀리리터."),
     ("300~500 kg/10a", "10아르당 300에서 500 킬로그램."),
@@ -216,6 +245,10 @@ SPEAK = [
     ("CaCO₃ 첨가", "탄산칼슘 첨가."),
     ("3.0 kgf/cm²", "제곱센티미터당 3.0 킬로그램힘."),
     ("3 N/cm²", "제곱센티미터당 3 뉴턴."),
+    ("압력은 1.2 kgf/cm²입니다.", "압력은 제곱센티미터당 1.2 킬로그램힘입니다."),
+    ("1.2~3.0 kgf/cm²이며", "제곱센티미터당 1.2에서 3.0 킬로그램힘이며."),
+    ("5 mg/cm²입니다.", "제곱센티미터당 5 밀리그램입니다."),
+    ("유량은 3 L/분입니다.", "유량은 분당 3 리터입니다."),
     ("경도 12.5 N/mm² 이상", "경도 제곱밀리미터당 12.5 뉴턴 이상."),
     ("10 kPa·s", "10 킬로파스칼초."),
     ("0.1 MPa·s", "0.1 메가파스칼초."),
@@ -266,6 +299,12 @@ SPEAK = [
     ("2 kJ/mol", "몰당 2 킬로줄."),
     ("9 dS m⁻¹", "9 데시지멘스 퍼 미터."),
     ("30 mg/kg/day 투여", "하루 체중 킬로그램당 30 밀리그램 투여."),
+    ("감귤즙 55∼80 중량%를 섞습니다", "감귤즙 55에서 80 중량퍼센트를 섞습니다."),
+    ("15중량%와 물", "15중량퍼센트와 물."),
+    ("투여량이 0.5 ㎎/㎏인 조성물", "투여량이 킬로그램당 0.5 밀리그램인 조성물."),
+    ("흡착/탈착 단계 및/또는 정제", "흡착, 탈착 단계 및 또는 정제."),
+    ("멀티플렉스 pcr용 dna 마커", "멀티플렉스 PCR용 DNA 마커."),
+    ("유청, 단백질 농축유청 (Protein concentrate) 18%", "유청, 단백질 농축유청 18퍼센트."),
     ("1회/일 투여", "하루 1회 투여."),
     # ratios, fractions, comparisons, arrows
     ("1/3로 감소", "3분의 1로 감소."),
@@ -276,6 +315,8 @@ SPEAK = [
     ("0.1 w/w % 첨가", "0.1중량퍼센트 첨가."),
     ("0.5 w/v % 용액", "0.5 중량 대 부피 퍼센트 용액."),
     ("2 v/v % 혼합", "2부피퍼센트 혼합."),
+    ("w/w %", "중량퍼센트."),
+    ("0.1 w/w.% 첨가", "0.1중량퍼센트 첨가."),
     ("수분 <5%, 순도 >99%", "수분 5퍼센트 미만, 순도 99퍼센트 초과."),
     ("온도 ≤ 40℃, 습도 ≥ 80%", "온도 40도 이하, 습도 80퍼센트 이상."),
     ("<5 mg/L로 유지", "리터당 5 밀리그램 미만으로 유지."),
@@ -580,6 +621,118 @@ class Narration(unittest.TestCase):
 
     def test_full_line_is_not_marked_shortened(self):  # a stray '…' between sentences is not a cut
         self.assertEqual(spoken("좋다! … 정말 좋다."), "좋다! 정말 좋다.")
+
+
+class Changed(unittest.TestCase):
+    def test_unit_on_both_figures(self):
+        self.assertEqual(changed("수분", 35, 42, "%", "대조군 "), "수분은 대조군 35%에서 42%로 높아졌습니다.")
+
+    def test_no_change_is_not_called_one(self):
+        self.assertNotIn("달라졌", changed("경도", 5, 5))
+
+
+class AutoLines(unittest.TestCase):
+    def test_word_result(self):
+        from narration import _value_line
+        self.assertEqual(_value_line({"big": "무독성", "l": "세포 안전성"}), "세포 안전성은 무독성으로 나타났습니다.")
+        self.assertEqual(_value_line({"big": "동일", "l": "향"}), "향은 동일합니다.")
+        self.assertEqual(_value_line({"big": "약 50배", "l": "함량"}), "함량은 약 50배입니다.")
+
+    def test_changes_are_told_as_changes(self):
+        from narration import _value_line
+        self.assertEqual(_value_line({"big": "+18", "u": "%", "l": "수확량"}), "수확량은 18% 늘었습니다.")
+        self.assertEqual(_value_line({"big": "30", "u": "% 절감", "l": "약제 사용량"}), "약제 사용량은 30% 절감됐습니다.")
+        self.assertEqual(_value_line({"big": "강", "l": "저항성"}), "저항성은 강합니다.")
+
+    def test_what_is_left_out_is_not_praised(self):
+        from narration import _merits
+        self.assertEqual(_merits({"features": {"tiles": [{"v": "무첨가", "l": "식품첨가물"}, {"v": "無", "l": "냄새"}, {"v": "무독성", "l": "세포 안전성"}]}}),
+                         ["식품첨가물 무첨가", "냄새 없음", "세포 안전성"])
+
+    def test_merits_before_bare_figures(self):
+        from narration import _merits
+        tiles = [{"v": "40.4", "l": "로즈마린산"}, {"v": "보라", "l": "고유 품종"}, {"v": "14.6", "l": "쓴맛 감소"}]
+        self.assertEqual(_merits({"features": {"tiles": tiles}}), ["고유 품종", "쓴맛 감소", "로즈마린산"])
+
+
+class OnSteps(unittest.TestCase):
+    C = {"process": {"steps": [{"n": "줄기세포 획득"}, {"n": "고체배양"}, {"n": "액체배양"}, {"n": "추출·정량"}]}}
+    LINE = "공정은 줄기세포 획득에서 시작해, 고체배양과 액체배양을 거쳐, 추출·정량까지 이어집니다."
+
+    def run_on(self, mark, line):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "x.html"), "w", encoding="utf-8") as f:
+                f.write(mark)
+            return on_steps(d, "x.html", 8.6, 9.2, 17.3, line, self.C)
+
+    def test_each_part_with_its_step(self):
+        cues = self.run_on("<!-- process-beats: 0.35 2.59 5.03 7.47 -->", self.LINE)
+        self.assertEqual(len(cues), 3)
+        self.assertAlmostEqual(cues[1][0], 11.29, 1)
+        self.assertGreater(cues[2][0], 15.2)  # with step 4 (16.07), a little early so it can be read
+        self.assertTrue(all(a[1] <= b[0] for a, b in zip(cues, cues[1:])))
+
+    def test_out_of_order_or_unmarked_falls_back(self):
+        self.assertIsNone(self.run_on("", self.LINE))
+        self.assertIsNone(self.run_on("<!-- process-beats: 0.35 2.59 5.03 7.47 -->", "액체배양을 먼저 거친 다음에, 고체배양으로 넘어갑니다."))
+
+
+class ReadingStarts(unittest.TestCase):
+    def test_longer_text_gets_longer(self):
+        from build import reading_starts
+        T = reading_starts(0.5, 12, [{"l": "당도"}, {"l": "세포 생존율", "s": "산화 손상 세포에 추출물 100 μg/mL 처리 뒤 24시간"}, {"l": "안전성"}])
+        span = [b - a for a, b in zip(T, T[1:] + [12.5])]
+        self.assertEqual(T[0], 0.5)
+        self.assertGreater(span[1], 4.6)
+        self.assertGreater(min(span), 12 / 3 * 0.6)
+
+    def test_equal_text_stays_even(self):
+        from build import reading_starts
+        self.assertEqual(reading_starts(0, 9, [1, 2, 3]), [0, 3, 6])
+
+
+class ProofBeats(unittest.TestCase):
+    """Captions without a voice change with the result on screen."""
+    C = {"proof": {"items": [{"big": "약 50", "u": "배", "l": "로즈마린산 함량"}, {"big": "73.74", "u": "%", "l": "세포 생존율 회복"},
+                             {"big": "무독성", "l": "세포 안전성"}]}}
+
+    def pace(self, text, beats="0.40 4.20 8.00", c=None):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "s.html"), "w", encoding="utf-8") as f:
+                f.write(f"<div><!-- proof-beats: {beats} --></div>" if beats else "<div></div>")
+            return on_beats(d, "s.html", 17.5, 18.1, 29.0, text, c or self.C)
+
+    def test_each_sentence_sits_on_its_result(self):
+        got = self.pace("그 결과 로즈마린산 함량은 약 50배입니다. 또한 세포 생존율 회복은 73.74%입니다. 세포 안전성은 무독성입니다.")
+        self.assertEqual([(a, b) for a, b, _ in got], [(18.1, 21.6), (21.8, 25.4), (25.6, 29.0)])
+        self.assertIn("73.74", got[1][2])
+
+    def test_a_sentence_without_a_figure_stays_with_the_result_before(self):
+        got = self.pace("함량은 약 50배입니다. 백진 대비입니다. 안전성은 무독성입니다.")
+        self.assertEqual([t for _, _, t in got], ["함량은 약 50배입니다. 백진 대비입니다.", "안전성은 무독성입니다."])
+        self.assertEqual(got[1][0], 25.6)
+
+    def test_clauses_of_one_sentence(self):
+        c = {"proof": {"items": [{"big": "14.6", "l": "쓴맛 지수"}, {"big": "0.024", "l": "탁도 (맥즙)"}, {"big": "5.4", "u": "%", "l": "알코올 함량 유지"}]}}
+        got = self.pace("쓴맛 지수는 14.6으로 맥아 맥주보다 낮고, 탁도는 개선되며, 알코올 5.4%는 그대로입니다.", c=c)
+        self.assertEqual([t for _, _, t in got], ["쓴맛 지수는 14.6으로 맥아 맥주보다 낮고,", "탁도는 개선되며,", "알코올 5.4%는 그대로입니다."])
+
+    def test_otherwise_the_line_is_spread_as_before(self):
+        self.assertIsNone(self.pace("안전성은 무독성입니다. 함량은 약 50배입니다."))  # not in the order shown
+        self.assertIsNone(self.pace("함량은 약 50배이고 생존율은 73.74%입니다."))  # one clause for two
+        self.assertIsNone(self.pace("함량은 약 50배입니다. 안전성은 무독성입니다.", beats=""))
+        self.assertIsNone(self.pace("함량은 약 50배로 " + "아주 긴 설명이 이어지는 문장이며 " * 6 + "끝입니다. 안전성은 무독성입니다."))
+
+
+class Flow(unittest.TestCase):
+    def test_steps_are_told_in_screen_order(self):
+        from narration import _flow
+        self.assertEqual(_flow(["획득", "고체배양", "액체배양", "추출"]), "공정은 획득에서 시작해, 고체배양과 액체배양을 거쳐, 추출까지 이어집니다.")
+        self.assertIn("세척, 건조, 분쇄 등을 거쳐", _flow(["수확", "세척", "건조", "분쇄", "추출", "농축"]))
+        self.assertEqual(_flow(["혼합", "성형"]), "공정은 혼합에서 시작해, 성형까지 차례로 이어집니다.")
+        self.assertEqual(_flow(["발효"]), "핵심 공정은 발효입니다.")
 
 
 if __name__ == "__main__":

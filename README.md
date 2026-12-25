@@ -3,11 +3,12 @@
 </p>
 
 <p align="center">
-  <strong>출원번호만 주면, 명세서 수집부터 자막이 들어간 MP4까지 만드는 Claude Code 스킬</strong>
+  <strong>출원번호만 주면, 명세서 수집부터 자막이 들어간 MP4까지 만드는 Claude Code · Codex(GPT) 스킬</strong>
 </p>
 
 <p align="center">
   <img alt="Claude Code skill" src="https://img.shields.io/badge/Claude_Code-skill-d97757">
+  <img alt="Codex plugin" src="https://img.shields.io/badge/Codex-plugin-10a37f">
   <img alt="HyperFrames 0.10.58" src="https://img.shields.io/badge/HyperFrames-0.10.58-111111">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776ab">
   <img alt="Node.js 22.19+" src="https://img.shields.io/badge/Node.js-22.19%2B-5fa04e">
@@ -31,7 +32,7 @@
 **특허마다 그 기술이 실제로 움직이는 구조를 뽑아** 모션그래픽으로 설계한 뒤, HyperFrames로 자막이 들어간 MP4를 만드는 스킬입니다.
 한 건이든 수백 건이든 같은 흐름이고, 키가 없어도 끝까지 동작합니다.
 
-> **English** — A Claude Code plugin (`plugin/`) plus an open-source toolkit (`toolkit/`) for Korean patent technology-introduction videos. Give it application numbers or an
+> **English** — A plugin for Claude Code and OpenAI Codex (`plugin/`) plus an open-source toolkit (`toolkit/`) for Korean patent technology-introduction videos. Give it application numbers or an
 > Excel list: it fetches bibliographic data, registered claims, gazette text and drawings from KIPRIS Plus (or a PDF you
 > already downloaded), reads each specification to choose the motion that fits that invention, writes the content and the
 > caption script, and renders a captioned 16:9 or 9:16 MP4 with HyperFrames in one of eleven templates. By default a video has
@@ -60,14 +61,16 @@ patents/1020190145266.srt   ← 자막
 ## 주요 기능
 
 - **특허마다 다른 모션** — "무엇이 바뀌나·흐르나·알아보나"를 먼저 뽑아(특징 구조화) 시그니처 템플릿 S의 장면으로 만듭니다.
-- **템플릿 11종** — A~J와 S(=A). 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
+- **템플릿 11종** — A~K(S는 A의 시그니처 장면). 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
+- **도면마다 공보의 실제 이름** — "도 7 · 광검출기의 확대사시도"처럼 공보의 도면 설명에서 번호와 이름을 읽어 붙이고(`figtext.py`), 구조도·사진을 시험 그래프보다 먼저 크게 보여 줍니다. 번호가 확실하지 않으면 쪽수만 적습니다.
 - **도면을 그래픽으로** — 흑백 선 도면은 선을 자동으로 뽑아 그려 내고(`figtrace.py`), "부호의 설명" 대조표와 측정 격자(`figmap.py`)로 부품 위치에 표식을 찍습니다.
 - **장면에 맞춘 자막 분량** — 자막은 장면이 시작하고 약 0.6초 뒤 나와 다음 장면 직전까지 머뭅니다. 그 시간에 읽을 수 있는 만큼(공백 제외 초당 약 9자)만 앞 문장부터 남기고, 첫 문장도 안 되면 콘텐츠로 만든 짧은 문장으로 바꿉니다. 그마저 안 되는 장면만 `NO-FIT`으로 알려 줍니다. `narration.py --check-captions`로 빌드 없이 미리 확인합니다.
+- **템플릿 자동 선별** — 장치·서열은 A, 동물·음식은 J, 화장품·건강은 H, 데이터·드론은 E, 토양·재배는 D, 수치 공정은 G, 신품종·분석은 I처럼 특허 내용을 보고 고릅니다. 직접 정할 수도 있습니다.
 - **묻지 않고 기본값으로** — 템플릿·자막·문의처는 기본값으로 바로 시작하고(한 줄로 알림), 대상이나 KIPRIS 키처럼 진행이 막힐 때만 묻습니다. 정한 값은 `brief.json`에 남아 이후 실행의 기본값이 됩니다.
 - **렌더 결과 검사** — 렌더된 파일의 해상도·길이·오디오·디코딩을 확인하고, 나레이션 영상의 음량을 -14 LUFS로 맞추며, 완성 영상의 소리를 받아써 잘리거나 빠진 나레이션 줄을 알려 줍니다(결과는 `<영상>.rendercheck.txt`).
 - **화면 검사** — 렌더된 영상을 장면별로 살펴 빈 화면, 대비가 너무 낮은 화면, 등장 뒤 멈춰 버린 화면을 `FRAME`으로 알려 줍니다(렌더는 막지 않음, 결과는 `<영상>.framecheck.txt`).
 - **자막 기본 포함** — 화면 아래에서 조금 띄운 둥근 배경 상자에 대본을 쓴 그대로 자막으로 굽고(장면은 그만큼 위로 올라가 겹치지 않음) `.srt`도 함께 냅니다. 숫자·단위는 화면과 같은 표기("약 50배", "80~100℃")이고, 줄은 "낮출 수 있는"처럼 의존명사를 떼지 않고 나눕니다. 영상에 음성 해설은 넣지 않습니다(툴킷의 선택 기능 [음성 나레이션](#선택-음성-나레이션)은 따로 켤 때만).
-- **세로 영상 화면 맞춤** — 9:16 중 B·C는 세로 전체 높이에 맞춰 자체 배치하고, F는 `fit916.py`가 장면마다 내용을 실제로 재어 화면 가운데로 옮기고 여유가 있으면 최대 1.3배 키웁니다(배경과 장식은 그대로).
+- **세로 영상 화면 맞춤** — 9:16(B·C·F)은 장면마다 내용을 실제로 재어 화면 가운데로 옮기고 여유가 있으면 최대 1.3배 키워, 아래 절반이 비지 않게 합니다(배경과 장식은 그대로).
 - **엔딩 문구** — 기술이전 문의처·면책 문구는 `branding.json`, 특허권자는 공보의 (73) 특허권자(공개공보는 (71) 출원인)를 씁니다.
 - **키 없이도 끝까지** — KIPRIS 키가 없으면 공보 PDF를 받아 `kipris.py --pdf`로 씁니다.
 
@@ -85,6 +88,7 @@ patents/1020190145266.srt   ← 자막
 | **터미널에서 한 줄로** (Claude Code 2.1.292 이상) | 아래 첫 번째 명령 |
 | **Claude Code 대화창에서 한 줄로** (2.1.275 이상) | 아래 두 번째 명령 |
 | **Claude 데스크톱 Cowork** | Customize → Plugins → **Add marketplace**에 `kimjs3176-prog/patent-video-skill` 입력 → Discover에서 **Patent Tech Video** 설치 |
+| **OpenAI Codex · ChatGPT** | [GPT에서 쓰기](#gptcodexchatgpt에서-쓰기) |
 | **웹의 Claude Code** (클라우드 세션) | [claude.ai/customize/plugins](https://claude.ai/customize/plugins)에서 같은 주소로 마켓플레이스를 추가하고 설치한 뒤 **새 세션** 시작. 내 컴퓨터에 설치한 플러그인은 클라우드 세션에 나타나지 않습니다 |
 
 ```bash
@@ -96,6 +100,7 @@ claude plugin install patent-tech-video --marketplace kimjs3176-prog/patent-vide
 ```
 
 이전 버전에서는 `/plugin marketplace add kimjs3176-prog/patent-video-skill` 뒤에 `/plugin install patent-tech-video@patent-video-skill`을 실행합니다.
+
 Team·Enterprise 요금제는 조직 관리자의 설정에 따라 플러그인 추가가 제한될 수 있습니다. 파일로 올려야 하면 `python toolkit/bundle_plugin.py --zip DIR`로 만든 `patent-tech-video.zip`을 Plugins 화면의 업로드로 넣습니다.
 
 > **"커스텀 커넥터 추가"와는 다릅니다.** 커스텀 커넥터(Add custom connector)는 원격 MCP 서버의 주소(URL)를 넣는 기능입니다.
@@ -103,7 +108,7 @@ Team·Enterprise 요금제는 조직 관리자의 설정에 따라 플러그인 
 
 **2. 실행 환경 준비** — 파이썬 패키지와 Node.js 22.19+·ffmpeg를 준비합니다(처음 한 번, [툴킷 설치](#툴킷-설치)의 표).
 
-**3. Claude Code에 맡기기** — "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 플러그인 안의 툴킷으로 프로젝트를 만든 뒤 기본값(S 템플릿, 자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
+**3. Claude Code(또는 Codex)에 맡기기** — "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청하면, 스킬이 플러그인 안의 툴킷으로 프로젝트를 만든 뒤 기본값(특허 내용에 따른 템플릿 자동 선별, 자막 포함)으로 바로 시작해 한 줄로 알리고, 아래 [작동 방식](#작동-방식)대로 끝까지 진행합니다.
 
 <details>
 <summary><b>직접 명령으로 돌리기</b></summary>
@@ -111,20 +116,39 @@ Team·Enterprise 요금제는 조직 관리자의 설정에 따라 플러그인 
 ```bash
 python -I ~/patent-video-skill/toolkit/scripts/setup_project.py ~/patent-video-demo   # 프로젝트 만들기(툴킷 업데이트 뒤 다시 돌리면 tools/ 갱신)
 cd ~/patent-video-demo
-python -I tools/master_list.py "추천특허.xlsx"                     # 또는 출원번호들
+python -I tools/master_list.py "추천특허.xlsx"                     # 또는 출원번호·등록번호들
 python -I -X utf8 -u tools/kipris.py --all                         # .env의 KIPRIS_API_KEY 사용
-#  … data/content/<순번>-<출원번호>.json 작성 (Claude가 CONTENT_SPEC에 따라) …
+#  … data/content/<순번>-<출원번호>.json 작성 (에이전트가 CONTENT_SPEC에 따라) …
 python -I -X utf8 tools/validate.py data/content/*.json
 python -I -X utf8 tools/storycheck.py data/content/*.json   # 이야기·대본 점검(명세서 대조)
 python -I -X utf8 tools/sigcheck.py data/content/*.json
-python -I -X utf8 -u tools/produce.py --template S                 # → patents/{출원번호}.mp4 · .jpg · .srt
-python -I -X utf8 -u tools/produce.py --template S 1-100           # 순번 구간만(양 끝 포함). 다른 창에서 101-200 → 렌더러 2개
+python -I -X utf8 -u tools/produce.py                              # 템플릿은 특허마다 자동 선별 → patents/{출원번호}.mp4 · .jpg · .srt
+python -I -X utf8 -u tools/produce.py 1-100                        # 순번 구간만(양 끝 포함). 다른 창에서 101-200 → 렌더러 2개
 ```
 
 `produce.py`는 모르는 인자(오타 등)를 무시하지 않고 오류로 멈춥니다. 영상 한 편에 약 3.2분(렌더 167~187초 + 빌드·검사 약 27초, 4코어·16GB PC 실측)이 걸리고,
 RAM 8GB 이하 PC는 렌더 worker가 1개로 고정되어 더 느립니다. `renders*/produce.log`의 RENDERED 줄에 진행(`[i/N]`)과 남은 시간이 찍힙니다.
 
 </details>
+
+### GPT(Codex·ChatGPT)에서 쓰기
+
+같은 플러그인이 OpenAI Codex에도 그대로 설치됩니다(codex-cli 0.180.0에서 설치·스킬 인식 확인).
+
+```bash
+codex plugin marketplace add kimjs3176-prog/patent-video-skill
+```
+
+```bash
+codex plugin add patent-tech-video@patent-video-skill
+```
+
+설치한 뒤 Codex를 새로 열고 "이 엑셀의 특허들로 기술소개영상 만들어 줘"처럼 요청합니다. 실행 환경(아래 2번)은 똑같이 필요합니다.
+Codex는 기본으로 네트워크와 작업 폴더 밖 쓰기를 막으므로, 수집·렌더 명령에서 승인을 묻거나 설정이 필요합니다.
+설정 방법과 도구 차이는 [references/GPT.md](plugin/skills/patent-tech-video/references/GPT.md)에 있습니다.
+
+**ChatGPT 웹**에는 `python toolkit/bundle_plugin.py --zip DIR`로 만든 `patent-tech-video-skill.zip`을 스킬 업로드로 넣습니다(스킬 기능이 열려 있는 요금제·워크스페이스만).
+ChatGPT 웹에서의 실행은 시험하지 못했습니다. 렌더링에는 Node.js·ffmpeg·네트워크가 필요하므로, 웹에서는 콘텐츠 JSON 작성까지만 하고 영상은 PC(Claude Code·Codex·직접 명령)에서 만드는 흐름으로 안내합니다.
 
 ## 작동 방식
 
@@ -134,7 +158,7 @@ flowchart LR
   B --> C[특징 구조화<br/>signature]
   C --> D[콘텐츠 JSON<br/>수치·대본]
   D --> E{validate<br/>sigcheck}
-  E --> F[템플릿 빌드<br/>A~J · S]
+  E --> F[템플릿 빌드<br/>A~K · S]
   F --> G[자막<br/>장면별 대본]
   G --> H[HyperFrames<br/>check · render<br/>화면 검사]
   H --> I[patents/출원번호<br/>.mp4 · .jpg · .srt]
@@ -144,9 +168,9 @@ flowchart LR
 |---|---|---|
 | 1. 준비 | 프로젝트 폴더, 폰트·템플릿 복사, 엑셀·출원번호로 제작 순서 정리 | `setup_project.py`, `master_list.py` |
 | 2. 명세 수집 | 서지·청구항·공보 전문·도면 | `kipris.py`, `extract_figs.py` |
-| 3. 특징 구조화 | 한 문장 요약 + 다섯 질문 → `signature` (도면을 직접 열어 좌표를 찍음) | Claude / 서브에이전트, `sigcheck.py` |
+| 3. 특징 구조화 | 한 문장 요약 + 다섯 질문 → `signature` (도면을 직접 열어 좌표를 찍음) | Claude·GPT / 서브에이전트, `sigcheck.py` |
 | 4. 콘텐츠 작성 | 스토리보드(한 줄 줄거리 → 장면별 메시지) 먼저, 명세서 수치 그대로, 읽기 쉬운 문장의 자막 대본 | `validate.py`, `storycheck.py`, `narration.py --check-captions` |
-| 5. 빌드·검사·렌더 | 템플릿 빌드 → (9:16 F) 화면 맞춤 → 자막 → HyperFrames 검사 → 렌더 → 렌더 결과 검사 → 화면 검사 → `patents/`로 내보내기 | `produce.py`, `fit916.py`, `captions.py`, `rendercheck.py`, `framecheck.py`, `export.py` |
+| 5. 빌드·검사·렌더 | 템플릿 빌드 → (9:16) 화면 맞춤 → 자막 → HyperFrames 검사 → 렌더 → 렌더 결과 검사 → 화면 검사 → `patents/`로 내보내기 | `produce.py`, `fit916.py`, `captions.py`, `rendercheck.py`, `framecheck.py`, `export.py` |
 | 6. 마무리 | 원본 엑셀 사본의 마지막 열에 영상 파일명 기재 | `annotate_lists.py` |
 
 자세한 사용법은 [`SKILL.md`](plugin/skills/patent-tech-video/SKILL.md), 템플릿 구성과 모션 원칙은 [`references/templates.md`](plugin/skills/patent-tech-video/references/templates.md),
@@ -158,7 +182,7 @@ flowchart LR
 
 <table>
   <tr>
-    <td width="50%"><b>A 언팩</b> · 16:9 · 60초<br><sub>검은 무대의 그라디언트 코드네임, 스펙 칩, 도면 스포트라이트, 성과 요약 타일. 발표회·전시용</sub><br><img src="docs/previews/template-a.jpg" alt="템플릿 A"></td>
+    <td width="50%"><b>A 언팩</b> · 16:9 · 60초<br><sub>검은 무대의 그라디언트 코드네임, 스펙 칩, 도면 스포트라이트. 발표회·전시용</sub><br><img src="docs/previews/template-a.jpg" alt="템플릿 A"></td>
     <td width="50%"><b>D 그린 에디토리얼</b> · 16:9 · 60초<br><sub>민트 종이와 숲색 인터루드, 유리 카드. 기관 홍보형</sub><br><img src="docs/previews/template-d.jpg" alt="템플릿 D"></td>
   </tr>
   <tr>
@@ -169,9 +193,11 @@ flowchart LR
     <td><b>H 오가닉 소프트테크</b> · 16:9 · 57.5초<br><sub>베이지 바탕의 둥근 카드와 방사형 노드, 물결 경로 위 공정</sub><br><img src="docs/previews/template-h.jpg" alt="템플릿 H"></td>
     <td><b>I 뉴스룸 에디토리얼</b> · 16:9 · 56초<br><sub>세리프 제목, 이중 괘선, 공정 표, 도면 포토 에세이</sub><br><img src="docs/previews/template-i.jpg" alt="템플릿 I"></td>
   </tr>
+  <tr>
+    <td><b>J 일러스트</b> · 16:9 · 60초<br><sub>특허 분야에 맞춘 배경과 직접 그린 캐릭터·대상물이 움직이는 그림형. 쉬운 설명·일반인 대상</sub><br><img src="docs/previews/template-j.jpg" alt="템플릿 J"></td>
+    <td><b>K 아이소메트릭</b> · 16:9 · 60초<br><sub>비스듬히 내려다본 블록 세계. 공정은 생산 라인, 수치는 솟아오르는 기둥. 시설·설비·유통, 공정 설명</sub><br><img src="docs/previews/template-k.jpg" alt="템플릿 K"></td>
+  </tr>
 </table>
-
-- **J 일러스트 스토리** · 16:9 · 60초 — 외부 그림 없이 코드로 그린 평면 벡터 일러스트(농장·논·온실·숲·바다·집·스마트팜·양조장·공장·주방·실험실)와 움직이는 주인공·인물. 대중 홍보·교육형(`--template J`).
 
 **세로형 숏폼 (9:16)**
 
@@ -179,7 +205,7 @@ flowchart LR
   <tr>
     <td width="33%"><b>B 카드뉴스</b> · 50초<br><sub>흰 카드가 옆으로 넘어가는 정보형</sub><br><img src="docs/previews/template-b.jpg" alt="템플릿 B"></td>
     <td width="33%"><b>C 키네틱</b> · 49.5초<br><sub>원색 면과 거대 숫자·단어로 끊어 가는 릴스형</sub><br><img src="docs/previews/template-c.jpg" alt="템플릿 C"></td>
-    <td width="33%"><b>F 스테이트먼트</b> · 40.5초<br><sub>한 화면 한 메시지의 짧은 광고형(다중 성과 순환 지원)</sub><br><img src="docs/previews/template-f.jpg" alt="템플릿 F"></td>
+    <td width="33%"><b>F 스테이트먼트</b> · 42.5초<br><sub>한 화면 한 메시지의 짧은 광고형</sub><br><img src="docs/previews/template-f.jpg" alt="템플릿 F"></td>
   </tr>
 </table>
 
@@ -272,6 +298,7 @@ KIPRIS Plus 서비스키(kipris.or.kr에서 발급)는 프로젝트 폴더의 `.
 |---|---|---|
 | `KIPRIS_API_KEY` | 프로젝트 `.env` | [KIPRIS 키 설정](#kipris-키-설정). 없으면 공보 PDF를 받아 `kipris.py --pdf`로 추출 |
 | 기술이전 문의처·면책 문구 | 프로젝트 `branding.json` | 특허마다 다르면 콘텐츠 JSON의 `branding` |
+| 같은 특허를 다른 세부 구성으로 다시 | `--look new` | 기본은 같은 특허면 같은 모습. 세부 구성은 특허마다 저절로 달라짐 |
 | 툴킷 업데이트 뒤에도 기존 영상 유지 | `--keep-renders` | 기본은 툴킷(도구·템플릿)이 바뀌면 이미 만든 영상도 다시 렌더 |
 | 자막 끄기 | `--no-captions` (기본값은 `brief.json`의 `captions`) | 자막 없이 화면만 |
 
@@ -343,5 +370,5 @@ python -I -X utf8 -m unittest discover -s toolkit/tests
 
 - 일일 점검 결과와 외부 도구 검토 내역: [`docs/daily-check.md`](docs/daily-check.md)
 - 서드파티 고지: [`NOTICE.md`](NOTICE.md). 이 저장소의 코드는 MIT 라이선스([`LICENSE`](LICENSE))입니다.
-- 아이콘은 [Tabler Icons](https://github.com/tabler/tabler-icons) 3.35.0(MIT)의 선 아이콘 40종에 옅은 채움을 더해 씁니다.
+- 아이콘은 [Tabler Icons](https://github.com/tabler/tabler-icons) 3.35.0(MIT)의 선 아이콘 70종에 옅은 채움을 더해 씁니다.
 - README 구성은 [Ublaze/github-readme-generator](https://github.com/Ublaze/github-readme-generator)(MIT)의 구조를 따랐습니다.

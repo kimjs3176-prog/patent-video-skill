@@ -92,6 +92,8 @@ def gazette_holder(c):
         except (OSError, ValueError):
             pass
         names, kind = bib.get("holders") or [], bib.get("holder_kind")
+        if any(n.count("(") != n.count(")") or re.match(r"(?:호|동|층) ?[(\d]", n) for n in names):  # an address tail taken for a name by an older kipris.py
+            names = []
         if not names and os.path.exists(os.path.join(d, "fulltext.txt")):
             from kipris import holders_from_text
             names, kind = holders_from_text(open(os.path.join(d, "fulltext.txt"), encoding="utf-8").read())
@@ -114,6 +116,7 @@ def holder_name(c):
     if own is not None:
         return own.replace("{institute}", c.get("institute", "")).strip()
     names, _ = gazette_holder(c)
+    names = [re.sub(r"\(\s*관리부서\s*[:：]\s*", "(", re.sub(r"(농촌진흥청|산림청|식품의약품안전청|국립수산과학원)장\)", r"\1)", n)) for n in names]  # 대한민국(관리부서:농촌진흥청) → 대한민국(농촌진흥청)
     if names:
         return ", ".join(names) if len(names) <= 2 else f"{', '.join(names[:2])} 외 {len(names) - 2}"
     return BRANDING["holder"].replace("{institute}", c.get("institute", "")).strip()
@@ -140,12 +143,15 @@ def E(s, quote=True):
     """Escaped text for HTML. A number (a year, a drawing numeral, a bar's printed value written as a JSON number) prints
     as written instead of crashing the build; None prints nothing. A hyphen between letters or digits keeps its two
     sides on one line (2,4-D, GC-MS, Wi-Fi): a word joiner after it stops the browser breaking there ('2,4-' / 'D').
+    A separating dot stays at the end of its line: '팽화미 + 맥아 · 50~90분' never breaks into a line that begins with it.
     A file name (fig-p9-IM1.jpg, written into src="assets/fig/…") is left as it is: the joiner would break the path."""
     t = html.escape("" if s is None else str(s), quote)
-    return t if _FILE.fullmatch(t) else _HYPHEN.sub("-\u2060", t)
+    t = re.sub(r"([℃℉%‰㎜㎝㎞㎏㎎㎖㎡㎥㎛°])(?=[가-힣])", "\\1\u2060", t)  # 40~60℃에서: never '40~60℃' / '에서'
+    return t if _FILE.fullmatch(t) else _DOT.sub("\u00a0·", _HYPHEN.sub("-\u2060", t))
 
 
 _HYPHEN = re.compile(r"(?<=[0-9A-Za-z,.])-(?=[0-9A-Za-z])")
+_DOT = re.compile(r"(?<=\S) ·(?= )")
 _FILE = re.compile(r"\S+\.[A-Za-z0-9]{2,5}")
 _BR = re.compile(r"<br\s*/?>", re.IGNORECASE)
 
@@ -235,26 +241,35 @@ def fit(text, max_px, width, k=None):
     return int(max_px if w <= 0 else min(max_px, width / w))
 
 
+def name_size(text, max_px, width):
+    """CSS for a step's name in its card: one line at the size that fits, or two lines at 28 px where that would be smaller."""
+    px = fit(text, max_px, width)
+    return f"font-size: {px}px" if px >= 28 else "font-size: 28px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2"
+
+
 def fit_lines(html, max_px, width):
     """fit() for a text whose lines are written with <br />: the size at which its longest line fits width."""
     return min(fit(re.sub(r"<[^>]+>", "", ln), max_px, width) for ln in re.split(r"<br\s*/?>", str(html or "")))
 
 
+def line_count(text, px, width):
+    """How many lines text takes at px, broken at its spaces in lines of width px (a word wider than the line: 99)."""
+    n, cur = 1, 0.0
+    for w in str(text or "").split():
+        ww = em_width(w) * px
+        if ww > width:
+            return 99
+        if cur and cur + 0.28 * px + ww > width:
+            n, cur = n + 1, ww
+        else:
+            cur += ww + (0.28 * px if cur else 0)
+    return n
+
+
 def wrap_fit(text, max_px, width, lines, min_px=48):
     """The largest size up to max_px at which text, broken at its spaces, takes at most `lines` lines of width px."""
-    words = str(text or "").split()
     for px in range(int(max_px), min_px, -2):
-        n, cur = 1, 0.0
-        for w in words:
-            ww = em_width(w) * px
-            if ww > width:
-                n = lines + 1
-                break
-            if cur and cur + 0.28 * px + ww > width:
-                n, cur = n + 1, ww
-            else:
-                cur += ww + (0.28 * px if cur else 0)
-        if n <= lines:
+        if line_count(text, px, width) <= lines:
             return px
     return min_px
 
@@ -331,9 +346,9 @@ def s1(c, pal):
     tl.fromTo("#s1-g1", {{ x: -60, opacity: 0.6 }}, {{ x: 140, opacity: 1, duration: 6, ease: "none" }}, 0);
     tl.fromTo("#s1-g2", {{ x: 80, opacity: 0.5 }}, {{ x: -120, opacity: 1, duration: 6, ease: "none" }}, 0);
     tl.fromTo("#s1-ribbon", {{ xPercent: -95, rotation: -9 }}, {{ xPercent: 95, rotation: -9, duration: 1.3, ease: "power3.inOut" }}, 0.15);
-    tl.fromTo("#s1-eyebrow", {{ opacity: 0.25, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, 0);
-    tl.fromTo("#s1-name .c", {{ opacity: 0, y: 26, scale: 1.12 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "expo.out", stagger: 0.04 }}, 1.1);
-    tl.fromTo("#s1-sub", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, 2.5);
+    tl.fromTo("#s1-eyebrow", {{ opacity: 0.25, filter: "blur(10px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }}, 0);
+    tl.fromTo("#s1-name .c", {{ opacity: 0, filter: "blur(24px)", scale: 1.25 }}, {{ opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.7, ease: "expo.out", stagger: 0.05 }}, 1.1);
+    tl.fromTo("#s1-sub", {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }}, 2.5);
     tl.fromTo("#s1-meta", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.7, ease: "expo.out" }}, 3.2);
     tl.fromTo(".s1-rg", {{ scale: 0.35, opacity: 0.9 }}, {{ scale: 1.45, opacity: 0, duration: 2.6, ease: "power2.out", stagger: 0.45, immediateRender: false }}, 1.0);
     tl.fromTo("#s1-line", {{ scaleX: 0 }}, {{ scaleX: 1, duration: 0.9, ease: "expo.inOut" }}, 2.3);
@@ -346,7 +361,7 @@ def s1(c, pal):
 
 
 def s2(c, pal):
-    from visuals import cover_figure
+    from visuals import cover_figure, spotlight
     a, b, cc = pal
     cover = cover_figure(c, 540)
     chips = c["chips"][:4]
@@ -363,6 +378,7 @@ def s2(c, pal):
         chip_html.append(
             f'<div class="s2-chip glass" id="s2-c{i}" style="left: {x}px; top: {y}px"><div class="k">{E(ch["k"])}</div>'
             f'<div class="v{" grad" if i % 2 == 1 else ""}" style="font-size: {vs}px">{E(ch["v"])}<small>{E(ch.get("u", ""))}</small></div></div>')
+    walk = "\n".join(spotlight("#s2-c{i}", chips, 3.7, DUR["s2"] - 0.6, f'outlineColor: "{b}", y: -8', 'outlineColor: "rgba(255, 255, 255, 0)", y: 0'))
     return head("s2", pal) + f"""
     #s2-glow {{ left: 410px; top: -70px; background: radial-gradient(circle, {rgba(b, 0.42)} 0%, {rgba(cc, 0.16)} 42%, rgba(0,0,0,0) 66%); }}
     #s2-ring {{ position: absolute; left: 640px; top: 190px; width: 640px; height: 640px; border-radius: 50%;
@@ -372,10 +388,10 @@ def s2(c, pal):
     #s2-hero {{ position: absolute; left: 750px; top: 300px; }}
     #s2-lines {{ position: absolute; left: 0; top: 0; }}
     .s2-line {{ fill: none; stroke: url(#s2-lg); stroke-width: 2.5; }}
-    .s2-chip {{ position: absolute; width: 380px; padding: 24px 30px 26px; border-radius: 28px; }}
+    .s2-chip {{ outline: 4px solid rgba(255, 255, 255, 0); position: absolute; width: 380px; padding: 24px 30px 26px; border-radius: 28px; }}
     .s2-chip .k {{ font-size: 28px; font-weight: 600; color: #a8a8bc; white-space: nowrap; }}
     .s2-chip .v {{ margin-top: 4px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }}
-    .s2-chip .v small {{ font-size: 28px; font-weight: 600; margin-left: 4px; }}
+    .s2-chip .v small {{ letter-spacing: 0; font-size: 28px; font-weight: 600; margin-left: 4px; }}
     #s2-title {{ position: absolute; left: 0; right: 0; top: 880px; text-align: center; font-size: 60px; font-weight: 700; letter-spacing: -0.03em; }}
   </style>
   <div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
@@ -400,9 +416,10 @@ def s2(c, pal):
     ORDER.forEach((n, i) => {{
       const t = 1.7 + i * 0.4;
       tl.fromTo("#s2-l" + n, {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.5, ease: "power2.out" }}, t);
-      tl.fromTo("#s2-c" + n, {{ opacity: 0, scale: 0.92, y: 18 }}, {{ opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "expo.out" }}, t + 0.1);
+      tl.fromTo("#s2-c" + n, {{ opacity: 0, scale: 0.9, filter: "blur(10px)" }}, {{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.6, ease: "expo.out" }}, t + 0.1);
     }});
-    tl.fromTo("#s2-title", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, 3.6);
+    tl.fromTo("#s2-title", {{ opacity: 0, filter: "blur(14px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }}, 3.6);
+{walk}
     window.__timelines["s2"] = tl;
   </script>
 </template>
@@ -414,13 +431,16 @@ def s3(c, pal):
     p = c["process"]
     steps = p["steps"][:6]
     n = len(steps)
-    row_h = 84
-    top = 560 - (n * row_h) // 2 + 40
+    # a description that would shrink below 28 px beside its step's name goes under it, for all rows alike
+    beside = [fit(st["d"], 28, (702 - em_width(st["n"]) * 34) * 0.96) for st in steps]  # the room the name leaves in the 784px row
+    under = min(beside) < 28
+    row_h = 104 if under else 84
+    top = min(560 - (n * row_h) // 2 + 40, 864 - n * row_h)
     rows = []
     from visuals import process_icon
     for i, st in enumerate(steps):
         rows.append(f'<div class="s3-row" id="s3-r{i}" style="top: {i * row_h}px"><span class="n">{icon(process_icon(c, st), 44, "url(#s3-lg)", 6)}{E(st["n"])}</span>'
-                    f'<span class="d" style="font-size: {fit(st["d"], 28, (702 - em_width(st["n"]) * 34) * 0.96)}px">{E(st["d"])}</span></div>')  # the room the name leaves in the 784px row
+                    f'<span class="d" style="font-size: {max(28, fit(st["d"], 28, 702)) if under else beside[i]}px">{E(st["d"])}</span></div>')
     bigs = []
     for i, st in enumerate(steps):
         txt = st["big"] + st.get("u", "")
@@ -436,19 +456,19 @@ def s3(c, pal):
     prof_html, prof_js = temp_profile("s3", steps, [960 + 840 * (i + 0.5) / n for i in range(n)], 880, 100, T, b, rgba(b, 0.4))
     return head("s3", pal) + f"""
     #s3-glow {{ left: -50px; top: 40px; background: radial-gradient(circle, {rgba(b, 0.34)} 0%, {rgba(cc, 0.12)} 42%, rgba(0,0,0,0) 66%); }}
-    #s3-eyebrow {{ left: 140px; top: 96px; }}
-    #s3-title {{ position: absolute; left: 136px; top: 136px; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }}
+    #s3-eyebrow {{ left: 140px; top: 112px; }}
+    #s3-title {{ position: absolute; left: 136px; top: 150px; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }}
     #s3-dial {{ position: absolute; left: 260px; top: 330px; }}
     .s3-big {{ position: absolute; left: 260px; top: 330px; width: 520px; height: 520px; text-align: center; }}
     .s3-big .v {{ position: absolute; left: 0; right: 0; top: 190px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }}
     .s3-big .v small {{ margin-left: 6px; letter-spacing: -0.01em; }}
     .s3-big .k {{ position: absolute; left: 0; right: 0; top: 140px; font-size: 28px; font-weight: 600; letter-spacing: 0.3em; color: #a8a8bc; }}
     #s3-list {{ position: absolute; left: 960px; top: {top}px; width: 840px; height: {n * row_h}px; }}
-    #s3-sel {{ position: absolute; left: 0; top: 0; width: 840px; height: 76px; border-radius: 20px;
+    #s3-sel {{ position: absolute; left: 0; top: 0; width: 840px; height: {row_h - 8}px; border-radius: 20px;
       background: linear-gradient(100deg, {rgba(a, 0.26)}, {rgba(b, 0.22)}, {rgba(cc, 0.2)}); border: 1px solid {rgba(b, 0.6)}; }}
-    .s3-row {{ position: absolute; left: 0; width: 840px; height: 76px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; gap: 20px; color: #5e5e72; }}
+    .s3-row {{ position: absolute; left: 0; width: 840px; height: {row_h - 8}px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; gap: 20px; color: #5e5e72; }}
     .s3-row .n {{ font-size: 34px; font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 18px; }}
-    .s3-row .d {{ font-size: 28px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .s3-row .d {{ font-size: 28px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}{" .s3-row { flex-direction: column; align-items: flex-start !important; justify-content: center !important; gap: 0 !important; line-height: 1.25; } .s3-row .d { padding-left: 62px; }" if under else ""}
     #s3-note {{ position: absolute; left: 140px; top: 930px; font-size: 28px; font-weight: 500; color: #9a9aae; }}
   </style>
   <div id="root" data-composition-id="s3" data-width="1920" data-height="1080">
@@ -468,6 +488,7 @@ def s3(c, pal):
       {prof_html}
     </div>
   </div>
+  <!-- process-beats: {" ".join(f"{t:.2f}" for t in T)} -->
   <script>
     const tl = gsap.timeline({{ paused: true }});
     {enter("s3")}
@@ -475,7 +496,7 @@ def s3(c, pal):
     const CIRC = {circ:.1f};
     tl.fromTo("#s3-glow", {{ x: -40 }}, {{ x: 120, duration: {DUR["s3"]}, ease: "none" }}, 0);
     tl.fromTo(".s3-row .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.8, ease: "power2.out", stagger: 0.05 }}, 0.6);
-    tl.fromTo(["#s3-eyebrow", "#s3-title"], {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
+    tl.fromTo(["#s3-eyebrow", "#s3-title"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
     tl.fromTo(".s3-row", {{ opacity: 0, x: 30 }}, {{ opacity: 1, x: 0, duration: 0.6, ease: "expo.out", stagger: 0.06 }}, 0.4);
     tl.fromTo("#s3-sel", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5, ease: "expo.out" }}, T[0]);
     tl.fromTo("#s3-dial", {{ opacity: 0, scale: 0.9 }}, {{ opacity: 1, scale: 1, duration: 0.8, ease: "expo.out" }}, 0.4);
@@ -485,41 +506,75 @@ def s3(c, pal):
       if (i > 0) {{
         tl.to("#s3-sel", {{ y: i * {row_h}, duration: 0.6, ease: "expo.inOut" }}, t - 0.1);
         tl.to("#s3-r" + (i - 1), {{ color: "#9a9aae", duration: 0.4 }}, t);
-        tl.to("#s3-b" + (i - 1), {{ opacity: 0, y: -16, duration: 0.3, ease: "power3.in" }}, t - 0.3);
+        tl.to("#s3-b" + (i - 1), {{ opacity: 0, filter: "blur(12px)", duration: 0.3, ease: "power3.in" }}, t - 0.3);
       }}
       tl.to("#s3-r" + i, {{ color: "#ffffff", duration: 0.4 }}, t + 0.1);
-      tl.fromTo("#s3-b" + i, {{ opacity: 0, y: 18, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "expo.out" }}, t);
+      tl.fromTo("#s3-b" + i, {{ opacity: 0, filter: "blur(16px)", scale: 0.94 }}, {{ opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.7, ease: "expo.out" }}, t);
       tl.to("#s3-arc", {{ strokeDashoffset: CIRC * (1 - (i + 1) / T.length), duration: 0.8, ease: "expo.inOut" }}, t);
     }});
-    tl.fromTo("#s3-note", {{ opacity: 0, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, T[T.length - 1] + 0.4);
+    tl.fromTo("#s3-note", {{ opacity: 0, filter: "blur(8px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }}, T[T.length - 1] + 0.4);
     window.__timelines["s3"] = tl;
   </script>
 </template>
 """
 
 
-def s4_stats(c, pal, recap=True):
-    """Performance stats: each figure carries the change the content states (items[].delta) or '동일', and when recap is on
-    (2+ figures) a tile per figure stays along the bottom so the last frame holds all of them instead of only the last one."""
-    from visuals import topic_icon, delta_text, bar_max
+def reading_starts(start, length, items):
+    """When each item of a one-at-a-time scene begins: the time is shared out by how much there is to read, so a long line is
+    not cut off before it is read while a two-word item idles. No item falls under about 70 % of an even share."""
+    def words(it):
+        if not isinstance(it, dict):
+            return 4
+        texts = [it.get(k) for k in ("n", "d", "l", "s", "big", "v")] + [b.get("l") for b in it.get("bars") or [] if isinstance(b, dict)]
+        return min(16, sum(len(re.sub(r"<[^>]+>", " ", str(t)).split()) for t in texts if t))
+    w = [4 + words(it) for it in items]
+    mean = sum(w) / max(1, len(w))
+    w = [max(x, 0.7 * mean) for x in w]
+    hold = items[0].get("hold") if items and isinstance(items[0], dict) else 0
+    if hold and len(w) > 1:  # the line tells the first result only (narration.first_item_hold); the others keep 2.6 s each
+        hold = min(hold, length - 2.6 * (len(w) - 1))
+        rest = sum(w[1:])
+        if hold > length * w[0] / sum(w):
+            spare = length - hold - 2.6 * (len(w) - 1)
+            w = [hold] + [2.6 + spare * x / rest for x in w[1:]]
+    return [round(start + length * sum(w[:i]) / sum(w), 2) for i in range(len(w))]
+
+
+def beat_mark(times):
+    """The scene times at which the proof scene shows each result, left in its HTML: the captions change with them
+    (narration.on_beats)."""
+    return f'<!-- proof-beats: {" ".join(f"{t:.2f}" for t in times)} -->'
+
+
+def step_mark(html, times):
+    """html with the scene times at which the process scene reaches each step: a caption part that names a step then comes with
+    it (narration.on_steps)."""
+    return html.replace("  <script>", f'  <!-- process-beats: {" ".join(f"{t:.2f}" for t in times)} -->\n  <script>', 1)
+
+
+def s4_stats(c, pal, recap=False):
+    """recap (template S): each figure carries the change the content states (items[].delta) or '동일', and a tile per figure stays
+    along the bottom once shown, so the last frame holds all of them instead of only the last one."""
+    from visuals import ITEM_CSS, bar_gap, bar_grow, bar_max, delta_text, item_swap, proof_icon, same_chart
     a, b, cc = pal
     pr = c["proof"]
     items = pr["items"][:3]
     k = len(items)
-    span = (DUR["s4"] - 0.9) / k
-    T = [round(0.7 + i * span, 2) for i in range(k)]
-    stats, groups, bar_js = [], [], []
+    T = reading_starts(0.7, DUR["s4"] - 0.9, items[:k])
+    stats, groups, bar_js = [beat_mark(T)], [], []
     recap = recap and k >= 2
     up = 56 if recap else 0  # the main block moves up to make room for the tiles
     tiles = []
+    was = None  # where the bars stand, for a chart that stays on into the next result
     for i, it in enumerate(items):
         big = it["big"]
-        dl = delta_text(it)
+        keep = same_chart(items, i, 99)
+        dl = delta_text(it) if recap else ""
         dl_html = f'<span class="dl{" same" if dl == "동일" else ""}">{E(dl)}</span>' if dl else ""
         if recap:
             tiles.append(f'<div class="s4-tile" id="s4-t{i}"><div class="tl">{E(it["l"])}</div><div class="tv"><b>{E(big)}</b><small>{E(it.get("u", ""))}</small>{dl_html}</div></div>')
         size = fit(big + it.get("u", ""), 200, 720)
-        stats.append(f'<div class="s4-stat" id="s4-a{i}"><div class="big grad" style="font-size: {size}px"><span class="num">{E(big)}</span><small>{E(it.get("u", ""))}</small></div>'
+        stats.append(f'<div class="s4-stat lt" id="s4-l{i}"><div class="big grad" style="font-size: {size}px"><span class="num">{E(big)}</span><small>{E(it.get("u", ""))}</small></div>'
                      f'<div class="l">{E(it["l"])}{dl_html}</div><div class="s">{E_br(it.get("s", ""))}</div></div>')
         bars = it.get("bars") or []
         if bars:
@@ -528,58 +583,68 @@ def s4_stats(c, pal, recap=True):
             rh = 112 if n <= 3 else 86
             bh = 40 if n <= 3 else 28  # bar thickness
             top = 560 - up - (n * rh) // 2
+            shares = [max(0.004, min(1, br["v"] / mx)) for br in bars]
+            t0 = T[i] + (0.05 if keep else 0.75)
+            gj, gap, gjs = bar_gap(f"s4-h{i}", it if not recap else {}, bars, shares, t0 + 1.6, (T[i + 1] if i + 1 < k else DUR["s4"] - 0.6) - 0.1, b, "#14141c", 840)
+            bar_js += [x.strip() for x in gjs]
             rows = [f'<div class="s4-grid" style="top: 38px; height: {(n - 1) * rh + 16 + bh}px" data-layout-ignore></div>']  # under the tracks
             for j, br in enumerate(bars):
                 cls = "s4-row hi" if br.get("hi") else "s4-row"
                 sheen = '<i class="sh"></i>' if br.get("hi") else ""
                 rows.append(f'<div class="{cls}" style="height: {rh}px"><div class="lab">{E(br["l"])}</div><div class="val" id="s4-v{i}-{j}">{E(br.get("t", ""))}</div>'
-                            f'<div class="trk" style="height: {bh}px; border-radius: {bh // 2}px"><div class="bar" id="s4-b{i}-{j}" style="height: {bh}px; border-radius: {bh // 2}px">{sheen}</div></div></div>')
+                            f'<div class="trk" style="height: {bh}px; border-radius: {bh // 2}px"><div class="bar" id="s4-b{i}-{j}" style="height: {bh}px; border-radius: {bh // 2}px">{sheen}</div>{gap if j == gj else ""}</div></div>')
                 # context bars first, quickly; this technology's bar lands last and slower, with a glow on arrival
                 hi = bool(br.get("hi"))
                 tb = T[i] + (0.75 if hi else 0.35 + j * 0.08)
-                bar_js.append(f'tl.to("#s4-b{i}-{j}", {{ scaleX: {max(0.004, min(1, br["v"] / mx)):.4f}, duration: {1.3 if hi else 0.9}, ease: "{"expo.out" if hi else "power3.out"}" }}, {tb:.2f});')
+                if keep:
+                    tb = T[i] + 0.15
+                    bar_js.append(bar_grow(f"#s4-b{i}-{j}", shares[j], was[j], tb, T[i] + 0.05).strip())
+                else:
+                    bar_js.append(f'tl.to("#s4-b{i}-{j}", {{ scaleX: {shares[j]:.4f}, duration: {1.3 if hi else 0.9}, ease: "{"expo.out" if hi else "power3.out"}" }}, {tb:.2f});')
                 bar_js.append(f'tl.fromTo("#s4-v{i}-{j}", {{ opacity: 0, x: -12 }}, {{ opacity: 1, x: 0, duration: 0.5, ease: "power2.out" }}, {tb + 0.6:.2f});')
                 if hi:
                     bar_js.append(f'tl.fromTo("#s4-b{i}-{j}", {{ boxShadow: "0 0 0px {b}" }}, {{ boxShadow: "0 0 24px {b}", duration: 0.35, ease: "power2.out", yoyo: true, repeat: 1 }}, {tb + 0.8:.2f});')
                     bar_js.append(f'tl.fromTo("#s4-b{i}-{j} .sh", {{ xPercent: -120 }}, {{ xPercent: 520, duration: 1.1, ease: "power2.inOut" }}, {tb + 1.0:.2f});')  # parked off the bar until then
-            groups.append(f'<div class="s4-bars" id="s4-g{i}" style="top: {top}px">{"".join(rows)}</div>')
+            was = shares
+            groups.append(f'<div class="s4-bars rt" id="s4-r{i}" style="top: {top}px">{"".join(rows)}</div>')
         else:
-            groups.append(f'<div class="s4-bars" id="s4-g{i}" style="top: {440 - up}px">{icon(it.get("icon") or topic_icon(it["l"], "chart"), 260, "url(#s4-lg)", 3, f"class=s4-icon id=s4-ic{i}")}</div>')
+            groups.append(f'<div class="s4-bars rt" id="s4-r{i}" style="top: {440 - up}px"><svg class="s4-ring" width="420" height="420" viewBox="0 0 420 420" fill="none"><circle cx="210" cy="210" r="206" fill="{rgba(b, 0.10)}" stroke="rgba(255,255,255,0.12)" stroke-width="2"/><circle id="s4-rg{i}" cx="210" cy="210" r="206" stroke="url(#s4-lg)" stroke-width="7" stroke-linecap="round" pathLength="1" transform="rotate(-90 210 210)"/></svg>{icon(proof_icon(items, i), 230, "url(#s4-lg)", 3, f"class=s4-icon id=s4-ic{i}")}</div>')
     swap = []
     for i in range(k):
-        if i > 0:
-            swap.append(f'tl.to(["#s4-a{i - 1}", "#s4-g{i - 1}"], {{ opacity: 0, y: -24, duration: 0.35, ease: "power3.in" }}, {T[i] - 0.35:.2f});')
-        swap.append(f'tl.fromTo(["#s4-a{i}", "#s4-g{i}"], {{ opacity: 0, y: 36 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, {T[i]:.2f});')
-        swap.append(count_js(f"#s4-a{i} .num", items[i]["big"], T[i] + 0.15, 1.1, "expo.out"))
-        if delta_text(items[i]):
-            swap.append(f'tl.fromTo("#s4-a{i} .dl", {{ opacity: 0, scale: 0.5 }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }}, {T[i] + 1.5:.2f});')
+        swap += [x.strip() for x in item_swap("s4", i, T, same_chart(items, i, 99))]
+        swap.append(count_js(f"#s4-l{i} .num", items[i]["big"], T[i], 1.1, "expo.out"))
+        if recap and delta_text(items[i]):  # no change stated: no badge to bring in
+            swap.append(f'tl.fromTo("#s4-l{i} .dl", {{ opacity: 0, scale: 0.5 }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }}, {T[i] + 1.5:.2f});')
         if recap:
             swap.append(f'tl.fromTo("#s4-t{i}", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }}, {min(T[i] + 2.0, DUR["s4"] - 1.2):.2f});')
             if i > 0:
                 swap.append(f'tl.to("#s4-t{i - 1}", {{ borderColor: "rgba(255,255,255,0.12)", duration: 0.4 }}, {T[i]:.2f});')
         if not items[i].get("bars"):
-            swap.append(f'tl.fromTo("#s4-g{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.1 }}, {T[i] + 0.2:.2f});')
+            swap.append(f'tl.fromTo("#s4-rg{i}", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut" }}, {T[i] + 0.1:.2f});')
+            swap.append(f'tl.fromTo("#s4-r{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.1 }}, {T[i] + 0.2:.2f});')
     return head("s4", pal) + f"""
     #s4-glow {{ left: -200px; top: 100px; background: radial-gradient(circle, {rgba(b, 0.3)} 0%, {rgba(cc, 0.12)} 42%, rgba(0,0,0,0) 66%); }}
-    #s4-eyebrow {{ left: 140px; top: {150 - up}px; }}
+    #s4-eyebrow {{ left: 140px; top: {150 - up + (36 if recap else 0)}px; }}
     .s4-stat {{ position: absolute; left: 140px; top: {250 - up}px; width: 740px; }}
     .dl {{ display: inline-block; margin-left: 18px; padding: 4px 18px; border-radius: 24px; font-size: 34px; font-weight: 800; letter-spacing: -0.01em; vertical-align: middle;
       color: #14141c; background: linear-gradient(90deg, {a}, {b}); white-space: nowrap; }}
     .dl.same {{ color: #e8e8f0; background: rgba(255,255,255,0.14); }}
+{ITEM_CSS}
     .s4-tiles {{ position: absolute; left: 140px; width: 1640px; top: 752px; display: flex; gap: 24px; }}
     .s4-tile {{ flex: 1; min-width: 0; height: 150px; border-radius: 22px; padding: 22px 30px; border: 1px solid {rgba(b, 0.75)};
       background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.025)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 14px 30px rgba(0,0,0,0.5); }}
     .s4-tile .tl {{ font-size: 28px; font-weight: 600; color: #b4b4c8; white-space: nowrap; overflow: hidden; }}
     .s4-tile .tv {{ margin-top: 8px; white-space: nowrap; display: flex; align-items: center; }}
     .s4-tile .tv b {{ font-size: 56px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }}
-    .s4-tile .tv small {{ font-size: 30px; font-weight: 700; margin-left: 4px; color: #c8c8d6; }}
+    .s4-tile .tv small {{ letter-spacing: 0; font-size: 30px; font-weight: 700; margin-left: 4px; color: #c8c8d6; }}
     .s4-tile .dl {{ font-size: 28px; margin-left: auto; }}
     .s4-stat .big {{ font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; white-space: nowrap; }}
     .s4-stat .big small {{ font-size: 60px; letter-spacing: -0.01em; margin-left: 6px; }}
     .s4-stat .l {{ margin-top: 26px; font-size: 50px; font-weight: 700; letter-spacing: -0.03em; }}
     .s4-stat .s {{ margin-top: 12px; font-size: 30px; line-height: 1.5; font-weight: 500; color: #9a9aae; }}
     .s4-bars {{ position: absolute; left: 960px; width: 840px; }}
-    .s4-icon {{ position: absolute; left: 290px; top: 0; }}
+    .s4-icon {{ position: absolute; left: 305px; top: 15px; }}
+    .s4-ring {{ position: absolute; left: 210px; top: -80px; overflow: visible; }}
     .s4-row {{ position: relative; }}
     .s4-row .lab {{ position: absolute; left: 0; top: 0; font-size: 30px; font-weight: 600; color: #b4b4c8; white-space: nowrap; }}
     .s4-row .val {{ position: absolute; right: 0; top: 0; font-size: 30px; font-weight: 700; color: #b4b4c8; }}
@@ -608,7 +673,6 @@ def s4_stats(c, pal, recap=True):
     {enter("s4")}
     tl.fromTo("#s4-glow", {{ x: -40 }}, {{ x: 160, duration: {DUR["s4"]}, ease: "none" }}, 0);
     tl.fromTo(["#s4-eyebrow", "#s4-src"], {{ opacity: 0 }}, {{ opacity: 1, duration: 0.6, ease: "expo.out" }}, 0.3);
-    gsap.set([".s4-stat", ".s4-bars"], {{ opacity: 0 }});
     tl.fromTo([".s4-stat", ".s4-bars"], {{ scale: 1 }}, {{ scale: 1.03, duration: {DUR["s4"]}, ease: "none" }}, 0);
     {chr(10).join("    " + s for s in swap)}
     {chr(10).join("    " + s for s in bar_js)}
@@ -619,6 +683,9 @@ def s4_stats(c, pal, recap=True):
 
 
 def s4_anatomy(c, pal):
+    import optscenes  # it imports build
+    if optscenes.blueprint_on(c):
+        return optscenes.blueprint("s4", c, DUR["s4"], enter("s4"))
     a, b, cc = pal
     pr = c["proof"]
     parts = pr["parts"][:6]
@@ -660,7 +727,7 @@ def s4_anatomy(c, pal):
     const tl = gsap.timeline({{ paused: true }});
     {enter("s4")}
     tl.fromTo("#s4-glow", {{ x: -40 }}, {{ x: 160, duration: {DUR["s4"]}, ease: "none" }}, 0);
-    tl.fromTo(["#s4-eyebrow", "#s4-title", "#s4-src"], {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
+    tl.fromTo(["#s4-eyebrow", "#s4-title", "#s4-src"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
     tl.fromTo("#s4-card", {{ opacity: 0, scale: 0.96 }}, {{ opacity: 1, scale: 1, duration: 0.7, ease: "expo.out" }}, 0.2);
     {chr(10).join(fm_js)}
     tl.fromTo(["#s4-img", "#s4-fm"], {{ scale: 1 }}, {{ scale: 1.08, duration: {DUR["s4"] - 1}, ease: "none" }}, 0.8);
@@ -672,7 +739,7 @@ def s4_anatomy(c, pal):
 
 
 def s5(c, pal):
-    from visuals import topic_icon
+    from visuals import spotlight, topic_icon
     a, b, cc = pal
     f = c["features"]
     tiles = f["tiles"][:6]
@@ -680,21 +747,22 @@ def s5(c, pal):
     th = []
     for i, t in enumerate(tiles):
         x = xs[i % 3]
-        y = 236 if i < 3 else 598
+        y = 274 if i < 3 else 627
         vs = fit(t["v"], 84, 320)
-        th.append(f'<div class="s5-tile glass" id="s5-t{i + 1}" style="left: {x}px; top: {y}px"><div class="v grad" style="font-size: {vs}px">{E(t["v"])}</div>'
+        th.append(f'<div class="s5-tile glass" id="s5-t{i}" style="left: {x}px; top: {y}px"><div class="v grad" style="font-size: {vs}px">{E(t["v"])}</div>'
                   f'<div class="l">{E(t["l"])}</div><div class="s">{E(t["s"])}</div></div>')
     big = f["big"]
+    walk = "\n".join(spotlight("#s5-t{i}", tiles, 2.4, DUR["s5"] - 0.6, f'outlineColor: "{b}", y: -8', 'outlineColor: "rgba(255, 255, 255, 0)", y: 0'))
     return head("s5", pal) + f"""
-    #s5-eyebrow {{ left: 122px; top: 92px; }}
-    #s5-head {{ position: absolute; left: 120px; top: 134px; font-size: 66px; font-weight: 700; letter-spacing: -0.035em; white-space: nowrap; }}
-    .s5-tile {{ position: absolute; width: 386px; height: 342px; border-radius: 28px; overflow: hidden; }}
+    #s5-eyebrow {{ left: 122px; top: 112px; }}
+    #s5-head {{ position: absolute; left: 120px; top: 152px; font-size: 66px; font-weight: 700; letter-spacing: -0.035em; white-space: nowrap; }}
+    .s5-tile {{ outline: 4px solid rgba(255, 255, 255, 0); position: absolute; width: 386px; height: 333px; border-radius: 28px; overflow: hidden; }}
     .s5-tile .v {{ position: absolute; left: 36px; top: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -0.04em; white-space: nowrap; }}
     .s5-tile .l {{ position: absolute; left: 36px; bottom: 86px; font-size: 36px; font-weight: 700; letter-spacing: -0.025em; white-space: nowrap; }}
     .s5-tile .s {{ position: absolute; left: 36px; bottom: 40px; font-size: 28px; font-weight: 500; color: #8e8ea3; white-space: nowrap; }}
-    #s5-big {{ left: 120px; top: 236px; width: 460px; height: 704px; background: radial-gradient(circle at 50% 35%, {rgba(b, 0.28)} 0%, rgba(255,255,255,0.05) 60%); }}
+    #s5-big {{ left: 120px; top: 274px; width: 460px; height: 686px; background: radial-gradient(circle at 50% 35%, {rgba(b, 0.28)} 0%, rgba(255,255,255,0.05) 60%); }}
     #s5-big svg {{ position: absolute; left: 90px; top: 70px; }}
-    #s5-big .l {{ bottom: 112px; font-size: 44px; white-space: normal; right: 30px; }}
+    #s5-big .l {{ bottom: 112px; font-size: 44px; white-space: normal; right: 30px; word-break: keep-all; text-wrap: balance; }}
     #s5-big .s {{ bottom: 50px; font-size: 30px; font-weight: 700; }}
   </style>
   <div id="root" data-composition-id="s5" data-width="1920" data-height="1080">
@@ -709,9 +777,10 @@ def s5(c, pal):
   <script>
     const tl = gsap.timeline({{ paused: true }});
     {enter("s5")}
-    tl.fromTo(["#s5-eyebrow", "#s5-head"], {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.3);
+    tl.fromTo(["#s5-eyebrow", "#s5-head"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.3);
     tl.fromTo(".s5-tile", {{ opacity: 0, y: 30, scale: 0.96 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "expo.out", stagger: 0.08 }}, 0.9);
     tl.fromTo("#s5-big .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut", stagger: 0.1 }}, 1.1);
+{walk}
     tl.to("#s5-in", {{ scale: 1.025, duration: {DUR["s5"] - 0.8}, ease: "none" }}, 0.8);
     window.__timelines["s5"] = tl;
   </script>
@@ -721,21 +790,27 @@ def s5(c, pal):
 
 def sf(c, pal):
     """Spec figures on the black stage: white plates like lit product screens, a gradient frame spotlights each in turn."""
-    from visuals import fig_boxes, pick_figures, process_icon
+    from figtext import fig_cap
+    from visuals import fig_boxes, key_facts, lone_tall, process_icon, row_figures
     a, b, cc = pal
     d = DUR["sf"]
-    figs = pick_figures(c, 4)
+    figs = row_figures(c)
+    pw = lone_tall(figs, 584, 16)
+    facts = kcss = ""
     if figs:
         boxes = fig_boxes(len(figs), 140, 300, 1640, 640, 28)
+        if pw:  # one drawing that is not wide: its plate hugs it and the key figures stand beside it
+            boxes = [(140, 300, pw, 640)]
+            facts, kcss = key_facts(c, (140 + pw + 90, 300, 1640 - pw - 90, 584), "rgba(255, 255, 255, 0.18)", "#a8a8bc", "grad", 72)
         cells = "".join(f'<div class="sf-c" id="sf-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
                         f'<div class="pl"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div>'
-                        f'<div class="cp"><b class="grad">FIG {i + 1:02d}</b> 명세서 도면 · {f["page"]}쪽</div></div>'
+                        f'<div class="cp">{fig_cap(f, i, max(w - 20, 700 if pw else 0), 28).replace("<b>", '<b class="grad">')}</div></div>'
                         for i, (f, (x, y, w, h)) in enumerate(zip(figs, boxes)))
     else:  # no usable figure: the process steps as pictogram plates
-        steps = c["process"]["steps"][:5]
+        steps = c["process"]["steps"][:6]
         boxes = fig_boxes(len(steps), 140, 300, 1640, 640, 28)
         cells = "".join(f'<div class="sf-c" id="sf-c{i}" style="left: {x:.0f}px; top: {y:.0f}px; width: {w:.0f}px; height: {h:.0f}px">'
-                        f'<div class="pl dark">{icon(process_icon(c, st), min(220, w * 0.55), "url(#sf-lg)", 3)}</div>'
+                        f'<div class="pl dark">{icon(process_icon(c, st), min(220, w * 0.55, h * 0.55), "url(#sf-lg)", 3)}</div>'
                         f'<div class="cp"><b class="grad">0{i + 1}</b> {E(st["n"])}</div></div>'
                         for i, (st, (x, y, w, h)) in enumerate(zip(steps, boxes)))
     k = len(boxes)
@@ -748,8 +823,8 @@ def sf(c, pal):
     cells = cells.replace('<div class="pl', '<div class="ring" data-layout-ignore></div><div class="pl')
     return head("sf", pal) + f"""
     #sf-glow {{ left: 400px; top: -300px; background: radial-gradient(circle, {rgba(b, 0.30)} 0%, {rgba(cc, 0.10)} 45%, rgba(0,0,0,0) 68%); }}
-    #sf-eyebrow {{ left: 140px; top: 96px; }}
-    #sf-title {{ position: absolute; left: 136px; top: 136px; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }}
+    #sf-eyebrow {{ left: 140px; top: 112px; }}
+    #sf-title {{ position: absolute; left: 136px; top: 150px; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }}
     .sf-c {{ position: absolute; }}
     .sf-c .ring {{ position: absolute; inset: -6px; bottom: 50px; border-radius: 30px; background: linear-gradient(120deg, {a}, {b}, {cc}); opacity: 0; }}
     .sf-c .pl {{ position: absolute; left: 0; right: 0; top: 0; bottom: 56px; border-radius: 24px; background: #fff; overflow: hidden; box-shadow: 0 30px 80px {rgba(b, 0.22)}; }}
@@ -757,6 +832,7 @@ def sf(c, pal):
     .sf-c img {{ position: absolute; inset: 16px; width: calc(100% - 32px); height: calc(100% - 32px); object-fit: contain; }}
     .sf-c .cp {{ position: absolute; left: 6px; bottom: 6px; font-size: 28px; font-weight: 600; color: #a8a8bc; white-space: nowrap; }}
     .sf-c .cp b {{ font-weight: 800; margin-right: 8px; }}
+    {kcss}
   </style>
   <div id="root" data-composition-id="sf" data-width="1920" data-height="1080">
     <div id="sf-in">
@@ -764,16 +840,17 @@ def sf(c, pal):
       <div class="glow" id="sf-glow" data-layout-ignore></div>
       <div id="sf-eyebrow" class="eyebrow">{"FROM THE SPECIFICATION" if figs else "AT A GLANCE"}</div>
       <div id="sf-title">{'명세서 <span class="grad">도면</span>으로 보는 기술' if figs else '공정 <span class="grad">한눈에</span> 보기'}</div>
-      {cells}
+      {cells}{facts}
     </div>
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
     {enter("sf")}
     tl.fromTo("#sf-glow", {{ x: -120 }}, {{ x: 120, duration: {d}, ease: "none" }}, 0);
-    tl.fromTo(["#sf-eyebrow", "#sf-title"], {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
+    tl.fromTo(["#sf-eyebrow", "#sf-title"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
     tl.fromTo(".sf-c", {{ opacity: 0, y: 60, rotationX: 18, transformPerspective: 1400 }}, {{ opacity: 1, y: 0, rotationX: 0, duration: 1.0, ease: "expo.out", stagger: 0.16 }}, 0.5);
-    {f'tl.fromTo(".sf-c img", {{ scale: 1.1 }}, {{ scale: 1, duration: {d - 0.6:.1f}, ease: "power1.out" }}, 0.5);' if figs else ""}
+    {f'tl.fromTo(".sf-c img", {{ scale: 0.94 }}, {{ scale: 1, duration: {d - 0.6:.1f}, ease: "power1.out" }}, 0.5);' if figs else ""}
+    {'tl.fromTo(".kf", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.8, ease: "expo.out", stagger: 0.22 }, 1.0);' if facts else ""}
     tl.fromTo(".sf-c .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.04 }}, 0.9);
 {spots}
     window.__timelines["sf"] = tl;
@@ -788,6 +865,8 @@ def s6(c, pal):
     n = len(apps)
     w, gap = 316, 25
     x0 = (1920 - (n * w + (n - 1) * gap)) // 2
+    from visuals import spotlight
+    walk = "\n".join(spotlight("#s6-t{i}", apps, 0.8 + 0.45 * n + 0.6, DUR["s6"] - 0.6, f'outlineColor: "{b}", y: -10', 'outlineColor: "rgba(255, 255, 255, 0)", y: 0'))
     tiles = []
     for i, ap in enumerate(apps):
         tag = '<div class="tag grad">특허 청구항</div>' if ap.get("claim") else ""
@@ -797,7 +876,7 @@ def s6(c, pal):
     #s6-glow {{ left: 410px; top: 300px; background: radial-gradient(circle, {rgba(b, 0.3)} 0%, {rgba(cc, 0.1)} 42%, rgba(0,0,0,0) 66%); }}
     #s6-eyebrow {{ left: 0; right: 0; top: 120px; text-align: center; }}
     #s6-title {{ position: absolute; left: 0; right: 0; top: 162px; text-align: center; font-size: 68px; font-weight: 700; letter-spacing: -0.03em; }}
-    .s6-tile {{ position: absolute; top: 380px; width: {w}px; height: 440px; border-radius: 28px; }}
+    .s6-tile {{ outline: 4px solid rgba(255, 255, 255, 0); position: absolute; top: 380px; width: {w}px; height: 440px; border-radius: 28px; }}
     .s6-tile svg {{ position: absolute; left: 98px; top: 50px; }}
     .s6-tile .n {{ position: absolute; left: 20px; right: 20px; top: 214px; text-align: center; font-size: 36px; font-weight: 700; letter-spacing: -0.025em; white-space: nowrap; }}
     .s6-tile .s {{ position: absolute; left: 20px; right: 20px; top: 274px; text-align: center; font-size: 28px; line-height: 1.5; font-weight: 500; color: #9a9aae; }}
@@ -816,13 +895,14 @@ def s6(c, pal):
     const tl = gsap.timeline({{ paused: true }});
     {enter("s6")}
     tl.fromTo("#s6-glow", {{ x: -80 }}, {{ x: 80, duration: {DUR["s6"]}, ease: "none" }}, 0);
-    tl.fromTo(["#s6-eyebrow", "#s6-title"], {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
+    tl.fromTo(["#s6-eyebrow", "#s6-title"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
     tl.to("#s6-in", {{ scale: 1.03, duration: {DUR["s6"] - 0.8}, ease: "none" }}, 0.8);  // after the entry settle ends
     for (let i = 0; i < {n}; i++) {{
       const t = 0.8 + i * 0.45;
       tl.fromTo("#s6-t" + i, {{ opacity: 0, y: 40, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "expo.out" }}, t);
       tl.fromTo("#s6-t" + i + " .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.8, ease: "power2.out", stagger: 0.08 }}, t + 0.25);
     }}
+{walk}
     window.__timelines["s6"] = tl;
   </script>
 </template>
@@ -868,8 +948,8 @@ def s7(c, pal):
     tl.fromTo("#s7-g1", {{ x: -60 }}, {{ x: 120, duration: {DUR["s7"]}, ease: "none" }}, 0);
     tl.fromTo("#s7-g2", {{ x: 60 }}, {{ x: -120, duration: {DUR["s7"]}, ease: "none" }}, 0);
     tl.fromTo("#s7-ribbon", {{ xPercent: -95, rotation: 8 }}, {{ xPercent: 95, rotation: 8, duration: 1.2, ease: "power3.inOut" }}, 0.2);
-    tl.fromTo("#s7-name", {{ opacity: 0, scale: 1.08, y: 20 }}, {{ opacity: 1, scale: 1, y: 0, duration: 0.9, ease: "expo.out" }}, 0.7);
-    tl.fromTo("#s7-sub", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, 1.2);
+    tl.fromTo("#s7-name", {{ opacity: 0, scale: 1.15, filter: "blur(24px)" }}, {{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.9, ease: "expo.out" }}, 0.7);
+    tl.fromTo("#s7-sub", {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }}, 1.2);
     tl.to("#s7-in", {{ opacity: 0, duration: 0.8, ease: "power2.in" }}, {DUR["s7"] - 0.9});  // fade out at the end
     tl.fromTo("#s7-card", {{ opacity: 0, scale: 0.92 }}, {{ opacity: 1, scale: 1, duration: 0.7, ease: "expo.out" }}, 1.7);
     tl.fromTo(".s7-row", {{ opacity: 0, x: -20 }}, {{ opacity: 1, x: 0, duration: 0.6, ease: "expo.out", stagger: 0.2 }}, 2.0);
@@ -881,12 +961,13 @@ def s7(c, pal):
 """
 
 
-def index(c):
+def index(c, plan=None):
+    slots, total = plan or (SLOTS, TOTAL)
     hosts = "\n".join(
         f'      <div id="{sid}" data-composition-id="{sid}" data-composition-src="compositions/{f}.html" data-start="{st}" data-duration="{du}" '
         f'data-track-index="{1 if i % 2 == 0 else 2}" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: {i + 1}"></div>'
-        for i, (sid, f, st, du) in enumerate(SLOTS))
-    sfx = [(st, "whoosh-short.mp3" if i % 2 else "whoosh-cinematic.mp3", 0.55 if i % 2 else 5.52) for i, (_, _, st, _) in enumerate(SLOTS)]
+        for i, (sid, f, st, du) in enumerate(slots))
+    sfx = [(st, "whoosh-short.mp3" if i % 2 else "whoosh-cinematic.mp3", 0.55 if i % 2 else 5.52) for i, (_, _, st, _) in enumerate(slots)]
     sfx_html = "\n".join(
         f'      <audio id="sfx-{i}" class="clip" src="assets/sfx/{f}" data-start="{st}" data-duration="{d}" data-track-index="{11 + i % 2}" data-volume="0.16"></audio>'
         for i, (st, f, d) in enumerate(sfx))
@@ -904,7 +985,7 @@ def index(c):
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL}" data-width="1920" data-height="1080">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{total}" data-width="1920" data-height="1080">
 {hosts}
 
       <!-- audio -->
@@ -927,6 +1008,8 @@ def clear_scenes(out):
 
 
 def build(path):
+    import optscenes
+    import variety
     from visuals import clean_steps  # visuals imports build, so not at module level
     c = clean_steps(json.load(open(path, encoding="utf-8")))
     pal = PALETTES.get(c.get("palette", "blue"), PALETTES["blue"])
@@ -949,13 +1032,21 @@ def build(path):
     scenes = {"s1-teaser": s1(c, pal), "s2-reveal": s2(c, pal), "s3-process": s3(c, pal),
               "s4-proof": s4_anatomy(c, pal) if c["proof"].get("kind") == "anatomy" else s4_stats(c, pal),
               "sf-figures": sf(c, pal), "s5-features": s5(c, pal), "s6-apps": s6(c, pal), "s7-outro": s7(c, pal)}
+    import explain  # it imports build
+    total, slots = explain.swap(c, TOTAL, SLOTS)
+    if explain.on(c):  # a moving picture of the key condition in the place of the drawings
+        scenes[explain.FILE] = explain.scene("A", c, pal, next(du for _, f, _, du in slots if f == explain.FILE))
+        del scenes["sf-figures"]
+    elif optscenes.sheet_figures(c):
+        scenes["sf-figures"] = optscenes.blueprint_figs("sf", c, DUR["sf"], enter("sf"))
+    scenes = {k: variety.stage(c, pal, v) for k, v in scenes.items()}
     for name, body in scenes.items():
         open(os.path.join(out, "compositions", name + ".html"), "w", encoding="utf-8").write(body)
-    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c))
+    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c, (slots, total)))
     gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)
     from visuals import add_transitions, copy_figures
     copy_figures(c, out)
-    add_transitions(out, "A", SLOTS, TOTAL, 1920, 1080)
+    add_transitions(out, "A", slots, total, 1920, 1080)
     print(slug, "built")
     return out
 

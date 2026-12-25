@@ -9,10 +9,12 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import explain  # noqa: E402
 import gsapjs  # noqa: E402
-from build import clear_scenes, contact, contact_label, disclaimer, holder_line, E, E_br, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
+from build import beat_mark, step_mark, count_js, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, E_br, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
+from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import bar_max, delta_text, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, pick_figures, process_icon, step_icon  # noqa: E402
+from visuals import draw, tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, in_order, pick_figures, process_icon  # noqa: E402
 
 W, H = 1080, 1920
 SLOTS = [("b1", "b1-cover", 0.0, 5.0), ("b2", "b2-summary", 4.5, 6.5), ("b3", "b3-process", 10.5, 10.0),
@@ -55,8 +57,8 @@ def head(sid, pal, idx):
     css = f"""<template>
   <style>
     @font-face {{ font-family: "NotoKR"; src: url("assets/fonts/NotoSansKR-VF.ttf") format("truetype"); font-weight: 100 900; }}
-    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "NotoKR", "Outfit", sans-serif; color: {INK}; background: {GROUND}; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }}
-    #{sid}-in {{ position: absolute; inset: 0; background: {GROUND}; }}
+    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: "NotoKR", "Outfit", sans-serif; color: {INK}; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }}
+    #{sid}-in {{ position: absolute; inset: 0; }}  /* no ground of its own: the page is GROUND, and the card before this one is still leaving underneath */
     .deco {{ position: absolute; border-radius: 50%; }}
     .bar {{ position: absolute; left: 60px; right: 60px; top: 196px; height: 64px; display: flex; align-items: center; justify-content: space-between; }}
     .tag {{ height: 56px; padding: 0 26px; border-radius: 28px; background: {acc}; color: #fff; font-size: 28px; font-weight: 800; line-height: 56px; letter-spacing: 0.02em; }}
@@ -80,7 +82,7 @@ def head(sid, pal, idx):
 
 
 def wrap(sid, css, top, body, script, dur, extra_css="", swipe_out=True, prog=None):
-    out = (f'tl.to("#{sid}-card", {{ x: -1080, duration: 0.45, ease: "power3.in" }}, {dur - 0.45:.2f});' if swipe_out
+    out = (f'tl.to("#{sid}-card", {{ x: -1080, duration: 0.5, ease: "power3.inOut" }}, {dur - 0.5:.2f});' if swipe_out
            else f'tl.set({{}}, {{}}, {dur:.2f});  // no swipe-out: the timeline still spans the whole scene')
     return f"""{css}
   <style>{extra_css}</style>
@@ -92,7 +94,8 @@ def wrap(sid, css, top, body, script, dur, extra_css="", swipe_out=True, prog=No
   <script>
     const tl = gsap.timeline({{ paused: true }});
     // swipe in from the right, swipe out to the left (card-news carousel)
-    tl.fromTo("#{sid}-card", {{ x: {0 if sid == "b1" else 1080} }}, {{ x: 0, duration: 0.5, ease: "power3.out" }}, 0);
+    tl.fromTo("#{sid}-card", {{ x: {0 if sid == "b1" else 1080} }}, {{ x: 0, duration: 0.5, ease: "power3.inOut" }}, 0);
+    {"" if sid == "b1" else f'tl.fromTo(["#{sid}-in .bar", "#{sid}-in .prog", "#{sid}-in .deco"], {{ opacity: 0 }}, {{ opacity: 1, duration: 0.01 }}, 0.49);  // the last card keeps its header until it is gone'}
     tl.fromTo("#{sid}-prog", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {prog or dur:.2f}, ease: "none" }}, 0);
     {script}
     {out}
@@ -121,7 +124,8 @@ def b1(c, pal, d):
     script = """
     tl.fromTo("#b1-ic", { scale: 0.6, opacity: 0.4 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.7)" }, 0.1);
     tl.fromTo("#b1-ic .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.0, ease: "power2.out", stagger: 0.08 }, 0.3);
-    tl.fromTo(["#b1-code", "#b1-sub", "#b1-meta"], { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", stagger: 0.18 }, 0.2);"""
+    tl.fromTo(["#b1-code", "#b1-sub", "#b1-meta"], { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", stagger: 0.18 }, 0.2);
+    tl.to("#b1-ic", { y: -14, rotation: -3, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: 1 }, 1.4);"""
     return wrap("b1", css, top, body, script, d)
 
 
@@ -140,10 +144,11 @@ def b2(c, pal, d):
     extra = f""".b2-t {{ position: absolute; left: 60px; right: 60px; border-radius: 36px; }}
     .b2-t .k {{ position: absolute; left: 44px; top: 34px; right: 24px; font-size: 38px; font-weight: 700; color: {SUB}; white-space: nowrap; }}
     .b2-t .v {{ position: absolute; left: 44px; bottom: 30px; line-height: 1.15; font-weight: 900; color: {acc}; letter-spacing: -0.03em; white-space: nowrap; }}
-    .b2-t .v small {{ font-size: 44px; margin-left: 8px; }}"""
+    .b2-t .v small {{ letter-spacing: 0; font-size: 44px; margin-left: 8px; }}"""
     script = """
     tl.fromTo("#b2-ttl", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.35);
-    tl.fromTo(".b2-t", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out", stagger: 0.22 }, 0.8);"""
+    tl.fromTo(".b2-t", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out", stagger: 0.22 }, 0.8);""" + "\n" + "\n".join(
+        spotlight("#b2-t{i}", c["chips"][:4], 2.4, d - 0.7, f'scale: 1.025, backgroundColor: "{rgba(pal[1], 0.34)}"', f'scale: 1, backgroundColor: "{rgba(pal[1], 0.14)}"'))
     return wrap("b2", css, top, body, script, d, extra)
 
 
@@ -164,8 +169,9 @@ def b3(c, pal, d):
                  f'<div class="big" style="font-size: {bs}px">{E(big)}</div></div>')
     T = [round(0.7 + i * ((d - 1.4) / n), 2) for i in range(n)]
     body = f"""<div class="eyebrow">HOW IT WORKS</div><div class="ttl">{emph(c["process"]["title"], acc)}</div>
-        <div class="b3-line" style="top: {y0 + 48}px; height: {(n - 1) * rh}px"><div id="b3-fill"></div></div>{rows}"""
-    extra = f""".b3-line {{ position: absolute; left: 105px; width: 6px; border-radius: 3px; background: #e5e7eb; }}
+        <div id="b3-hl" style="top: {y0 - 26}px; height: {min(rh - 12, 170)}px"></div><div class="b3-line" style="top: {y0 + 48}px; height: {(n - 1) * rh}px"><div id="b3-fill"></div></div>{rows}"""
+    extra = f"""#b3-hl {{ position: absolute; left: 36px; right: 36px; border-radius: 34px; background: {acc}; opacity: 0; }}
+    .b3-line {{ position: absolute; left: 105px; width: 6px; border-radius: 3px; background: #e5e7eb; }}
     #b3-fill {{ position: absolute; left: 0; top: 0; width: 6px; height: 100%; border-radius: 3px; background: {acc}; transform-origin: 50% 0%; transform: scaleY(0); }}
     .b3-r {{ position: absolute; left: 60px; right: 60px; height: {rh}px; }}
     .b3-r .node {{ position: absolute; left: 0; top: 0; width: 96px; height: 96px; border-radius: 50%; background: #fff; border: 5px solid #d1d5db; display: flex; align-items: center; justify-content: center; }}
@@ -175,13 +181,17 @@ def b3(c, pal, d):
     .b3-r .d {{ position: absolute; left: 120px; top: 68px; font-weight: 600; color: {SUB}; white-space: nowrap; }}
     .b3-r .big {{ position: absolute; right: 0; top: 0; height: 60px; line-height: 60px; font-family: Outfit, NotoKR; font-weight: 800; color: {acc}; white-space: nowrap; }}"""
     js = "\n".join(
-        f'    tl.fromTo("#b3-r{i}", {{ opacity: 0, x: 40 }}, {{ opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }}, {t});\n'
+        # every step stands there pale from the start, so the card is never half empty; its turn lights it up
+        f'    tl.fromTo("#b3-r{i}", {{ opacity: 0, x: 40 }}, {{ opacity: 0.3, x: 0, duration: 0.45, ease: "power3.out" }}, {0.15 + 0.06 * i:.2f});\n'
+        f'    tl.to("#b3-r{i}", {{ opacity: 1, duration: 0.35, ease: "power2.out" }}, {max(t, 0.62 + 0.06 * i):.2f});\n'
+        + (f'    tl.to("#b3-hl", {{ y: {i * rh}, duration: 0.55, ease: "power3.inOut" }}, {t - 0.2:.2f});\n' if i else
+           f'    tl.fromTo("#b3-hl", {{ opacity: 0, scaleX: 0.94 }}, {{ opacity: 0.1, scaleX: 1, duration: 0.45, ease: "power2.out" }}, {t});\n') +
         f'    tl.set("#b3-r{i}", {{ className: "b3-r on" }}, {t + 0.2:.2f});'
         for i, t in enumerate(T))
     script = f"""
 {js}
     tl.fromTo("#b3-fill", {{ scaleY: 0 }}, {{ scaleY: 1, duration: {T[-1] - T[0] + 0.3:.2f}, ease: "none" }}, {T[0]});"""
-    return wrap("b3", css, top, body, script, d, extra)
+    return step_mark(wrap("b3", css, top, body, script, d, extra), T)
 
 
 def b4(c, pal, d):
@@ -212,37 +222,37 @@ def b4(c, pal, d):
         return wrap("b4", css, top, body, script, d, extra)
     items = pr["items"][:3]
     k = len(items)
-    span = (d - 1.2) / k
-    T = [round(0.5 + i * span, 2) for i in range(k)]
-    blocks, js = "", []
+    T = reading_starts(0.5, d - 1.2, items[:k])
+    blocks, js = beat_mark(T), []
+    was = None  # where the bars stand, for a chart that stays on into the next result
     for i, it in enumerate(items):
         big = it["big"] + it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
+        keep = same_chart(items, i)
         rows = ""
         if bars:
             mx = bar_max(it, bars)
-            rh = min(200, 640 // len(bars[:4]))
+            rh = min(270, 640 // len(bars[:4]))
+            th = 72 if len(bars) < 3 else 38  # two bars have the lower half of the card to themselves
+            shares = [max(0.004, min(1, br["v"] / mx)) for br in bars]
+            gj, gap, gjs = bar_gap(f"b4-g{i}", it, bars, shares, T[i] + (1.2 if keep else 1.6), (T[i + 1] if i + 1 < k else d - 0.6) - 0.1, acc, track=940)
+            js += [x.strip() for x in gjs]
             for j, br in enumerate(bars[:4]):
                 rows += (f'<div class="b4-row{" hi" if br.get("hi") else ""}" style="top: {730 + j * rh}px"><div class="lab" style="font-size: {fit(br["l"], 38, 600)}px">{E(br["l"])}</div>'
-                         f'<div class="val">{E(br.get("t", ""))}</div><div class="trk"><div class="fill" id="b4-f{i}-{j}"></div></div></div>')
-                js.append(f'tl.fromTo("#b4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {max(0.004, min(1, br["v"] / mx)):.4f}, duration: 0.9, ease: "power3.out" }}, {bar_at(T[i] + 0.4, j, bars):.2f});')
+                         f'<div class="val">{E(br.get("t", ""))}</div><div class="trk" style="height: {th}px"><div class="fill" id="b4-f{i}-{j}"></div>{gap if j == gj else ""}</div></div>')
+                js.append(bar_grow(f"#b4-f{i}-{j}", shares[j], was[j] if keep else None, bar_at(T[i] + 0.4, j, bars), T[i] + 0.05).strip())
+            was = shares
         else:
-            rows = f'<div style="position: absolute; left: 280px; top: 800px">{icon(it.get("icon") or step_icon(it["l"], "chart"), 400, "url(#b4-lg)", 4)}</div>'
-        dl = delta_text(it)
-        dl_html = f'<span class="b4-dl{" same" if dl == "동일" else ""}">{E(dl)}</span>' if dl else ""
-        lw = max(360, 830 - (int(em_width(dl) * 34) + 64)) if dl else 830
-        blocks += (f'<div class="b4-it" id="b4-i{i}"><div class="big" style="font-size: {fit(big, 210, 840)}px">{E(it["big"])}<small>{E(it.get("u", ""))}</small></div>'
-                   f'<div class="l" style="font-size: {fit(it["l"], 66, lw)}px">{E(it["l"])}{dl_html}</div><div class="s" style="font-size: {fit_lines(it.get("s"), 40, 830)}px">{E_br(it.get("s", ""))}</div>{rows}</div>')
-        if i > 0:
-            js.append(f'tl.to("#b4-i{i - 1}", {{ opacity: 0, x: -60, duration: 0.3, ease: "power2.in" }}, {T[i] - 0.3:.2f});')
-        js.append(f'tl.fromTo("#b4-i{i}", {{ opacity: 0, x: 60 }}, {{ opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }}, {T[i]:.2f});')
+            rows = f'<div style="position: absolute; left: 280px; top: 800px">{icon(proof_icon(items, i), 400, "url(#b4-lg)", 4)}</div>'
+        blocks += (f'<div class="b4-it"><div class="lt" id="b4-l{i}"><div class="big" style="font-size: {fit(big, 210, 840)}px"><span id="b4-n{i}">{E(it["big"])}</span><small>{E(it.get("u", ""))}</small></div>'
+                   f'<div class="l" style="font-size: {fit(it["l"], 66, 830)}px">{E(it["l"])}</div><div class="s" style="font-size: {fit_lines(it.get("s"), 40, 830)}px">{E_br(it.get("s", ""))}</div></div><div class="rt" id="b4-r{i}">{rows}</div></div>')
+        js += [x.strip() for x in item_swap("b4", i, T, keep, quick=True)]
+        js.append(count_js(f"#b4-n{i}", it["big"], T[i], 1.1, "expo.out").strip())
     body = f"""{grad("b4-lg", pal)}<div class="eyebrow">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>{blocks}<div class="b4-src">{E(c.get("source", ""))}</div>"""
-    extra = f""".b4-it {{ position: absolute; inset: 0; opacity: 0; }}
+    extra = f""".b4-it, .b4-it .rt {{ position: absolute; inset: 0; }}{ITEM_CSS}
     .b4-it .big {{ position: absolute; left: 60px; top: 130px; font-family: Outfit, NotoKR; font-weight: 800; color: {acc}; line-height: 1; letter-spacing: -0.04em; white-space: nowrap; }}
-    .b4-it .big small {{ font-size: 0.34em; margin-left: 6px; }}
+    .b4-it .big small {{ letter-spacing: 0; font-size: 0.34em; margin-left: 6px; }}
     .b4-it .l {{ position: absolute; left: 60px; top: 385px; white-space: nowrap; font-weight: 900; letter-spacing: -0.03em; }}
-    .b4-dl {{ display: inline-block; margin-left: 16px; padding: 6px 20px; border-radius: 26px; background: {acc}; color: #fff; font-size: 34px; font-weight: 800; letter-spacing: 0; vertical-align: 10px; }}
-    .b4-dl.same {{ background: #e5e7eb; color: {INK}; }}
     .b4-it .s {{ position: absolute; left: 60px; right: 60px; top: 490px; line-height: 1.5; font-weight: 600; color: {SUB}; }}
     .b4-row {{ position: absolute; left: 60px; right: 60px; height: 110px; }}
     .b4-row .lab {{ position: absolute; left: 0; top: 0; line-height: 52px; font-weight: 700; color: {SUB}; white-space: nowrap; }}
@@ -259,19 +269,20 @@ def bf(c, pal, d):
     """One card of spec figures (two plates stacked); without figures, the process steps as pictogram tiles."""
     acc = darken(pal[1], 0.28)
     css, top = head("bf", pal, 4)
-    figs = pick_figures(c, 2)
+    figs = in_order(pick_figures(c, 2))
     if figs:
         y0 = first_row("명세서 도면으로 보기")
         hh = 520 if len(figs) == 2 else 1130
         plates = "".join(f'<div class="bf-p" id="bf-p{i}" style="top: {y0 + i * (hh + 96)}px; height: {hh}px"><img src="assets/fig/{E(f["file"])}" alt="명세서 도면 {i + 1}" /></div>'
-                         f'<div class="bf-c" style="top: {y0 + i * (hh + 96) + hh + 14}px"><b style="color: {acc}">도면 {i + 1}</b> 명세서 {f["page"]}쪽</div>'
+                         f'<div class="bf-c" style="top: {y0 + i * (hh + 96) + hh + 14}px">{fig_cap(f, i, 940, 34).replace("<b>", f'<b style="color: {acc}">')}</div>'
                          for i, f in enumerate(figs))
     else:
         y0 = first_row("공정 한눈에 보기")
-        steps = c["process"]["steps"][:4]
-        plates = "".join(f'<div class="bf-p tint" id="bf-p{i}" style="top: {y0 + (i // 2) * 600}px; left: {60 + (i % 2) * 435}px; right: auto; width: 405px; height: 500px; '
-                         f'display: flex; align-items: center; justify-content: center">{icon(process_icon(c, st), 210, acc, 5)}</div>'
-                         f'<div class="bf-c" style="top: {y0 + (i // 2) * 600 + 514}px; left: {60 + (i % 2) * 435}px; font-size: {fit(st["n"], 38, 400)}px">{E(st["n"])}</div>' for i, st in enumerate(steps))
+        steps = c["process"]["steps"][:6]
+        rh, ch = (400, 300) if len(steps) > 4 else (600, 500)
+        plates = "".join(f'<div class="bf-p tint" id="bf-p{i}" style="top: {y0 + (i // 2) * rh}px; left: {60 + (i % 2) * 435}px; right: auto; width: 405px; height: {ch}px; '
+                         f'display: flex; align-items: center; justify-content: center">{icon(process_icon(c, st), min(210, ch * 0.55), acc, 5)}</div>'
+                         f'<div class="bf-c" style="top: {y0 + (i // 2) * rh + ch + 14}px; left: {60 + (i % 2) * 435}px; font-size: {fit(st["n"], 38, 400)}px">{E(st["n"])}</div>' for i, st in enumerate(steps))
     ttl = f'명세서 <span style="color: {acc}">도면</span>으로 보기' if figs else f'공정 <span style="color: {acc}">한눈에</span> 보기'
     body = f"""<div class="eyebrow">{"FROM THE SPECIFICATION" if figs else "AT A GLANCE"}</div><div class="ttl">{ttl}</div>{plates}"""
     extra = f""".bf-p {{ position: absolute; left: 60px; right: 60px; border-radius: 28px; background: #fff; border: 2px solid #eceef2; overflow: hidden; }}
@@ -281,7 +292,7 @@ def bf(c, pal, d):
     script = """
     tl.fromTo(".bf-p", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", stagger: 0.25 }, 0.45);
     tl.fromTo(".bf-c", { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.25 }, 0.8);
-    """ + (f'tl.fromTo(".bf-p img", {{ scale: 1.12 }}, {{ scale: 1, duration: {d - 0.5:.1f}, ease: "power1.out" }}, 0.45);' if figs else
+    """ + (f'tl.fromTo(".bf-p img", {{ scale: 0.94 }}, {{ scale: 1, duration: {d - 0.5:.1f}, ease: "power1.out" }}, 0.45);' if figs else
            'tl.fromTo(".bf-p .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.0, ease: "power2.out", stagger: 0.05 }, 0.7);')
     return wrap("bf", css, top, body, script, d, extra)
 
@@ -295,17 +306,20 @@ def b5(c, pal, d):
     nr = max(1, (len(shown) + 1) // 2)
     y0 = first_row(f.get("title", "핵심 |특장점"))
     th = min(420, (CARD_H - 60 - y0 - 30 * (nr - 1)) // nr)
+    art = tile_art(c, shown) if th >= 350 else []  # a picture over the figure, where the tile is tall enough for both
     for i, t in enumerate(shown):
         x, y = 60 + (i % 2) * 435, y0 + (i // 2) * (th + 30)
-        tiles += (f'<div class="b5-t tint" id="b5-t{i}" style="left: {x}px; top: {y}px; height: {th}px"><div class="v" style="font-size: {fit(t["v"], 82, 340)}px">{E(t["v"])}</div>'
+        tiles += (f'<div class="b5-t tint" id="b5-t{i}" style="left: {x}px; top: {y}px; height: {th}px">{f'<div class="pc">{icon(art[i], 82, acc, 5)}</div>' if art else ""}<div class="v" style="font-size: {fit(t["v"], 82, 340)}px{f"; top: {round(106 + (th - 350) * 0.25)}px" if art else ""}">{E(t["v"])}</div>'
                   f'<div class="l" style="font-size: {fit(t["l"], 44, 340)}px">{E(t["l"])}</div><div class="s" style="font-size: {fit(t["s"], 34, 340)}px">{E(t["s"])}</div></div>')
     body = f"""<div class="eyebrow">HIGHLIGHTS</div><div class="ttl">{emph(f.get("title", "핵심 |특장점"), acc)}</div>{tiles}"""
     extra = f""".b5-t {{ position: absolute; width: 405px; border-radius: 36px; }}
     .b5-t .v {{ position: absolute; left: 32px; top: 46px; font-weight: 900; color: {acc}; letter-spacing: -0.03em; white-space: nowrap; }}
+    .b5-t .pc {{ position: absolute; left: 30px; top: {24 if th < 390 else 28}px; width: 82px; height: 82px; }}
     .b5-t .l {{ position: absolute; left: 32px; bottom: 92px; font-weight: 800; white-space: nowrap; }}
     .b5-t .s {{ position: absolute; left: 32px; bottom: 38px; font-weight: 600; color: {SUB}; white-space: nowrap; }}"""
     script = """
-    tl.fromTo(".b5-t", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out", stagger: 0.28 }, 0.5);"""
+    tl.fromTo(".b5-t", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out", stagger: 0.2 }, 0.5);""" + "\n" + "\n".join([draw(f"#b5-t{i} .ic", 0.75 + 0.2 * i) for i in range(len(art))]
+        + spotlight("#b5-t{i}", shown, 2.4, d - 0.7, f'scale: 1.04, backgroundColor: "{rgba(pal[1], 0.34)}"', f'scale: 1, backgroundColor: "{rgba(pal[1], 0.14)}"'))
     return wrap("b5", css, top, body, script, d, extra)
 
 
@@ -330,7 +344,8 @@ def b6(c, pal, d):
     .b6-r .s {{ position: absolute; left: 196px; top: 92px; font-weight: 600; color: {SUB}; white-space: nowrap; }}"""
     script = """
     tl.fromTo(".b6-r", { opacity: 0, x: 50 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.32 }, 0.45);
-    tl.fromTo(".b6-r .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.out", stagger: 0.05 }, 0.6);"""
+    tl.fromTo(".b6-r .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.out", stagger: 0.05 }, 0.6);""" + "\n" + "\n".join(
+        spotlight("#b6-r{i} .ib", apps, 2.2, d - 0.6, f'scale: 1.1, backgroundColor: "{rgba(pal[1], 0.4)}"', f'scale: 1, backgroundColor: "{rgba(pal[1], 0.14)}"'))
     return wrap("b6", css, top, body, script, d, extra)
 
 
@@ -348,7 +363,7 @@ def b7(c, pal, d):
     .b7-row span {{ font-size: 38px; font-weight: 700; color: {SUB}; }}
     .b7-row b {{ font-size: {fit(contact(c), 76, 740)}px; font-weight: 900; color: {acc}; }}"""
     script = """
-    tl.fromTo(["#b7-code", "#b7-sub", "#b7-r1", "#b7-meta", "#b7-disc"], { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.12 }, 0.3);"""
+    tl.fromTo(["#b7-code", "#b7-sub", "#b7-r1", "#b7-meta", "#b7-disc"], { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.12 }, 0.3);""" + "\n" + "\n".join(call_ring("#b7-r1", acc, 1.6, d - 0.9))
     # the outro holds to the end: no swipe-out. Its progress bar is full when the end fade (add_transitions, the film's
     # last 0.85 s) starts, so the full bar shows before the screen dims
     return wrap("b7", css, top, body, script, d, extra, swipe_out=False, prog=d - 0.85)
@@ -358,13 +373,14 @@ SCENES = {"b1-cover": b1, "b2-summary": b2, "b3-process": b3, "b4-proof": b4, "b
 
 
 def index(c):
+    total, slots = explain.swap(c, TOTAL, SLOTS)
     hosts = "\n".join(
         f'      <div id="{sid}" data-composition-id="{sid}" data-composition-src="compositions/{f}.html" data-start="{st}" data-duration="{du}" '
         f'data-track-index="{1 if i % 2 == 0 else 2}" data-track-kind="graphics" data-width="{W}" data-height="{H}" style="z-index: {i + 1}"></div>'
-        for i, (sid, f, st, du) in enumerate(SLOTS))
+        for i, (sid, f, st, du) in enumerate(slots))
     sfx = "\n".join(
         f'      <audio id="sfx-{i}" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="{st}" data-duration="0.55" data-track-index="{11 + i % 2}" data-volume="0.14"></audio>'
-        for i, (_, _, st, _) in enumerate(SLOTS) if i > 0)
+        for i, (_, _, st, _) in enumerate(slots) if i > 0)
     return f"""<!doctype html>
 <html lang="ko">
   <head>
@@ -379,7 +395,7 @@ def index(c):
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL}" data-width="{W}" data-height="{H}">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{total}" data-width="{W}" data-height="{H}">
 {hosts}
       <!-- audio -->
 {sfx}
@@ -411,12 +427,13 @@ def build(path, out_root="videos_b"):
     for fn in ("package.json", "hyperframes.json"):
         s = open(os.path.join(ROOT, "template", fn), encoding="utf-8").read().replace("__SLUG__", slug + "-b")
         open(os.path.join(out, fn), "w", encoding="utf-8").write(s)
-    for sid, f, st, du in SLOTS:
-        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(SCENES[f](c, pal, du))
+    total, slots = explain.swap(c, TOTAL, SLOTS)
+    for sid, f, st, du in slots:
+        open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(explain.scene("B", c, pal, du) if f == explain.FILE else SCENES[f](c, pal, du))
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(index(c))
     gsapjs.install(out, ROOT)  # the hash-checked GSAP beside index.html (CDN with integrity if it is missing)
     copy_figures(c, out)
-    add_transitions(out, "B", SLOTS, round(SLOTS[-1][2] + SLOTS[-1][3], 2), 1080, 1920)  # end fade
+    add_transitions(out, "B", slots, round(slots[-1][2] + slots[-1][3], 2), 1080, 1920)  # end fade
     print(slug, "built (B)")
     return out
 

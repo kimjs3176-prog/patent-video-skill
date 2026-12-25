@@ -2,6 +2,7 @@
 import copy
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -23,6 +24,13 @@ def levels(found, level):
 
 
 class StoryTest(unittest.TestCase):
+    def test_runs_as_documented(self):
+        """python -I tools/storycheck.py leaves the script's folder out of the path: a content with a drawing's parts stopped it."""
+        r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(HERE, "..", "scripts", "storycheck.py"), os.path.join(EX, "007-1020190166418.json")],
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertIn("007-1020190166418", r.stdout)
+
     def root_with(self, c, text):
         d = tempfile.mkdtemp()
         p = os.path.join(d, "data", "patents", c["appno"])
@@ -71,6 +79,18 @@ class StoryTest(unittest.TestCase):
         self.assertIn("narration.apps 이 장면 화면", text)
         self.assertIn("같은 문장", text)
 
+    def test_numbers_are_written_as_digits(self):
+        for s, hit in (("최대 팔십사 점 삼 퍼센트까지 억제했습니다.", True), ("상온에서 사십팔 시간 추출합니다.", True), ("경사각이 구십 도일 때 줄었습니다.", True), ("구십오 퍼센트가 모입니다.", True),
+                       ("백도 복숭아를 씁니다.", False), ("천연 소재를 이용합니다.", False), ("이 도면은 구조입니다.", False), ("48시간 추출합니다.", False), ("일정한 온도를 유지합니다.", False), ("백 년 가게입니다.", False)):
+            self.assertEqual(bool(storycheck._SPELLED.search(s)), hit, s)
+
+    def test_the_same_change_in_other_words(self):
+        """The specification's "60~86% 줄여" is not a figure made up for "86% 절감"."""
+        n = storycheck._norm
+        for claim, src, ok in (("86% 절감", "전기요금을 종래에 비해 60~86% 줄여 생산비를", True), ("92% 절감", "소비전력 절감율은 각각 92%, 83%, 76%이다", True), ("83% 감소", "소비전력 절감율은 각각 92%, 83%, 76%이다", True),
+                               ("86% 증가", "전기요금을 60~86% 줄여", False), ("6% 절감", "전기요금을 60~86% 줄여", False), ("40% 절감", "수분 함량 40%에서 건조", False)):
+            self.assertEqual(storycheck._same_change(n(claim), n(src)), ok, claim)
+
     def test_storyboard_repeats(self):
         c = load("146-1020210079188.json")
         c2 = copy.deepcopy(c)
@@ -88,6 +108,21 @@ class StoryTest(unittest.TestCase):
         c["apps"][0]["s"] = "쌀 소비 확대<br />새 원료 활용"
         self.assertFalse(any("줄 길이 불균형" in m and at.startswith("apps[0]") for at, m in levels(storycheck.check(c), "주의")))
 
+    def test_marks_that_overlap(self):
+        def at(y):
+            c = dict(load("137-1020190145266.json"), proof= {"kind": "anatomy", "figure": "none.png", "parts": [{"n": "카메라", "ref": 13, "x": 0.5, "y": 0.3}, {"n": "케이싱", "ref": 11, "x": 0.52, "y": y}]})
+            return [m for _, w, m in storycheck.check(c) if w == "proof.parts"]
+        self.assertEqual(len(at(0.33)), 1)
+        self.assertEqual(at(0.5), [])
+
+    def test_a_medicine_says_where_it_was_tested(self):
+        c = dict(load("137-1020190145266.json"), title="봉독을 포함하는 간경변 치료용 약학 조성물")
+        c["proof"] = {"kind": "stats", "items": [{"big": "감소", "l": "간 손상 수치", "s": "저농도 투여군"}]}
+        c["narration"] = {"proof": "봉독은 간 손상 수치를 줄였습니다."}
+        said = lambda c: [m for _, m in levels(storycheck.check(c), "주의") if "시험 대상" in m]  # noqa: E731
+        self.assertTrue(said(c))
+        self.assertFalse(said(dict(c, narration={"proof": "동물실험에서 간 손상 수치를 줄였습니다."})))
+
     def test_misshapen_content_does_not_raise(self):
         self.assertTrue(storycheck.check({"appno": "1"}))
         self.assertTrue(storycheck.check({"process": 3, "features": [], "proof": None}))
@@ -102,7 +137,41 @@ class StoryTest(unittest.TestCase):
             with open(os.path.join(d, "fulltext.txt"), "w", encoding="utf-8") as f:
                 f.write("쓴맛이 25% 감소하였으며 2,4-D 조건에서 확인하였다.")
             found = storycheck.check(c, root)
-            self.assertFalse(any("25퍼센트" in m for _, m in levels(found, "오류")))
+            self.assertEqual(levels(found, "오류"), [])
+            for claim in ("25퍼센트 상승", "5% 감소", "5퍼센트 저감"):
+                c["narration"]["proof"] = claim
+                self.assertTrue(any(claim in m for _, m in levels(storycheck.check(c, root), "오류")), claim)
+            self.assertEqual(storycheck.numbers("1,234,567.8과 12,3456"), ["1234567.8", "12", "3456"])
+
+
+class Rights(unittest.TestCase):
+    """The film's patent number is the gazette's, called what it is."""
+
+    def found(self, bib, front, **c):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            d = os.path.join(root, "data", "patents", "1")
+            os.makedirs(d)
+            with open(os.path.join(d, "biblio.json"), "w", encoding="utf-8") as fh:
+                json.dump(bib, fh)
+            with open(os.path.join(d, "fulltext.txt"), "w", encoding="utf-8") as fh:
+                fh.write(front)
+            return [(lv, at) for lv, at, _ in storycheck.rights(dict(c, appno="1"), root)]
+
+    def test_number_and_label(self):
+        reg = {"registerNumber": "10-1015999-0000", "openNumber": "10-2009-0109728", "registerStatus": "등록"}
+        self.assertEqual(self.found(reg, "", regno="10-1015999", patlabel="등록특허"), [])
+        self.assertEqual(self.found(reg, "", regno="10-1015998", patlabel="등록특허"), [("오류", "regno")])
+        self.assertEqual(self.found(reg, "", regno="10-1015999", patlabel="공개특허"), [("오류", "patlabel")])
+        self.assertEqual(self.found(reg, "", regno="10-2009-0109728", patlabel="공개특허"), [("주의", "regno")])
+        self.assertEqual(self.found(reg, "", regno="10-2009-0109728", patlabel="등록특허"), [("오류", "patlabel")])
+
+    def test_front_page_and_refused(self):
+        front = "(11) 공개번호   10-2009-0106917\n=====PAGE====="
+        self.assertEqual(self.found({}, front, regno="10-2009-0106917", patlabel="공개특허"), [])
+        self.assertEqual(self.found({"registerStatus": "거절"}, front, regno="10-2009-0106928", patlabel="공개특허"), [("오류", "regno"), ("확인", "-")])
+        self.assertEqual(self.found({}, "", regno="10-1", patlabel="등록특허"), [])
 
 
 if __name__ == "__main__":

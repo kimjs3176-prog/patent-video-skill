@@ -54,7 +54,7 @@ def fx_mix(c, pal, d):
         y -= h
         col = comp_color(p, i)
         bands += f'<rect class="fx-band" id="fx-b{i}" x="{vx0}" y="{y:.0f}" width="{vx1 - vx0}" height="{h + 1:.0f}" fill="{col}" opacity="0.85" />'
-        streams += (f'<rect id="fx-s{i}" x="{(vx0 + vx1) / 2 - 9:.0f}" y="210" width="18" height="{y - 210:.0f}" rx="9" fill="{col}" opacity="0" />')
+        streams += (f'<rect id="fx-s{i}" x="{(vx0 + vx1) / 2 - 9:.0f}" y="250" width="18" height="{y - 250:.0f}" rx="9" fill="{col}" opacity="0" />')
     vessel = (f'<path d="M{vx0 - 20} 300 L{vx1 + 20} 300 M{vx0} 300 L{vx0} {vy1 - 40} Q{vx0} {vy1 + 20} {vx0 + 60} {vy1 + 20} '
               f'L{vx1 - 60} {vy1 + 20} Q{vx1} {vy1 + 20} {vx1} {vy1 - 40} L{vx1} 300" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="6" stroke-linecap="round" />')
     clip = (f'<clipPath id="fx-clip"><path d="M{vx0} 300 L{vx0} {vy1 - 40} Q{vx0} {vy1 + 20} {vx0 + 60} {vy1 + 20} L{vx1 - 60} {vy1 + 20} '
@@ -73,7 +73,7 @@ def fx_mix(c, pal, d):
         <defs>{clip}</defs>{streams}<g clip-path="url(#fx-clip)">{bands}</g>{vessel}
       </svg>
       {rows}
-      <div class="cap" style="position: absolute; left: 140px; top: 1004px; font-size: 28px; color: #8e8ea3">{E(sg.get("base_note", "배합 비율 · 명세서"))}</div>"""
+      <div class="cap" style="position: absolute; left: 140px; top: 976px; font-size: 28px; color: #8e8ea3">{E(sg.get("base_note", "배합 비율 · 명세서"))}</div>"""
     css = """    .fx-r { position: absolute; left: 960px; width: 820px; height: 96px; display: flex; align-items: center; gap: 26px; opacity: 0.3; }
     .fx-r i { width: 26px; height: 26px; border-radius: 8px; flex: none; }
     .fx-r .tx { flex: 1; min-width: 0; }
@@ -131,7 +131,7 @@ def fx_effect(c, pal, d):
                      f"left: 700px; top: -200px; background: radial-gradient(circle, {rgba(b, 0.26)} 0%, rgba(0,0,0,0) 65%)") + f"""
       <div style="position: absolute; left: 140px; right: 140px; top: {base}px; height: 2px; background: rgba(255,255,255,0.2)"></div>
       {groups}
-      <div class="cap" style="position: absolute; left: 140px; top: 1004px; font-size: 28px; color: #8e8ea3">{E(sg.get("effects_note", "자료: 명세서 실시예"))}</div>"""
+      <div class="cap" style="position: absolute; left: 140px; top: 976px; font-size: 28px; color: #8e8ea3">{E(sg.get("effects_note", "자료: 명세서 실시예"))}</div>"""
     css = """    .fe-bar { position: absolute; width: 84px; border-radius: 12px 12px 0 0; }
     .fe-bar.c { background: #4a4a5c; }
     .fe-val { position: absolute; width: 164px; text-align: center; font-size: 34px; font-weight: 800; color: #a8a8bc; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -235,7 +235,7 @@ def ln_traits(c, pal, d):
     body = B.heading("lt", sg.get("traits_eyebrow", "TRAITS"), sg.get("traits_title") or f'{new_l}의 |특성',
                      f"left: 300px; top: -200px; background: radial-gradient(circle, {rgba(b, 0.26)} 0%, rgba(0,0,0,0) 65%)") + f"""
       {legend}{rows}
-      <div class="cap" style="position: absolute; left: 140px; top: 1004px; font-size: 28px; color: #8e8ea3">{E(sg.get("traits_note", "자료: 명세서 특성 조사"))}</div>"""
+      <div class="cap" style="position: absolute; left: 140px; top: 976px; font-size: 28px; color: #8e8ea3">{E(sg.get("traits_note", "자료: 명세서 특성 조사"))}</div>"""
     css = """    .lt-l { position: absolute; left: 140px; width: 400px; }
     .lt-l b { display: block; font-weight: 700; white-space: nowrap; }
     .lt-l span { display: block; font-size: 28px; color: #a8a8bc; margin-top: 2px; white-space: nowrap; }
@@ -286,8 +286,8 @@ def cl_anatomy(c, pal, d):
             f'<span class="grad" style="font-size: {fit(cl["feature"]["l"], 36, cw - 150)}px">{E(cl["feature"]["l"])}</span></div>')
     left, lines, marks, js_el, cap = "", "", "", {}, ""
     if fig:  # the elements on the spec figure: chip → line → marker, as the loop parts scene does for callouts
-        pl, m = B.plate(c, fig, "cl", 120, 230, 840, 760)
-        sc_html, sc_js = B.scan("cl", 120, 230, 840, 760, b, 0.7)
+        pl, m = B.plate(c, fig, "cl", 120, 256, 840, 704)
+        sc_html, sc_js = B.scan("cl", 120, 256, 840, 704, b, 0.7)
         left = pl + sc_html
         for i, e in enumerate(els):
             if "x" not in e or "y" not in e:
@@ -326,7 +326,7 @@ def cl_anatomy(c, pal, d):
       {left}
       <svg width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore>{lines}</svg>
       {marks}{card}
-      <div class="cap" style="left: 140px; top: 1004px">{cap}</div>"""
+      <div class="cap" style="left: 140px; top: 976px">{cap}</div>"""
     css = B.FIG_CSS + f"""
     .cl-no {{ font-size: 28px; font-weight: 700; letter-spacing: 0.08em; color: {b}; white-space: nowrap; }}
     .cl-pre {{ font-weight: 800; letter-spacing: -0.02em; margin-top: 4px; white-space: nowrap; }}
@@ -467,7 +467,7 @@ def ct_tree(c, pal, d):
                      f"left: 300px; top: -250px; background: radial-gradient(circle, {rgba(b, 0.26)} 0%, rgba(0,0,0,0) 65%)") + f"""
       <svg width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore>{paths}</svg>
       {root}{html}{panel}
-      <div class="cap" style="position: absolute; left: 140px; top: 1004px; font-size: 28px; color: #8e8ea3">{E(sg.get("tree_note", "등록 청구범위 · 종속항은 요약"))}</div>"""
+      <div class="cap" style="position: absolute; left: 140px; top: 976px; font-size: 28px; color: #8e8ea3">{E(sg.get("tree_note", "등록 청구범위 · 종속항은 요약"))}</div>"""
     css = f"""    #ct-root {{ position: absolute; left: 140px; width: 440px; height: 260px; box-sizing: border-box; padding: 36px 34px; border-radius: 30px;
       background: {B.over(b, 0.16, "#000000")}; border: 2px solid {b}; box-shadow: 0 0 60px {rgba(b, 0.3)}; }}
     #ct-root .no {{ font-size: 30px; font-weight: 700; color: {b}; letter-spacing: 0.06em; }}

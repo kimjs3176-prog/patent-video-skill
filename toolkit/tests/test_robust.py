@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -9,6 +10,7 @@ import unittest.mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import build  # noqa: E402
+import build_def  # noqa: E402
 import build_ghi  # noqa: E402
 import illust  # noqa: E402
 import kipris  # noqa: E402
@@ -59,7 +61,7 @@ class Builders(unittest.TestCase):
         c = json.load(open(EXAMPLE, encoding="utf-8"))
         pal = build.PALETTES["amber"]
         photo = [{"file": "fig-p14-IM6.jpg", "page": 14, "w": 600, "h": 600}]
-        with mock.patch.object(build_j, "pick_figures", lambda c, n: photo):  # one square photo sat on a 1580 px wide board
+        with mock.patch.object(build_j, "row_figures", lambda c: photo):  # one square photo sat on a 1580 px wide board
             html = build_j.jf(c, pal, 6.8)
         self.assertLess(int(re.search(r'id="jf-c0" style="[^"]*width: (\d+)px', html).group(1)), 600)
         self.assertIn('id="jf-nt"', html)
@@ -86,6 +88,7 @@ class Builders(unittest.TestCase):
     def test_hyphenated_names_stay_on_one_line(self):  # H's step card wrapped '2,4-' / 'D'
         self.assertEqual(build.E("2,4-D 0.05 mg/L"), "2,4-\u2060D 0.05 mg/L")
         self.assertEqual(build.E("GC-MS"), "GC-\u2060MS")
+        self.assertEqual(build.E("40~60℃에서 5%"), "40~60℃\u2060에서 5%")
         self.assertEqual(build.E("국내-해외 a - b"), "국내-해외 a - b")  # Korean words and spaced dashes may still break
         self.assertEqual(build.E("fig-p9-IM1.jpg"), "fig-p9-IM1.jpg")  # a figure file in src="assets/fig/…" keeps its name
 
@@ -99,20 +102,16 @@ class Builders(unittest.TestCase):
         c["process"]["steps"][0]["big"] = "25"
         self.assertIn("<span>조건</span>", build_ghi.i2(c, None, 7))
 
-    def test_f4_shows_multiple_proof_items_and_one_item_filter_works(self):
-        import build_def
-        with open(EXAMPLE, encoding="utf-8") as f:
-            c = json.load(f)
+    def test_every_proof_scene_tells_and_shows_all_results(self):  # F once showed the first result alone
+        c = json.load(open(EXAMPLE, encoding="utf-8"))
         c.pop("narration", None)
-        c["proof"] = {"items": [{"l": "수율", "big": "50", "u": "배", "delta": "50배 증가"}, {"l": "회복률", "big": "73.74", "u": "%"}]}
-        html = build_def.f4(c, build.PALETTES["amber"], 7.5)
-        self.assertIn('id="f4-i0"', html)
-        self.assertIn('id="f4-i1"', html)
-        self.assertIn("50배 증가", html)
-        slot = lambda sid: [(sid, f"compositions/{sid}-proof.html", 10.0, 7.5)]
+        c["proof"] = {"items": [{"l": "수율", "big": "50", "u": "배"}, {"l": "회복률", "big": "73.74", "u": "%"}]}
+        slot = lambda sid: [(sid, f"compositions/{sid}-proof.html", 10.0, 9.5)]
+        self.assertIn("proof", narration.plan(c, slot("d4"))[3])
         self.assertIn("proof", narration.plan(c, slot("f4"))[3])
-        with unittest.mock.patch.object(narration, "ONE_ITEM_PROOF", {"x4"}):
-            self.assertNotIn("proof", narration.plan(c, slot("x4"))[3])
+        html = build_def.f4(c, ("#ff9f43", "#ffd36e", "#ff6b6b"), 9.5)
+        self.assertIn("73.74", html)
+        self.assertIn("proof-beats", html)
 
     def test_bar_scale_is_never_zero(self):
         self.assertEqual(bar_max({}, [{"v": 0}, {"v": 0}]), 1.0)
@@ -171,9 +170,73 @@ class Readings(unittest.TestCase):
                          (["구글 엘엘씨"], "73"))
         self.assertEqual(kipris.holders_from_text("(73) 특허권자\n충청남도 농업기술원\n충청남도 예산군 신암면 추사로 167\n(72)"),
                          (["충청남도 농업기술원"], "73"))
+        self.assertEqual(kipris.holders_from_text("(71) 출원인\n대한민국(관리부서:농촌진흥청)\n경기 수원시 권선구 서둔동 250번지\n주식회사 지원하이텍\n"
+                                                  "서울특별시 구로구 구로동 170-5 우림이비지센터\n3층 310\n(72)"), (["대한민국(관리부서:농촌진흥청)", "주식회사 지원하이텍"], "71"))
+        self.assertEqual(kipris.holders_from_text("(73) 특허권자\n대한민국(관리부서:농촌진흥청)\n경기 수원시 권선구 서둔동 250번지\n홍길동\n경기 수원시 권선구 구운동 엘지아파\n트 111동 803호\n(72)")[0],
+                         ["대한민국(관리부서:농촌진흥청)", "홍길동"])  # a wrapped flat number is no holder
+
+        # an address wrapped inside its bracket or before "호": 성자이) was read as another holder
+        self.assertEqual(kipris.holders_from_text("(73) 특허권자\n홍길동\n대전시 유성구 계룡로 55 102동 1804호(봉명동,유\n성자이)\n대한민국(농촌진흥청장)\n전라북도 전주시 덕진구 농생명로 300 (중동)\n(72)")[0],
+                         ["홍길동", "대한민국(농촌진흥청장)"])
+        self.assertEqual(kipris.holders_from_text("(73) 특허권자\n가나다 주식회사\n경기도 안양시 동안구 엘에스로116번길 118, 401\n호 402호 403호 407호(호계동,\n안양2차센터)\n홍길동\n부산광역시 사하구 낙조2길 100, 101동 1406\n호 (다대동, 아파트)\n"
+                                                  "제주대학교 산학협력단\n제주특별자치도 제주시 제주대학로 102 (\n아라일동, 제주대학교)\n(72)")[0], ["가나다 주식회사", "홍길동", "제주대학교 산학협력단"])
+
+    def test_the_check_says_what_is_wrong(self):
+        """An unknown proof.kind came out as "KeyError 'big'", and an icon called "cow" without a word on what to use."""
+        c = {"order": 1, "appno": "1020190145266", "regno": "", "title": "t", "name": "n", "sub": "s", "institute": "i", "palette": "green", "hero": "leaf", "headline": "h", "chips": [],
+             "process": {}, "features": {}, "source": "", "apps": [{"icon": "cow"}, {"icon": "feed"}], "proof": {}}
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "x.json")
+            for proof, word in (({"kind": "bars", "items": [{}]}, "stats"), ({"kind": "stats", "items": [{"l": "수율"}]}, "proof.items[0]에 big 없음"), ({"kind": "anatomy"}, "proof.parts 없음"),
+                                ({"kind": "stats", "items": [{"big": "1", "l": "수율", "bars": [{"n": "가", "v": 1}]}]}, "proof.items[0].bars[0]에 l 없음"),
+                                ({"kind": "stats", "items": [{"big": "1", "l": "수율"}]}, None)):
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(c | {"proof": proof}, f)
+                errs = validate.check(path)
+                self.assertTrue(errs)
+                self.assertEqual(any("proof." in e for e in errs), word is not None, errs)
+                self.assertTrue(word is None or word in errs[0], errs)
+        self.assertEqual([k for k, v in validate.MEANS.items() if k in validate.ICONS or not set(v.split()) <= set(validate.ICONS)], [])
+
+    def test_numbers_that_need_a_lookup(self):
+        for s, want in (("10-0893207", ("registerNumber", "100893207")), ("1008932070000", ("registerNumber", "100893207")), ("10-2387406", ("registerNumber", "102387406")),
+                        ("공개 10-2009-0111364", ("openNumber", "1020090111364")), ("10-2019-0145266", None), ("1020190145266", None), ("1020190010000", None)):
+            self.assertEqual(kipris.other_number(s), want, s)
+
+    def test_find_takes_only_the_very_number(self):
+        import io
+        from unittest import mock
+        body = "<response><header><successYN>Y</successYN></header><body><items><item><applicationNumber>1020070124842</applicationNumber><registerNumber>{}</registerNumber>" \
+               "<inventionTitle>비닐하우스 눈 제거장치</inventionTitle></item></items></body></response>"
+        for reg, want in (("1008932070000", ("1020070124842", "비닐하우스 눈 제거장치")), ("1008932080000", None)):
+            with mock.patch.object(kipris, "service_key", lambda: "k"), mock.patch.object(kipris.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(body.format(reg).encode())):
+                self.assertEqual(kipris.find("10-0893207"), want)
+
+    def test_list_rows_with_only_a_registration_number(self):
+        """They keep their place in the order; without a key they are reported, not dropped."""
+        import subprocess
+        scripts = os.path.dirname(os.path.abspath(kipris.__file__))
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "tools"))
+            shutil.copy(os.path.join(scripts, "master_list.py"), os.path.join(root, "tools"))
+            with open(os.path.join(root, "tools", "kipris.py"), "w", encoding="utf-8") as f:
+                f.write("def find(s):\n    if '0893207' in s:\n        return '1020070124842', '눈 제거장치'\n    raise SystemExit('KIPRIS_API_KEY not set')\n")
+            lst = os.path.join(root, "l.txt")
+            with open(lst, "w", encoding="utf-8") as f:
+                f.write("10-2019-0145266\n등록 10-0893207\n10-2019-0166418, 10-2387406\n제외 10-0464658\n공개특허 제10-2009-0111364호\n")
+            r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(root, "tools", "master_list.py"), lst], capture_output=True, text=True, encoding="utf-8")
+            with open(os.path.join(root, "data", "master.json"), encoding="utf-8") as f:
+                self.assertEqual([m["appno"] for m in json.load(f)], ["1020190145266", "1020070124842", "1020190166418"], r.stdout)
+            self.assertIn("could not be looked up", r.stdout)
+            self.assertIn("only a 공개번호", r.stdout)
 
 
 class Story(unittest.TestCase):
+    def test_a_result_note_too_long_to_read_is_named(self):
+        c = {"proof": {"items": [{"l": f"결과{i}", "s": "가 " * n} for i, n in enumerate((12, 11, 3))]}, "process": {"steps": []}, "features": {"big": {}}}
+        at = [w for _, w, m in storycheck.check(c) if "읽기 어려움" in m]
+        self.assertEqual(at, ["proof.items[0].s"])
+
     def test_table_cells_stay_apart(self):
         src = storycheck._norm("48 1922.31±81.91 650.50±35.96")
         self.assertTrue(storycheck._in("650.50", src))
@@ -235,6 +298,20 @@ class Engine(unittest.TestCase):
             self.assertIn(f'tl.set("#c3-b{i}", {{ visibility: "hidden" }}', js)
         self.assertNotIn('tl.set("#c3-b2"', js)  # the last one stays to the end
 
+    def test_template_c_holds_a_line_until_it_is_read(self):
+        import build_c
+        items, needs = [{"n": "가"}] * 3, [build_c.need("가"), build_c.need("버섯·유지·글루텐·전분 혼합"), build_c.need("가")]
+        self.assertGreater(needs[1], 1.5)
+        self.assertGreater(build_c.need("40~60℃에서 말려 가루로"), 1.5)
+        T = build_c.starts(0.35, 4.3, items, needs)
+        self.assertGreaterEqual(round(T[2] - T[1], 2), round(needs[1], 2) - 0.01)
+        self.assertEqual(build_c.starts(0.35, 9, items, needs), build_c.reading_starts(0.35, 9, items))  # enough time: unchanged
+        c = {"proof": {}, "process": {"steps": [{"n": "섞기", "d": "버섯·유지·글루텐·전분·소금·물 혼합"}] * 6}}
+        with unittest.mock.patch.object(build_c, "pick_figures", return_value=[]):
+            total, plan = build_c.slots(c)
+        self.assertAlmostEqual(total - build_c.TOTAL, plan[2][3] - build_c.SLOTS[2][3], 2)
+        self.assertAlmostEqual(plan[-1][2] + plan[-1][3], total, 2)
+
 
 class HighAuditFixes(unittest.TestCase):
     def test_html_escape_preserves_br_only(self):
@@ -242,24 +319,39 @@ class HighAuditFixes(unittest.TestCase):
         with open(EXAMPLE, encoding="utf-8") as f:
             c = json.load(f)
         c["proof"]["items"][0]["s"] = "pH < 5.0<br />R&D 기준"
-        c["apps"][0]["s"] = "농업 &amp;<br />식품 <유통>"
+        c["apps"][0]["s"] = "농업 &<br />식품 <유통>"
         html_a = build.s4_stats(c, build.PALETTES["amber"])
         self.assertIn("pH &lt; 5.0<br />R&amp;D 기준", html_a)
         html_s6 = build.s6(c, build.PALETTES["amber"])
         self.assertIn("식품 &lt;유통&gt;", html_s6)
-        import build_ghi
         html_g6 = build_ghi.g6(c, build.PALETTES["amber"], 6.0)
         self.assertIn("식품 &lt;유통&gt;", html_g6)
 
-    def test_bad_jpeg_segment_length_does_not_loop(self):
+        import build_k
+        import showstage
+        for scene in (build_k.k4, showstage.s4, build_k.k6, showstage.s6):
+            html = scene(c, build.PALETTES["amber"], 10.0)
+            self.assertTrue("R&amp;D 기준" in html or "&lt;유통&gt;" in html, scene.__name__)
+        self.assertEqual(build.E_br('<br class="x"><i>'), "&lt;br class=&quot;x&quot;&gt;&lt;i&gt;")
+
+    def test_cover_file_is_an_attribute(self):
         import visuals
-        with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
-            f.write(b"\xff\xd8\xff\xe0\x00\x00")  # APP0 with length 0
-            p = f.name
-        try:
-            self.assertIsNone(visuals._dims_of(p))
-        finally:
-            os.remove(p)
+        with unittest.mock.patch.object(visuals, "cover_file", return_value='fig-1"&.jpg'):
+            self.assertIn('src="assets/fig/fig-1&quot;&amp;.jpg"', visuals.cover_figure({}, 300))
+
+    def test_invalid_and_truncated_jpeg_segments(self):
+        import visuals
+        sof = b"\xff\xc0\x00\x0b\x08\x00\x10\x00\x20\x01\x01\x11\x00"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "image.jpg")
+            for body in (b"\xff\xe0\x00\x00" + sof, b"\xff\xe0\x00\x01" + sof, b"\xff\xe0\x00",
+                         b"\xff\xc0\x00\x02" + sof, sof[:7], b"\xff\xd9" + sof):
+                with open(path, "wb") as f:
+                    f.write(b"\xff\xd8" + body)
+                self.assertIsNone(visuals._dims_of(path))
+            with open(path, "wb") as f:
+                f.write(b"\xff\xd8\xff\xe0\x00\x04ok" + sof)
+            self.assertEqual(visuals._dims_of(path), (32, 16))
 
     def test_c2_without_bar_omits_empty_band(self):
         import build_c
@@ -269,6 +361,8 @@ class HighAuditFixes(unittest.TestCase):
         html = build_c.c2(c, build.PALETTES["amber"], 4.4)
         self.assertNotIn("c2-band", html)
         self.assertNotIn("data-hidden", html)
+        c["headline"] = "첫째|둘째"
+        self.assertIn('id="c2-band"', build_c.c2(c, build.PALETTES["amber"], 4.4))
 
     def test_j6_pins_start_offscreen_and_hidden(self):
         import build_j
@@ -277,11 +371,19 @@ class HighAuditFixes(unittest.TestCase):
         html = build_j.j6(c, build.PALETTES["amber"], 6.0)
         self.assertIn("{ y: -1000, opacity: 0 }", html)
         self.assertNotIn("y: -500", html)
+        self.assertIn('y: 0, opacity: 1, duration: 0.7, ease: "bounce.out"', html)
 
     def test_validate_allows_signature_ct_null(self):
         def add_ct_null(c):
-            c["signature"] = {"type": "sequence", "result": {"kind": "ct", "sensitivity": [{"l": "NTC", "ct": None}]}}
+            c["signature"] = {"type": "sequence", "result": {
+                "kind": "ct", "sensitivity": [{"l": "NTC", "ct": None}], "specificity": [{"l": "NTC", "ct": None}]}
+            }
         self.assertEqual([e for e in errors(add_ct_null) if ".ct:" in e], [])
+
+        def wrong_path(c):
+            add_ct_null(c)
+            c["signature"]["result"]["other"] = [{"ct": None}]
+        self.assertTrue(any("other[0].ct:" in e for e in errors(wrong_path)))
 
     def test_duplicate_signature_stage_keys_use_scoped_selectors(self):
         import build_sig
@@ -311,66 +413,8 @@ class HighAuditFixes(unittest.TestCase):
             "process": {"steps": []}, "features": {"tiles": []}, "apps": [],
         }
         self.assertNotIn("proof", narration.auto_extra(c))
-
-
-class TemplateUpgrades(unittest.TestCase):
-    def test_delta_badge_appears_across_all_templates(self):
-        import build_b
-        import build_c
-        import build_def
-        import build_ghi
-        import build_j
-        with open(EXAMPLE, encoding="utf-8") as f:
-            c = json.load(f)
-        c["proof"]["items"][0]["delta"] = "38% 감소"
-        pal = build.PALETTES["amber"]
-        for name, html in (
-            ("A", build.s4_stats(c, pal)),
-            ("B", build_b.b4(c, pal, 9.5)),
-            ("C", build_c.c4(c, pal, 10.0)),
-            ("D", build_def.d4(c, pal, 13.0)),
-            ("F", build_def.f4(c, pal, 7.5)),
-            ("G", build_ghi.g4(c, pal, 13.0)),
-            ("H", build_ghi.h3(c, pal, 13.0)),
-            ("I", build_ghi.i3(c, pal, 13.0)),
-            ("J", build_j.j4(c, pal, 12.0)),
-        ):
-            self.assertIn("38% 감소", html, name)
-        # Template A defaults to recap tiles when 2+ proof items exist
-        self.assertIn("s4-tiles", build.s4_stats(c, pal))
-
-    def test_layout_and_motion_upgrades(self):
-        import build_def
-        import build_ghi
-        import build_j
-        import visuals
-        with open(EXAMPLE, encoding="utf-8") as f:
-            c = json.load(f)
-        pal = build.PALETTES["amber"]
-        # Circular cover_figure uses 68% inscribed-square pad so corners are not clipped
-        with unittest.mock.patch.object(visuals, "pick_figures", return_value=[{"file": "fig-p1-IM1.jpg", "page": 1}]):
-            self.assertIn("max-width: 68%", visuals.cover_figure(c, 540))
-            self.assertIn("max-width: 78%", visuals.cover_figure(c, 540, "40px"))
-        # H5 with 4 apps rotates nodes by 45deg so no link sits at 90deg over #h5-name
-        c4 = dict(c, apps=c["apps"][:4])
-        h5_html = build_ghi.h5(c4, pal, 6.0)
-        self.assertNotIn("top: 798px", h5_html)
-        # I3 chart reserves right margin for value labels
-        i3_html = build_ghi.i3(c, pal, 13.0)
-        self.assertIn("left: 1250px; top: 400px; width: 410px", i3_html)
-        # J3 long carrier starts far enough off-screen left
-        c_long = json.loads(json.dumps(c))
-        c_long["process"]["carrier"] = "아주긴재료이름여덟자"
-        j3_html = build_j.j3(c_long, pal, 10.0)
-        self.assertNotIn("x: -120", j3_html)
-        # F4 anatomy clips zoom inside rounded card
-        c_anat = json.loads(json.dumps(c))
-        c_anat["proof"] = {"kind": "anatomy", "figure": "fig.png", "parts": [{"n": "본체", "d": "설명", "ref": "10"}]}
-        self.assertIn("overflow: hidden", build_def.f4(c_anat, pal, 7.5))
-        # No CSS blur tweens remain in A, C, D, J builders
-        for html in (build.s1(c, pal), build.s2(c, pal), build.s3(c, pal), build.s7(c, pal),
-                     build_def.d1(c, pal, 6.5), build_j.j1(c, pal, 7.0)):
-            self.assertNotIn('filter: "blur(', html)
+        c["proof"]["items"].append({"l": "절감률", "big": "17", "u": "%"})
+        self.assertIn("17%", narration.auto_extra(c)["proof"])
 
 
 if __name__ == "__main__":
