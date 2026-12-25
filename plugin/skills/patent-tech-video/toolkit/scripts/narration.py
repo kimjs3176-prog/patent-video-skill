@@ -295,6 +295,11 @@ def speak(text):
     # Greek letters were left to the voice: β-카로틴 → 베타 카로틴, α-토코페롤, Ψ (μ stays a unit prefix)
     t = re.sub(r"([αβγδεκλσθωψΨΩ])(?:\s*-\s*(?=[A-Za-z가-힣\d]))?", lambda m: {"α": "알파", "β": "베타", "γ": "감마", "δ": "델타", "ε": "엡실론", "κ": "카파", "λ": "람다", "σ": "시그마", "θ": "세타", "ω": "오메가", "ψ": "프사이", "Ψ": "프사이", "Ω": "옴"}[m.group(1)] + (" " if "-" in m.group() else ""), t)
     t = re.sub(r"(\d(?:\.\d+)?)\s*N\s+(?=(?:(?:Na|K|H|Ca|Mg|Li|NH)[A-Za-z0-9₀-₉]*(?![A-Za-z])|염산|황산|질산|수산화))", r"\1 노말 ", t)  # 0.1N NaOH: normality (the formula may already be read by name)
+    # a price per tonne, generations per year, about: 3만 원/톤, 1세대/년, ≒ 3배; a benefit-cost ratio
+    t = re.sub(r"(\d[\d,.]*\s*(?:만|억|천)?\s*원)\s*/\s*(톤|평|두|마리|상자|포대|개|병|봉|회)(?![가-힣])", r"\2당 \1", t)
+    t = re.sub(r"(\d+(?:\s*[~∼〜-]\s*\d+)?\s*(?:세대|작기|모작|기작))\s*/\s*년(?![가-힣])", r"연간 \1", t)
+    t = re.sub(r"(?:약\s*)?[≒≈]\s*(?=\d)", "약 ", t)
+    t = re.sub(r"(?<![A-Za-z])B\s*/\s*C\s*(율|비율|비)(?![가-힣])", "비용 편익 비율", t)
     # a ration per head and day, air changes, a bare second: 2.5 kg/두/일, 0.5회/분, 0.5 m/sec (each kept its slash)
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(kg|g|mg|L|mL)\s*/\s*(?:두|마리|수)\s*/\s*(?:일|day|d)(?![A-Za-z가-힣])",
                lambda m: f"하루 마리당 {m.group(1)} {dict(UNITS)[m.group(2)]}", t)
@@ -330,7 +335,7 @@ def speak(text):
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(mg|g|μg|µg)\s*/\s*kg\s*/\s*(?:day|d|일)(?![A-Za-z가-힣])",
                lambda m: f"하루 체중 킬로그램당 {m.group(1)} {DOSE[m.group(2)]}", t)
     # 1:10 비율 → 1 대 10 비율, 1:2:3 → 1 대 2 대 3, 1:0.5의 중량비, 1:1 (w/w); a bare 10:30 stays a time
-    t = re.sub(r"\d[\d,]*(?:\.\d+)?(?:\s*:\s*\d[\d,]*(?:\.\d+)?)+(?=\s*(?:비율|비|의 비율|의 중량비|의 부피비|의 몰비|중량비|부피비|몰비|로 혼합|으로 혼합|\s*(?:(?:으로|로)\s*)?(?:혼합|희석|배합)|\s*희석|\s*\(?(?:중량|부피) 대))",
+    t = re.sub(r"\d[\d,]*(?:\.\d+)?(?:\s*:\s*\d[\d,]*(?:\.\d+)?)+(?=\s*(?:비율|비|의 비율|의 중량비|의 부피비|의 몰비|중량비|부피비|몰비|로 혼합|으로 혼합|(?:으)?로 (?:섞|나누|나눈|배분|조합)|\s*(?:(?:으로|로)\s*)?(?:혼합|희석|배합)|\s*희석|\s*\(?(?:중량|부피) 대))",
                lambda m: re.sub(r"\s*:\s*", " 대 ", m.group()), t)
     # a light/dark cycle: 16/8 h 광주기 → 16 대 8 시간 (the two add up to a day; 1/2 h stays a fraction)
     t = re.sub(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{1,2})\s*(?:h|hr|시간)(?![A-Za-z가-힣/])",

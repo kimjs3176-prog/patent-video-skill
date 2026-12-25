@@ -13,6 +13,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from narration import changed, josa, on_beats, on_steps, sentences, speak, spoken  # noqa: E402
 
 SPEAK = [
+    ("3만 원/톤", "톤당 3만 원."),
+    ("1세대/년", "연간 1세대."),
+    ("≒ 3배", "약 3배."),
+    ("B/C율 1.8", "비용 편익 비율 1.8."),
+    ("8:2로 섞은", "8 대 2로 섞은."),
     ("2.5 kg/두/일", "하루 마리당 2.5 킬로그램."),
     ("0.5회/분", "분당 0.5회."),
     ("1~2회/시간", "시간당 1에서 2회."),
