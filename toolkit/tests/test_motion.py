@@ -326,6 +326,10 @@ class KeptAndNone(unittest.TestCase):
 
 
 class StepPictures(unittest.TestCase):
+    def test_a_trap_does_not_show_its_insect_at_every_step(self):
+        steps = [{"n": n} for n in ("페로몬 확산", "해충 유인", "낙하", "거름체 통과", "하부용기 포획")]
+        self.assertEqual(v.process_icons({"hero": "bee", "process": {"steps": steps}}), ["spray", "target", "down", "filter", "basket"])
+
     def test_the_first_of_two_names_and_vents(self):
         import visuals
         c = dict(hero="bee", process=dict(steps=[dict(n="세척·탈수", d="물기 빼기"), dict(n="환기구 개폐", d="결로 방지"), dict(n="물 세정", d="먼지·암모니아 용해")]))
