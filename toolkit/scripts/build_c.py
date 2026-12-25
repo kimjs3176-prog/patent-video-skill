@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import explain  # noqa: E402
 import gsapjs  # noqa: E402
-from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
+from build import beat_mark, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, E_br, PALETTES, ROOT, fit, fit_lines, wrap_fit  # noqa: E402
 from figtext import caption  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
@@ -175,19 +175,19 @@ def c1(c, pal, d):
 def c2(c, pal, d):
     b = pal[1]
     hl = c["headline"]
-    p1, p2 = (hl.split("|", 1) + [""])[:2] if "|" in hl else (hl, "")
+    p1, _, p2 = hl.partition("|")
+    p2 = p2.strip()
+    band = (f'\n      <div id="c2-band" style="position: absolute; left: 56px; right: 56px; top: 950px; padding: 40px 24px 50px; background: {DARK}">'
+            f'\n        <div id="c2-b" style="font-size: {fit(p2, 160, 900)}px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.1; color: {PAPER}">{E(p2)}</div>'
+            f'\n      </div>') if p2 else ""
     body = f"""
       <div class="ghost" style="color: {DARK}" data-layout-ignore>WHY</div>
-      <div class="k" id="c2-a" style="bottom: {H - 890}px; font-size: {wrap_fit(p1, 140, 900, 4)}px; color: {DARK}">{words(p1)}</div>
-      <div id="c2-band" style="position: absolute; left: 56px; right: 56px; top: 950px; padding: 40px 24px 50px; background: {DARK}">
-        <div id="c2-b" style="font-size: {fit(p2 or ' ', 160, 900)}px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.1; color: {PAPER}">{E(p2)}</div>
-      </div>"""
-    js = [slam("#c2-a .w", 0.3, 0.1),
-          '    tl.fromTo("#c2-band", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.45, ease: "expo.inOut" }, 1.2);',
-          slam("#c2-b", 1.55),
-          '    tl.fromTo("#c2-in .ghost", { x: 140 }, { x: -120, duration: 4.4, ease: "none" }, 0);']
-    if not p2:
-        body = body.replace('id="c2-band"', 'id="c2-band" data-hidden')
+      <div class="k" id="c2-a" style="bottom: {H - 890}px; font-size: {wrap_fit(p1, 140, 900, 4)}px; color: {DARK}">{words(p1)}</div>{band}"""
+    js = [slam("#c2-a .w", 0.3, 0.1)]
+    if p2:
+        js += ['    tl.fromTo("#c2-band", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.45, ease: "expo.inOut" }, 1.2);',
+               slam("#c2-b", 1.55)]
+    js.append('    tl.fromTo("#c2-in .ghost", { x: 140 }, { x: -120, duration: 4.4, ease: "none" }, 0);')
     return page("c2", body, "\n".join(js), b)
 
 
@@ -272,7 +272,7 @@ def c4(c, pal, d):
         <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.16em">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
         <div class="k pop" style="top: 330px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 330, 940)}px; line-height: 1; white-space: nowrap"><span id="c4-n{i}">{E(it["big"])}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
         <div class="k pop" style="top: 710px; font-size: {fit(it["l"], 88, 936)}px">{E(it["l"])}</div>
-        <div class="k pop" style="top: 836px; font-size: {fit_lines(it.get("s"), 48, 926)}px; font-weight: 700; line-height: 1.4">{it.get("s", "")}</div>
+        <div class="k pop" style="top: 836px; font-size: {fit_lines(it.get("s"), 48, 926)}px; font-weight: 700; line-height: 1.4">{E_br(it.get("s", ""))}</div>
         <div style="position: absolute; left: 72px; right: 72px; top: 1050px; height: 620px">{rows}</div>
       </div>""")
         if num:

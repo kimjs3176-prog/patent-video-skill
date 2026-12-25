@@ -2,10 +2,13 @@
 import filecmp
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
+from pathlib import Path
+from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -49,6 +52,37 @@ class BundleTest(unittest.TestCase):
         with open(os.path.join(bundle_plugin.REPO, ".claude-plugin", "marketplace.json"), encoding="utf-8") as fh:
             listed = next(p for p in json.load(fh)["plugins"] if p["name"] == plugin["name"])
         self.assertEqual(plugin["version"], listed["version"])
+
+    def test_missing_zip_argument_never_refreshes_the_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp, "toolkit", "bundle_plugin.py")
+            script.parent.mkdir()
+            script.write_bytes(Path(bundle_plugin.__file__).read_bytes())
+            result = subprocess.run([sys.executable, "-I", str(script), "--zip"], capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn(b"--zip", result.stderr)
+            self.assertFalse(Path(tmp, "plugin").exists())
+
+    def test_bundle_excludes_local_files_and_its_own_archives(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp, "plugin")
+            toolkit = folder / "skills" / "patent-tech-video" / "toolkit"
+            private = ["assets/fonts/NotoSansKR-VF.ttf", "assets/fonts_serif/NotoSerifKR-VF.ttf",
+                       "assets/fonts/font.ttf.part", "assets/sfx/whoosh.mp3", "scripts/__pycache__/a.pyc"]
+            keep = ["scripts/produce.py", "assets/fonts/pretendard/Pretendard-Bold.woff2", "requirements.txt"]
+            for rel in private + keep:
+                f = toolkit / rel
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_bytes(b"test")
+            self.assertFalse(bundle_plugin.wanted(r"assets\sfx\a.wav"))
+            with patch.object(bundle_plugin, "HERE", str(toolkit)), patch.object(bundle_plugin, "DEST", str(toolkit)):
+                self.assertEqual({Path(x).as_posix() for x in bundle_plugin.sources()}, set(keep))
+                for name in bundle_plugin.ARCHIVES:
+                    (toolkit / name).write_bytes(b"older archive")
+                output = toolkit / "test.zip"
+                bundle_plugin.zip_folder(folder, output)
+                with zipfile.ZipFile(output) as z:
+                    self.assertEqual(set(z.namelist()), {"skills/patent-tech-video/toolkit/" + rel for rel in keep})
 
     def test_skill_zip_has_one_top_folder(self):
         with tempfile.TemporaryDirectory() as tmp:

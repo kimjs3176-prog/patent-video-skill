@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
 import optscenes  # noqa: E402
 import figtext  # noqa: E402
-from build import beat_mark, step_mark, line_count, name_size, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, fit, rgba  # noqa: E402
+from build import beat_mark, step_mark, line_count, name_size, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, E_br, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import key_facts, lone_tall, tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, lead_first, particle_text, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
@@ -275,7 +275,7 @@ def g4(c, pal, d):
           <div class="lab"><span class="ar">03</span> — {E(pr.get("eyebrow", "PERFORMANCE"))}</div>
           <div class="big ar" style="margin-top: 40px; font-size: {fit(big + u, 250, 780)}px"><span id="g4-n{i}">{E(big)}</span><small>{E(u)}</small></div>
           <div class="h" style="margin-top: 44px; font-size: 56px">{E(it["l"])}</div>
-          <div class="sub" style="margin-top: 20px">{it.get("s", "")}</div>
+          <div class="sub" style="margin-top: 20px">{E_br(it.get("s", ""))}</div>
         </div><div class="rt" id="g4-r{i}">{right}</div></div>"""
         js += item_swap("g4", i, T, keep)
         js.append(f'    tl.fromTo("#g4-gh{i}", {{ opacity: 0, x: 90 }}, {{ opacity: 0.05, x: 0, duration: 1.2, ease: "expo.out" }}, {T[i]:.2f});')
@@ -378,7 +378,7 @@ def g5(c, pal, d):
 def g6(c, pal, d):
     apps = c["apps"][:5]
     rows = "".join(f'<div class="ur" id="g6-r{i}"><div class="ix ar">0{i + 1}</div><div>{icon(ap["icon"], 60, "#0e0e0e", 5)}</div>'
-                   f'<b style="font-size: {fit(ap["n"], 42, 420)}px">{E(ap["n"])}</b><span>{oneline(ap["s"])}</span>'
+                   f'<b style="font-size: {fit(ap["n"], 42, 420)}px">{E(ap["n"])}</b><span>{E(oneline(ap["s"]))}</span>'
                    + ('<em>특허 청구항</em>' if ap.get("claim") else "<em style=\"border: 0\"></em>") + '</div>' for i, ap in enumerate(apps))
     grid, gjs = g_grid("g6", (120,))
     body = f"""{grid}
@@ -652,7 +652,7 @@ def h3(c, pal, d):
           <div class="eye"><span class="mr">{E(pr.get("eyebrow", "PERFORMANCE"))}</span></div>
           <div class="big mr" style="margin-top: 36px; font-size: {fit(big + u, 200, 672)}px"><span id="h3-n{i}">{E(big)}</span><small>{E(u)}</small></div>
           <div class="h" style="margin-top: 36px; font-size: 54px">{E(it["l"])}</div>
-          <div class="sub" style="margin-top: 18px">{it.get("s", "")}</div></div><div class="rt" id="h3-r{i}">{right}</div></div>"""
+          <div class="sub" style="margin-top: 18px">{E_br(it.get("s", ""))}</div></div><div class="rt" id="h3-r{i}">{right}</div></div>"""
         js += item_swap("h3", i, T, keep)
         js.append(count(f"h3-n{i}", big, T[i]))
     js += [up("#h3-src", 1.0), up("#h3-shell", T[0] - 0.1)]
@@ -752,7 +752,7 @@ def h5(c, pal, d):
         side = " sd" if y < cy - 200 and abs(x - cx) < 180 else ""
         nodes += (f'<div class="an{side}" id="h5-n{i}" style="left: {x - 180:.0f}px; top: {y - 52:.0f}px">'
                   f'<div class="ab" style="border-color: {node}">{icon(ap["icon"], 58, ct, 5)}</div>'
-                  f'<div class="aw"><b>{E(ap["n"])}</b><span>{oneline(ap["s"])}</span>' + ("<em>특허 청구항</em>" if ap.get("claim") else "") + '</div></div>')
+                  f'<div class="aw"><b>{E(ap["n"])}</b><span>{E(oneline(ap["s"]))}</span>' + ("<em>특허 청구항</em>" if ap.get("claim") else "") + '</div></div>')
     name = plain(c["name"])
     body = f"""
       <div style="position: absolute; left: 120px; top: 110px">
@@ -998,7 +998,7 @@ def i3(c, pal, d):
           <div class="kick">{E(pr.get("eyebrow", "PERFORMANCE"))} · {i + 1}/{len(items)}</div>
           <div class="big" style="margin-top: 48px; font-size: {fit(big + u, 210, 780)}px"><span id="i3-n{i}">{E(big)}</span><small>{E(u)}</small></div>
           <div style="margin-top: 36px; font-size: 52px; font-weight: 800; letter-spacing: -0.03em">{E(it["l"])}</div>
-          <div class="dek" style="margin-top: 18px">{it.get("s", "")}</div></div>
+          <div class="dek" style="margin-top: 18px">{E_br(it.get("s", ""))}</div></div>
         <div style="position: absolute; left: 960px; top: 170px; width: 1px; height: 760px; background: #cfc9bb"></div><div class="rt" id="i3-r{i}">{right}</div></div>"""
         js += item_swap("i3", i, T, keep)
         js.append(count(f"i3-n{i}", big, T[i]))
@@ -1086,7 +1086,7 @@ def i5(c, pal, d):
     fr, fjs = i_frame("i5", c, "활용분야")
     apps = c["apps"][:5]
     rows = "".join(f'<div class="ix" id="i5-r{i}"><span class="no serif">{i + 1}</span><b>{E(ap["n"])}</b><i></i>'
-                   f'<span class="ds">{oneline(ap["s"])}</span>' + ('<em class="mono">청구항</em>' if ap.get("claim") else '<em class="mono" style="opacity: 0">—</em>') + '</div>'
+                   f'<span class="ds">{E(oneline(ap["s"]))}</span>' + ('<em class="mono">청구항</em>' if ap.get("claim") else '<em class="mono" style="opacity: 0">—</em>') + '</div>'
                    for i, ap in enumerate(apps))
     body = f"""{fr}
       <div style="position: absolute; left: 120px; top: 150px; width: 1680px">

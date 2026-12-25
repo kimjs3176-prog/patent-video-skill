@@ -189,16 +189,16 @@ def material(key, a, b, cc, name="", text=""):
         puffs = "".join(f'<path class="gr1" transform="translate({150 + (i % 6) * 52} {250 + (i // 6) * 46})" d="M-22 4 C-26 -14 -10 -24 2 -18 C14 -26 28 -12 22 2 C30 14 12 26 0 18 C-12 26 -30 16 -22 4 Z" fill="#fff6e4" stroke="{a}" stroke-width="2" opacity="0" />' for i in range(18))
         gauge = ('<g transform="translate(450 110)"><circle r="62" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="10" />'
                  '<path d="M -44 44 A 62 62 0 1 1 44 44" fill="none" stroke="url(#jj-lg)" stroke-width="10" stroke-linecap="round" />'
-                 '<line id="jj-needle" x1="0" y1="0" x2="0" y2="-48" stroke="#fff" stroke-width="6" stroke-linecap="round" transform="rotate(-130)" /><circle r="8" fill="#fff" /></g>')
+                 '<line class="jj-needle" x1="0" y1="0" x2="0" y2="-48" stroke="#fff" stroke-width="6" stroke-linecap="round" transform="rotate(-130)" /><circle r="8" fill="#fff" /></g>')
         return grains + puffs + gauge
     if key == "mash":
         bubbles = "".join(f'<circle class="bb" cx="{170 + i * 40}" cy="330" r="{6 + i % 3 * 2}" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="3" />' for i in range(6))
         malt = "".join(f'<ellipse class="ml" cx="{190 + i * 36}" cy="40" rx="11" ry="7" fill="{a}" />' for i in range(6))
         return (f'<path d="M110 150 L450 150 L420 400 Q280 430 140 400 Z" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.5)" stroke-width="5" />'
-                f'<path id="jj-liq" d="M128 230 Q200 210 280 230 T432 230 L418 392 Q280 420 142 392 Z" fill="{rgba(a, 0.55)}" />{bubbles}{malt}')
+                f'<path class="jj-liq" d="M128 230 Q200 210 280 230 T432 230 L418 392 Q280 420 142 392 Z" fill="{rgba(a, 0.55)}" />{bubbles}{malt}')
     if key == "boil":
         steam = "".join(f'<path class="st" d="M{200 + i * 70} 140 C {180 + i * 70} 110, {230 + i * 70} 90, {205 + i * 70} 50" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="5" stroke-linecap="round" />' for i in range(3))
-        hop = ('<g id="jj-hop" transform="translate(280 60)">' + "".join(f'<ellipse cx="0" cy="{k * 14}" rx="{20 - k * 3}" ry="12" fill="#9ccc65" stroke="#2e5a1c" stroke-width="2" />' for k in range(5)) + '</g>')
+        hop = ('<g class="jj-hop" transform="translate(280 60)">' + "".join(f'<ellipse cx="0" cy="{k * 14}" rx="{20 - k * 3}" ry="12" fill="#9ccc65" stroke="#2e5a1c" stroke-width="2" />' for k in range(5)) + '</g>')
         return (f'<rect x="120" y="170" width="320" height="230" rx="34" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.5)" stroke-width="5" />'
                 f'<rect x="138" y="230" width="284" height="152" rx="22" fill="{rgba(cc, 0.6)}" /><rect x="100" y="160" width="360" height="22" rx="11" fill="rgba(255,255,255,0.4)" />'
                 f'<path d="M150 420 L410 420" stroke="#ff7a3c" stroke-width="10" stroke-linecap="round" />{steam}{hop}')
@@ -210,9 +210,9 @@ def material(key, a, b, cc, name="", text=""):
                 f'<path d="M280 60 L280 20 L330 20" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="6" />')
     if key == "cold":
         flakes = "".join(f'<g class="fl" transform="translate({150 + i * 64} {64 + (i % 2) * 20}) scale(0.8)">' + icon("snow", 46, "#bfe6ff", 6) + '</g>' for i in range(4))
-        glass = ('<g id="jj-glass" transform="translate(360 150)" opacity="0"><path d="M0 0 L120 0 L104 250 Q60 262 16 250 Z" fill="rgba(255,255,255,0.08)" stroke="#fff" stroke-width="5" />'
-                 f'<path id="jj-beer" d="M10 60 L110 60 L98 244 Q60 254 22 244 Z" fill="{a}" />'
-                 '<path id="jj-foam" d="M4 30 Q20 10 40 26 Q60 6 80 24 Q100 8 116 30 L110 64 L10 64 Z" fill="#fffaf0" /></g>')
+        glass = ('<g class="jj-glass" transform="translate(360 150)" opacity="0"><path d="M0 0 L120 0 L104 250 Q60 262 16 250 Z" fill="rgba(255,255,255,0.08)" stroke="#fff" stroke-width="5" />'
+                 f'<path class="jj-beer" d="M10 60 L110 60 L98 244 Q60 254 22 244 Z" fill="{a}" />'
+                 '<path class="jj-foam" d="M4 30 Q20 10 40 26 Q60 6 80 24 Q100 8 116 30 L110 64 L10 64 Z" fill="#fffaf0" /></g>')
         return (f'<rect x="100" y="150" width="220" height="270" rx="30" fill="rgba(160,210,255,0.08)" stroke="rgba(190,225,255,0.7)" stroke-width="5" />'
                 f'<rect x="118" y="210" width="184" height="192" rx="18" fill="{rgba(a, 0.5)}" />{flakes}{glass}')
     vessel = 'fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.5)" stroke-width="5"'
@@ -459,22 +459,22 @@ def j_journey(c, pal, d):
         if k == "puff":
             js += [f'    tl.to("#jj-m{i} .gr0", {{ opacity: 0, scale: 0.4, transformOrigin: "50% 50%", duration: 0.4, stagger: 0.03 }}, {t + 1.0:.2f});',
                    f'    tl.fromTo("#jj-m{i} .gr1", {{ opacity: 0, scale: 0.3, transformOrigin: "50% 50%" }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.7)", stagger: 0.03 }}, {t + 1.05:.2f});',
-                   f'    tl.to("#jj-needle", {{ rotation: 60, svgOrigin: "0 0", duration: 1.0, ease: "power2.out" }}, {t + 0.4:.2f});']
+                   f'    tl.to("#jj-m{i} .jj-needle", {{ rotation: 60, svgOrigin: "0 0", duration: 1.0, ease: "power2.out" }}, {t + 0.4:.2f});']
         elif k == "mash":
             js += [f'    tl.fromTo("#jj-m{i} .ml", {{ y: 0, opacity: 1 }}, {{ y: 220, opacity: 0, duration: 1.0, ease: "power1.in", stagger: 0.12 }}, {t + 0.45:.2f});',
                    f'    tl.fromTo("#jj-m{i} .bb", {{ y: 0, opacity: 0 }}, {{ y: -120, opacity: 1, duration: 1.2, ease: "none", stagger: {{ each: 0.18, repeat: 1 }} }}, {t + 0.8:.2f});']
         elif k == "boil":
-            js += [f'    tl.fromTo("#jj-hop", {{ y: -60, opacity: 0 }}, {{ y: 130, opacity: 1, duration: 0.55, ease: "power2.in" }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-hop", {{ y: 112, duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: 1 }}, {t + 1.0:.2f});',
+            js += [f'    tl.fromTo("#jj-m{i} .jj-hop", {{ y: -60, opacity: 0 }}, {{ y: 130, opacity: 1, duration: 0.55, ease: "power2.in" }}, {t + 0.45:.2f});',
+                   f'    tl.to("#jj-m{i} .jj-hop", {{ y: 112, duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: 1 }}, {t + 1.0:.2f});',
                    f'    tl.fromTo("#jj-m{i} .st", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: -10, duration: 0.9, ease: "sine.out", stagger: {{ each: 0.2, repeat: 2, yoyo: true }} }}, {t + 0.45:.2f});']
         elif k == "ferment":
             js += [f'    tl.fromTo("#jj-m{i} .co", {{ y: 0, opacity: 0 }}, {{ y: -200, opacity: 1, duration: 1.4, ease: "none", stagger: {{ each: 0.08, repeat: 1 }} }}, {t + 0.45:.2f});',
                    f'    tl.to("#jj-m{i} .ys", {{ x: 6, duration: 0.4, ease: "sine.inOut", yoyo: true, repeat: 5, stagger: 0.05 }}, {t + 0.45:.2f});']
         elif k == "cold":
             js += [f'    tl.fromTo("#jj-m{i} .fl", {{ opacity: 0, y: -30 }}, {{ opacity: 1, y: 0, duration: 0.6, stagger: 0.15 }}, {t + 0.45:.2f});',
-                   f'    tl.to("#jj-glass", {{ opacity: 1, duration: 0.5 }}, {t + 1.3:.2f});',
-                   f'    tl.fromTo("#jj-beer", {{ scaleY: 0, transformOrigin: "50% 100%" }}, {{ scaleY: 1, duration: 1.0, ease: "power2.out" }}, {t + 1.4:.2f});',
-                   f'    tl.fromTo("#jj-foam", {{ y: 180, opacity: 0 }}, {{ y: 0, opacity: 1, duration: 1.0, ease: "power2.out" }}, {t + 1.5:.2f});',
+                   f'    tl.to("#jj-m{i} .jj-glass", {{ opacity: 1, duration: 0.5 }}, {t + 1.3:.2f});',
+                   f'    tl.fromTo("#jj-m{i} .jj-beer", {{ scaleY: 0, transformOrigin: "50% 100%" }}, {{ scaleY: 1, duration: 1.0, ease: "power2.out" }}, {t + 1.4:.2f});',
+                   f'    tl.fromTo("#jj-m{i} .jj-foam", {{ y: 180, opacity: 0 }}, {{ y: 0, opacity: 1, duration: 1.0, ease: "power2.out" }}, {t + 1.5:.2f});',
 ]
         elif k == "soak":
             js += [f'    tl.fromTo("#jj-m{i} .sk", {{ y: -170, opacity: 0 }}, {{ y: 0, opacity: 1, duration: 0.5, ease: "power2.in", stagger: 0.18 }}, {t + 0.45:.2f});',
@@ -864,7 +864,7 @@ def q_primers(c, pal, d):
     rows = ""
     for i, p in enumerate(pr):
         col = pcol(p)
-        letters = "".join(f'<i style="color: {BASE.get(ch, "#fff")}">{ch}</i>' for ch in p["seq"])
+        letters = "".join(f'<i style="color: {BASE.get(ch, "#fff")}">{E(ch)}</i>' for ch in p["seq"])
         rows += (f'<div class="pr" id="qs-r{i}" style="top: {480 + i * rh:.0f}px; height: {rh - 10:.0f}px"><b style="background: {col}; width: {max(96, 22 * len(p["id"]) + 30)}px">{E(p["id"])}</b>'
                  f'<span class="sq">5′-{letters}-3′</span><em>{len(p["seq"])} nt</em></div>')
     body = heading("qs", "PRIMER DESIGN", sg.get("primers_title") or f'{len(pr)}개 프라이머가 |표적 {len(lay)}곳을 짚는다',
@@ -977,7 +977,7 @@ def q_probe(c, pal, d):
     left = [dict(pb["sybr_pos"], col="#ff6b6b", tag="양성")] + [{"l": f"NTC {i + 1}", "ct": ct, "col": "#3fb950", "tag": f"Ct {ct}"} for i, ct in enumerate(pb["sybr_ntc"])]
     right = [dict(q, col=["#ff6b6b", "#ffa657", "#56d4dd"][i % 3], tag="양성") for i, q in enumerate(pb["pos"])] + \
         [{"l": f'NTC ×{pb.get("ntc_n", 4)}', "ct": None, "col": "#4c6ef5", "tag": "N/A"}]
-    letters = "".join(f'<i style="color: {BASE.get(ch, "#fff")}">{ch}</i>' for ch in sg["probe"]["seq"])
+    letters = "".join(f'<i style="color: {BASE.get(ch, "#fff")}">{E(ch)}</i>' for ch in sg["probe"]["seq"])
     body = heading("qb", "PROBE", '프로브가 |가짜 신호를 지운다',
                    f"left: 700px; top: -300px; background: radial-gradient(circle, {rgba(b, 0.26)} 0%, rgba(0,0,0,0) 65%)") + f"""
       <div id="qb-probe" style="position: absolute; left: 0; right: 0; top: 250px; text-align: center; white-space: nowrap">

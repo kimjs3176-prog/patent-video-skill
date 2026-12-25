@@ -153,6 +153,12 @@ def E(s, quote=True):
 _HYPHEN = re.compile(r"(?<=[0-9A-Za-z,.])-(?=[0-9A-Za-z])")
 _DOT = re.compile(r"(?<=\S) ·(?= )")
 _FILE = re.compile(r"\S+\.[A-Za-z0-9]{2,5}")
+_BR = re.compile(r"<br\s*/?>", re.IGNORECASE)
+
+
+def E_br(s):
+    """Escaped HTML text preserving explicit <br /> breaks (used for proof.items[].s and apps[].s)."""
+    return "<br />".join(E(part) for part in _BR.split("" if s is None else str(s)))
 
 
 def rgba(hexc, a):
@@ -569,7 +575,7 @@ def s4_stats(c, pal, recap=False):
             tiles.append(f'<div class="s4-tile" id="s4-t{i}"><div class="tl">{E(it["l"])}</div><div class="tv"><b>{E(big)}</b><small>{E(it.get("u", ""))}</small>{dl_html}</div></div>')
         size = fit(big + it.get("u", ""), 200, 720)
         stats.append(f'<div class="s4-stat lt" id="s4-l{i}"><div class="big grad" style="font-size: {size}px"><span class="num">{E(big)}</span><small>{E(it.get("u", ""))}</small></div>'
-                     f'<div class="l">{E(it["l"])}{dl_html}</div><div class="s">{it.get("s", "")}</div></div>')
+                     f'<div class="l">{E(it["l"])}{dl_html}</div><div class="s">{E_br(it.get("s", ""))}</div></div>')
         bars = it.get("bars") or []
         if bars:
             mx = bar_max(it, bars)
@@ -865,7 +871,7 @@ def s6(c, pal):
     for i, ap in enumerate(apps):
         tag = '<div class="tag grad">특허 청구항</div>' if ap.get("claim") else ""
         tiles.append(f'<div class="s6-tile glass" id="s6-t{i}" style="left: {x0 + i * (w + gap)}px">{icon(ap["icon"], 120, "url(#s6-lg)", 4)}'
-                     f'<div class="n">{E(ap["n"])}</div><div class="s">{ap["s"]}</div>{tag}</div>')
+                     f'<div class="n">{E(ap["n"])}</div><div class="s">{E_br(ap["s"])}</div>{tag}</div>')
     return head("s6", pal) + f"""
     #s6-glow {{ left: 410px; top: 300px; background: radial-gradient(circle, {rgba(b, 0.3)} 0%, {rgba(cc, 0.1)} 42%, rgba(0,0,0,0) 66%); }}
     #s6-eyebrow {{ left: 0; right: 0; top: 120px; text-align: center; }}

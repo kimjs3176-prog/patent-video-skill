@@ -267,7 +267,7 @@ class VoiceByResult(unittest.TestCase):
         even = starts(None)
         held = starts("수직 벽에서는 30%만 모였습니다. 경사각 40°에서는 95%가 모입니다.")
         self.assertGreater(held[1], even[1] + 2)
-        self.assertGreaterEqual(min(b - a for a, b in zip(held[1:], held[2:] + [11.8])), 2.5)
+        self.assertGreaterEqual(min(round(b - a, 2) for a, b in zip(held[1:], held[2:] + [11.8])), 2.6)
         self.assertEqual(starts("소비자 75명 평가에서 점수가 비교예보다 높았습니다."), even)  # a line about all of them
         self.assertEqual(starts("수집량은 95%입니다. 경사각 80°에서도 88%입니다."), even)  # told one by one
 

@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_def  # noqa: E402
 import illust  # noqa: E402
 import variety  # noqa: E402
-from build import beat_mark, step_mark, reading_starts, contact, contact_label, disclaimer, even_wrap, holder_line, E, fit, fit_lines, line_count, wrap_fit  # noqa: E402
+from build import beat_mark, step_mark, reading_starts, contact, contact_label, disclaimer, even_wrap, holder_line, E, E_br, fit, fit_lines, line_count, wrap_fit  # noqa: E402
 from build_def import count, darken, grad_text, plain, scene, tint, up  # noqa: E402
 from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
@@ -476,7 +476,7 @@ def k4(c, pal, d):
         ls = max(40, min(56, fit_lines(it["l"], 56, 1300)))
         lt = (f'<div class="ey">{E(pr.get("eyebrow", "PERFORMANCE"))}</div><div class="lb" style="font-size: {ls}px">{E(it["l"])}</div>'
               f'<div class="bn" style="font-size: {fit(big + it.get("u", ""), 190, 640)}px"><span id="{p}-n{i}">{E(big)}</span><small>{E(it.get("u", ""))}</small></div>'
-              f'<div class="s" style="font-size: {max(28, fit_lines(it.get("s", ""), 34, 660))}px">{it.get("s", "")}</div>'
+              f'<div class="s" style="font-size: {max(28, fit_lines(it.get("s", ""), 34, 660))}px">{E_br(it.get("s", ""))}</div>'
               + (f'<div class="dl{" same" if dl == "동일" else ""}">{E(dl)}</div>' if dl else ""))
         rt = ""
         if bars:
@@ -689,7 +689,7 @@ def k6(c, pal, d):
         lines = ap["s"].split("<br />")
         ps = min(fit(x, 31, w - 40) for x in lines)
         cards += (f'<div class="uc cd" id="{p}-c{i}" style="left: {cx[i] - w / 2:.0f}px; width: {w - 8:.0f}px"><h4 style="font-size: {fit(ap["n"], 42, w - 44)}px">{E(ap["n"])}</h4>'
-                  f'<p style="font-size: {ps}px">{ap["s"]}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>')
+                  f'<p style="font-size: {ps}px">{E_br(ap["s"])}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>')
         t = 0.7 + 0.3 * i
         js.append(f'    tl.fromTo("#{p}-is{i}", {{ opacity: 0, y: 160 }}, {{ opacity: 1, y: 0, duration: 0.8, ease: "expo.out" }}, {t:.2f});')
         js.append(f'    tl.fromTo("#{p}-cb{i}", {{ opacity: 0, y: -260 }}, {{ opacity: 1, y: 0, duration: 0.65, ease: "bounce.out" }}, {t + 0.3:.2f});')

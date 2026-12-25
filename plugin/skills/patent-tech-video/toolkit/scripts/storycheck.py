@@ -23,8 +23,11 @@ sys.path.insert(0, HERE)  # python -I leaves the script's own folder out: the dr
 # words that sell instead of tell: allowed only when the specification itself uses them
 HYPE = ("획기적", "혁신적", "혁신", "세계 최초", "최초", "세계 최고", "최고", "최상", "완벽", "탁월", "놀라운", "압도적", "유일", "독보적", "최첨단", "차세대")
 SECTIONS = ("hook", "overview", "process", "proof", "features", "apps")  # figures: optional, outro: never shown
-NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
-CALC = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(배|%\s*(?:감소|증가|향상|절감|개선|단축|저감|상승|하락)|퍼센트\s*(?:감소|증가|향상|절감|개선|단축))")
+# a comma only as a thousands separator: 2,4-D and 1,2,3단계 are separate figures, not 24 and 123
+_FIG = r"\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?"
+_UPDOWN = r"(?:감소|증가|향상|절감|개선|단축|저감|상승|하락)"
+NUM = re.compile(_FIG)
+CALC = re.compile(r"(" + _FIG + r")\s*(배|(?:%|퍼센트)\s*" + _UPDOWN + r")")
 SENT = re.compile(r"(?<=[.?!])\s+")
 
 
@@ -203,6 +206,7 @@ def _check(c, root):
     def add(level, where, msg):
         out.append((level, where, msg))
     src = source_text(c, root)
+    claims = src.replace("퍼센트", "%") if src else ""
     script = _script(c)
     screen = [(at, v) for at, v in shown(c) if "narration" not in at]
     screen_nums = {n for _, v in screen for n in numbers(v)}
@@ -251,8 +255,8 @@ def _check(c, root):
     for at, v in list(screen) + script:
         t = unicodedata.normalize("NFKC", v)
         for m in CALC.finditer(t):
-            claim = _norm(m.group(0))
-            if src and re.search(r"(?<![\d.])" + re.escape(claim), src) or src and _same_change(claim, src):  # whole figure: '5%감소' is not in '25%감소'
+            claim = _norm(m.group(0)).replace("퍼센트", "%")
+            if claims and (re.search(r"(?<![\d.])" + re.escape(claim), claims) or _same_change(claim, claims)):  # whole figure: '5%감소' is not in '25%감소'
                 continue
             n = m.group(1).replace(",", "")
             if src:
