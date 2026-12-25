@@ -455,6 +455,10 @@ def clean_steps(c):
             own = [b for b in bars if f"{b['v']:g}" == str(it.get("big") or "").replace(",", "").strip()]
             if len(own) == 1:
                 own[0]["hi"] = True
+    shown = [it for it in (pr.get("items") or [])[:3] if isinstance(it, dict)] if isinstance(pr, dict) else []
+    if len(shown) > 1:
+        from narration import first_item_hold  # narration imports this module
+        shown[0]["hold"] = first_item_hold((c.get("narration") or {}).get("proof"), shown)
     return c
 
 

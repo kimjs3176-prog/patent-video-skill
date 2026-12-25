@@ -295,6 +295,16 @@ def speak(text):
     # Greek letters were left to the voice: β-카로틴 → 베타 카로틴, α-토코페롤, Ψ (μ stays a unit prefix)
     t = re.sub(r"([αβγδεκλσθωψΨΩ])(?:\s*-\s*(?=[A-Za-z가-힣\d]))?", lambda m: {"α": "알파", "β": "베타", "γ": "감마", "δ": "델타", "ε": "엡실론", "κ": "카파", "λ": "람다", "σ": "시그마", "θ": "세타", "ω": "오메가", "ψ": "프사이", "Ψ": "프사이", "Ω": "옴"}[m.group(1)] + (" " if "-" in m.group() else ""), t)
     t = re.sub(r"(\d(?:\.\d+)?)\s*N\s+(?=(?:(?:Na|K|H|Ca|Mg|Li|NH)[A-Za-z0-9₀-₉]*(?![A-Za-z])|염산|황산|질산|수산화))", r"\1 노말 ", t)  # 0.1N NaOH: normality (the formula may already be read by name)
+    # a ration per head and day, air changes, a bare second: 2.5 kg/두/일, 0.5회/분, 0.5 m/sec (each kept its slash)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(kg|g|mg|L|mL)\s*/\s*(?:두|마리|수)\s*/\s*(?:일|day|d)(?![A-Za-z가-힣])",
+               lambda m: f"하루 마리당 {m.group(1)} {dict(UNITS)[m.group(2)]}", t)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?\s*(?:[~∼〜-]\s*\d[\d,]*(?:\.\d+)?\s*)?회)\s*/\s*(분|시간|초|min|hr|h)(?![A-Za-z가-힣])", lambda m: f"{PER.get(m.group(2), m.group(2))}당 {m.group(1)}", t)
+    t = re.sub(r"(?<=[A-Za-z])\s*/\s*sec(?![A-Za-z])", "/s", t)
+    t = re.sub(r"(\d(?:\.\d+)?\s*k?g)\s+N\s*/\s*(10a|ha)(?![A-Za-z])", r"질소 \1/\2", t)  # 5.2 kg N/10a: nitrogen, not newtons
+    t = re.sub(r"질소\s+질소", "질소", t)
+    t = re.sub(r"(?<![\d/.,])1\s*/\s*([25],000)\s*a(?=\s*(?:포트|와그너|Wagner))", r"\1분의 1 아르", t)  # a Wagner pot: 1/5,000a
+    t = re.sub(r"(?<=\d)\s*a(?=\s*(?:규모|면적|이상|이하|정도|밭|논|포장|기준))", "아르", t)  # 30a 규모
+    t = re.sub(r"(?<![\d.-])(\d{1,2})\s*-\s*(\d{1,2})(?=\s*월(?!령))", r"\1에서 \2", t)  # 3-4월 파종
     t = re.sub(r"(\d+\s*(?:분|초|시간|일))\s*/\s*회", r"회당 \1", t)  # 30분/회 → 회당 30분  # 1.5 mg·kg⁻¹ is 1.5 mg/kg (a rate below)
     t = re.sub(r"(\d+)\s*L\s*:\s*(\d+)\s*D(?![A-Za-z])", r"명기 \1시간, 암기 \2시간", t)  # photoperiod 16L:8D, not litres
     t = re.sub(r"(\d)\s*(?:℃|°C|° C)", r"\1도", t)
@@ -320,7 +330,7 @@ def speak(text):
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(mg|g|μg|µg)\s*/\s*kg\s*/\s*(?:day|d|일)(?![A-Za-z가-힣])",
                lambda m: f"하루 체중 킬로그램당 {m.group(1)} {DOSE[m.group(2)]}", t)
     # 1:10 비율 → 1 대 10 비율, 1:2:3 → 1 대 2 대 3, 1:0.5의 중량비, 1:1 (w/w); a bare 10:30 stays a time
-    t = re.sub(r"\d+(?:\.\d+)?(?:\s*:\s*\d+(?:\.\d+)?)+(?=\s*(?:비율|비|의 비율|의 중량비|의 부피비|의 몰비|중량비|부피비|몰비|로 혼합|으로 혼합|\s*(?:(?:으로|로)\s*)?(?:혼합|희석|배합)|\s*\(?(?:중량|부피) 대))",
+    t = re.sub(r"\d[\d,]*(?:\.\d+)?(?:\s*:\s*\d[\d,]*(?:\.\d+)?)+(?=\s*(?:비율|비|의 비율|의 중량비|의 부피비|의 몰비|중량비|부피비|몰비|로 혼합|으로 혼합|\s*(?:(?:으로|로)\s*)?(?:혼합|희석|배합)|\s*희석|\s*\(?(?:중량|부피) 대))",
                lambda m: re.sub(r"\s*:\s*", " 대 ", m.group()), t)
     # a light/dark cycle: 16/8 h 광주기 → 16 대 8 시간 (the two add up to a day; 1/2 h stays a fraction)
     t = re.sub(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{1,2})\s*(?:h|hr|시간)(?![A-Za-z가-힣/])",
@@ -557,26 +567,18 @@ def _at_beats(told, beats, st, start, end, need=None):
             for a, b, (_, t) in zip(at, stop, told)]
 
 
-def on_beats(out, fname, st, start, end, source, c, need=None):
-    """[(from, to, text)] that keeps each sentence about a result on screen with that result: the proof scene shows its
-    items one after another (beat_mark in its HTML), while a line spread by its length says the next figure too early or
-    too late. None when the scene has one item, the sentences do not tell the items in order, or one would be too fast to
-    read; the caller then spreads the whole line."""
-    m = re.search(r"<!-- proof-beats: ([\d. ]+) -->", open(os.path.join(out, fname), encoding="utf-8").read())
-    beats = [float(x) for x in m.group(1).split()] if m else []
-    items = (c.get("proof") or {}).get("items") or []
-    if len(beats) < 2 or len(items) < len(beats):
-        return None
-
+def told_items(source, items):
+    """{item number: [the sentences of the proof line about it]}, or None when the line does not tell the items in order. A
+    sentence that names no item belongs to the one before it (the first, at the start of the line)."""
     def bare(s):
         return re.sub(r"\s", "", _clean(str(s)))
 
     def about(sentence):  # the items a sentence (or a clause of it) names, by value, by label, by the label's first word
         t = bare(sentence)
-        by_value = [i for i, it in enumerate(items[:len(beats)]) if (v := bare(it.get("big", ""))) and
+        by_value = [i for i, it in enumerate(items) if (v := bare(it.get("big", ""))) and
                     re.search(r"(?<![\d.])" + re.escape(v) + r"(?!\d|\.\d)", t)]
-        by_label = [i for i, it in enumerate(items[:len(beats)]) if (v := bare(it.get("l", ""))) and v in t]
-        return by_value or by_label or [i for i, it in enumerate(items[:len(beats)])
+        by_label = [i for i, it in enumerate(items) if (v := bare(it.get("l", ""))) and v in t]
+        return by_value or by_label or [i for i, it in enumerate(items)
                                         if len(v := (_clean(str(it.get("l") or "")).split() or [""])[0]) > 1 and v in t]
     told, at = {}, 0
     # 'A는 14.6으로 낮고, B는 개선되며, C는 그대로입니다.' tells three results in one sentence: its clauses are told one by one
@@ -588,7 +590,33 @@ def on_beats(out, fname, st, start, end, source, c, need=None):
             return None
         at = hit[0] if hit else at
         told.setdefault(at, []).append(s)
-    if len(told) < 2:
+    return told
+
+
+def first_item_hold(line, items):
+    """Seconds the first result should stay when the whole written line is about it, else 0: '수직 벽에서는 30%만 모였습니다.
+    경사각 40°에서는 95%가 모입니다.' said 95% over the next result's 88%."""
+    told = told_items(line, items) if has_words(line) and len(items) > 1 else None
+    if not told or list(told) != [0]:
+        return 0
+    big = re.escape(re.sub(r"\s", "", _clean(str(items[0].get("big") or ""))))  # its figure comes in the last sentence, not a line about all of them
+    said = re.search(r"\d", big) and re.search(r"(?<![\d.])" + big + r"(?!\d|\.\d)", re.sub(r"\s", "", _clean(told[0][-1])))
+    return _letters(speak(line)) / 5.5 + 0.6 if said else 0
+
+
+def on_beats(out, fname, st, start, end, source, c, need=None):
+    """[(from, to, text)] that keeps each sentence about a result on screen with that result: the proof scene shows its
+    items one after another (beat_mark in its HTML), while a line spread by its length says the next figure too early or
+    too late. None when the scene has one item, the sentences do not tell the items in order, or one would be too fast to
+    read; the caller then spreads the whole line."""
+    m = re.search(r"<!-- proof-beats: ([\d. ]+) -->", open(os.path.join(out, fname), encoding="utf-8").read())
+    beats = [float(x) for x in m.group(1).split()] if m else []
+    items = (c.get("proof") or {}).get("items") or []
+    if len(beats) < 2 or len(items) < len(beats):
+        return None
+
+    told = told_items(source, items[:len(beats)])
+    if not told or len(told) < 2:
         return None
     return _at_beats([(i, " ".join(ss).strip()) for i, ss in told.items()], beats, st, start, end, need)
 

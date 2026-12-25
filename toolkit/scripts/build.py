@@ -524,6 +524,13 @@ def reading_starts(start, length, items):
     w = [4 + words(it) for it in items]
     mean = sum(w) / max(1, len(w))
     w = [max(x, 0.7 * mean) for x in w]
+    hold = items[0].get("hold") if items and isinstance(items[0], dict) else 0
+    if hold and len(w) > 1:  # the line tells the first result only (narration.first_item_hold); the others keep 2.6 s each
+        hold = min(hold, length - 2.6 * (len(w) - 1))
+        rest = sum(w[1:])
+        if hold > length * w[0] / sum(w):
+            spare = length - hold - 2.6 * (len(w) - 1)
+            w = [hold] + [2.6 + spare * x / rest for x in w[1:]]
     return [round(start + length * sum(w[:i]) / sum(w), 2) for i in range(len(w))]
 
 
