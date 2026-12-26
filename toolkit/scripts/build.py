@@ -144,13 +144,19 @@ def E(s, quote=True):
     as written instead of crashing the build; None prints nothing. A hyphen between letters or digits keeps its two
     sides on one line (2,4-D, GC-MS, Wi-Fi): a word joiner after it stops the browser breaking there ('2,4-' / 'D').
     A separating dot stays at the end of its line: '팽화미 + 맥아 · 50~90분' never breaks into a line that begins with it.
+    A figure keeps its unit, and the sides of a size stay together: never '0.05' / 'mg/L', '72.7 ×' / '60.6 cm'.
     A file name (fig-p9-IM1.jpg, written into src="assets/fig/…") is left as it is: the joiner would break the path."""
     t = html.escape("" if s is None else str(s), quote)
     t = re.sub(r"([℃℉%‰㎜㎝㎞㎏㎎㎖㎡㎥㎛°])(?=[가-힣])", "\\1\u2060", t)  # 40~60℃에서: never '40~60℃' / '에서'
-    return t if _FILE.fullmatch(t) else _DOT.sub("\u00a0·", _HYPHEN.sub("-\u2060", t))
+    if _FILE.fullmatch(t):
+        return t
+    t = _SIZE.sub("\u00a0\\1\u00a0", _UNIT.sub("\u00a0", t))
+    return _DOT.sub("\u00a0·", _HYPHEN.sub("-\u2060", t))
 
 
 _HYPHEN = re.compile(r"(?<=[0-9A-Za-z,.])-(?=[0-9A-Za-z])")
+_UNIT = re.compile(r"(?<=\d) (?=(?:[kmcnμµ]?m[²³]?|[kmμµn]?g|[mμµk]?L|ha|t|℃|°C|%|ppm|ppb|[kM]?Pa|bar|[kmM]?[WVA]|k?Wh|[kMG]?Hz|rpm|[mμµn]?M|lx|kgf|[kM]?J|k?cal|psu|dB)(?:/[A-Za-zμµ0-9²³]+)*(?![A-Za-z0-9]))")
+_SIZE = re.compile(r"(?<=\d) ([×x]) (?=\d)")
 _DOT = re.compile(r"(?<=\S) ·(?= )")
 _FILE = re.compile(r"\S+\.[A-Za-z0-9]{2,5}")
 _BR = re.compile(r"<br\s*/?>", re.IGNORECASE)
