@@ -151,14 +151,16 @@ def ln_tree(c, pal, d):
     sg = c["signature"]
     steps = sg["steps"][:6]
     n = len(steps)
-    cx, ytop = 960, 300
+    cx, ytop = 640, 300  # the line of descent at the left; what it led to stands at the right
+    from showstage import SVG, core, ripple, rise
+    hx, hy = 1500, 770
     cross = sg.get("cross") or {}
     head_html, line_d = "", ""
     if cross.get("mother") and cross.get("father"):
-        head_html = (f'<div class="ln-p" id="ln-pm" style="left: {cx - 560}px; top: {ytop - 38}px"><b>♀</b>{E(cross["mother"])}</div>'
-                     f'<div class="ln-p" id="ln-pf" style="left: {cx + 140}px; top: {ytop - 38}px"><b>♂</b>{E(cross["father"])}</div>'
+        head_html = (f'<div class="ln-p" id="ln-pm" style="left: {cx - 500}px; top: {ytop - 38}px"><b>♀</b>{E(cross["mother"])}</div>'
+                     f'<div class="ln-p" id="ln-pf" style="left: {cx + 120}px; top: {ytop - 38}px"><b>♂</b>{E(cross["father"])}</div>'
                      f'<div class="ln-x" id="ln-x" style="left: {cx - 30}px; top: {ytop + 50}px">×</div>')
-        line_d = f'<path id="ln-cl" d="M{cx - 140} {ytop} L{cx} {ytop + 80} L{cx + 140} {ytop}" fill="none" stroke="{rgba(b, 0.8)}" stroke-width="4" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" />'
+        line_d = f'<path id="ln-cl" d="M{cx - 120} {ytop} L{cx} {ytop + 80} L{cx + 120} {ytop}" fill="none" stroke="{rgba(b, 0.8)}" stroke-width="4" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" />'
         y0 = ytop + 140
     else:
         head_html = f'<div class="ln-p src" id="ln-pm" style="left: {cx - 260}px; width: 520px; top: {ytop - 38}px">{E(sg.get("source", "분리원"))}</div>'
@@ -171,13 +173,14 @@ def ln_tree(c, pal, d):
         last = i == n - 1
         nodes += (f'<div class="ln-g" id="ln-g{i}" style="top: {ys[i] - 24:.0f}px">{E(s["gen"])}{(" · " + E(s["year"])) if s.get("year") else ""}</div>'
                   f'<div class="ln-n{" k" if last else ""}" id="ln-n{i}" style="left: {cx - 18}px; top: {ys[i] - 18:.0f}px"></div>'
-                  f'<div class="ln-d{" k" if last else ""}" id="ln-d{i}" style="top: {ys[i] - (34 if last else 22):.0f}px">{E(s["l"])}</div>')
+                  f'<div class="ln-d{" k" if last else ""}" id="ln-d{i}" style="top: {ys[i] - (34 if last else 22):.0f}px; font-size: {fit(s["l"], 56 if last else 38, 520)}px">{E(s["l"])}</div>')
     spine = f'<path id="ln-sp" d="M{cx} {ys[0] - (60 if cross.get("mother") else 30):.0f} L{cx} {ys[-1]:.0f}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="4" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" />'
     body = B.heading("ln", sg.get("tree_eyebrow", "PEDIGREE"), sg.get("tree_title") or sg.get("title") or f'{sg.get("variety", "신품종")}이 |나오기까지',
-                     f"left: 600px; top: -200px; background: radial-gradient(circle, {rgba(b, 0.26)} 0%, rgba(0,0,0,0) 65%)") + f"""
+                     f"left: 1000px; top: 0px; background: radial-gradient(circle, {rgba(b, 0.26)} 0%, rgba(0,0,0,0) 65%)") + f"""
       <svg width="1920" height="1080" style="position: absolute; inset: 0" data-layout-ignore>{line_d}{spine}</svg>
-      {head_html}{nodes}"""
-    css = f"""    .ln-p {{ position: absolute; width: 420px; height: 76px; border-radius: 38px; display: flex; align-items: center; justify-content: center; gap: 14px;
+      {head_html}{nodes}
+      {SVG}{ripple("ln", hx, hy, 250, pal)}{core(c, pal, "ln", hx, hy, 480, 430, 260, 40)}</svg>"""
+    css = f"""    .ln-p {{ position: absolute; width: 380px; height: 76px; border-radius: 38px; display: flex; align-items: center; justify-content: center; gap: 14px;
       font-size: 34px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); white-space: nowrap; }}
     .ln-p b {{ color: {b}; }}
     .ln-x {{ position: absolute; width: 60px; height: 60px; border-radius: 50%; background: {rgba(b, 0.2)}; border: 2px solid {b}; color: #fff;
@@ -185,8 +188,8 @@ def ln_tree(c, pal, d):
     .ln-g {{ position: absolute; right: {1920 - cx + 46}px; height: 48px; line-height: 48px; font-size: 28px; font-weight: 700; color: #a8a8bc; white-space: nowrap; }}
     .ln-n {{ position: absolute; width: 36px; height: 36px; border-radius: 50%; background: #1a1a24; border: 4px solid rgba(255,255,255,0.4); }}
     .ln-n.k {{ background: {b}; border-color: #fff; box-shadow: 0 0 30px {b}; }}
-    .ln-d {{ position: absolute; left: {cx + 46}px; font-size: 34px; font-weight: 600; color: #d8d8e4; white-space: nowrap; }}
-    .ln-d.k {{ font-size: 56px; font-weight: 800; background: linear-gradient(90deg, {a}, {cc}); -webkit-background-clip: text; background-clip: text; color: transparent; }}"""
+    .ln-d {{ position: absolute; left: {cx + 46}px; font-weight: 600; color: #e4e4ee; white-space: nowrap; }}
+    .ln-d.k {{ font-weight: 800; background: linear-gradient(90deg, {a}, {cc}); -webkit-background-clip: text; background-clip: text; color: transparent; }}"""
     step = (d - 3.2) / n
     js = ['    tl.fromTo(".ln-p", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: "expo.out", stagger: 0.2 }, 0.5);']
     if cross.get("mother"):
@@ -198,6 +201,7 @@ def ln_tree(c, pal, d):
         js += [f'    tl.fromTo("#ln-n{i}", {{ scale: 0 }}, {{ scale: 1, duration: 0.45, ease: "back.out(1.7)" }}, {t:.2f});',
                f'    tl.fromTo(["#ln-g{i}", "#ln-d{i}"], {{ opacity: 0, x: 16 }}, {{ opacity: 1, x: 0, duration: 0.5, ease: "expo.out", stagger: 0.08 }}, {t + 0.1:.2f});']
     js.append(f'    tl.fromTo("#ln-n{n - 1}", {{ boxShadow: "0 0 0px {b}" }}, {{ boxShadow: "0 0 46px {b}", duration: 0.5, yoyo: true, repeat: 1, immediateRender: false }}, {1.8 + (n - 1) * step + 0.5:.2f});')
+    js += rise("ln", max(0.8, 1.8 + (n - 1) * step - 0.2), d, hx, hy)  # it lands as the last step is reached
     return B.sc("ln", pal, css, body, js, d)
 
 

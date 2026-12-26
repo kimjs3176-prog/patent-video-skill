@@ -14,7 +14,7 @@ import gsapjs  # noqa: E402
 from build import beat_mark, step_mark, count_js, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, E_br, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
 from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import draw, tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, in_order, pick_figures, process_icon  # noqa: E402
+from visuals import draw, tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_label, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, in_order, pick_figures, process_icon  # noqa: E402
 
 W, H = 1080, 1920
 SLOTS = [("b1", "b1-cover", 0.0, 5.0), ("b2", "b2-summary", 4.5, 6.5), ("b3", "b3-process", 10.5, 10.0),
@@ -162,11 +162,11 @@ def b3(c, pal, d):
     rows = ""
     for i, st in enumerate(steps):
         big = st["big"] + st.get("u", "")
-        bs = fit(big, 68, 330)
+        bs = fit(big, 72, 316)
         nw = 720 - (em_width(big) * bs + 24 if big else 0)  # the name ends before the value at the right edge
         rows += (f'<div class="b3-r" id="b3-r{i}" style="top: {y0 + i * rh}px"><i class="node">{icon(process_icon(c, st), 58, "#9ca3af", 6)}</i>'
                  f'<div class="n" style="font-size: {fit(st["n"], 54, nw)}px">{E(st["n"])}</div><div class="d" style="font-size: {fit(st["d"], 38, 720)}px">{E(st["d"])}</div>'
-                 f'<div class="big" style="font-size: {bs}px">{E(big)}</div></div>')
+                 f'<div class="big" style="font-size: {bs}px">{E(st["big"])}<small>{E(st.get("u", ""))}</small></div></div>')
     T = [round(0.7 + i * ((d - 1.4) / n), 2) for i in range(n)]
     body = f"""<div class="eyebrow">HOW IT WORKS</div><div class="ttl">{emph(c["process"]["title"], acc)}</div>
         <div id="b3-hl" style="top: {y0 - 26}px; height: {min(rh - 12, 170)}px"></div><div class="b3-line" style="top: {y0 + 48}px; height: {(n - 1) * rh}px"><div id="b3-fill"></div></div>{rows}"""
@@ -179,7 +179,8 @@ def b3(c, pal, d):
     .b3-r.on .node svg {{ stroke: #fff; }}
     .b3-r .n {{ position: absolute; left: 120px; top: 0; height: 60px; line-height: 60px; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; }}
     .b3-r .d {{ position: absolute; left: 120px; top: 68px; font-weight: 600; color: {SUB}; white-space: nowrap; }}
-    .b3-r .big {{ position: absolute; right: 0; top: 0; height: 60px; line-height: 60px; font-family: Outfit, NotoKR; font-weight: 800; color: {acc}; white-space: nowrap; }}"""
+    .b3-r .big {{ position: absolute; right: 0; top: 0; height: 60px; line-height: 60px; font-family: Outfit, NotoKR; font-weight: 800; color: {acc}; white-space: nowrap; }}
+    .b3-r .big small {{ letter-spacing: 0; font-size: 0.68em; font-weight: 700; margin-left: 0.12em; }}"""
     js = "\n".join(
         # every step stands there pale from the start, so the card is never half empty; its turn lights it up
         f'    tl.fromTo("#b3-r{i}", {{ opacity: 0, x: 40 }}, {{ opacity: 0.3, x: 0, duration: 0.45, ease: "power3.out" }}, {0.15 + 0.06 * i:.2f});\n'
@@ -229,6 +230,7 @@ def b4(c, pal, d):
         big = it["big"] + it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
         keep = same_chart(items, i)
+        gap = ""
         rows = ""
         if bars:
             mx = bar_max(it, bars)
@@ -244,8 +246,9 @@ def b4(c, pal, d):
             was = shares
         else:
             rows = f'<div style="position: absolute; left: 280px; top: 800px">{icon(proof_icon(items, i), 400, "url(#b4-lg)", 4)}</div>'
+        ls, lab = delta_label(it, gap, 66, 830, acc, px=34)
         blocks += (f'<div class="b4-it"><div class="lt" id="b4-l{i}"><div class="big" style="font-size: {fit(big, 210, 840)}px"><span id="b4-n{i}">{E(it["big"])}</span><small>{E(it.get("u", ""))}</small></div>'
-                   f'<div class="l" style="font-size: {fit(it["l"], 66, 830)}px">{E(it["l"])}</div><div class="s" style="font-size: {fit_lines(it.get("s"), 40, 830)}px">{E_br(it.get("s", ""))}</div></div><div class="rt" id="b4-r{i}">{rows}</div></div>')
+                   f'<div class="l" style="font-size: {ls}px">{lab}</div><div class="s" style="font-size: {fit_lines(it.get("s"), 40, 830)}px">{E_br(it.get("s", ""))}</div></div><div class="rt" id="b4-r{i}">{rows}</div></div>')
         js += [x.strip() for x in item_swap("b4", i, T, keep, quick=True)]
         js.append(count_js(f"#b4-n{i}", it["big"], T[i], 1.1, "expo.out").strip())
     body = f"""{grad("b4-lg", pal)}<div class="eyebrow">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>{blocks}<div class="b4-src">{E(c.get("source", ""))}</div>"""
@@ -353,17 +356,26 @@ def b7(c, pal, d):
     acc = darken(pal[1], 0.28)
     css, top = head("b7", pal, 7)
     name = c["name"].replace("|", "")
-    body = f"""<div class="eyebrow">TECH TRANSFER</div>
+    # the uses once more, small, between the contact and the patent's details
+    apps = c["apps"][:5]
+    uses = "".join(f'<div class="u"><i class="tint">{icon(ap["icon"], 84, "url(#b7-lg)", 5)}</i><span>{E(ap["n"])}</span></div>' for ap in apps)
+    body = f"""{grad("b7-lg", pal)}<div class="eyebrow">TECH TRANSFER</div>
         <div id="b7-code" style="position: absolute; left: 60px; top: 130px; font-family: Outfit; font-size: {fit(name, 130, 840)}px; font-weight: 800; color: {acc}; white-space: nowrap">{E(name)}</div>
         <div id="b7-sub" style="position: absolute; left: 60px; right: 60px; top: 330px; font-size: {wrap_fit(c["sub"], 72, 840, 3)}px; line-height: 1.24; font-weight: 900; letter-spacing: -0.03em">{E(c["sub"])}</div>
-        <div class="b7-row tint" id="b7-r1" style="top: 700px"><span>{E(contact_label(c))}</span><b>{E(contact(c))}</b></div>
+        <div class="b7-row tint" id="b7-r1" style="top: 640px"><span>{E(contact_label(c))}</span><b>{E(contact(c))}</b></div>
+        <div id="b7-uses">{uses}</div>
         <div id="b7-meta" style="position: absolute; left: 60px; right: 60px; bottom: 210px; font-size: 34px; line-height: 1.5; font-weight: 600; color: {SUB}">{E(c.get("patlabel", "등록특허"))} 제{E(c["regno"])}호{" · " + E(holder_line(c)) if holder_line(c) else ""}</div>
         <div id="b7-disc" style="position: absolute; left: 60px; right: 60px; bottom: 70px; font-size: 32px; line-height: 1.5; font-weight: 500; color: {MUTED}">{E(disclaimer(c))}</div>"""
     extra = f""".b7-row {{ position: absolute; left: 60px; right: 60px; height: 250px; border-radius: 40px; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 48px; }}
+    #b7-uses {{ position: absolute; left: 60px; width: 840px; top: 960px; display: flex; }}
+    #b7-uses .u {{ flex: 1 1 0; min-width: 0; padding: 0 6px; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }}
+    #b7-uses i {{ display: flex; width: 136px; height: 136px; margin: 0 auto 16px; border-radius: 34px; align-items: center; justify-content: center; }}
+    #b7-uses span {{ display: block; font-size: 30px; line-height: 1.25; font-weight: 700; color: {SUB}; }}
     .b7-row span {{ font-size: 38px; font-weight: 700; color: {SUB}; }}
     .b7-row b {{ font-size: {fit(contact(c), 76, 740)}px; font-weight: 900; color: {acc}; }}"""
     script = """
-    tl.fromTo(["#b7-code", "#b7-sub", "#b7-r1", "#b7-meta", "#b7-disc"], { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.12 }, 0.3);""" + "\n" + "\n".join(call_ring("#b7-r1", acc, 1.6, d - 0.9))
+    tl.fromTo(["#b7-code", "#b7-sub", "#b7-r1", "#b7-meta", "#b7-disc"], { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.12 }, 0.3);
+    tl.fromTo("#b7-uses .u", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.08 }, 0.8);""" + "\n" + "\n".join(call_ring("#b7-r1", acc, 1.6, d - 0.9))
     # the outro holds to the end: no swipe-out. Its progress bar is full when the end fade (add_transitions, the film's
     # last 0.85 s) starts, so the full bar shows before the screen dims
     return wrap("b7", css, top, body, script, d, extra, swipe_out=False, prog=d - 0.85)

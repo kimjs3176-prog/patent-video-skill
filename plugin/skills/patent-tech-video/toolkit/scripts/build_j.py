@@ -129,7 +129,7 @@ def j1(c, pal, d):
     js = [cam(p, d, 1.06, 1.0)] + amb(0, d)
     js += [illust.pop(f"#{p}-sub", so, 0.5, 0.8, "back.out(1.5)", 0.4)] + srig(1.3, d - 1.3)
     js += [illust.pop(f"#{p}-per", act.origin, 0.9, 0.7, "back.out(1.6)", 0.4)] + act.idle(1.6, d - 1.6) + act.wave(2.0, 3)
-    js += ['    tl.fromTo("#j1-t", { opacity: 0.35, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 1.0, ease: "expo.out" }, 0);',
+    js += ['    tl.fromTo("#j1-t", { opacity: 0.35, y: 18 }, { opacity: 1, y: 0, duration: 1.0, ease: "expo.out" }, 0);',
            up(f"#{p}-e", 0.3), up(f"#{p}-b", 1.0), up(f"#{p}-chips .ch", 1.5, 0.15)]
     # a beat after the wave: the subject shows off (sparkles, a squash) and the name chip nods
     for q, (dx, dy) in enumerate(SPK):
@@ -354,7 +354,7 @@ def j4(c, pal, d):
                 js += [bar_grow(f"#{p}-f{i}-{j}", shares[j], was[j] if keep else None, bar_at(T[i] + 0.9, j, bars), T[i] + 0.05, dur=1.3) for j in range(len(bars))]
                 was = shares
             if not bars:  # a word instead of a measurement: its pictogram fills the board
-                dl = ""
+                dl = delta_text(it)
                 rows = f'<div class="big-ic" id="{p}-bi{i}">{icon(it.get("icon") or c.get("hero") or "spark", 230, a, 4)}</div>'
                 js.append(f'    tl.fromTo("#{p}-bi{i}", {{ opacity: 0, scale: 0.5 }}, {{ opacity: 1, scale: 1, duration: 0.7, ease: "back.out(1.7)" }}, {T[i] + 0.8:.2f});')
             dl_html = f'<span class="dl{" same" if dl == "동일" else ""}" id="{p}-d{i}">{E(dl)}</span>' if dl else ""
@@ -571,7 +571,7 @@ def j7(c, pal, d):
     W, S, P = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     left = variety.pick(c, "j-side") == "left"
-    px, tx = (1684, 284) if left else (236, 1636)
+    px, tx = (1684, 236) if left else (236, 1684)  # the subject in the middle of the space beside the card
     psvg, act = illust.person(P, p, pal, px, 986, 600, illust.seed(c) % 2)
     sh = illust.fit_height(S, 290, 390) if S in illust.ANIMALS else {"bowl": 240, "tteok": 250, "meat": 250, "sausage": 250, "mushroom": 260, "box": 270, "fish": 280, "drone": 290, "tractor": 270, "kimchi": 270, "jar": 280, "tea": 230, "bread": 230, "strawberry": 280, "cabbage": 230, "grape": 330, "melon": 230, "watermelon": 230, "ginseng": 300, "potato": 290}.get(S, 360)
     sh = illust.fit_height(S, sh, 440)  # clear of the card

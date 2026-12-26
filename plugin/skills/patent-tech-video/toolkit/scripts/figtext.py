@@ -125,6 +125,8 @@ def title(desc, room=22):
     s = re.sub(r"(?:을|를)?\s*(?:개략적으로\s*)?(?:(?:설명|이해)하|보여\s*주)기\s*위(?:해서?|하여|한)\s*(?:개략적으로\s*)?(?:나타낸|도시한|보여\s*주는|보인)?\s*(?=\S)(?!도면)", "의 ", s) if not s.startswith("설명") else \
         re.sub(r"^설명하기\s*위(?:해서?|하여|한)\s*(?:개략적으로\s*)?(?:나타낸|도시한|보여\s*주는|보인)?\s*", "", s)
     s = re.sub(r"^(?:을|를)?\s*의\s+", "", s)
+    # 토마토의 초장을 측정하여 나타낸 그래프 → 토마토의 초장 그래프
+    s = re.sub(r"(을|를)\s*(?:각각\s*)?(?:측정|분석|비교|조사|확인|정량|평가|관찰)\s*(?:하여|해서|하고|한\s*후)\s*(?=(?:나타낸|나타내는|보여\s*주는|도시한)\s)", r"\1 ", s)
     kind = next((k for k in sorted(_KINDS, key=len, reverse=True) if s.endswith(k)), "")
     m = _SHOWN.search(s)
     if m:
@@ -145,9 +147,10 @@ def title(desc, room=22):
     old = re.search(r"(?:기존|종래)(?=의?\s)", desc)
     if old and em(s) > room:
         room -= 2.3
-    if s and em(s) > room and (m := re.search(r"(\S*(?:량|비율|온도|시간|농도|기간|일수|품종|조건))에\s*따른\s.*?(\S+(?:\s(?:사진|그래프))?)$", s)):
-        short = " ".join([*s[:m.start()].split(" ")[-2:-1], f"{m[1]}별", m[2]])  # 유지 첨가량에 따른 콩 소시지의 외관: one of three that differ only in 유지
-        s = short if em(short) <= room else s
+    if s and em(s) > room and (m := re.search(r"(\S*(?:량|비율|온도|시간|농도|기간|일수|품종|조건))에\s*따른\s.*?((?:(?:\S+\s[A-Z0-9]|[가-힣]\S+)\s(?=(?:함량|농도|활성|발현량)(?:\s|$)))?\S+(?:\s(?:사진|그래프))?)$", s)):
+        head = [*s[:m.start()].split(" ")[-2:-1], f"{m[1]}별"]  # 유지 첨가량에 따른 콩 소시지의 외관: one of three that differ only in 유지
+        bare = re.sub(r"^(?:\S+\s[A-Z0-9]|\S+)\s(?=함량|농도|활성|발현량)", "", m[2])  # 함량 alone where 질소 함량 is too long
+        s = next((x for x in (" ".join([*head, w]) for w in (m[2], bare)) if em(x) <= room), s)
     if s and em(s) > room:  # keep what is shown, drop the clause that tells how it came about
         cut = [x.end() for x in re.finditer(r"(?<=[가-힣])[된한는]\s|에 따른\s", s)]
         short = [_LEAD.sub("", s[c:].strip(), count=1) for c in cut]
@@ -156,7 +159,7 @@ def title(desc, room=22):
             words = whole.split(" ")
             s = next((" ".join(words[k:]) for k in range(1, len(words) - 1) if em(" ".join(words[k:])) <= room
                       and not re.match(r"상태|모습|형태|생략|도시|발췌|확대|이용|위한|대한|따른|(?:및|중)$|각각|것|후$|때$|내의$|\S+(?:하여|하고)$", words[k])), "")
-    if not s or re.search(r"[;:#()]|[을를]\s+\S+$|대해서|[됨함]$", s) or re.search(r"(?:을|를|은|는|이|가|에|의|과|와|한|된|하는|인)$", s) and s != kind:
+    if not s or re.search(r"^것[을이은]\s|[;:#()]|[을를]\s+\S+$|대해서|[됨함]$", s) or re.search(r"(?:을|를|은|는|이|가|에|의|과|와|한|된|하는|인)$", s) and s != kind:
         s = kind
     if s and old and old[0] not in s:  # the older way must not pass for the invention
         return f"{old[0]} {s}"

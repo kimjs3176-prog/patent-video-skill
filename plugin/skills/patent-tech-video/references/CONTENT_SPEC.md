@@ -66,7 +66,7 @@
   "source": "",
   "features": {"title": "", "big": {"l": "", "s": ""}, "tiles": [{"v": "", "l": "", "s": ""}, x6]},
   "apps": [{"icon": "", "n": "", "s": "줄1<br />줄2", "claim": true}, x5],
-  "quote": 선택(아래 "선택 장면"), "scene": 선택(아래 "움직이는 설명 장면"), "look": 선택(아래 "세부 구성"),
+  "quote": 선택(아래 "선택 장면"), "versus": 선택(아래 "기존 방식 비교"), "scene": 선택(아래 "움직이는 설명 장면"), "look": 선택(아래 "세부 구성"),
   "notes": "선택: 명세서 모순·판단 근거",
   "narration": {"hook": "", "overview": "", "process": "", "proof": "", "figures": "", "features": "", "apps": "", "outro": ""},
   "say": {"DEW POT": "듀 팟"},
@@ -97,18 +97,26 @@
   - 공통: 범위가 아니면 `lo`와 `hi`에 같은 값. 숫자는 `claim`의 청구항에 있는 값 그대로(없는 수는 오류). 명세서 본문의 값이면 `"claim": 0`과 `"source": "실시예 1"`. 대본은 `narration.scene`(40자).
     I·J·K에서 `quote`를 함께 쓰면 자리가 같아 `quote`만 나온다(경고). A의 시그니처에서는 장면이 하나 늘어나고, 대본은 `narration.scene`을 읽는다.
     발효·효소·숙성·배양·접종·침지·냉장 단계는 김과 열빛 없이 그려진다.
+- **기존 방식 비교** `"versus"`(`versus.py`, 선택. J·K는 **도면 장면 자리**, A의 시그니처는 공정 앞에 한 장면이 늘어남. 약 9~10초):
+  `{"title": "유기용매 대신 |공융용매", "old": ["밀짚 분쇄", "유기용매 전처리", "효소 당화"], "new": ["밀짚 분쇄", "공융용매 전처리", "효소 당화"], "basis": "실험자의 건강에 유해하고 환경오염 문제를 야기시킬 수 있는 단점이 있어"}` —
+  색을 가라앉힌 기존 방식이 화면을 채우고(단계마다 큰 입체 물건), 명세서가 적은 문제가 인용되고, 이 특허에서 달라질 단계가 옅어지고 그 자리를 점선이 짚는다. 이어서 빛줄기가 화면을 훑고 지나가면 색이 살아난 이 기술의 단계로 바뀐다(새 단계는 강조색, 아래에 '개선: 기존 단계 → 새 단계'). 기존 방식이 틀렸다는 뜻이 아니라 **기존의 과제를 이 특허가 어떻게 개선했는지**를 보이는 장면이다. 제목·대본에도 기존 방식을 깎아내리는 말을 쓰지 않는다.
+  - **명세서가 기존 방식의 문제를 분명히 적은 특허에만** 쓴다. `basis`(46자)는 그 문장을 **한 글자도 바꾸지 않고** 옮기고 뺀 곳은 `…`로 쓴다. 공보와 다르면 오류, 비우면 오류. 문제가 적혀 있지 않으면 `versus`를 쓰지 않는다.
+  - `old`·`new`는 각각 2~5단계(9자 안), 명세서가 말하는 단계만. 그대로 남는 단계는 양쪽에 **똑같이** 적는다. `old`에만 있는 단계가 지워지고 `new`에만 있는 단계가 새 단계가 된다. 공보에 없는 말은 경고.
+  - 선택: `old_label`("기존 방식")·`new_label`("이 기술") 7자 안. 대본은 `narration.versus`(40자).
+  - J·K에서 자리가 같은 것이 여럿이면 `quote` → `versus` → `scene` → 도면 순으로 하나만 나온다(경고). 시그니처 journey에 `removed`가 있으면 그 장면이 같은 말을 하므로 `versus`는 넣지 않는다.
 - **세부 구성** `"look"`(`variety.py`, 선택): 비우면 출원번호마다 저절로 달라진다. 특허 내용에 더 맞는 모양이 있을 때만 그 항목을 적는다(적지 않은 항목은 계속 저절로).
   `{"seed": 2}`는 묶음을 통째로 다른 모습으로. 값이 틀리면 `validate.py`가 쓸 수 있는 값을 알려 준다.
-  - 공통: `figures` plain|blueprint(도면 장면을 청사진으로), `flow` figures-last|figures-first|points-first(도면·강점 장면의 순서), `underline` line|marker|none(제목의 강조 낱말), `pen` marker|line(청구항 표시)
+  - 공통: `figures` plain|blueprint(도면 장면을 청사진으로), `flow` figures-last|figures-first|points-first(도면·강점 장면의 순서), `underline` line|marker|none(제목의 강조 낱말), `pen` marker|line(청구항 표시), `cut` stay|fall(비교 장면에서 지운 단계가 흐려짐|떨어짐)
   - K: `k-ground` rhombs|dots|stripes|plus, `k-base` slab|round|step|tiles, `k-place` sides|corner, `k-flip` no|yes, `k-facts` layers|discs|blocks|stairs, `k-column` block|drum|slices, `k-tile` slab|disc|cube, `k-isle` square|round, `k-uses` things|cubes
   - J: `j-side` right|left, `j-steps` posts|rope|wave, `j-board` right|left, `j-figures` pins|rope|frames, `j-points` around|beside, `j-uses` pins|steps
   - A: `s-stage` black|tint|grid|stars|beams
   - S(시그니처): `s-room` slats|arches|horizon|halo(무대 배경) · `s-column` prism|segments|glass(성과 기둥) · `s-side` right|left(주인공이 서는 쪽)
-    무대에는 특허의 작물·제품이 입체로 서고(`illust.subject`로 바꿀 수 있음), 활용 장면은 `apps[].icon`에 맞는 사물이 선다.
+    첫 장면(인트로)은 무대 없이 검은 화면에 기술명만 크게 나온다. 그 뒤 무대에는 특허의 작물·제품이 입체로 서고(`illust.subject`로 바꿀 수 있음), 활용 장면은 `apps[].icon`에 맞는 사물이 선다.
   - 예: 통·탱크 장치 → `k-column: "drum"`, 층을 이루는 소재 → `k-facts: "layers"`, 물 흐름·발효 → `j-steps: "wave"`, 제어·데이터 → `s-room: "slats"`.
 - bars: `t`를 비우면 `v`+단위로 채워진다. 하이라이트(이 기술) 항목에 `"hi": true`, max는 막대 최대값보다 약간 크게. bars가 없으면 item에 icon 지정.
+  bars가 없어도 결과가 **배수나 증감률이고 무엇과 견준 것인지 적혀 있으면**(예: big "약 2배" + s "복비 대비", "20%" + "발현 증가" + "대조군 대비") 기준(1)과 이 기술(명세서에 적힌 배수) 막대 둘이 자동으로 그려진다. 그러니 `s`에 비교 대상을 "○○ 대비"로 적는다. 비교 대상이나 방향이 없으면 그리지 않고 아이콘이 나온다.
 - stats item은 각 4초 이상 보이므로 1~3개.
-- `proof.items[].delta`(선택, 8자): 명세서가 **직접 적은** 변화량(예 `"50% 감소"`). J와 A의 요약 타일에서 수치 옆 배지로 보인다. 없으면 배지가 없고(두 막대 값이 같게 적혀 있으면 `동일`), 막대 값으로 증감률·배수를 계산해 붙이지 않는다.
+- `proof.items[].delta`(선택, 8자): 명세서가 **직접 적은** 변화량(예 `"50% 감소"`). A·J·K는 수치 옆 배지로, B~I는 막대 사이의 차이 위에 보이고, 막대가 없거나 그 자리가 좁으면 항목 이름 옆 배지로 보인다. 없으면 배지가 없고(두 막대 값이 같게 적혀 있으면 `동일`), 막대 값으로 증감률·배수를 계산해 붙이지 않는다.
 - `process.steps[].big`은 **명세서의 측정값**(온도·시간·비율 등 숫자)만. 수치가 없는 단계는 `""`로 둔다(MIX·DRY 같은 영단어 금지 —
   빌드 때 숫자가 없는 값은 자동으로 숨겨진다). 온도 단계는 `u`를 `°C`로, 범위는 `160–200`처럼 쓰면
   A·D 템플릿이 그 특허의 온도 프로파일(단계별 범위 띠와 이어지는 선)을 공정 장면에 그린다(온도 단계 2개 이상일 때).
@@ -142,7 +150,7 @@
 필드 이름은 `narration`이지만 소리로 읽히지 않는다. 장면마다 화면 하단 자막 상자에 쓴 그대로 나오는 **한두 문장의 설명**이다.
 화면 글자(개조식)를 그대로 옮기지 말고, 같은 사실을 **읽기 쉬운 문장**으로 쓴다. 장면마다 1~2문장.
 엔딩(outro)에는 자막이 없다 — `outro`를 써도 나오지 않는다.
-- 글자 한도(공백 제외): hook 30 · overview 30 · process 45 · proof 50 · figures 25 · quote 40 · scene 40(선택 장면) · features 30 · apps 30 · outro 25.
+- 글자 한도(공백 제외): hook 30 · overview 30 · process 45 · proof 50 · figures 25 · quote 40 · versus 40 · scene 40(선택 장면) · features 30 · apps 30 · outro 25.
   넘치면 템플릿별로 뒤 문장부터 잘리므로, **문장 하나만 남아도 말이 되게** 핵심을 앞 문장에 둔다.
 - 수치는 명세서 그대로, 화면과 같은 표기로(`0.6–1.1 MPa`, `80~100℃`, `%`). 계산한 배수 금지.
 - figures: 실제 도면 종류를 확인했을 때만 구체적으로("공정도와 사진"), 아니면 "명세서 도면으로 구조를 살펴봅니다." 정도.

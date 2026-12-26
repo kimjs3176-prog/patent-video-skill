@@ -93,6 +93,9 @@ class Titles(unittest.TestCase):
         self.assertTrue(d["7"] == d["8"] == d["9"] and d["11"] == d["12"])
         self.assertEqual(figtext.title(d["8"]), "시설 및 생육 상황 사진 및 그래프")
         self.assertEqual(figtext.title("본 발명에 따른 곤충트랩의 사시도를 도시하고 있다."), "곤충트랩의 사시도")
+        leaf = "본 발명의 미생물 발효 유채박 시료의 시비량에 따른 토마토 엽의 질소 함량을 측정하여 나타낸 그래프이다."
+        self.assertEqual(figtext.title(leaf), "시료의 시비량별 질소 함량 그래프")  # not 나타낸 그래프, and of what
+        self.assertEqual(figtext.title(leaf, 12), "엽의 질소 함량 그래프")
         self.assertEqual(figtext.title("본 발명에 따른 광질제어장치의 또 다른 실시예를 도시한 도면이다."), "광질제어장치")
 
     def test_newer_wording(self):

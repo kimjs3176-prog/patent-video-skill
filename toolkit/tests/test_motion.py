@@ -14,6 +14,7 @@ import build_c  # noqa: E402
 import build_def  # noqa: E402
 import build_ghi  # noqa: E402
 import build_j  # noqa: E402
+import build_k  # noqa: E402
 import captions  # noqa: E402
 import icons  # noqa: E402
 import illust  # noqa: E402
@@ -62,6 +63,87 @@ class BarGap(unittest.TestCase):
         self.assertIsNone(self.gap(A, [0.87, 0.85])[0])
         self.assertIsNone(self.gap(A, [0.87, 0.54], 1, 1.5)[0])
         self.assertIsNone(v.bar_gap("g", A, [A["bars"][1]], [0.5], 1, 4, "#112233")[0])
+
+
+class DeltaLabel(unittest.TestCase):
+    """The stated change is seen once in every template: on the bars where it fits, else as a badge beside the label."""
+    def scenes(self, items):
+        with open(EXAMPLE, encoding="utf-8") as f:
+            c = json.load(f)
+        c["proof"] = {"items": items}
+        pal = build.PALETTES["amber"]
+        return {"A": build.s4_stats(c, pal), "B": build_b.b4(c, pal, 12), "C": build_c.c4(c, pal, 12), "D": build_def.d4(c, pal, 13),
+                "F": build_def.f4(c, pal, 12), "G": build_ghi.g4(c, pal, 13), "H": build_ghi.h3(c, pal, 13), "I": build_ghi.i3(c, pal, 13),
+                "J": build_j.j4(c, pal, 12), "K": build_k.k4(c, pal, 12)}
+
+    def test_said_once(self):
+        far = [{"l": "대조군", "v": 100, "t": "100"}, {"l": "본 특허", "v": 20, "t": "20", "hi": True}]
+        near = [{"l": "대조군", "v": 100, "t": "100"}, {"l": "본 특허", "v": 97, "t": "97", "hi": True}]
+        for bars in (far, near, None):
+            it = {"l": "점도", "big": "20", "u": "%", "delta": "80% 감소"}
+            for name, html in self.scenes([dict(it, bars=bars) if bars else it]).items():
+                self.assertEqual(html.count(">80% 감소</"), 1, (name, bars))
+
+    def test_no_badge_when_nothing_is_stated(self):
+        for name, html in self.scenes([{"l": "점도", "big": "20", "u": "%"}]).items():
+            self.assertNotIn('class="dlt"', html, name)
+
+    def test_long_label_leaves_room(self):
+        size, html = v.delta_label({"l": "저장 후 최종 점도 유지율", "delta": "50.5% 감소"}, "", 64, 760, "#123")
+        self.assertLessEqual(build.em_width("저장 후 최종 점도 유지율") * size + build.em_width("50.5% 감소") * 32 + 58, 760)
+        self.assertGreaterEqual(size, 28)
+        self.assertIn("&lt;b&gt;", v.delta_label({"l": "<b>", "delta": "x"}, "", 64, 760, "#123")[1])
+
+
+class StatedBars(unittest.TestCase):
+    """A result that states a multiple or a rate against something it names is drawn as two bars; nothing else is."""
+
+    def test_a_stated_multiple_or_rate_gets_two_bars(self):
+        two = v.stated_bars({"big": "약 2배", "u": "", "l": "잎 질소 함량", "s": "30 g 처리<br />토마토, 복비 대비"})
+        self.assertEqual([(b["l"], b["v"], b["t"]) for b in two], [("복비", 1.0, "기준"), ("이 기술", 2.0, "약 2배")])
+        self.assertTrue(two[1]["hi"])
+        self.assertEqual(v.stated_bars({"big": "약 20", "u": "%", "l": "ADH 발현 증가", "s": "대조군 대비 증가율"})[1]["v"], 1.2)
+        self.assertEqual(v.stated_bars({"big": "36", "u": "%", "l": "아밀린 감소", "s": "대조군 대비"})[1]["v"], 0.64)
+
+    def test_nothing_is_drawn_the_content_does_not_say(self):
+        for it in ({"big": "36", "u": "%", "l": "아밀린 감소", "s": "당뇨 마우스 시험"},  # against what?
+                   {"big": "98.76", "u": "%", "l": "평균 회수율", "s": "대조군 대비"},  # up or down?
+                   {"big": "30", "u": "%", "l": "체중 증가 억제", "s": "대조군 대비"},  # both words
+                   {"big": "2", "u": "배", "l": "체중 감소", "s": "대조군 대비"},  # twice less has no one meaning
+                   {"big": "1.5~2배", "u": "", "l": "함량", "s": "대조군 대비"}, {"big": "10", "u": "주", "l": "급여", "s": "대조군 대비"}, {}):
+            self.assertEqual(v.stated_bars(it), [], it)
+
+
+class HeadLines(unittest.TestCase):
+    def test_the_accent_starts_its_own_line_and_leaves_no_word_alone(self):
+        px, html = build_def.head_lines("기름 짜고 남은 유채박, |작물을 키우다", 104, 760)
+        self.assertEqual((px, html), (104, '기름 짜고 남은 유채박,<br /><span class="gr">작물을 키우다</span>'))
+        px, html = build_def.head_lines("제조사가 달라도 |한 번에 제어하는 온실", 104, 760)
+        self.assertIn('달라도<br /><span class="gr">한 번에', html)
+        self.assertEqual(build.line_count("한 번에 제어하는 온실", px, 760), 1)  # not 온실 on a third line
+
+    def test_a_headline_without_an_accent_is_kept(self):
+        self.assertEqual(build_def.head_lines("찌고 말려 발효한 흑삼", 104, 760)[1], "찌고 말려 발효한 흑삼")
+
+
+class SharpText(unittest.TestCase):
+    def test_no_blur_tween(self):
+        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts")
+        for f in sorted(os.listdir(folder)):
+            if f.endswith(".py"):
+                with open(os.path.join(folder, f), encoding="utf-8") as fh:
+                    self.assertNotIn('filter: "blur(', fh.read(), f)
+
+    def test_last_frame_holds_every_result(self):
+        with open(EXAMPLE, encoding="utf-8") as f:
+            c = json.load(f)
+        self.assertGreaterEqual(len(c["proof"]["items"]), 2)
+        self.assertIn('class="s4-tiles"', build.s4_stats(c, build.PALETTES["amber"]))
+
+    def test_round_cover_keeps_the_corners(self):
+        with mock.patch.object(v, "cover_file", return_value="fig-p1-IM1.jpg"):
+            self.assertIn("max-width: 68%", v.cover_figure({}, 540))
+            self.assertIn("max-width: 78%", v.cover_figure({}, 540, "40px"))
 
 
 class Camera(unittest.TestCase):
@@ -316,7 +398,33 @@ class OneCharacterUnits(unittest.TestCase):
             self.assertEqual(narration.speak(a), b)
 
 
+class FirstScenes(unittest.TestCase):
+    """The opening scenes carry the patent's own words and pictures: H's nodes, I's key figures, S's product."""
+
+    def setUp(self):
+        with open(EXAMPLE, encoding="utf-8") as f:
+            self.c = json.load(f)
+        v.clean_steps(self.c)
+
+    def test_the_nodes_of_h_are_pictograms_not_dots(self):
+        nodes = re.findall(r'<div class="nd"[^>]*>(.*?)</div>', build_ghi.h1(self.c, build.PALETTES["amber"], 9.0), re.S)
+        self.assertTrue(5 <= len(nodes) <= 8, len(nodes))
+        self.assertTrue(all("<svg" in n for n in nodes))
+
+    def test_the_front_page_shows_the_key_figures_only_under_a_short_headline(self):
+        self.c["headline"] = "짧은 |제목"
+        html = build_ghi.i1(self.c, build.PALETTES["amber"], 9.0)
+        self.assertIn('id="i1-fx"', html)
+        self.assertIn(self.c["chips"][0]["v"], html.split('id="i1-fx"')[1])
+        self.c["headline"] = "아주 길어서 세 줄을 넘기는 제목을 적어 둔 특허 기술의 첫 장면을 시험하는 |문장입니다 그리고 더 길게"
+        self.assertNotIn('<div id="i1-fx"', build_ghi.i1(self.c, build.PALETTES["amber"], 9.0))
+
+
 class TileIcons(unittest.TestCase):
+    def test_spraying_and_discharge_have_pictures_of_their_own(self):
+        self.assertEqual(v.step_icon("용액 분사"), "spray")
+        self.assertEqual(v.step_icon("쌀겨 배출"), "flow")  # not the rice of its name
+
     def test_a_tile_takes_a_pictogram_only_when_its_own_words_say_which(self):
         tiles = [dict(v="5m", l="장애물 감지", s="즉시 정지"), dict(v="6개월", l="긴 면역", s="출하까지 유지"), dict(v="UV", l="살균 공급", s=""), dict(v="72종", l="넓은 대상", s="과수·채소"),
                  dict(v="1.8초", l="빠른 진단", s="")]

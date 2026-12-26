@@ -1,9 +1,8 @@
 """The signature videos' stage: a dark show room with a lit floor, the patent's own crop or product standing on a pedestal in it,
 results as glowing solid columns and every point and use as a solid thing. The scenes of build.py (s1 s4 s5 s6 s7) are told with
-the same content here; room() is laid behind every other scene of a signature video as well. All drawn in code (iso.py), no picture files.
+the same content here; room() is laid behind every other scene of a signature video as well, but the opening (s1) is the name alone on black. All drawn in code (iso.py), no picture files.
 """
 import re
-import time
 
 import build as A
 import illust
@@ -69,6 +68,10 @@ def dress(c, pal, sid, d, html):
         if m:
             html = html[:m.end()] + "\n      " + back + html[m.end():]
             html = re.sub(r'(const tl = gsap\.timeline\([^\n]*\n)', lambda q: q[1] + js + "\n", html, count=1)
+    return bright(html)
+
+
+def bright(html):
     for old, new in BRIGHT.items():
         html = html.replace(old, new)
     return html
@@ -187,37 +190,8 @@ def split(name):
 
 # ------------------------------------------------------------------------------------------------------------- scenes
 def s1(c, pal, d):
-    """The curtain goes up: the name over the show room, the patent's crop or product in the light, what belongs to it round it."""
-    from visuals import motes
-    a, b, cc = pal
-    na, nb = split(c["name"])
-    size = fit(na + nb, 176, 1560)
-    chars = "".join(f'<span class="c{g}">{E(ch) if ch != " " else "&nbsp;"}</span>' for part, g in ((na, ""), (nb, " grad")) for ch in part)
-    cx, cy, rx = 960, 772, 292
-    _, subject, (left, back, low, right, far) = company(c)
-    around = ""
-    for i, (kind, x, y, wide, high) in enumerate(((back, 545, 690, 210, 200), (far, 1375, 690, 210, 200), (left, 255, 785, 300, 270), (right, 1665, 785, 300, 270))):
-        around += f'<g id="s1-w{i}">{pedestal(x, y, wide * .56, 22, pal, f"s1q{i}", .6)}{stand(kind, x, y, wide, high, f"s1w{i}", pal, subject)}</g>'
-    mt, mjs = motes("s1", rgba(tint(b, .4), 0.8), d, n=16, seed=11)
-    css = f"""    #s1-eyebrow {{ left: 0; right: 0; top: 124px; text-align: center; letter-spacing: 0.42em; font-size: 30px; color: #dfe1ec; }}
-    #s1-name {{ position: absolute; left: 0; right: 0; top: {250 - size * 0.55:.0f}px; text-align: center; font-size: {size}px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }}
-    #s1-name .c {{ display: inline-block; }}
-    #s1-sub {{ position: absolute; left: 0; right: 0; top: 350px; text-align: center; font-size: {fit(c["sub"], 48, 1500)}px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }}
-    #s1-meta {{ position: absolute; left: 0; right: 0; top: 416px; text-align: center; font-size: 30px; font-weight: 500; color: #d5d7e4; }}"""
-    body = f"""      {SVG}{beams("s1", cx, cy, rx, pal)}{around}{ripple("s1", cx, cy, rx, pal)}{core(c, pal, "s1", cx, cy, 540, 305, rx, 42)}</svg>
-      <div id="s1-motes" data-layout-ignore>{mt}</div>
-      <div id="s1-eyebrow" class="eyebrow">{time.strftime("%Y")} TECH REVEAL</div>
-      <div id="s1-name" aria-label="{E(na + nb)}">{chars}</div>
-      <div id="s1-sub">{E(c["sub"])}</div>
-      <div id="s1-meta">{E(c["institute"])} · {E(c.get("patlabel", "등록특허"))} 제{E(c["regno"])}호</div>"""
-    js = (['    tl.fromTo("#s1-eyebrow", { opacity: 0.3 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);']
-          + rise("s1", 0.1, d, cx, cy) + sway("s1", d, cx) + mjs
-          + [f'    tl.fromTo("#s1-w{i}", {{ opacity: 0, y: 70 }}, {{ opacity: 1, y: 0, duration: 0.8, ease: "expo.out" }}, {t});' for i, t in enumerate((1.5, 1.65, 1.8, 1.95))]
-          + ['    tl.fromTo("#s1-name .c", { opacity: 0, y: 50, scale: 1.2 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "expo.out", stagger: 0.045 }, 0.7);',
-             '    tl.fromTo("#s1-sub", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }, 1.7);',
-             '    tl.fromTo("#s1-meta", { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "power2.out" }, 2.2);',
-             f'    tl.fromTo("#s1-in", {{ scale: 1 }}, {{ scale: 1.035, duration: {d}, ease: "none" }}, 0);'])
-    return scene("s1", c, pal, d, css, body, js, hy=690)
+    """The opening is words alone, on black: A's own (a ribbon of light, the name out of a blur). No room, no lamps, nothing beside the name."""
+    return bright(A.s1(c, pal))
 
 
 TOP, SPAN = 165, 1000  # the columns' field: its upper edge, and the x where it starts
