@@ -629,6 +629,27 @@ def on_beats(out, fname, st, start, end, source, c, need=None):
     return _at_beats([(i, " ".join(ss).strip()) for i, ss in told.items()], beats, st, start, end, need)
 
 
+def told_in_time(out, fname, st, start, end, source, c):
+    """The proof line to say instead of source when a short vertical scene moves on before source names the first result's
+    figure ('농도를 높일수록 줄었습니다. 최대 84.3%까지 억제했습니다.' said 84.3% over the next result's 43.1%): the sentence with
+    the figure, then the second result's own line, each with its result. None when source is in time or that does not fit."""
+    if section_of(fname) != "proof":
+        return None
+    m = re.search(r"<!-- proof-beats: ([\d. ]+) -->", open(os.path.join(out, fname), encoding="utf-8").read())
+    beats = [float(x) for x in m.group(1).split()] if m else []
+    items = ((c.get("proof") or {}).get("items") or [])[:len(beats)]
+    ss = written_sentences(source)
+    if len(items) < 2 or len(ss) < 2 or not first_item_hold(source, items) or not has_words(_clean(items[1].get("l"))):
+        return None
+    if _letters(speak(source)) / 5.5 <= st + beats[1] + 0.3 - start:
+        return None
+    big = _clean(str(items[0]["big"]))
+    said = _letters(speak(" ".join(ss[:-1]) + " " + ss[-1][:ss[-1].find(big) + len(big)])) / 5.5
+    line = f"{ss[-1]} {_value_line(items[1])}"
+    late = said > st + beats[1] + 0.3 - start
+    return line if late and on_beats(out, fname, st, start, end, line, c, lambda t: _letters(speak(t)) / 5.5 + 0.2) else None
+
+
 def on_steps(out, fname, st, start, end, source, c, need=None):
     """on_beats for a process scene (step_mark in its HTML): each part of the line comes with the first step it
     names (whole sentences when it is voiced). None when the scene has no process-beats mark or the parts do not name the
@@ -781,7 +802,8 @@ def _value_line(it):
     """'<label>은 <value>입니다.' / '…을 기록했습니다.' for one proof item, written as on screen when that reads the same."""
     val = speak(f'{it.get("big", "")}{it.get("u", "")}').rstrip(".")
     raw = _clean(f'{it.get("big", "")}{it.get("u", "")}')
-    head = josa(_clean(it["l"]), "은는")
+    head = _clean(it["l"])
+    head = head if re.search(r"(?:에서|에게|에|로)도$", head) else josa(head, "은는")  # 경사각 80°에서도 88%입니다, not 에서도는
     if m := re.fullmatch(r"(.*\S)\s+없음", _clean(it["l"])):
         if raw in _WORD_END and raw != "없음":  # 부작용 없음 · 안전 → 부작용이 없고 안전합니다
             return f'{josa(m.group(1), "이가")} 없고 {_WORD_END[raw]}.'
@@ -1465,6 +1487,9 @@ def subtitle(out, c, lead=0.6, tail=0.7):
         avail = max(1.0, nxt + 0.25 - start - tail)
         core = len(written_sentences(texts[sec]))
         source = texts[sec] + (" " + extra[sec] if extra.get(sec) else "")
+        in_time = told_in_time(out, f, st, start, start + avail, source, c)
+        if in_time:
+            source, core = in_time, None
         shown = _readable(source, core, avail)
         for alt in ([] if shown else shorts.get(sec, [])):
             shown = _readable(alt, None, avail)
@@ -1524,8 +1549,11 @@ def narrate(out, c, voice=VOICE, lead=0.6, tail=0.7, captions=True):
         avail = max(1.0, nxt + 0.25 - start - tail)  # may run into the cross-fade, never past it
         core = len(sentences(speak(texts[sec])))
         source = texts[sec] + (" " + extra[sec] if extra.get(sec) else "")
-        got = fit(source, avail, voice, core, fastest="+12%")
-        parts = by_result(out, f, st, start, start + avail, source, c, voice) if (section_of(f) in ("proof", "process") or scene_key(f) == "journey") and got and got[0] == spoken(source) else None
+        in_time = told_in_time(out, f, st, start, start + avail, source, c)
+        parts = by_result(out, f, st, start, start + avail, in_time, c, voice) if in_time else None
+        got = None if parts else fit(source, avail, voice, core, fastest="+12%")
+        if got and got[0] == spoken(source) and (section_of(f) in ("proof", "process") or scene_key(f) == "journey"):
+            parts = by_result(out, f, st, start, start + avail, source, c, voice)
         for k, (a, t, mp3, dur, rate, wrote) in enumerate(parts or []):
             clip = f"{sid}.{k + 1}" if k else sid
             shutil.copyfile(mp3, os.path.join(vdir, clip + ".mp3"))

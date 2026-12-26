@@ -271,6 +271,20 @@ class VoiceByResult(unittest.TestCase):
         self.assertEqual(starts("소비자 75명 평가에서 점수가 비교예보다 높았습니다."), even)  # a line about all of them
         self.assertEqual(starts("수집량은 95%입니다. 경사각 80°에서도 88%입니다."), even)  # told one by one
 
+    def test_a_late_figure_is_told_with_its_result(self):
+        c = {"proof": {"items": [{"l": "멜라닌 억제", "big": "84.3", "u": "%"}, {"l": "효소 저해", "big": "43.1", "u": "%"}]}}
+        line = "농도를 높일수록 멜라닌 생성이 줄었습니다. 최대 84.3%까지 억제했습니다."
+        with tempfile.TemporaryDirectory() as d:
+            def told(second, text=line):
+                with open(os.path.join(d, "c4-proof.html"), "w", encoding="utf-8") as f:
+                    f.write(f"<!-- proof-beats: 0.30 {second} -->")
+                return narration.told_in_time(d, "c4-proof.html", 18.0, 18.6, 27.0, text, c)
+            now = told(4.0)
+            self.assertTrue(now.startswith("최대 84.3%까지 억제했습니다. 효소 저해") and "43.1" in now, now)
+            self.assertEqual(narration._value_line({"l": "경사각 80°에서도", "big": "88", "u": "%"}), "경사각 80°에서도 88%입니다.")
+            self.assertIsNone(told(6.6))  # a wide scene holds the first result long enough
+            self.assertIsNone(told(4.0, "멜라닌은 84.3% 줄었습니다. 효소는 43.1% 줄었습니다."))
+
     def test_too_long_for_its_result_is_voiced_whole(self):
         self.assertIsNone(self.voiced(7.0))
 

@@ -86,7 +86,9 @@ class Builders(unittest.TestCase):
         self.assertGreater(build.em_width(1922.31), 0)
 
     def test_hyphenated_names_stay_on_one_line(self):  # H's step card wrapped '2,4-' / 'D'
-        self.assertEqual(build.E("2,4-D 0.05 mg/L"), "2,4-\u2060D 0.05 mg/L")
+        self.assertEqual(build.E("2,4-D 0.05 mg/L"), "2,4-\u2060D 0.05\u00a0mg/L")
+        self.assertEqual(build.E("72.7 × 60.6 cm 크기, 5 % 이하"), "72.7\u00a0×\u00a060.6\u00a0cm 크기, 5\u00a0% 이하")
+        self.assertEqual(build.E("2 Main, 3 types, 100 grams"), "2 Main, 3 types, 100 grams")  # words, not units
         self.assertEqual(build.E("GC-MS"), "GC-\u2060MS")
         self.assertEqual(build.E("40~60℃에서 5%"), "40~60℃\u2060에서 5%")
         self.assertEqual(build.E("국내-해외 a - b"), "국내-해외 a - b")  # Korean words and spaced dashes may still break
