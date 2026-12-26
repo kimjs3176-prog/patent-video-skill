@@ -324,7 +324,7 @@ def speak(text):
     t = re.sub(r"(\d[\d.,]*(?:\s*%?\s*[~∼〜–]\s*\d[\d.,]*)?)\s*%\s*RH\b", r"상대습도 \1%", t)  # 60 %RH → 상대습도 60퍼센트, 60~70% RH → 상대습도 60~70%
     t = re.sub(r"(℃|°C|(?<=\d)도)\s*/\s*(?=상대습도)", r"\1, ", t)  # 25 °C/60 %RH → 25도, 상대습도 60퍼센트
     t = re.sub(r"\(?\s*\b([wv])/\1(?:/\1)+\b\s*\)?", lambda m: " 중량비" if m.group(1) == "w" else " 부피비", t)  # 1:3:6 (w/w/w)
-    t = re.sub(r"(?<![A-Za-z/])(w/v|v/v|w/w)(?![A-Za-z/%])",  # (w/v) after a concentration
+    t = re.sub(r"(?<![A-Za-z/])(w/v|v/v|w/w)(?![A-Za-z/]|\s*\.?\s*%)",  # (w/v) after a concentration
                lambda m: {"w/v": "중량 대 부피", "v/v": "부피 대 부피", "w/w": "중량 대 중량"}[m.group(1)], t)  # 당도: 12 °Brix, °Brix 12
     t = re.sub(r"(\d|°C|℃|%|(?<=\d)도)\s*±\s*(\d)", r"\1 플러스마이너스 \2", t)  # 6.5±0.2, 36.5 °C ± 0.5 °C
     t = re.sub(r"/\s*kg\s*(?:BW|bw|b\.w\.)\s*/", "/kg/", t)  # 1 g/kg BW/day: the same dose per body weight per day
@@ -371,8 +371,11 @@ def speak(text):
     t = re.sub(r"(명|명기)\s*/\s*(?=\d)", r"\1, ", t)  # 12 h 명/12 h 암: a light/dark cycle
     t = re.sub(r"(\d)\s*%\s*p(?![A-Za-z])", r"\1퍼센트포인트", t)  # 5%p: percentage points
     t = re.sub(r"(\d)\s*(?:wt|w/w)\s*\.?\s*%", r"\1중량퍼센트", t)  # 0.1 wt%
-    t = re.sub(r"(\d)\s*w/v\s*%", r"\1 중량 대 부피 퍼센트", t)  # 0.1 w/v%
+    t = re.sub(r"(\d)\s*w/v\s*\.?\s*%", r"\1 중량 대 부피 퍼센트", t)  # 0.1 w/v%
     t = re.sub(r"(\d)\s*(?:vol|v/v)\s*\.?\s*%", r"\1부피퍼센트", t)
+    # Unit labels without a number, e.g. a column heading "농도 (w/w %)".
+    t = re.sub(r"(?<![A-Za-z/])(w/w|w/v|v/v)\s*\.?\s*%",
+               lambda m: {"w/w": "중량퍼센트", "w/v": "중량 대 부피 퍼센트", "v/v": "부피퍼센트"}[m[1]], t)
     t = re.sub(r"(\d)\s*%", r"\1퍼센트", t)
     t = re.sub(r"(중량|부피|용량|질량|몰)\s*%", r"\1퍼센트", t)  # 55~80 중량%, as claims write it: the bare sign went to the voice
     t = re.sub(r"(\d)\s*[×x]\s*g(?![A-Za-z])", r"\1 지", t)  # 1,500×g: a centrifugal force, not a product
@@ -900,7 +903,7 @@ def auto_extra(c):
         lines = []
         for it in (pr.get("items") or [])[1:3]:
             val = speak(f'{it.get("big", "")}{it.get("u", "")}').rstrip(".")
-            if it.get("l") and has_words(val) or re.search(r"[0-9]", val):
+            if has_words(_clean(it.get("l"))) and has_words(val):
                 lines.append(_value_line(it))
         if lines:
             out["proof"] = "또한 " + " ".join(lines)

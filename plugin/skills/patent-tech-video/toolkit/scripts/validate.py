@@ -87,10 +87,16 @@ def _check(path, template, warn):
     except Exception as e:
         return [f"JSON 오류: {e}"]
 
-    # a null or a number where the builders expect text passes the length checks below (they read None as "") but
-    # crashes every build: only narration lines may be null (a scene left without a caption, CONTENT_SPEC)
+    def obj(x):  # a misshapen S-only block is sigcheck's to report (an error for S, a note for A-K), not a crash here
+        return x if isinstance(x, dict) else {}
+    sig = obj(c.get("signature"))
+    ct_result = obj(sig.get("result")).get("kind") == "ct"
+
+    # Only silent narration lines and an undetected Ct can be null.
     def nulls(x, at):
         if x is None:
+            if ct_result and re.fullmatch(r"signature\.result\.(?:sensitivity|specificity)\[\d+\]\.ct", at):
+                return
             if not re.search(r"(^|\.)narration\.", at):
                 errs.append(f"{at}: null 대신 빈 문자열 \"\" 또는 필드 삭제")
         elif isinstance(x, dict):
@@ -253,9 +259,6 @@ def _check(path, template, warn):
     if not appno:
         errs.append("appno는 숫자 13자리 문자열")
 
-    def obj(x):  # a misshapen S-only block is sigcheck's to report (an error for S, a note for A-K), not a crash here
-        return x if isinstance(x, dict) else {}
-    sig = obj(c.get("signature"))
     for at, fn in [("proof.figure", c["proof"].get("figure")), ("signature.figure", sig.get("figure")),
                    ("signature.run.figure", obj(sig.get("run")).get("figure")), ("signature.path.figure", obj(sig.get("path")).get("figure"))]:
         if fn is not None and not figure_ok(fn):

@@ -168,7 +168,7 @@ def cover_figure(c, size, radius="50%", pad=0.78):
     if not fn:
         return None
     return (f'<div class="cover-fig" style="width: {size}px; height: {size}px; border-radius: {radius}; background: #fff; display: flex; align-items: center; '
-            f'justify-content: center; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.35)"><img src="assets/fig/{fn}" alt="대표 도면" '
+            f'justify-content: center; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.35)"><img src="assets/fig/{escape(fn)}" alt="대표 도면" '
             f'style="max-width: {pad * 100:.0f}%; max-height: {pad * 100:.0f}%; object-fit: contain" /></div>')
 
 
@@ -643,9 +643,17 @@ def _dims_of(path):
             m = b[0]
             if m in (0xD8, 0x01) or 0xD0 <= m <= 0xD7:
                 continue
-            ln = struct.unpack(">H", f.read(2))[0]
+            raw = f.read(2)
+            if len(raw) < 2 or m in (0xD9, 0xDA):  # end of image or start of compressed scan before SOF
+                return None
+            ln = struct.unpack(">H", raw)[0]
+            if ln < 2:  # the length includes its own two bytes
+                return None
             if m in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
-                h, w = struct.unpack(">xHH", f.read(5))
+                sof = f.read(5)
+                if ln < 7 or len(sof) < 5:
+                    return None
+                h, w = struct.unpack(">xHH", sof)
                 return w, h
             f.seek(ln - 2, 1)
 

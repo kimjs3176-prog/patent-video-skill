@@ -4,6 +4,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import extract_figs  # noqa: E402
@@ -69,6 +71,36 @@ class Extract(unittest.TestCase):
         with open(path, "wb") as f:
             w.write(f)
         return path
+
+    def test_indirect_filter_chain_and_null_parameters(self):
+        w = pypdf.PdfWriter()
+        im = StreamObject()
+        im.set_data(zlib.compress(b"fax data"))
+        params = pypdf.generic.DictionaryObject({NameObject("/K"): NumberObject(-1)})
+        filters = ArrayObject([NameObject("/FlateDecode"), w._add_object(NameObject("/CCITTFaxDecode"))])
+        im[NameObject("/Filter")] = w._add_object(filters)
+        im[NameObject("/DecodeParms")] = w._add_object(ArrayObject([pypdf.generic.NullObject(), w._add_object(params)]))
+        self.assertEqual(extract_figs.unwrap(im), ("/CCITTFaxDecode", params, b"fax data"))
+        im[NameObject("/Filter")] = ArrayObject([NameObject("/FlateDecode")])
+        for value in (pypdf.generic.NullObject(), ArrayObject(), ArrayObject([pypdf.generic.NullObject()])):
+            im[NameObject("/DecodeParms")] = value
+            self.assertEqual(extract_figs.unwrap(im)[1], {})
+        for value in (ArrayObject(), ArrayObject([NameObject("/DCTDecode"), NameObject("/FlateDecode")])):
+            im[NameObject("/Filter")] = value
+            self.assertIsNone(extract_figs.unwrap(im)[0])
+
+    def test_zero_fax_dimensions_use_the_image_size(self):
+        path = self.pdf((drawing(320, 160), 320, 160, None))
+        reader = pypdf.PdfReader(path)
+        im = reader.pages[0]["/Resources"]["/XObject"]["/IM6"]
+        im[NameObject("/Filter")] = NameObject("/CCITTFaxDecode")
+        im[NameObject("/DecodeParms")] = pypdf.generic.DictionaryObject({
+            NameObject("/Columns"): NumberObject(0), NameObject("/Rows"): NumberObject(0)})
+        # Only exercise the image metadata and TIFF header. The fixture does not contain fax pixels.
+        with patch.object(pypdf, "PdfReader", return_value=reader), patch.object(subprocess, "run"), \
+                patch.object(extract_figs, "tiff_ccitt", wraps=extract_figs.tiff_ccitt) as wrap:
+            extract_figs.extract("1", path, self.out)
+        self.assertEqual(wrap.call_args.args[1:3], (320, 160))
 
     def test_paper_is_white_whatever_the_palette(self):
         """Gazettes whose palette starts with white gave every drawing white on black."""

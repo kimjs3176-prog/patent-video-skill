@@ -71,16 +71,23 @@ def pbm(raw, w, h, invert):
 
 def unwrap(v):
     """(filter, parms, data) of an image after undoing an outer Flate: gazettes of the 2000s deflate their fax images once more."""
-    filt, parms, data = v.get("/Filter"), v.get("/DecodeParms") or {}, v._data
-    filt = list(filt) if isinstance(filt, list) else [filt]
-    parms = [p.get_object() if hasattr(p, "get_object") else p for p in parms] if isinstance(parms, list) else [parms]
-    parms += [{}] * (len(filt) - len(parms))
+    def entries(value):
+        # Both the array and its members may be indirect references.
+        value = value.get_object() if hasattr(value, "get_object") else value
+        values = value if isinstance(value, list) else [value]
+        return [x.get_object() if hasattr(x, "get_object") else x for x in values]
+
+    filt = entries(v.get("/Filter"))
+    parms = entries(v.get("/DecodeParms"))
+    data = v._data
     while len(filt) > 1 and filt[0] == "/FlateDecode":
         data = zlib.decompressobj().decompress(data, MAX_RAW + 1)
         if len(data) > MAX_RAW:
             raise ValueError(f"Flate image larger than {MAX_RAW // 2**20} MB")
         filt, parms = filt[1:], parms[1:]
-    return filt[0] if len(filt) == 1 else None, parms[0] or {}, data
+    if len(filt) != 1:
+        return None, {}, data  # unsupported chain: never treat partially decoded bytes as pixels
+    return filt[0], parms[0] if parms and isinstance(parms[0], dict) else {}, data
 
 
 _OPS = re.compile(rb"(?<![\w.])(q|Q)(?![\w.])|((?:[-+]?[\d.]+\s+){6})cm(?!\w)|/([^\s/<>\[\]()]+)\s+Do(?!\w)")
@@ -339,7 +346,9 @@ def extract(appno, pdf=None, outdir=None):
                 if filt == "/CCITTFaxDecode":
                     k = int(p.get("/K", 0))
                     black1 = (p.get("/BlackIs1", False) == True) != inverted  # a pypdf BooleanObject(False) is truthy
-                    open(tmp, "wb").write(tiff_ccitt(data, int(p.get("/Columns", w)), int(p.get("/Rows", h)), k, black1))
+                    # Zero dimensions in the fax parameters mean we need the image dimensions.
+                    with open(tmp, "wb") as fh:
+                        fh.write(tiff_ccitt(data, int(p.get("/Columns") or w), int(p.get("/Rows") or h), k, black1))
                 elif filt == "/FlateDecode":
                     z = zlib.decompressobj()
                     raw = z.decompress(data, MAX_RAW + 1)

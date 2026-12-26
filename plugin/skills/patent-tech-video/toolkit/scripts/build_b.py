@@ -11,7 +11,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import explain  # noqa: E402
 import gsapjs  # noqa: E402
-from build import beat_mark, step_mark, count_js, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
+from build import beat_mark, step_mark, count_js, reading_starts, clear_scenes, contact, contact_label, disclaimer, holder_line, E, E_br, PALETTES, ROOT, fit, rgba, em_width, fit_lines, wrap_fit  # noqa: E402
 from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import draw, tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, in_order, pick_figures, process_icon  # noqa: E402
@@ -245,7 +245,7 @@ def b4(c, pal, d):
         else:
             rows = f'<div style="position: absolute; left: 280px; top: 800px">{icon(proof_icon(items, i), 400, "url(#b4-lg)", 4)}</div>'
         blocks += (f'<div class="b4-it"><div class="lt" id="b4-l{i}"><div class="big" style="font-size: {fit(big, 210, 840)}px"><span id="b4-n{i}">{E(it["big"])}</span><small>{E(it.get("u", ""))}</small></div>'
-                   f'<div class="l" style="font-size: {fit(it["l"], 66, 830)}px">{E(it["l"])}</div><div class="s" style="font-size: {fit_lines(it.get("s"), 40, 830)}px">{it.get("s", "")}</div></div><div class="rt" id="b4-r{i}">{rows}</div></div>')
+                   f'<div class="l" style="font-size: {fit(it["l"], 66, 830)}px">{E(it["l"])}</div><div class="s" style="font-size: {fit_lines(it.get("s"), 40, 830)}px">{E_br(it.get("s", ""))}</div></div><div class="rt" id="b4-r{i}">{rows}</div></div>')
         js += [x.strip() for x in item_swap("b4", i, T, keep, quick=True)]
         js.append(count_js(f"#b4-n{i}", it["big"], T[i], 1.1, "expo.out").strip())
     body = f"""{grad("b4-lg", pal)}<div class="eyebrow">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>{blocks}<div class="b4-src">{E(c.get("source", ""))}</div>"""

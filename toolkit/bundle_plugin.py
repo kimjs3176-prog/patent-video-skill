@@ -10,9 +10,9 @@ Run after every toolkit change (tests/test_bundle.py fails while the copy is beh
                                                   # DIR/patent-tech-video-skill.zip (the skill folder alone, for a
                                                   # ChatGPT skill upload)
 """
+import argparse
 import os
 import shutil
-import sys
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))  # toolkit/
@@ -20,11 +20,17 @@ REPO = os.path.dirname(HERE)
 PLUGIN = os.path.join(REPO, "plugin")
 DEST = os.path.join(PLUGIN, "skills", "patent-tech-video", "toolkit")
 PARTS = ("scripts", "assets", "requirements.txt")
+# Downloaded fonts exceed the plugin file limit. Local sound effects are not for redistribution.
+LOCAL_ONLY = {"assets/fonts/NotoSansKR-VF.ttf", "assets/fonts_serif/NotoSerifKR-VF.ttf"}
+ARCHIVES = ("patent-tech-video.zip", "patent-tech-video-skill.zip")
 
 
 def wanted(rel):
-    parts = rel.replace("\\", "/").split("/")
-    return "__pycache__" not in parts and not rel.endswith((".pyc", ".bak"))
+    rel = rel.replace("\\", "/")
+    parts = rel.split("/")
+    if "__pycache__" in parts or rel.endswith((".pyc", ".bak", ".part")) or parts[-1] in ARCHIVES:
+        return False
+    return not rel.startswith("assets/sfx/") and rel not in LOCAL_ONLY
 
 
 def sources():
@@ -57,19 +63,23 @@ def bundle():
 def zip_folder(folder, path, top=""):
     """Zip a folder's files; top: the folder name they sit in inside the zip ("" = at its root)."""
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    output = os.path.realpath(path)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for root, dirs, files in os.walk(folder):
             dirs[:] = [d for d in dirs if d != "__pycache__"]
             for f in files:
                 full = os.path.join(root, f)
-                if wanted(f):
+                # Check toolkit-relative paths even for local files added after bundle().
+                if wanted(f) and wanted(os.path.relpath(full, DEST)) and os.path.realpath(full) != output:
                     z.write(full, os.path.join(top, os.path.relpath(full, folder)))
     print("wrote", path)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--zip", metavar="DIR", help="also write plugin and skill archives")
+    args = parser.parse_args()
     bundle()
-    if "--zip" in sys.argv:
-        out = sys.argv[sys.argv.index("--zip") + 1]
-        zip_folder(PLUGIN, os.path.join(out, "patent-tech-video.zip"))
-        zip_folder(os.path.dirname(DEST), os.path.join(out, "patent-tech-video-skill.zip"), "patent-tech-video")
+    if args.zip is not None:
+        zip_folder(PLUGIN, os.path.join(args.zip, ARCHIVES[0]))
+        zip_folder(os.path.dirname(DEST), os.path.join(args.zip, ARCHIVES[1]), "patent-tech-video")

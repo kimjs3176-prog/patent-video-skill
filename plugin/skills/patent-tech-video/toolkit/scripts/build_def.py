@@ -17,7 +17,7 @@ import gsapjs  # noqa: E402
 import explain  # noqa: E402
 import variety  # noqa: E402
 import optscenes  # noqa: E402
-from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
+from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, E_br, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
 from visuals import key_facts, lone_tall, _dims, draw, tile_art, proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, in_order, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
@@ -364,7 +364,7 @@ def d4(c, pal, d):
           <div class="eye">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
           <div class="bigstat gr" style="margin-top: 18px; font-size: {fit(big + it.get("u", ""), 150, 700)}px"><span id="d4-n{i}">{E(big)}</span><span style="font-size: 0.4em; letter-spacing: 0; margin-left: {0.2 if it.get("u") else 0}em">{E(it.get("u", ""))}</span></div>
           <div class="h" style="margin-top: 26px; font-size: 64px">{E(it["l"])}</div>
-          <div class="sub" style="margin-top: 22px">{it.get("s", "")}</div>
+          <div class="sub" style="margin-top: 22px">{E_br(it.get("s", ""))}</div>
         </div><div class="rt" id="d4-r{i}">{right}</div></div>"""
         js += item_swap("d4", i, T, keep)
         js.append(count(f"d4-n{i}", big, T[i]))
@@ -447,7 +447,7 @@ def d6(c, pal, d):
     a1, a2, a3 = pal
     apps = c["apps"][:5]
     cards = "".join(f'<div class="uc card" id="d6-c{i}"><div class="ic" style="width: 144px; height: 144px; border-radius: 40px">{icon(ap["icon"], 92, "url(#d6-lg)", 5)}</div>'
-                    f'<h4>{E(ap["n"])}</h4><p>{ap["s"]}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>' for i, ap in enumerate(apps))
+                    f'<h4>{E(ap["n"])}</h4><p>{E_br(ap["s"])}</p>' + ('<em>특허 청구항</em>' if ap.get("claim") else "") + '</div>' for i, ap in enumerate(apps))
     body = f"""{grad_defs("d6-lg", darken(a1, 0.3), darken(a3, 0.2))}
       <div style="position: absolute; left: 0; right: 0; top: 140px; text-align: center">
         <div class="eye" id="d6-e">활용 분야</div>
@@ -631,7 +631,7 @@ def f4(c, pal, d):
             rows = f'<div style="position: absolute; left: 310px; top: {y0}px; width: 280px; height: 280px; border-radius: 50%; background: {rgba(b, 0.12)}; display: flex; align-items: center; justify-content: center">{icon(proof_icon(items, i), 170, acc, 5)}</div>'
         blocks += (f'<div class="fi"><div class="lt" id="f4-l{i}"><div class="t" data-layout-allow-overflow style="top: -190px; left: -10px; right: -10px; color: #fff; font-size: {fit(it["l"], 96, 920)}px">{E(it["l"])}</div>'
                    f'<div class="bg" style="font-size: {fit(it["big"] + it.get("u", ""), 200, 700)}px"><span id="f4-n{i}">{E(it["big"])}</span><small>{E(it.get("u", ""))}</small></div>'
-                   f'<div class="sb" style="font-size: {fit_lines(it.get("s"), 42, 770)}px">{it.get("s", "")}</div></div><div class="rt" id="f4-r{i}">{rows}</div></div>')
+                   f'<div class="sb" style="font-size: {fit_lines(it.get("s"), 42, 770)}px">{E_br(it.get("s", ""))}</div></div><div class="rt" id="f4-r{i}">{rows}</div></div>')
         js += item_swap("f4", i, T, keep, quick=k > 1)
         js.append(count(f"f4-n{i}", it["big"], T[i], 1.1))
     steps = ""

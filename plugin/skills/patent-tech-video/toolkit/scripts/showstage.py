@@ -8,7 +8,7 @@ import time
 import build as A
 import illust
 import variety
-from build import (E, beat_mark, contact, contact_label, count_js, disclaimer, enter, fit, gtext, head, holder_line, line_count,
+from build import (E, E_br, beat_mark, contact, contact_label, count_js, disclaimer, enter, fit, gtext, head, holder_line, line_count,
                    reading_starts, rgba)
 from build_def import darken, tint
 from icons import ICONS
@@ -270,7 +270,7 @@ def s4(c, pal, d):
         big, u, dl = it["big"], it.get("u", ""), delta_text(it) if recap else ""
         badge = f'<span class="dl{" same" if dl == "동일" else ""}">{E(dl)}</span>' if dl else ""
         body.append(f'<div class="s4-stat lt" id="s4-l{i}"><div class="big grad" style="font-size: {fit(big + u, 210, 760)}px"><span class="num">{E(big)}</span><small>{E(u)}</small></div>'
-                    f'<div class="l">{E(it["l"])}{badge}</div><div class="s">{it.get("s", "")}</div></div>')
+                    f'<div class="l">{E(it["l"])}{badge}</div><div class="s">{E_br(it.get("s", ""))}</div></div>')
         bars, keep = it.get("bars") or [], same_chart(items, i, 99)
         end = T[i + 1] if i + 1 < k else d - 0.6
         js += item_swap("s4", i, T, keep)
@@ -424,7 +424,7 @@ def s6(c, pal, d):
         hue = (pal[0], pal[1] if i % 2 == 0 else pal[2], pal[2])
         thing = stand(kind, x, 508, 216, 190, f"s6c{i}", hue, subject) if kind else sign(ap["icon"], x, 422, 130, hue, f"s6c{i}", 16)
         art += f'<g id="s6-p{i}">{pedestal(x, 508, 122, 24, pal, f"s6p{i}", .8)}<g id="s6-o{i}">{thing}</g></g>'
-        th += (f'<div class="s6-tile" id="s6-t{i}" style="left: {x0 + i * (w + gap)}px"><div class="n" style="font-size: {fit(ap["n"], 40, w - 36)}px">{E(ap["n"])}</div><div class="s">{ap["s"]}</div>'
+        th += (f'<div class="s6-tile" id="s6-t{i}" style="left: {x0 + i * (w + gap)}px"><div class="n" style="font-size: {fit(ap["n"], 40, w - 36)}px">{E(ap["n"])}</div><div class="s">{E_br(ap["s"])}</div>'
                + ('<div class="tag">특허 청구항</div>' if ap.get("claim") else "") + "</div>")
     css = f"""    #s6-eyebrow {{ left: 0; right: 0; top: 96px; text-align: center; }}
     #s6-title {{ position: absolute; left: 0; right: 0; top: 136px; text-align: center; font-size: 70px; font-weight: 700; letter-spacing: -0.03em; }}
