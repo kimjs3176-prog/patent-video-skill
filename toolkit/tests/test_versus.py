@@ -7,8 +7,6 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import build_def  # noqa: E402
-import build_j  # noqa: E402,F401
-import build_k  # noqa: E402,F401
 import build_sig  # noqa: E402
 import narration  # noqa: E402
 import versus  # noqa: E402

@@ -40,7 +40,8 @@ _DEP = re.compile(r"(?:수|것|거|때|데|뿐|줄|듯|채|만큼|적)(?:이|가
 
 def _bound(before, after):
     """True when a caption line must not break between these two words."""
-    return bool(_DEP.fullmatch(after) and not re.search(r"[.,!?]$", before)) or (before == "수" and after[:1] in "있없")
+    return (bool(_DEP.fullmatch(after) and not re.search(r"[.,!?]$", before)) or (before == "수" and after[:1] in "있없")
+            or bool(re.search(r"\d$", before)) or (after.startswith("만점") and before.endswith("점")))  # 20 / g, 7점 / 만점
 
 
 def chunks(text, maxlen):

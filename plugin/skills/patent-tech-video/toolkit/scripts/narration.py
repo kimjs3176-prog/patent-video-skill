@@ -247,6 +247,8 @@ def speak(text):
     t = re.sub(r"(?<![A-Za-z])((?:m|μ|µ|n)?(?:g|mol|M))\s+([A-Z]{1,3}E|TEAC|[Tt]rolox)\s*/\s*(100\s*g|kg|g|100\s*mL|mL|L)(?![A-Za-z])", r"\1/\3 \2", t)
     t = re.sub(r"[φΦ⌀∅]\s*(?=\d)", "지름 ", t)  # φ20 mm
     t = re.sub(r"(\d\s*k?V)\s*/\s*(\d+(?:\.\d+)?)\s*(m?)A(?![A-Za-z])", lambda m: f"{m[1]}, {m[2]} {'밀리' if m[3] else ''}암페어", t)  # 12V/5A
+    # an ampere is told from a grade or a group (5 A급, A 처리구) by the voltage or the word 전류 before it
+    t = re.sub(r"(\dk?\s?(?:V|볼트)[\s,·]*|전류[^\d\n.]{0,6})(\d+(?:\.\d+)?)\s*A(?![A-Za-z0-9가-힣/·])", r"\1\2 암페어", t)  # 12 V 5 A, 전류 0.5 A
     t = re.sub(r"(?<![A-Za-z])(?:dna|rna|mrna|pcr|rt-pcr|led)(?![A-Za-z])", lambda m: m[0].upper().replace("MRNA", "mRNA"), t)  # small letters are not spelled out
     t = re.sub(r"(?<![A-Za-z])Wi-?Fi(?![A-Za-z])", "와이파이", t, flags=re.I)
     t = re.sub(r"(?<=\d)\s*a(?=당)", "아르", t)  # 10 a당 → 10아르당 (the farm-area unit, read as a letter)
@@ -577,11 +579,16 @@ def _at_beats(told, beats, st, start, end, need=None):
             for a, b, (_, t) in zip(at, stop, told)]
 
 
+def _same_value(s):
+    """Decimals without their closing zeros: 5.30 → 5.3, 4.0 → 4."""
+    return re.sub(r"(?<![\d.,])(\d+)\.(\d*?)0+(?![\d.])", lambda m: m[1] + ("." + m[2] if m[2] else ""), s)
+
+
 def told_items(source, items):
     """{item number: [the sentences of the proof line about it]}, or None when the line does not tell the items in order. A
     sentence that names no item belongs to the one before it (the first, at the start of the line)."""
-    def bare(s):
-        return re.sub(r"\s", "", _clean(str(s)))
+    def bare(s):  # 5.30 on the screen is 5.3 in the line
+        return _same_value(re.sub(r"\s", "", _clean(str(s))))
 
     def about(sentence):  # the items a sentence (or a clause of it) names, by value, by label, by the label's first word
         t = bare(sentence)
@@ -596,6 +603,8 @@ def told_items(source, items):
         hit = about(s)
         if len(hit) > 1 and at in hit:
             hit = [at]  # two results with the same value: the one on screen
+        elif len(hit) > 1 and hit[0] == at + 1 and hit == list(range(hit[0], hit[-1] + 1)):
+            hit = hit[:1]  # '식감과 맛도 가장 좋았습니다' tells the next results together: from the first of them on
         if len(hit) > 1 or hit and hit[0] < at:
             return None
         at = hit[0] if hit else at
@@ -604,14 +613,17 @@ def told_items(source, items):
 
 
 def first_item_hold(line, items):
-    """Seconds the first result should stay when the whole written line is about it, else 0: '수직 벽에서는 30%만 모였습니다.
-    경사각 40°에서는 95%가 모입니다.' said 95% over the next result's 88%."""
+    """Seconds the first result should stay for the sentences about it, when the last of them says its figure, else 0: '수직
+    벽에서는 30%만 모였습니다. 경사각 40°에서는 95%가 모입니다.' said 95% over the next result's 88%. 0 too when what the line says
+    of the later results needs more than the 2.6 s each of them keeps."""
     told = told_items(line, items) if has_words(line) and len(items) > 1 else None
-    if not told or list(told) != [0]:
+    if not told or 0 not in told:
         return 0
-    big = re.escape(re.sub(r"\s", "", _clean(str(items[0].get("big") or ""))))  # its figure comes in the last sentence, not a line about all of them
-    said = re.search(r"\d", big) and re.search(r"(?<![\d.])" + big + r"(?!\d|\.\d)", re.sub(r"\s", "", _clean(told[0][-1])))
-    return _letters(speak(line)) / 5.5 + 0.6 if said else 0
+    if any(_letters(speak(" ".join(ss))) / 5.5 > 2.6 for i, ss in told.items() if i):
+        return 0
+    big = re.escape(_same_value(re.sub(r"\s", "", _clean(str(items[0].get("big") or "")))))  # its figure comes in the last sentence, not a line about all of them
+    said = re.search(r"\d", big) and re.search(r"(?<![\d.])" + big + r"(?!\d|\.\d)", _same_value(re.sub(r"\s", "", _clean(told[0][-1]))))
+    return _letters(speak(" ".join(told[0]))) / 5.5 + 0.6 if said else 0
 
 
 def on_beats(out, fname, st, start, end, source, c, need=None):
@@ -641,11 +653,12 @@ def told_in_time(out, fname, st, start, end, source, c):
     beats = [float(x) for x in m.group(1).split()] if m else []
     items = ((c.get("proof") or {}).get("items") or [])[:len(beats)]
     ss = written_sentences(source)
-    if len(items) < 2 or len(ss) < 2 or not first_item_hold(source, items) or not has_words(_clean(items[1].get("l"))):
+    if len(items) < 2 or len(ss) < 2 or not first_item_hold(source, items) or list(told_items(source, items)) != [0] or not has_words(_clean(items[1].get("l"))):
         return None
     if _letters(speak(source)) / 5.5 <= st + beats[1] + 0.3 - start:
         return None
     big = _clean(str(items[0]["big"]))
+    big = big if big in ss[-1] else _same_value(big)
     said = _letters(speak(" ".join(ss[:-1]) + " " + ss[-1][:ss[-1].find(big) + len(big)])) / 5.5
     line = f"{ss[-1]} {_value_line(items[1])}"
     late = said > st + beats[1] + 0.3 - start
