@@ -294,14 +294,15 @@ def _check(path, template, warn):
     import variety
     import optscenes  # it imports build, which the rest of this file does not need
     import explain
+    import versus
     more, _ = variety.problems(c)
     errs += more
-    for mod in (optscenes, explain):
+    for mod in (optscenes, versus, explain):
         e, w = mod.problems(c, template)
         errs += e
         warn += w
     nar = c.get("narration") or {}
-    budget = {"hook": 30, "overview": 30, "process": 45, "proof": 50, "figures": 25, "scene": 40, "quote": 40, "features": 30, "apps": 30, "outro": 25}
+    budget = {"hook": 30, "overview": 30, "process": 45, "proof": 50, "figures": 25, "scene": 40, "quote": 40, "versus": 40, "features": 30, "apps": 30, "outro": 25}
     for k, v in nar.items():
         if k not in budget:
             errs.append(f"narration 알 수 없는 항목: {k}")

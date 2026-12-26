@@ -307,6 +307,8 @@ def _check(c, root):
     missing = [k for k in SECTIONS if not (isinstance(nar.get(k), str) and nar[k].strip())]
     if c.get("quote") and not (isinstance(nar.get("quote"), str) and nar["quote"].strip()):
         missing.append("quote")
+    if c.get("versus") and not (isinstance(nar.get("versus"), str) and nar["versus"].strip()):
+        missing.append("versus")
     if c.get("scene") and not (isinstance(nar.get("scene"), str) and nar["scene"].strip()):
         missing.append("scene")
     if missing:

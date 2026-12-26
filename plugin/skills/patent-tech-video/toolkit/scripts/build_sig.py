@@ -26,6 +26,7 @@ import gsapjs  # noqa: E402
 import optscenes  # noqa: E402
 import variety  # noqa: E402
 import explain  # noqa: E402
+import versus  # noqa: E402
 import sigcheck  # noqa: E402
 import build as A  # noqa: E402
 from build import E, PALETTES, ROOT, fit, gtext, rgba, step_mark  # noqa: E402
@@ -1142,6 +1143,7 @@ import build_sig_types as _types  # noqa: E402  (formula · lineage · claim)
 SIG.update(_types.SCENES)
 SIG["cq-quote"] = optscenes.quote_scene_a
 SIG[explain.FILE] = lambda c, pal, d: explain.scene("A", c, pal, d)
+SIG[versus.FILE] = versus.scene_a
 SIG["bf-figures"] = lambda c, pal, d: optscenes.blueprint_figs("bf", c, d, A.enter("bf"))
 
 
@@ -1176,6 +1178,8 @@ def narrative(c):
     if at is not None and how == "points-first" and mid[at + 1:at + 2] and mid[at + 1][0] == "s5":
         mid[at], mid[at + 1] = mid[at + 1], mid[at]
     extra = []
+    if versus.on(c) and not versus.told(c):  # the usual way beside this one: before the way itself is told
+        extra.append((versus.SID, versus.FILE, versus.length(c)))
     if explain.on(c):  # the key condition as a moving picture
         extra.append((explain.SID, explain.FILE, explain.length(c["scene"])))
     if kind != "claim" and optscenes.quote_on(c):
@@ -1184,7 +1188,7 @@ def narrative(c):
         extra.append(("bf", "bf-figures", 6.6))
     for x in extra:  # one more scene from the gazette while the video stays about a minute
         if sum(m[2] - 0.5 for m in head + mid + tail) + x[2] <= 70:
-            mid.insert(1 if how == "figures-first" else len(mid), x)
+            mid.insert(0 if x[0] == versus.SID else 1 if how == "figures-first" else len(mid), x)
     return head + mid + tail
 
 
@@ -1240,7 +1244,9 @@ def _write_scenes(c, pal, out, slots, total):
     frame = {"s1-teaser": show.s1, "s4-proof": (lambda c, pal, d: A.s4_anatomy(c, pal)) if c["proof"].get("kind") == "anatomy" else show.s4,
              "s5-features": show.s5, "s6-apps": show.s6, "s7-outro": show.s7}
     for sid, f, st, du in slots:
-        html = show.dress(c, pal, sid, du, (frame.get(f) or SIG[f])(c, pal, du))
+        html = (frame.get(f) or SIG[f])(c, pal, du)
+        if sid != "s1":  # the opening is the name alone on black
+            html = show.dress(c, pal, sid, du, html)
         open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(variety.stage(c, pal, html, room=True))
     A.SLOTS, A.TOTAL = slots, total
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(A.index(c))
