@@ -174,9 +174,11 @@ class ShowStage(unittest.TestCase):
         import build
         import captions
         import showstage as show
-        html = show.s1(content(), build.PALETTES["green"], 6)
+        html = show.s7(content(), build.PALETTES["green"], 6.5)
+        first = show.s1(content(), build.PALETTES["green"], 6)
+        self.assertNotIn("s1-rm", first)  # the opening is the name alone
         lift = captions.BAND["wide"]
-        self.assertGreaterEqual(int(re.search(r"#s1-eyebrow {[^}]*top: (\d+)px", html)[1]) - lift, 40)
+        self.assertGreaterEqual(int(re.search(r"#s1-eyebrow {[^}]*top: (\d+)px", first)[1]) - lift, 40)
         self.assertGreaterEqual(show.DEEP, 1080 + lift)
         self.assertIn(f'viewBox="-40 0 2000 {show.DEEP}"', html)
 

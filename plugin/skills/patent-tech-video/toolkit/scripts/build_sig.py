@@ -1244,7 +1244,9 @@ def _write_scenes(c, pal, out, slots, total):
     frame = {"s1-teaser": show.s1, "s4-proof": (lambda c, pal, d: A.s4_anatomy(c, pal)) if c["proof"].get("kind") == "anatomy" else show.s4,
              "s5-features": show.s5, "s6-apps": show.s6, "s7-outro": show.s7}
     for sid, f, st, du in slots:
-        html = show.dress(c, pal, sid, du, (frame.get(f) or SIG[f])(c, pal, du))
+        html = (frame.get(f) or SIG[f])(c, pal, du)
+        if sid != "s1":  # the opening is the name alone on black
+            html = show.dress(c, pal, sid, du, html)
         open(os.path.join(out, "compositions", f + ".html"), "w", encoding="utf-8").write(variety.stage(c, pal, html, room=True))
     A.SLOTS, A.TOTAL = slots, total
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(A.index(c))

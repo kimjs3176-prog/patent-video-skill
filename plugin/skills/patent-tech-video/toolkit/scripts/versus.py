@@ -156,7 +156,7 @@ def core(c, pal, d, T):
             x, added = xs[k][i], k == "n" and n not in old
             if i and T["way"]:
                 m = (xs[k][i - 1] + x) / 2
-                art[k] += f'<path d="M{m - 9:.0f} {foot - 66}l18 18l-18 18" fill="none" stroke="{T["way"]}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />'
+                art[k] += f'<path class="vs-w{k}" d="M{m - 9:.0f} {foot - 66}l18 18l-18 18" fill="none" stroke="{T["way"]}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />'
             art[k] += f'<g id="vs-{k}{i}">{T["base"](x, wide, f"vb{k}{i}", added)}{_thing(pics[n], x, foot, wide, pal, f"vs{k}{i}")}</g>'
             words[k] += (f'<div class="vl{" va" if added else ""}" id="vs-l{k}{i}" style="left: {x - room / 2:.0f}px; width: {room:.0f}px; top: {foot + T["low"]}px; font-size: {fs}px"><span>{E(n)}</span></div>')
     # the usual way: its things come up, the trouble is quoted, what the patent does without fades from its place: a dashed line marks the place that changes (no cross, no red: the usual way is not wrong)
@@ -182,6 +182,7 @@ def core(c, pal, d, T):
            f'    tl.fromTo("#vs-ray", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.15 }}, {t_light - .05:.2f});',
            f'    tl.to("#vs-ray", {{ opacity: 0, duration: 0.2 }}, {t_light + SWEEP - .1:.2f});',
            f'    tl.fromTo("#vs-q", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }}, {t_quote:.2f});',
+           *([f'    tl.fromTo(".vs-wo", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4, stagger: 0.14 }}, {t_old + .4:.2f});'] if T["way"] else []),
            f'    tl.fromTo(".vt", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4 }}, 0.5);']
     for i, n in enumerate(new):
         x = xs["n"][i]
