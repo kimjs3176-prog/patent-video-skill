@@ -104,7 +104,7 @@ class VersusTest(unittest.TestCase):
     def test_line(self):
         self.assertEqual(narration.section_of("compositions/vs-versus.html"), "versus")
         self.assertEqual(versus.spoken(content()), "기존의 유기용매 전처리 단계를 공융용매 전처리로 개선했습니다.")
-        self.assertEqual(versus.spoken(content(new=["볏짚 분쇄", "당화"])), "기존 방식의 유기용매 전처리 단계가 빠집니다.")
+        self.assertEqual(versus.spoken(content(new=["볏짚 분쇄", "당화"])), "기존의 유기용매 전처리 단계를 줄여 개선했습니다.")
 
 
 if __name__ == "__main__":
