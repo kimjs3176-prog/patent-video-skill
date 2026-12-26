@@ -571,7 +571,7 @@ def j7(c, pal, d):
     W, S, P = illust.cast(c)
     wsvg, amb = illust.world(W, p, illust.seed(c))
     left = variety.pick(c, "j-side") == "left"
-    px, tx = (1684, 284) if left else (236, 1636)
+    px, tx = (1684, 236) if left else (236, 1684)  # the subject in the middle of the space beside the card
     psvg, act = illust.person(P, p, pal, px, 986, 600, illust.seed(c) % 2)
     sh = illust.fit_height(S, 290, 390) if S in illust.ANIMALS else {"bowl": 240, "tteok": 250, "meat": 250, "sausage": 250, "mushroom": 260, "box": 270, "fish": 280, "drone": 290, "tractor": 270, "kimchi": 270, "jar": 280, "tea": 230, "bread": 230, "strawberry": 280, "cabbage": 230, "grape": 330, "melon": 230, "watermelon": 230, "ginseng": 300, "potato": 290}.get(S, 360)
     sh = illust.fit_height(S, sh, 440)  # clear of the card
