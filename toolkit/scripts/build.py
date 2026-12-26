@@ -450,11 +450,10 @@ def s3(c, pal):
     bigs = []
     for i, st in enumerate(steps):
         txt = st["big"] + st.get("u", "")
-        size = fit(txt, 170, 400)
+        size = fit(txt, 170, 390)
         val = (f'{E(st["big"])}<small style="font-size: {max(40, size // 2)}px">{E(st.get("u", ""))}</small>' if st["big"]
-               else f'<span style="display: inline-block; margin-top: -30px">{icon(process_icon(c, st), 150, "url(#s3-lg)", 4)}</span>')
-        bigs.append(f'<div class="s3-big" id="s3-b{i}"><div class="v grad" style="font-size: {size}px">{val}</div>'
-                    f'<div class="k">STEP {i + 1:02d}</div></div>')
+               else icon(process_icon(c, st), 190, "url(#s3-lg)", 4))
+        bigs.append(f'<div class="s3-big" id="s3-b{i}"><div class="k">STEP {i + 1:02d}</div><div class="v grad" style="font-size: {size}px">{val}</div></div>')
     r = 230
     circ = 2 * 3.14159 * r
     T = [0.9 + i * ((DUR["s3"] - 2.8) / n) for i in range(n)]
@@ -465,10 +464,10 @@ def s3(c, pal):
     #s3-eyebrow {{ left: 140px; top: 112px; }}
     #s3-title {{ position: absolute; left: 136px; top: 150px; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }}
     #s3-dial {{ position: absolute; left: 260px; top: 330px; }}
-    .s3-big {{ position: absolute; left: 260px; top: 330px; width: 520px; height: 520px; text-align: center; }}
-    .s3-big .v {{ position: absolute; left: 0; right: 0; top: 190px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }}
+    .s3-big {{ position: absolute; left: 260px; top: 330px; width: 520px; height: 520px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding-bottom: 14px; }}
+    .s3-big .v {{ font-weight: 700; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }}
     .s3-big .v small {{ margin-left: 6px; letter-spacing: -0.01em; }}
-    .s3-big .k {{ position: absolute; left: 0; right: 0; top: 140px; font-size: 28px; font-weight: 600; letter-spacing: 0.3em; color: #a8a8bc; }}
+    .s3-big .k {{ font-size: 30px; font-weight: 600; letter-spacing: 0.3em; margin-right: -0.3em; color: #a8a8bc; }}
     #s3-list {{ position: absolute; left: 960px; top: {top}px; width: 840px; height: {n * row_h}px; }}
     #s3-sel {{ position: absolute; left: 0; top: 0; width: 840px; height: {row_h - 8}px; border-radius: 20px;
       background: linear-gradient(100deg, {rgba(a, 0.26)}, {rgba(b, 0.22)}, {rgba(cc, 0.2)}); border: 1px solid {rgba(b, 0.6)}; }}

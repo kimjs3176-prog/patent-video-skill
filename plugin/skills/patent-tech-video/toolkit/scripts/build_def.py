@@ -206,16 +206,34 @@ def d1(c, pal, d):
     return scene("d1", 1920, 1080, css, body, js, "dark", enter=False)
 
 
+def head_lines(hl, max_px, width, lines=3, cls="gr"):
+    """(size, html) of a big headline on up to `lines` lines, its accent starting a line of its own where that costs no more than
+    a fifth of the size: '달라도 한 / 번에' split a phrase in two."""
+    px = wrap_fit(plain(hl), max_px, width, lines)
+    a, b = (x.strip() for x in (hl + "|").split("|")[:2])
+    if a and b:
+        two = f'{E(a)}<br /><span class="{cls}">{E(b)}</span>'
+        for q in range(int(max_px), int(px * .8), -2):
+            if line_count(a, q, width) + line_count(b, q, width) <= lines:
+                rest, _, last = b.rpartition(" ")
+                one = min(fit(a, max_px, width * .98), fit(b, max_px, width * .98))
+                if rest and len(last) <= 3 and line_count(b, q, width) == 2 and fit(rest, q, width * 1.08) == q and one >= 64:
+                    return one, two  # its last word would stand alone (widths are estimates, hence 1.08): one line each, a little smaller
+                return q, two
+    return px, grad_text(hl, cls)
+
+
 def d2(c, pal, d):
+    hpx, hhtml = head_lines(c["headline"], 104, 760)
     ics = chip_icons(c["chips"][:4])
     rows = "".join(f'<div class="row" id="d2-r{i}"><div class="ic" style="width: 72px; height: 72px; border-radius: 22px">{icon(ics[i], 44, "url(#d2-lg)", 6)}</div>'
                    f'<div><b>{E(ch["v"])}<em>{E(ch.get("u", ""))}</em></b><small>{E(ch["k"])}</small></div></div>' for i, ch in enumerate(c["chips"][:4]))
     a1, a2, a3 = pal
     body = f"""{grad_defs("d2-lg", darken(a1, 0.3), darken(a3, 0.2))}
-      <div style="position: absolute; left: 160px; top: 250px; width: 760px">
+      <div style="position: absolute; left: 160px; top: 200px; width: 790px; min-height: 690px; display: flex; flex-direction: column; justify-content: center">
         <div class="eye" id="d2-e">발명 개요</div>
-        <div class="h" id="d2-t" style="margin-top: 22px; font-size: 80px">{grad_text(c["headline"])}</div>
-        <div class="sub" id="d2-b" style="margin-top: 30px">{E(c["process"].get("note", ""))}</div>
+        <div class="h" id="d2-t" style="margin-top: 26px; font-size: {hpx}px">{hhtml}</div>
+        <div class="sub" id="d2-b" style="margin-top: 36px">{E(c["process"].get("note", ""))}</div>
       </div>
       <div class="card" id="d2-card" style="position: absolute; left: 1010px; top: 200px; width: 750px; padding: 44px 50px">
         <div style="font-size: 30px; font-weight: 700; color: #5d6862; margin-bottom: 8px">핵심 사양</div>{rows}</div>"""
@@ -239,7 +257,7 @@ def d3(c, pal, d):
     # 28px type floor a name a few px too wide splits evenly (even_wrap) instead of leaving its last syllable alone
     tt = max(28, min(fit(st["n"], 34, span - 24) for st in steps))
     nodes = "".join(f'<div class="tn{" k" if i == n - 1 else ""}{"" if st["big"] else " nv"}" id="d3-n{i}" style="left: {span * (i + 0.5):.0f}px; width: {span - 20:.0f}px; margin-left: -{(span - 20) / 2:.0f}px">'
-                    f'<div class="y">{E(st["big"])}<small>{E(st.get("u", ""))}</small></div><div class="dt">{icon(process_icon(c, st), 40, "currentColor", 6)}</div>'
+                    f'<div class="y">{E(st["big"])}<small>{E(st.get("u", ""))}</small></div><div class="dt">{icon(process_icon(c, st), 50, "currentColor", 5)}</div>'
                     f'<div class="tt">{even_wrap(st["n"], tt, span - 24)}</div><div class="dd">{E(st["d"])}</div></div>'
                     for i, st in enumerate(steps))
     a1, a2, _ = pal
@@ -259,14 +277,14 @@ def d3(c, pal, d):
       <div style="position: absolute; left: 140px; top: {470 + dy}px; width: 1640px; height: 420px"><div class="ln"><i id="d3-fill"></i></div></div>
       <div style="position: absolute; left: 140px; top: {470 + dy}px; width: 1640px; height: 420px">{nodes}</div></div>"""
     css = d_css(pal) + f"""
-    .ln {{ position: absolute; left: 0; right: 0; top: 128px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }}
+    .ln {{ position: absolute; left: 0; right: 0; top: 130px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }}
     .ln i {{ position: absolute; inset: 0; background: linear-gradient(90deg, {a1}, {a2}); transform-origin: 0% 50%; transform: scaleX(0); }}
     .tn {{ position: absolute; top: 0; text-align: center; }}
     .tn .y {{ height: 80px; font-family: Outfit, Pretendard; font-size: {fit(max((s["big"] for s in steps), key=len), 46, max(160, span - 40))}px; font-weight: 800; color: {a1}; white-space: nowrap; }}
     .tn .y small {{ letter-spacing: 0; font-size: 28px; margin-left: 4px; }}
     .tn.nv {{ top: 64px; }}  /* no figure over the icon: the panel starts at the icon instead of wrapping an empty line */
     .tn.nv .y {{ height: 16px; }}
-    .tn .dt {{ width: 76px; height: 76px; border-radius: 50%; margin: 8px auto 0; background: #0c2216; border: 4px solid {a1}; color: {a1}; display: flex; align-items: center; justify-content: center; }}
+    .tn .dt {{ width: 88px; height: 88px; box-sizing: border-box; border-radius: 50%; margin: 8px auto 0; background: #0c2216; border: 4px solid {a1}; color: {a1}; display: flex; align-items: center; justify-content: center; }}
     .tn.k .dt {{ background: {a1}; color: #08190f; box-shadow: 0 0 30px {a1}; }}
     .tn .tt {{ font-size: {tt}px; font-weight: 700; margin-top: 22px; letter-spacing: -0.03em; color: #fff; }}
     .tn .dd {{ font-size: 28px; color: #a9b8ad; margin-top: 12px; line-height: 1.45; }}"""

@@ -77,6 +77,8 @@ STEP_ICONS = [
     (("유인", "페로몬"), "target"),
     (("항체", "면역"), "shield"),
     (("사료",), "animal"),
+    (("분사", "뿌림", "뿌리기"), "spray"),
+    (("배출",), "flow"),
     (("쌀", "밥", "미강", "밀가루", "전분"), "rice"),
     (("대두", "콩", "두유", "청국장"), "seed"),
 ]
@@ -458,6 +460,29 @@ def bar_gap(sel, it, bars, shares, t, until, ink, tag_fg="#ffffff", track=690, t
     return j, out, js
 
 
+def stated_bars(it):
+    """Two bars for a result that states a multiple or a rate against something it names ("약 2배", "복비 대비"; "20%",
+    "대조군 대비", "발현 증가"): the thing compared with as 1, this technology at the stated multiple of it. [] when the content
+    does not say what it is compared with or which way it went: the picture shows a stated figure, it never makes one."""
+    big = nobr(f'{it.get("big") or ""}{it.get("u") or ""}').strip()
+    m = re.fullmatch(r"(?:약\s*)?(\d+(?:\.\d+)?)\s*(배|%)", big)
+    label, note = nobr(it.get("l")), nobr(it.get("s"))
+    base = re.search(r"([가-힣A-Za-z0-9]+)\s*대비", note) or re.search(r"([가-힣A-Za-z0-9]+)\s*대비", label)
+    if not m or not base or base[1] in ("기준", "이"):
+        return []
+    n, words = float(m[1]), f"{label} {note} {big}"
+    up, down = (bool(re.search(p, words)) for p in (r"증가|향상|증대|상승|증진", r"감소|저감|절감|억제|단축|저하"))
+    if m[2] == "배":
+        share = n if n > 1 and not down else 0
+    else:
+        share = 1 + n / 100 if up and not down else 1 - n / 100 if down and not up and n < 100 else 0
+    if not share:
+        return []
+    said = big if m[2] == "배" else f"{big} {'증가' if up else '감소'}"
+    said = said if len(said) <= 8 else big  # a bar's figure is at most 8 characters (CONTENT_SPEC)
+    return [{"l": base[1], "v": 1.0, "t": "기준"}, {"l": "이 기술", "v": round(share, 4), "t": said, "hi": True}]
+
+
 def clean_steps(c):
     """Blank placeholder step values (MIX, DRY, …) so no template prints them as giant numerals; bars
     written without their figure (t) or without the patent's own (hi) get both: a bar with no figure at its end says nothing."""
@@ -468,6 +493,8 @@ def clean_steps(c):
         c["hero"] = "sausage"  # often made without meat: a leg of meat over "고기 없이" contradicts it (illust.py draws the same)
     pr = c.get("proof")
     for it in (pr.get("items") or [] if isinstance(pr, dict) else []):
+        if isinstance(it, dict) and not it.get("bars") and (bars := stated_bars(it)):
+            it["bars"] = bars
         bars = [b for b in it.get("bars") or [] if isinstance(b, dict) and isinstance(b.get("v"), (int, float))]
         for b in bars:
             if not str(b.get("t") or "").strip():

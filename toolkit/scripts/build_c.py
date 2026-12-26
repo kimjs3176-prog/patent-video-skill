@@ -201,8 +201,8 @@ def c3(c, pal, d):
         big = st["big"] + st.get("u", "")
         # a step with a value: the value large, its icon in the corner; a step without one: the icon takes the value's place
         art = (f'<div class="pop" style="position: absolute; right: 72px; top: 250px">{icon(process_icon(c, st), 260, fg, 6)}</div>'
-               f'<div class="k pop" style="top: 700px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 330, 940)}px; line-height: 1; white-space: nowrap">'
-               f'{E(st["big"])}<span style="font-size: 0.42em">{E(st.get("u", ""))}</span></div>' if big else
+               f'<div class="k pop" style="top: 700px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 330, 910)}px; line-height: 1; white-space: nowrap">'
+               f'{E(st["big"])}<span style="font-size: 0.42em; margin-left: 0.14em; letter-spacing: 0">{E(st.get("u", ""))}</span></div>' if big else
                f'<div class="pop" style="position: absolute; left: 60px; top: 580px">{icon(process_icon(c, st), 460, fg, 5)}</div>')
         divs.append(f"""
       <div class="beat" id="c3-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
@@ -272,7 +272,7 @@ def c4(c, pal, d):
         divs.append(f"""
       <div class="beat" id="c4-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
         <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.16em">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
-        <div class="k pop" style="top: 330px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 330, 940)}px; line-height: 1; white-space: nowrap"><span id="c4-n{i}">{E(it["big"])}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
+        <div class="k pop" style="top: 330px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 330, 910)}px; line-height: 1; white-space: nowrap"><span id="c4-n{i}">{E(it["big"])}</span><span style="font-size: 0.4em; margin-left: 0.14em; letter-spacing: 0">{E(it.get("u", ""))}</span></div>
         <div class="k pop" style="top: 710px; font-size: {ls}px">{lab}</div>
         <div class="k pop" style="top: 836px; font-size: {fit_lines(it.get("s"), 48, 926)}px; font-weight: 700; line-height: 1.4">{E_br(it.get("s", ""))}</div>
         <div style="position: absolute; left: 72px; right: 72px; top: 1050px; height: 620px">{rows}</div>
