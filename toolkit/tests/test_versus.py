@@ -80,17 +80,25 @@ class VersusTest(unittest.TestCase):
             c = content()
             d = versus.length(c)
             html = (versus.SCENES.get(tpl) or versus.scene_a)(c, PAL, d)
-            self.assertEqual(html.count('class="vn"'), 1)  # what is new
+            self.assertEqual(html.count('class="vl va"'), 1)  # what is new
             self.assertEqual(set(re.findall(r'class="vs-x(\d)', html)), {"1"})  # what is crossed out
             self.assertTrue(all(float(t) <= d for t in re.findall(r"\}, ([\d.]+)\);", html)), tpl)
+            self.assertIn("더한 단계", html)
             self.assertNotIn("NaN", html)
 
     def test_a_row_of_crosses_keeps_its_things(self):
         c = content(old=["유기용매 전처리", "환경오염"], new=["볏짚 분쇄", "당화"])
         c["look"] = {"cut": "fall"}
-        self.assertNotIn("rotation: -14", versus.scene_j(c, PAL, 9.0))
+        self.assertNotIn("rotation: -10", versus.scene_j(c, PAL, 9.0))
         c["versus"] = content()["versus"]
-        self.assertIn("rotation: -14", versus.scene_j(c, PAL, 9.0))
+        self.assertIn("rotation: -10", versus.scene_j(c, PAL, 9.0))
+
+    def test_things_fit_the_step(self):
+        c = content()
+        v = c["versus"]
+        pics = versus._pictures(c, v["new"], v["old"])
+        self.assertEqual((pics["유기용매 전처리"], pics["공융용매 전처리"]), ("flask", "flask"))
+        self.assertEqual(versus._pictures(c, ["PCR 증폭"], ["병원균 분리", "인공접종"])["병원균 분리"], "cell")
 
     def test_line(self):
         self.assertEqual(narration.section_of("compositions/vs-versus.html"), "versus")

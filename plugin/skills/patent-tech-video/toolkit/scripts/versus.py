@@ -1,5 +1,5 @@
-"""The usual way beside this patent's way: the steps of old stand in a row, what the specification says is wrong with them is quoted, the
-steps this patent does without are crossed out, and the ones it keeps come down into its own row. (J, K: where the drawings' scene
+"""The usual way, then this patent's way: the steps of old stand in a row, drained of colour, what the specification says is wrong with
+them is quoted, the steps this patent does without are crossed out, and a light that runs over the frame leaves the patent's own row. (J, K: where the drawings' scene
 was; the signature of A: one scene more.)
 
 versus = {"old": ["…", 2-5], "new": ["…", 2-5], "basis": "…", "title": "", "old_label": "", "new_label": ""}
@@ -7,22 +7,20 @@ A step of old that is not in new (written the same) is one the patent drops; a s
 the specification's own words about the trouble with the usual way (problems() compares them with the gazette; "…" for what was left
 out): a patent whose specification names no such trouble has no such scene.
 """
+import math
 import re
 
-import build as A
 import variety
-from build import E, em_width, fit
+from build import E, em_width, fit, rgba
 from build_def import darken, grad_text, tint
-from icons import ICONS
 
 SID, FILE = "vs", "vs-versus"
 TITLE = "기존 방식과 |무엇이 다른가"
 LABELS = ("기존 방식", "이 기술")
-RED, X0, X1 = "#e5342b", 330, 1810
+RED = "#e5342b"
 MOST = {"basis": 46, "title": 24, "old_label": 7, "new_label": 7}
 STEP_MOST = 9
-KEEP = 2.4  # seconds the finished picture stays
-DULL = ("#8d97a5", "#8d97a5", "#6f7987")
+KEEP = 2.6  # seconds the finished picture stays
 
 
 def _faults(v):
@@ -58,12 +56,12 @@ def told(c):
 
 
 def _times(v):
-    """(first old step, the quoted trouble, first cross, seconds between crosses, first new step, everything there)"""
-    quote = 0.8 + 0.18 * len(v["old"]) + 0.35
-    cross, k = quote + 1.3, len(cut(v))
-    gap = min(0.4, 1.2 / k)
-    new = cross + gap * k + 1.15  # the row of old goes up to its place
-    return 0.8, quote, cross, gap, new, new + 0.28 * len(v["new"]) + 0.6
+    """(the first thing of old, the quoted trouble, the first cross, seconds between crosses, the light sets off, everything there)"""
+    quote = 0.7 + 0.14 * len(v["old"]) + 0.4
+    cross, k = quote + 1.5, len(cut(v))
+    gap = min(0.35, 1.0 / k)
+    light = cross + gap * k + 0.65
+    return 0.7, quote, cross, gap, light, light + SWEEP + 0.6
 
 
 def length(c):
@@ -96,37 +94,23 @@ def spoken(c):
 
 
 # ------------------------------------------------------------------------------------------------- what a step looks like
-def _glyph(name, cx, cy, px, ink, fill):
-    solid, line = ICONS.get(name, ICONS["spark"])
-    return (f'<g transform="translate({cx - px / 2:.1f} {cy - px / 2:.1f}) scale({px / 24:.4f})" stroke="{ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
-            + (f'<path d="{solid}" fill="{fill}" stroke="none" />' if solid else "") + f'<path d="{line}" fill="none" /></g>')
+KINDS = {"flask": "flask", "dna": "tubes", "vaccine": "tubes", "cell": "dishes", "microscope": "dishes", "virus": "dishes", "leaf": "planter", "sprout": "planter", "seed": "sacks", "box": "pallet",
+         "basket": "crate", "recycle": "bales", "bottle": "bottle", "capsule": "pills"}  # else a machine with the step's rig
+WORDS = (("용매|용액|시약|추출|침출", "flask"), ("균|포자|배양|접종|세포", "cell"), ("PCR|DNA|RNA|유전자|프라이머|염기", "dna"), ("측정|분석|평가|판정|판별|검정|검사", "gauge"), ("첨가|투입|배합|혼합", "bowl"))
 
 
-def _paper(name, cx, cy, s, pal, gid, new):
-    """J: a thick paper card on the shelf."""
-    b, h = pal[1], s / 2
-    face, rim, ink, fill = ("#ffffff", tint(b, .35), darken(b, .32), tint(b, .6)) if new else ("#ece7de", "#c9c0b2", "#7d7468", "#d6cec0")
-    return (f'<ellipse cx="{cx:.0f}" cy="{cy + h + 13:.0f}" rx="{h * 1.05:.0f}" ry="9" fill="#3c2814" opacity="0.16" />'
-            f'<rect x="{cx - h:.0f}" y="{cy - h + 9:.0f}" width="{s}" height="{s}" rx="{s * .2:.0f}" fill="{rim}" /><rect x="{cx - h:.0f}" y="{cy - h:.0f}" width="{s}" height="{s}" rx="{s * .2:.0f}" fill="{face}" stroke="{rim}" stroke-width="3" />'
-            + _glyph(name, cx, cy, s * .64, ink, fill))
-
-
-def _block(name, cx, cy, s, pal, gid, new):
-    """K: a cube on a plate."""
-    from build_k import cube
-    from iso import C, Iso
-    u = s * 1.16 / (2 * C * 3.4)
-    iso = Iso(cx, cy - .35 * u, u)
-    p = pal if new else DULL
-    plate = iso.box(0, 0, -.35, 3.4, 3.4, .35, tint(p[1], .45), "#ffffff" if new else "#e8ecf1")
-    return iso.shadow(0, 0, 3.4, 3.4) + plate + cube(iso, .5, .5, 0, 2.4, p, name, name, gid)
-
-
-def _lit(name, cx, cy, s, pal, gid, new):
-    """The signature: a solid sign on a turntable; the usual way's have no light."""
-    from showstage import pedestal, sign
-    p = pal if new else ("#5d6572", "#5d6572", "#474e59")
-    return pedestal(cx, cy + s * .5, s * .62, s * .13, p, gid + "p", 1.0 if new else 0, flat=.26) + sign(name, cx, cy, s * .84, p, gid)
+def _thing(name, cx, foot, wide, pal, gid, subject=""):
+    """The step as a solid thing; (cx, foot) is the front corner of its foot, wide its width in px."""
+    from iso import C, HIGH, RIGS, Iso, prop
+    kind = KINDS.get(name)
+    if kind:
+        u = min(wide * 1.02 / (C * 5.2), wide * 1.4 / (HIGH[kind] + 1.3))
+        return prop(Iso(cx, foot - 2.6 * u, u), kind, 0, 0, 0, gid, pal, subject)
+    u = wide / (C * 5.8)
+    iso, col = Iso(cx - .3 * C * u, foot - 2.9 * u, u), pal[1]
+    return (iso.shadow(0, 0, 3.2, 2.6) + iso.box(0, 0, 0, 3.2, 2.6, 2.3, "#eef3f8")
+            + iso.poly(darken(col, .05), (0, 2.6, 0), (3.2, 2.6, 0), (3.2, 2.6, .6), (0, 2.6, .6)) + iso.poly(darken(col, .22), (3.2, 0, 0), (3.2, 2.6, 0), (3.2, 2.6, .6), (3.2, 0, .6))
+            + iso.mark(name, 1.6, 2.6, 1.45, 1.35, col, darken(col, .5), "left", 8, gid + "m") + iso.rig(RIGS.get(name, "dome"), 0, .1, 2.3, gid + "r", col))
 
 
 def _pictures(c, new, old):
@@ -136,87 +120,99 @@ def _pictures(c, new, old):
     for row in (new, old):
         for n in row:
             if n not in out:
-                ch = _icon_choices(c, steps.get(n) or {"n": n, "d": ""})
+                ch = [i for rule, i in WORDS if re.search(rule, n)] + _icon_choices(c, steps.get(n) or {"n": n, "d": ""})
                 out[n] = next((x for x in ch if x not in [out.get(m) for m in row]), ch[0])
     return out
 
 
+SVG = '<svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position: absolute; inset: 0" data-layout-ignore data-layout-allow-overflow>'
+SWEEP = 1.5  # seconds the light takes from one side to the other
+
+
 def core(c, pal, d, T):
-    """(css, html, js) for a scene of 1920 x 1080. T: tile, ink, sub, acc, line, box (the quote's ground), top."""
+    """(css, html, js) for a scene of 1920 x 1080: the usual way fills the frame, drained of its colour; a light runs over it and leaves
+    this patent's way behind, in full colour. T: foot (y the things stand on), ground (what is under them), ink, tag, red, box, base."""
     v = c["versus"]
     old, new, gone = v["old"], v["new"], cut(v)
-    t_old, t_quote, t_cross, gap, t_new, _ = _times(v)
-    top, so, sn = T["top"], 132, 172
-    yo, yn = top + 80, top + 442
-    pics = _pictures(c, new, old)
-    xs = {k: [X0 + (X1 - X0) * (i + .5) / len(row) for i in range(len(row))] for k, row in (("o", old), ("n", new))}
-    fall = variety.pick(c, "cut") == "fall" and 2 * len(gone) <= len(old)  # a row of crosses alone says nothing
-    art, words, over, js = {"o": "", "n": ""}, {"o": "", "n": ""}, "", []
-    for k, row, y, s, col in (("o", old, yo, so, T["sub"]), ("n", new, yn, sn, T["acc"])):
-        room = (X1 - X0) / len(row)
-        for i in range(len(row) - 1):  # the way from step to step
-            a, b = xs[k][i] + s * .78, xs[k][i + 1] - s * .78
-            art[k] += (f'<path class="vs-w{k}" d="M{a:.0f} {y}H{b:.0f}M{b - 16:.0f} {y - 14}L{b:.0f} {y}L{b - 16:.0f} {y + 14}" fill="none" stroke="{col}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />')
-        fs = min(fit(n, 36 if k == "o" else 42, room - 24) for n in row)
+    t_old, t_quote, t_cross, gap, t_light, _ = _times(v)
+    foot, pics = T["foot"], _pictures(c, new, old)
+    fall = variety.pick(c, "cut") == "fall" and 2 * len(gone) <= len(old)
+    art, words, js = {}, {}, []
+    xs = {}
+    for k, row in (("o", old), ("n", new)):
+        room = 1720 / len(row)
+        wide = min(320, room * T.get("wide", .74))
+        xs[k] = [100 + room * (i + .5) for i in range(len(row))]
+        fs = min(fit(n, 50, room - 30) for n in row)
+        art[k] = T["ground"](xs[k], wide)
+        words[k] = ""
         for i, n in enumerate(row):
-            x = xs[k][i]
-            art[k] += f'<g id="vs-{k}{i}">{T["tile"](pics[n], x, y, s, pal, f"vs{k}{i}", k == "n")}</g>'
-            words[k] += f'<div class="vl vl{k}" id="vs-l{k}{i}" style="left: {x - room / 2:.0f}px; width: {room:.0f}px; top: {y + s / 2 + (24 if k == "o" else 34) + T.get("low", 0):.0f}px; font-size: {fs}px"><span>{E(n)}</span></div>'
+            x, added = xs[k][i], k == "n" and n not in old
+            if i and T["way"]:
+                m = (xs[k][i - 1] + x) / 2
+                art[k] += f'<path d="M{m - 9:.0f} {foot - 66}l18 18l-18 18" fill="none" stroke="{T["way"]}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />'
+            art[k] += f'<g id="vs-{k}{i}">{T["base"](x, wide, f"vb{k}{i}", added)}{_thing(pics[n], x, foot, wide, pal, f"vs{k}{i}")}</g>'
+            words[k] += (f'<div class="vl{" va" if added else ""}" id="vs-l{k}{i}" style="left: {x - room / 2:.0f}px; width: {room:.0f}px; top: {foot + T["low"]}px; font-size: {fs}px"><span>{E(n)}</span></div>')
+    # the usual way: its things come up, the trouble is quoted, a red cross goes over what the patent does without
+    over = ""
+    room = 1720 / len(old)
+    r = min(320, room * T.get("wide", .74)) * .48
+    cy = foot - r * 1.15
     for j, i in enumerate(gone):
-        x, r = xs["o"][i], so * .5
+        x, t = xs["o"][i], t_cross + gap * j
         for q, (dx, dy) in enumerate(((-1, -1), (1, -1))):
-            m = f'M{x + dx * r:.0f} {yo + dy * r:.0f}L{x - dx * r:.0f} {yo - dy * r:.0f}'
-            over += "".join(f'<path class="vs-x{i}{q}" d="{m}" stroke="{ink}" stroke-width="{w}" stroke-linecap="round" fill="none" pathLength="1" stroke-dasharray="1 1.2" stroke-dashoffset="1.1" opacity="0" />' for ink, w in ((T["rim"], 27), (T["red"], 17)))
-        t = t_cross + gap * j
-        for q in (0, 1):  # unseen until it is drawn: the round end of an undrawn line is a dot
-            js += [f'    tl.fromTo(".vs-x{i}{q}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.02 }}, {t + .18 * q:.2f});',
-                   f'    tl.fromTo(".vs-x{i}{q}", {{ strokeDashoffset: 1.1 }}, {{ strokeDashoffset: 0, duration: 0.22, ease: "power2.in" }}, {t + .18 * q:.2f});']
-        js += [f'    tl.to("#vs-lo{i}", {{ opacity: 0.75, duration: 0.25 }}, {t + .3:.2f});',
-               f'    tl.to("#vs-lo{i} span", {{ backgroundSize: "100% 4px", duration: 0.35, ease: "power2.out" }}, {t + .25:.2f});']
-        js.append(f'    tl.to("#vs-o{i}", {{ y: 74, rotation: {14 if j % 2 else -14}, opacity: 0, svgOrigin: "{x:.0f} {yo}", duration: 0.6, ease: "power2.in" }}, {t + .4:.2f});' if fall else
-                  f'    tl.to("#vs-o{i}", {{ opacity: 0.4, scale: 0.92, svgOrigin: "{x:.0f} {yo}", duration: 0.4, ease: "power2.out" }}, {t + .4:.2f});')
-    kept = [n for n in new if n in old]
-    for i, n in enumerate(new):
-        x, t = xs["n"][i], t_new + .15 + .28 * i
-        if n in old:  # it comes down from its place in the row above
-            js += [f'    tl.fromTo("#vs-n{i}", {{ opacity: 0, x: {xs["o"][old.index(n)] - x:.0f}, y: {yo - yn}, scale: {so / sn:.2f}, svgOrigin: "{x:.0f} {yn}" }}, {{ opacity: 1, x: 0, y: 0, scale: 1, duration: 0.8, ease: "power3.inOut" }}, {t - .3:.2f});']
-        else:
-            js += [f'    tl.fromTo("#vs-n{i}", {{ opacity: 0, scale: 0.4, svgOrigin: "{x:.0f} {yn}" }}, {{ opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.7)" }}, {t:.2f});']
-            if kept:
-                words["n"] += f'<div class="vn" id="vs-b{i}" style="left: {x + sn * .5 - 14:.0f}px; top: {yn - sn * .5 - 26:.0f}px" data-layout-allow-overlap>NEW</div>'
-                js.append(f'    tl.fromTo("#vs-b{i}", {{ opacity: 0, scale: 0.3 }}, {{ opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }}, {t + .4:.2f});')
-        js.append(f'    tl.fromTo("#vs-ln{i}", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }}, {t + .3:.2f});')
-    names = [v.get("old_label") or LABELS[0], v.get("new_label") or LABELS[1]]
-    tag = [f'<div class="vt" id="vs-t{i}" style="top: {y - 44}px; background: {g}; font-size: {fit(n, 36, 176)}px">{E(n)}</div>' for i, (n, y, g) in enumerate(zip(names, (yo, yn), (T["dim"], T["tag"])))]
-    qs = fit(v["basis"], 40, 1480)
-    yq = top + 238
-    svg = '<svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position: absolute; inset: 0" data-layout-ignore data-layout-allow-overflow>'
-    low = T["under"]
-    html = (f'<div class="vr" id="vs-old">{svg}{low("o", yo, so)}{art["o"]}{over}</svg>{words["o"]}{tag[0]}'
-            f'<div class="vq" id="vs-q" style="top: {yq}px"><b>명세서</b><span style="font-size: {qs}px">“{E(v["basis"].strip())}”</span></div></div>'
-            f'<div class="vr">{svg}<g id="vs-low">{low("n", yn, sn)}</g>{art["n"]}</svg>{words["n"]}{tag[1]}</div>')
-    css = f"""
-    .vr {{ position: absolute; inset: 0; }}
-    .vl {{ position: absolute; text-align: center; font-weight: 700; letter-spacing: -0.03em; line-height: 1.25; white-space: nowrap; color: {T["sub"]}; }}
-    .vln {{ font-weight: 800; color: {T["ink"]}; }}
-    .vlo span {{ background: linear-gradient({T["red"]}, {T["red"]}) no-repeat 0 54% / 0% 4px; }}
-    .vt {{ position: absolute; left: 110px; width: 200px; height: 88px; border-radius: 20px; color: #ffffff; font-weight: 800; line-height: 88px; text-align: center; white-space: nowrap; }}
-    .vq {{ position: absolute; left: 110px; max-width: 1700px; height: 82px; padding: 0 36px 0 30px; display: flex; align-items: center; gap: 26px; border-radius: 18px; background: {T["box"]}; border-left: 10px solid {T["red"]}; color: {T["ink"]}; white-space: nowrap; }}
-    .vq b {{ flex: none; font-size: 30px; font-weight: 800; color: {T["red"]}; }}
-    .vq span {{ font-weight: 600; letter-spacing: -0.02em; }}
-    .vn {{ position: absolute; padding: 4px 14px; border-radius: 999px; background: {T["tag"]}; color: #ffffff; font-family: Outfit, Pretendard; font-size: 28px; font-weight: 800; }}"""
-    head = [f'    tl.fromTo("#vs-old", {{ y: 165 }}, {{ y: 0, duration: 0.8, ease: "power3.inOut" }}, {t_new - .85:.2f});',  # alone it has the middle of the frame
-            f'    tl.fromTo("#vs-low", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5 }}, {t_new - .3:.2f});',
-            f'    tl.fromTo("#vs-t0", {{ opacity: 0, x: -40 }}, {{ opacity: 1, x: 0, duration: 0.6, ease: "expo.out" }}, {t_old - .15:.2f});',
-            f'    tl.fromTo("#vs-q", {{ opacity: 0, x: -60 }}, {{ opacity: 1, x: 0, duration: 0.7, ease: "expo.out" }}, {t_quote:.2f});',
-            f'    tl.fromTo("#vs-t1", {{ opacity: 0, x: -40 }}, {{ opacity: 1, x: 0, duration: 0.6, ease: "expo.out" }}, {t_new - .2:.2f});',
-            f'    tl.fromTo(".vs-wo", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.3, stagger: 0.18 }}, {t_old + .3:.2f});',
-            f'    tl.fromTo(".vs-wn", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.3, stagger: 0.28 }}, {t_new + .75:.2f});']
+            over += "".join(f'<path class="vs-x{i}{q}" d="M{x + dx * r:.0f} {cy + dy * r:.0f}L{x - dx * r:.0f} {cy - dy * r:.0f}" stroke="{ink}" stroke-width="{w}" stroke-linecap="round" fill="none" pathLength="1" '
+                            f'stroke-dasharray="1 1.2" stroke-dashoffset="1.1" opacity="0" />' for ink, w in ((T["rim"], 38), (T["red"], 24)))
+            js += [f'    tl.fromTo(".vs-x{i}{q}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.02 }}, {t + .16 * q:.2f});',  # unseen until it is drawn: the round end of an undrawn line is a dot
+                   f'    tl.fromTo(".vs-x{i}{q}", {{ strokeDashoffset: 1.1 }}, {{ strokeDashoffset: 0, duration: 0.2, ease: "power2.in" }}, {t + .16 * q:.2f});']
+        js.append(f'    tl.to("#vs-o{i}", {{ y: 90, rotation: {10 if j % 2 else -10}, opacity: 0, svgOrigin: "{x:.0f} {foot}", duration: 0.55, ease: "power2.in" }}, {t + .42:.2f});' if fall else
+                  f'    tl.to("#vs-o{i}", {{ keyframes: {{ rotation: [0, -3, 2.5, -1.5, 0] }}, svgOrigin: "{x:.0f} {foot}", duration: 0.4 }}, {t + .34:.2f});')
+        js.append(f'    tl.to("#vs-lo{i}", {{ opacity: 0.55, duration: 0.3 }}, {t + .3:.2f});')
     for i in range(len(old)):
-        t = t_old + .18 * i
-        head += [f'    tl.fromTo("#vs-o{i}", {{ opacity: 0, y: -60 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "back.out(1.5)" }}, {t:.2f});',
-                 f'    tl.fromTo("#vs-lo{i}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4 }}, {t + .2:.2f});']
-    return css, html, [*head, *js, f"    tl.set({{}}, {{}}, {d});"]
+        t = t_old + .14 * i
+        js += [f'    tl.fromTo("#vs-o{i}", {{ opacity: 0, y: 70 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, {t:.2f});',
+               f'    tl.fromTo("#vs-lo{i} span", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4 }}, {t + .2:.2f});']
+    # the light: what it has passed is this patent's way
+    ease = f'duration: {SWEEP}, ease: "sine.inOut"'
+    js += [f'    tl.fromTo("#vs-new", {{ clipPath: "inset(0% 100% 0% 0%)" }}, {{ clipPath: "inset(0% 0% 0% 0%)", {ease} }}, {t_light:.2f});',
+           f'    tl.fromTo([{", ".join(chr(34) + q + chr(34) for q in ("#vs-old", "#vs-veil", "#vs-top"))}], {{ clipPath: "inset(0% 0% 0% 0%)" }}, {{ clipPath: "inset(0% 0% 0% 100%)", {ease} }}, {t_light:.2f});',
+           f'    tl.fromTo("#vs-ray", {{ x: 0 }}, {{ x: 1920, {ease} }}, {t_light:.2f});',
+           f'    tl.fromTo("#vs-ray", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.15 }}, {t_light - .05:.2f});',
+           f'    tl.to("#vs-ray", {{ opacity: 0, duration: 0.2 }}, {t_light + SWEEP - .1:.2f});',
+           f'    tl.fromTo("#vs-q", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }}, {t_quote:.2f});',
+           f'    tl.fromTo(".vt", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4 }}, 0.5);']
+    for i, n in enumerate(new):
+        x = xs["n"][i]
+        t = t_light + SWEEP * math.acos(1 - 2 * x / 1920) / math.pi  # when the light is over it
+        js.append(f'    tl.fromTo("#vs-n{i}", {{ y: 0, scale: {0.82 if n not in old else 0.94}, svgOrigin: "{x:.0f} {foot}" }}, {{ scale: 1, duration: 0.7, ease: "back.out({2.6 if n not in old else 1.6})" }}, {t:.2f});')
+    names = [v.get("old_label") or LABELS[0], v.get("new_label") or LABELS[1]]
+    more = [n for n in new if n not in old]
+    rows = [("뺀 단계", ", ".join(old[i] for i in gone), "out")] + ([("더한 단계", ", ".join(more), "in")] if more and len(more) < len(new) else [])
+    size = min(fit("".join(a + b for a, b, _ in rows), 38, 1720 - 130 * len(rows)), 38)
+    foot_line = "".join(f'<div class="vr-{k}" style="font-size: {size}px"><b>{a}</b><span>{E(b)}</span></div>' for a, b, k in rows)
+    html = (f'<div class="vw" id="vs-new">{SVG}{art["n"]}</svg>{words["n"]}<div class="vf">{foot_line}</div></div>'
+            f'<div class="vw" id="vs-old">{SVG}{T["old"]}{art["o"]}</svg>{words["o"]}</div><div class="vw" id="vs-veil" data-layout-ignore></div>'
+            f'<div class="vw" id="vs-top">{SVG}{over}</svg><div class="vt" style="background: {T["dim"]}">{E(names[0])}</div>'
+            f'<div class="vq" id="vs-q"><b>명세서가 말하는 문제</b><span style="font-size: {fit(v["basis"], 42, 1240)}px">“{E(v["basis"].strip())}”</span></div></div>'
+            f'<div id="vs-ray" data-layout-ignore></div>')
+    html = html.replace('<div class="vf">', f'<div class="vt" style="background: {T["tag"]}">{E(names[1])}</div><div class="vf">', 1)
+    css = f"""
+    .vw {{ position: absolute; inset: 0; }}
+    #vs-veil {{ bottom: -150px; background: #808080; mix-blend-mode: saturation; }}
+    #vs-new, #vs-old, #vs-top {{ bottom: -150px; }}
+    #vs-ray {{ position: absolute; left: -90px; top: -20px; bottom: -150px; width: 180px; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, {T["ray"]} 44%, #ffffff 50%, {T["ray"]} 56%, rgba(255,255,255,0) 100%); }}
+    .vl {{ position: absolute; text-align: center; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; white-space: nowrap; color: {T["ink"]}; }}
+    .va {{ color: {T["new"]}; }}
+    .vt {{ position: absolute; {T["tagat"]} height: 68px; padding: 0 34px; border-radius: 34px; color: #ffffff; font-size: 38px; font-weight: 800; line-height: 68px; white-space: nowrap; }}
+    .vq, .vf {{ position: absolute; left: 100px; right: 100px; top: {foot + T["low"] + 92}px; height: 80px; display: flex; align-items: center; justify-content: center; gap: 28px; white-space: nowrap; color: {T["ink"]}; }}
+    .vq b {{ flex: none; padding: 6px 20px; border-radius: 10px; background: {T["red"]}; color: #ffffff; font-size: 30px; font-weight: 800; }}
+    .vq span {{ font-weight: 700; letter-spacing: -0.02em; }}
+    .vf {{ gap: 60px; }}
+    .vf div {{ display: flex; align-items: center; gap: 18px; font-weight: 700; }}
+    .vf b {{ padding: 6px 20px; border-radius: 10px; font-size: 30px; font-weight: 800; color: #ffffff; background: {T["tag"]}; }}
+    .vf .vr-out b {{ background: {T["dim"]}; }}
+    .vf .vr-out span {{ opacity: 0.8; text-decoration: line-through; text-decoration-color: {T["red"]}; text-decoration-thickness: 4px; }}"""
+    return css, html, [*js, f"    tl.set({{}}, {{}}, {d});"]
 
 
 # --------------------------------------------------------------------------------------------------- the templates' looks
@@ -225,44 +221,57 @@ def _title(c):
 
 
 def scene_j(c, pal, d):
+    """J: on a long bench in the patent's own world."""
     import build_j as J
     import illust
     W, _, _ = illust.cast(c)
     wsvg, amb = illust.world(W, SID, illust.seed(c))
+    foot = 742
 
-    def shelf(row, y, s):
-        col, low = ("#b9ad9b", "#978b7a") if row == "o" else ("#c8935f", "#a06f42")
-        y += s / 2 + 9
-        return f'<rect x="{X0 - 6}" y="{y}" width="{X1 - X0 + 12}" height="16" rx="6" fill="{col}" /><rect x="{X0 - 6}" y="{y + 11}" width="{X1 - X0 + 12}" height="8" rx="4" fill="{low}" />'
-    T = {"tile": _paper, "ink": J.INK, "sub": "#6b6055", "acc": J.acc(pal), "red": RED, "rim": "#ffffff", "box": "rgba(255, 253, 248, 0.96)", "dim": "#7d7468", "tag": J.acc(pal), "top": 286, "under": shelf}
+    def bench(xs, wide):
+        return (f'<rect x="-20" y="{foot - 100}" width="1960" height="122" fill="#d9ab7c" /><rect x="-20" y="{foot + 22}" width="1960" height="30" fill="#a8744c" /><rect x="-20" y="{foot + 52}" width="1960" height="{1230 - foot - 52}" fill="#f7efe2" />'
+                f'<rect x="-20" y="{foot + 52}" width="1960" height="14" fill="#3c2814" opacity="0.12" />')
+    T = {"foot": foot, "low": 82, "ground": bench, "old": "", "base": lambda *_: "", "ink": J.INK, "new": J.acc(pal), "way": "#8a5a36", "red": RED, "rim": "#ffffff", "dim": "#76706a", "tag": J.acc(pal),
+         "ray": "rgba(255, 246, 214, 0.85)", "tagat": "left: 100px; top: 146px;"}
     css, html, js = core(c, pal, d, T)
-    css += """
-    #vs-back { position: absolute; left: 74px; top: 270px; width: 1772px; height: 660px; border-radius: 34px; opacity: 0.93; }"""
-    body = J.stage(SID, wsvg) + J.haze(0.3) + '<div class="cd" id="vs-back" data-layout-ignore></div>' + J.title(SID, "WHAT CHANGED", grad_text(_title(c), "ac"), 60) + html
-    return J.jscene(SID, pal, css, body, [J.cam(SID, d, 1.0, 1.03)] + amb(0, d) + [J.up("#vs-tc", 0.2, 0, 0.9, 30), J.up("#vs-back", 0.35, 0, 0.8, 40)] + js, c=c)
+    body = J.stage(SID, wsvg) + J.haze(0.5) + html + J.title(SID, "WHAT CHANGED", grad_text(_title(c), "ac"), 60)
+    return J.jscene(SID, pal, css, body, amb(0, d) + [J.up("#vs-tc", 0.2, 0, 0.9, 30)] + js, c=c)
 
 
 def scene_k(c, pal, d):
+    """K: on plates along a white road."""
     import build_k as K
+    from iso import C, Iso
+    foot = 752
 
-    def lane(row, y, s):
-        return f'<path d="M{X0 - 10} {y + s / 2 - 16}H{X1 + 10}l-60 46H{X0 - 70}z" fill="{"#aeb8c5" if row == "o" else tint(pal[1], .5)}" opacity="0.6" />'
-    T = {"tile": _block, "ink": K.INK, "sub": K.MUTED, "acc": K.acc(pal), "red": RED, "rim": "#ffffff", "box": "#ffffff", "dim": "#76839a", "tag": K.acc(pal), "top": 282, "under": lane}
+    def road(xs, wide):
+        return f'<path d="M-40 {foot - 118}H1960V{foot - 14}H-40z" fill="#ffffff" opacity="0.7" /><path d="M-40 {foot - 14}H1960v14H-40z" fill="{tint(pal[1], .5)}" />'
+
+    def plate(x, wide, gid, added):
+        u = wide / (C * 5.8)
+        iso = Iso(x - .3 * C * u, foot - 2.9 * u, u)
+        return iso.box(-.35, -.4, -.35, 3.9, 3.4, .35, pal[1] if added else tint(pal[1], .5), tint(pal[1], .55) if added else "#ffffff")
+    T = {"foot": foot, "low": 62, "ground": road, "old": "", "base": plate, "ink": K.INK, "new": K.acc(pal), "way": "", "wide": .8, "red": RED, "rim": "#ffffff", "dim": "#76839a", "tag": K.acc(pal),
+         "ray": "rgba(255, 255, 255, 0.85)", "tagat": "right: 110px; top: 132px;"}
     css, html, js = core(c, pal, d, T)
-    css += f"""
-    .vq {{ box-shadow: {K.edge(tint(pal[1], 0.5), 6)}, 20px 26px 46px rgba(20, 40, 70, 0.12); }}"""
-    body = K.ground(SID, pal, c) + K.title(SID, "무엇이 달라졌나", grad_text(_title(c), "ac")) + html
+    body = K.ground(SID, pal, c) + html + K.title(SID, "무엇이 달라졌나", grad_text(_title(c), "ac"))
     return K.kscene(SID, pal, css, body, [K.drift(SID, d)] + K.heads(SID) + js, c=c)
 
 
 def scene_a(c, pal, d):
+    """The signature: on turntables, unlit in the usual way."""
     from build_def import FONT
     from build_sig import heading, sc
-    acc = tint(pal[1], .25)
-    T = {"tile": _lit, "ink": "#ffffff", "sub": "#b4bccb", "acc": acc, "red": "#ff5a52", "rim": "rgba(10, 12, 18, 0.85)", "box": "rgba(20, 24, 34, 0.86)", "dim": "#4c5564", "tag": darken(pal[1], .25), "top": 270, "low": 12, "under": lambda *_: ""}
+    from showstage import pedestal
+    foot = 736
+    T = {"foot": foot, "low": 74, "ground": lambda *_: "", "old": '<rect x="-60" y="-40" width="2040" height="1300" fill="#05070c" opacity="0.5" />',
+         "base": lambda x, wide, gid, added: pedestal(x, foot - wide * .24, wide * .62, 26, pal, gid, 1.5 if added else .8, flat=.5),
+         "ink": "#ffffff", "new": tint(pal[1], .45), "way": tint(pal[1], .4), "red": "#ff4a42", "rim": "rgba(8, 10, 16, 0.8)", "dim": "#59616f", "tag": darken(pal[1], .2),
+         "ray": rgba(tint(pal[1], .5), .7), "tagat": "right: 140px; top: 150px;"}
     css, html, js = core(c, pal, d, T)
     css = FONT + "\n" + css + f"""
-    #vs-glow {{ left: 500px; top: 240px; background: radial-gradient(circle, {A.rgba(pal[1], 0.26)} 0%, rgba(0, 0, 0, 0) 66%); }}"""
+    #vs-glow {{ left: 500px; top: 240px; background: radial-gradient(circle, {rgba(pal[1], 0.26)} 0%, rgba(0, 0, 0, 0) 66%); }}
+    #vs-eyebrow, #vs-title {{ z-index: 2; }}"""
     return sc(SID, pal, css, heading(SID, "WHAT CHANGED", _title(c)) + "\n      " + html, js, d)
 
 
