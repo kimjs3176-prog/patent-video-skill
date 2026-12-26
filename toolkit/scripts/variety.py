@@ -14,7 +14,7 @@ AXES = {
     "flow": ("figures-last", "figures-first", "points-first"),  # where the drawings stand among results and strengths
     "underline": ("line", "marker", "none"),  # the key words of a title: a line drawn under them, a highlighter over them, plain
     "pen": ("marker", "line"),  # how the claim's phrases are marked (quote)
-    "cut": ("stay", "fall"),  # a step this patent does without (versus): crossed out where it stands, or it falls out of the row
+    "cut": ("stay", "fall"),  # a step this patent does without (versus): it fades to a ghost where it stands, or sinks out of the row
     # K isometric
     "k-ground": ("rhombs", "dots", "stripes", "plus"),
     "k-base": ("slab", "round", "step", "tiles"),

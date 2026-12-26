@@ -83,15 +83,16 @@ class VersusTest(unittest.TestCase):
             self.assertEqual(html.count('class="vl va"'), 1)  # what is new
             self.assertEqual(set(re.findall(r'class="vs-x(\d)', html)), {"1"})  # what is crossed out
             self.assertTrue(all(float(t) <= d for t in re.findall(r"\}, ([\d.]+)\);", html)), tpl)
-            self.assertIn("더한 단계", html)
+            self.assertIn("<b>개선</b>", html)
+            self.assertNotIn("line-through", html)  # the usual way is not wrong
             self.assertNotIn("NaN", html)
 
-    def test_a_row_of_crosses_keeps_its_things(self):
+    def test_a_row_of_gaps_keeps_its_things(self):
         c = content(old=["유기용매 전처리", "환경오염"], new=["볏짚 분쇄", "당화"])
         c["look"] = {"cut": "fall"}
-        self.assertNotIn("rotation: -10", versus.scene_j(c, PAL, 9.0))
+        self.assertNotIn("y: 70, opacity: 0,", versus.scene_j(c, PAL, 9.0))
         c["versus"] = content()["versus"]
-        self.assertIn("rotation: -10", versus.scene_j(c, PAL, 9.0))
+        self.assertIn("y: 70, opacity: 0,", versus.scene_j(c, PAL, 9.0))
 
     def test_things_fit_the_step(self):
         c = content()
@@ -102,7 +103,7 @@ class VersusTest(unittest.TestCase):
 
     def test_line(self):
         self.assertEqual(narration.section_of("compositions/vs-versus.html"), "versus")
-        self.assertEqual(versus.spoken(content()), "유기용매 전처리 대신 공융용매 전처리로 바꿨습니다.")
+        self.assertEqual(versus.spoken(content()), "기존의 유기용매 전처리 단계를 공융용매 전처리로 개선했습니다.")
         self.assertEqual(versus.spoken(content(new=["볏짚 분쇄", "당화"])), "기존 방식의 유기용매 전처리 단계가 빠집니다.")
 
 
