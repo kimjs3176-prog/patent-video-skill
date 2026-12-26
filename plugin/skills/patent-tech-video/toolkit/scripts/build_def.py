@@ -753,6 +753,9 @@ TEMPLATES = {
 TEMPLATES["E"] = TEMPLATES["D"][:5] + (NAVY["#08190f"],)
 
 
+import versus  # noqa: E402  (it draws with this file's colours, so it comes after them)
+
+
 def plan_for(tpl, c):
     """TEMPLATES[tpl] for this content: what stands in the place of its drawings' scene (a claim to quote, a moving picture of the key
     condition, the drawings as a blueprint) and, in J and K, the order of the middle scenes (variety)."""
@@ -761,6 +764,9 @@ def plan_for(tpl, c):
         qid, make = optscenes.QUOTES[tpl]
         total, slots = optscenes.slots_quote(c, total, slots, qid)
         scenes = {**scenes, f"{qid}-quote": make}
+    elif tpl in versus.SCENES and versus.on(c):  # the usual way beside this one
+        total, slots = versus.swap(c, total, slots)
+        scenes = {**scenes, versus.FILE: versus.SCENES[tpl]}
     elif explain.on(c):  # a moving picture of the key condition, likewise
         total, slots = explain.swap(c, total, slots)
         scenes = {**scenes, explain.FILE: lambda c, pal, d: explain.scene(tpl, c, pal, d)}

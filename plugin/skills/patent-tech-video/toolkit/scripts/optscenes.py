@@ -513,8 +513,20 @@ _STRONG = ("모든", "항상", "반드시", "유일", "최초", "최고", "완�
 
 def _bare(s):
     """Letters only: spaces, reference numerals and the gazette's page heads left out, so a line break does not matter."""
-    s = re.sub(r"등록특허\s*10-\d{7}|공개특허\s*10-\d{4}-\d{7}|-\s*\d+\s*-", "", s)
+    s = re.sub(r"등록특허\s*10-\d{7}|공개특허\s*10-\d{4}-\d{7}|-\s*\d+\s*-|=====PAGE=====|\[\d{4}\]", "", s)
     return re.sub(r"\s", "", _NUMERAL.sub("", s))
+
+
+def astray(text, bare):
+    """The first stretch of text (between its ellipses) that is not in bare, the gazette's own words, in that order; else None."""
+    at = 0
+    for seg in re.split(r"…|\.\.\.", text):
+        b = _bare(seg)
+        i = bare.find(b, at)
+        if i < 0:
+            return seg.strip()
+        at = i + len(b)
+    return None
 
 
 def claim_text(appno, no, root=None):
@@ -582,16 +594,8 @@ def problems(c, template=None, root=None):
     if not src:
         warn.append("quote: 모아 둔 공보가 없어 청구항 원문과 대조하지 못함(kipris.py로 먼저 수집)")
         return errs, warn
-    bare, at = _bare(src), 0
-    for seg in re.split(r"…|\.\.\.", text):  # each stretch between the ellipses, in the claim's own order
-        b = _bare(seg)
-        if not b:
-            continue
-        i = bare.find(b, at)
-        if i < 0:
-            errs.append(f"quote.text가 {where}과 다름: \"{seg.strip()[:50]}\" → 원문을 한 글자도 바꾸지 말고, 뺀 곳은 '…'")
-            break
-        at = i + len(b)
+    if bad := astray(text, _bare(src)):
+        errs.append(f"quote.text가 {where}과 다름: \"{bad[:50]}\" → 원문을 한 글자도 바꾸지 말고, 뺀 곳은 '…'")
     digits = set(re.findall(r"\d+(?:\.\d+)?", text if not exact else src))
     for i, m in enumerate(ms):
         for k in ("n", "s"):

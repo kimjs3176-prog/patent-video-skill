@@ -14,6 +14,7 @@ AXES = {
     "flow": ("figures-last", "figures-first", "points-first"),  # where the drawings stand among results and strengths
     "underline": ("line", "marker", "none"),  # the key words of a title: a line drawn under them, a highlighter over them, plain
     "pen": ("marker", "line"),  # how the claim's phrases are marked (quote)
+    "cut": ("stay", "fall"),  # a step this patent does without (versus): crossed out where it stands, or it falls out of the row
     # K isometric
     "k-ground": ("rhombs", "dots", "stripes", "plus"),
     "k-base": ("slab", "round", "step", "tiles"),
@@ -95,10 +96,10 @@ def problems(c):
 
 
 def reorder(slots, how):
-    """The slots with the drawings' scene (…-figures, -quote or -explain) and the strengths (…-points) moved; every scene keeps its length
+    """The slots with the drawings' scene (…-figures, -quote, -versus or -explain) and the strengths (…-points) moved; every scene keeps its length
     and the overlap with the one before it."""
     at = {f.split("-")[-1]: i for i, (_, f, _, _) in enumerate(slots)}
-    fig = next((at[k] for k in ("figures", "quote", "explain") if k in at), None)
+    fig = next((at[k] for k in ("figures", "quote", "versus", "explain") if k in at), None)
     if how == "figures-last" or fig is None or "proof" not in at:
         return slots
     order = list(range(len(slots)))

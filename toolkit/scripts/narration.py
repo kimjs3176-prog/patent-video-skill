@@ -41,6 +41,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import explain  # noqa: E402
+import versus  # noqa: E402
 import optscenes  # noqa: E402
 from build import AUDIO_MARK, ROOT, contact, contact_label  # noqa: E402
 from visuals import pick_figures  # noqa: E402
@@ -55,7 +56,7 @@ ST_FALLBACK = {"F": EDGE_VOICE, "M": "ko-KR-InJoonNeural"}  # edge-tts voice of 
 GOOGLE_VOICE = "ko-KR-Chirp3-HD-Aoede"  # natural narrator voice (female, calm) when a Google key is available
 GOOGLE_TTS = "https://texttospeech.googleapis.com/v1/text:synthesize"
 SILENT = {"outro"}  # the ending is never voiced
-ORDER = ["hook", "overview", "process", "proof", "figures", "scene", "quote", "features", "apps", "outro"]
+ORDER = ["hook", "overview", "process", "proof", "figures", "scene", "quote", "versus", "features", "apps", "outro"]
 KEYS = {
     "hook": ("teaser", "cover", "hook", "hero", "open", "front"),
     "overview": ("reveal", "summary", "headline", "split", "brief", "name", "title"),
@@ -64,6 +65,7 @@ KEYS = {
     "figures": ("figures",),
     "scene": ("explain",),  # explain: the key condition as a moving picture
     "quote": ("quote",),  # optscenes: the claim's own sentence, highlighted
+    "versus": ("versus",),  # versus: the usual way beside this one
     "features": ("features", "tiles", "effects", "points", "grid", "cards", "facts"),
     "apps": ("apps", "uses", "outlook", "network", "index"),
     "outro": ("outro", "end", "colophon"),
@@ -865,6 +867,7 @@ def auto_script(c):
         "process": _flow([_clean(s["n"]) for s in steps]),
         "proof": proof,
         **({"quote": quote_line(c)} if optscenes.quote_on(c) else {}),
+        **({"versus": versus.spoken(c)} if versus.on(c) else {}),
         **({"scene": explain.spoken(c)} if explain.on(c) else {}),
         "figures": "명세서 도면으로 구조를 살펴봅니다." if pr.get("kind") == "anatomy" else "명세서에 실린 도면입니다.",
         "features": (f'{feats[0]}, 그리고 {josa(feats[1], "이가")} 이 기술의 강점입니다.' if len(feats) > 1
@@ -1005,6 +1008,9 @@ def auto_sig_script(c):
     if optscenes.quote_on(c):
         said = (c.get("narration") or {}).get("quote")
         out["quote"] = said if has_words(said) else quote_line(c)
+    if versus.on(c) and not versus.told(c):
+        said = (c.get("narration") or {}).get("versus")
+        out["versus"] = said if has_words(said) else versus.spoken(c)
     if explain.on(c):
         said = (c.get("narration") or {}).get("scene")
         out["explain"] = said if has_words(said) else auto_script(c)["scene"]
@@ -1363,7 +1369,7 @@ def assign(slots, script, merged=None):
         if sec in have:
             texts[sec] = (texts.get(sec, "") + " " + line).strip()
             continue
-        if sec in ("figures", "scene", "quote"):
+        if sec in ("figures", "scene", "quote", "versus"):
             continue
         prev = next((p for p in reversed(ORDER[:ORDER.index(sec)]) if p in have), None)
         nxt = next((p for p in ORDER[ORDER.index(sec) + 1:] if p in have), None)
