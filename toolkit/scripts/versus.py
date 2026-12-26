@@ -198,6 +198,7 @@ def core(c, pal, d, T):
     html = html.replace('<div class="vf">', f'<div class="vt" style="background: {T["tag"]}">{E(names[1])}</div><div class="vf">', 1)
     css = f"""
     .vw {{ position: absolute; inset: 0; }}
+    .vw svg {{ overflow: visible; }}
     #vs-veil {{ bottom: -150px; background: #808080; mix-blend-mode: saturation; }}
     #vs-new, #vs-old, #vs-top {{ bottom: -150px; }}
     #vs-ray {{ position: absolute; left: -90px; top: -20px; bottom: -150px; width: 180px; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, {T["ray"]} 44%, #ffffff 50%, {T["ray"]} 56%, rgba(255,255,255,0) 100%); }}
