@@ -12,7 +12,7 @@ import struct
 from html import escape
 
 import figtext
-from build import AUDIO_MARK, ROOT, rgba
+from build import AUDIO_MARK, ROOT, E, em_width, fit, rgba
 
 STEP_ICONS = [
     (("자외선", "UV"), "sun"),
@@ -162,8 +162,10 @@ def cover_file(c):
     return best["file"]
 
 
-def cover_figure(c, size, radius="50%", pad=0.78):
+def cover_figure(c, size, radius="50%", pad=None):
     """The specification's front-page drawing on a white plate (the patent's own picture for a cover), or None."""
+    if pad is None:  # a circle holds a rectangle of up to 1/sqrt(2) = 0.707 of its width: at 0.78 the corners of a drawing were cut
+        pad = 0.68 if radius == "50%" else 0.78
     fn = cover_file(c)
     if not fn:
         return None
@@ -270,6 +272,21 @@ def delta_text(it):
         return ""
     th, tb = str(hi.get("t", "")).strip(), str(base.get("t", "")).strip()
     return "동일" if th and th == tb else ""
+
+
+def delta_label(it, gap, max_px, width, bg, fg="#ffffff", px=32, shrink=True):
+    """(size, html) of a proof item's label with the change the content states beside it, on one line of width px. The badge is
+    left out where the chart already says it (bar_gap's tag in gap): it speaks for a result without bars, for bars too close
+    or too short to write on, and for '동일' (grey). shrink=False: a label without a badge keeps max_px (it may wrap, as before)."""
+    label, dl = str(it.get("l") or ""), delta_text(it)
+    if not dl or f">{escape(dl)}</span>" in gap:
+        return (fit(label, max_px, width) if shrink else max_px), E(label)
+    if dl == "동일":  # nothing changed: a quiet grey, not the accent
+        bg, fg = "rgba(128, 128, 128, 0.24)", "inherit"
+    room = width - (em_width(dl) * px + 62)  # the badge: its words, 20 px of padding each side, 18 px before it, a little air
+    return fit(label, max_px, room), (
+        f'{E(label)}<span class="dlt" style="display: inline-block; margin-left: 18px; padding: 0 20px; border-radius: 26px; background: {bg}; '
+        f'color: {fg}; font-size: {px}px; line-height: 1.6; font-weight: 800; letter-spacing: 0; white-space: nowrap; vertical-align: middle">{E(dl)}</span>')
 
 
 def bar_max(it, bars):

@@ -20,7 +20,7 @@ import optscenes  # noqa: E402
 from build import beat_mark, step_mark, line_count, reading_starts, clear_scenes, contact, contact_label, disclaimer, even_wrap, holder_line, E, E_br, PALETTES, ROOT, fit, fit_lines, rgba, wrap_fit  # noqa: E402
 from figtext import fig_cap  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import key_facts, lone_tall, _dims, draw, tile_art, proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, in_order, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
+from visuals import key_facts, lone_tall, _dims, draw, tile_art, proof_icon, ITEM_CSS, temp_range, chip_icons, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_label, nobr, fit_bars, fig_markers, bar_at, cover_figure, temp_profile, add_transitions, copy_figures, fig_boxes, in_order, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
 
 FONT = """    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
@@ -202,7 +202,7 @@ def d1(c, pal, d):
     .gname {{ color: {a1}; font-family: Outfit, Pretendard; font-weight: 800; letter-spacing: 0.02em; }}"""
     js = "\n".join(['    tl.fromTo("#d1-art", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1.2, ease: "expo.out" }, 0);', '    tl.fromTo("#d1-art .ic", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 2.2, ease: "power2.inOut", stagger: 0.12 }, 0.2);',
                     '    tl.fromTo("#d1-art", { scale: 1.08 }, { scale: 1, duration: 6.5, ease: "none" }, 0);',
-                    up("#d1-e", 0.3), '    tl.fromTo("#d1-t", { opacity: 0.35, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)", duration: 1.2, ease: "expo.out" }, 0.1);', up("#d1-b", 1.6), up("#d1-chips .chip", 2.2, 0.15)])
+                    up("#d1-e", 0.3), '    tl.fromTo("#d1-t", { opacity: 0.35, y: 20 }, { opacity: 1, y: 0, duration: 1.2, ease: "expo.out" }, 0.1);', up("#d1-b", 1.6), up("#d1-chips .chip", 2.2, 0.15)])
     return scene("d1", 1920, 1080, css, body, js, "dark", enter=False)
 
 
@@ -342,6 +342,7 @@ def d4(c, pal, d):
         big = it["big"]
         bars = fit_bars(it.get("bars"), 4)
         keep = same_chart(items, i)
+        gap = ""
         if bars:
             mx = bar_max(it, bars)
             shares = [max(0.01, min(1, br["v"] / mx)) for br in bars]
@@ -358,12 +359,13 @@ def d4(c, pal, d):
             was = shares
         else:
             right = f'<div class="card" style="position: absolute; left: 1080px; top: 250px; width: 600px; height: 560px; display: flex; align-items: center; justify-content: center">{icon(proof_icon(items, i), 320, "url(#d4-lg)", 3)}</div>'
+        ls, lab = delta_label(it, gap, 64, 760, darken(a2, 0.3), shrink=False)
         blocks += f"""
       <div class="blk" id="d4-k{i}">
         <div class="lt" id="d4-l{i}" style="position: absolute; left: 160px; top: 310px; width: 760px">
           <div class="eye">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
           <div class="bigstat gr" style="margin-top: 18px; font-size: {fit(big + it.get("u", ""), 150, 700)}px"><span id="d4-n{i}">{E(big)}</span><span style="font-size: 0.4em; letter-spacing: 0; margin-left: {0.2 if it.get("u") else 0}em">{E(it.get("u", ""))}</span></div>
-          <div class="h" style="margin-top: 26px; font-size: 64px">{E(it["l"])}</div>
+          <div class="h" style="margin-top: 26px; font-size: {ls}px">{lab}</div>
           <div class="sub" style="margin-top: 22px">{E_br(it.get("s", ""))}</div>
         </div><div class="rt" id="d4-r{i}">{right}</div></div>"""
         js += item_swap("d4", i, T, keep)
@@ -616,6 +618,7 @@ def f4(c, pal, d):
         until = T[i + 1] if i + 1 < k else d - 0.5
         bars = fit_bars(it.get("bars"), 4)
         keep = same_chart(items, i)
+        gap = ""
         rows = ""
         if bars:
             mx = bar_max(it, bars)
@@ -629,7 +632,8 @@ def f4(c, pal, d):
             was = shares
         else:
             rows = f'<div style="position: absolute; left: 310px; top: {y0}px; width: 280px; height: 280px; border-radius: 50%; background: {rgba(b, 0.12)}; display: flex; align-items: center; justify-content: center">{icon(proof_icon(items, i), 170, acc, 5)}</div>'
-        blocks += (f'<div class="fi"><div class="lt" id="f4-l{i}"><div class="t" data-layout-allow-overflow style="top: -190px; left: -10px; right: -10px; color: #fff; font-size: {fit(it["l"], 96, 920)}px">{E(it["l"])}</div>'
+        ls, lab = delta_label(it, gap, 96, 920, "#ffffff", acc, px=40)
+        blocks += (f'<div class="fi"><div class="lt" id="f4-l{i}"><div class="t" data-layout-allow-overflow style="top: -190px; left: -10px; right: -10px; color: #fff; font-size: {ls}px">{lab}</div>'
                    f'<div class="bg" style="font-size: {fit(it["big"] + it.get("u", ""), 200, 700)}px"><span id="f4-n{i}">{E(it["big"])}</span><small>{E(it.get("u", ""))}</small></div>'
                    f'<div class="sb" style="font-size: {fit_lines(it.get("s"), 42, 770)}px">{E_br(it.get("s", ""))}</div></div><div class="rt" id="f4-r{i}">{rows}</div></div>')
         js += item_swap("f4", i, T, keep, quick=k > 1)

@@ -16,7 +16,7 @@ from build import beat_mark, reading_starts, clear_scenes, contact, contact_labe
 from figtext import caption  # noqa: E402
 from icons import icon  # noqa: E402
 from build import count_js as build_count  # noqa: E402
-from visuals import proof_icon, tile_icons, ITEM_CSS, spotlight, call_ring, bar_gap, bar_max, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, in_order, pick_figures, process_icon, process_icons  # noqa: E402
+from visuals import proof_icon, tile_icons, ITEM_CSS, spotlight, call_ring, bar_gap, bar_max, delta_label, nobr, fit_bars, fig_markers, bar_at, add_transitions, clean_steps, copy_figures, in_order, pick_figures, process_icon, process_icons  # noqa: E402
 
 W, H = 1080, 1920
 DARK, PAPER = "#0d0d12", "#f3efe6"
@@ -70,8 +70,8 @@ def words(text, cls="w"):
 
 
 def slam(sel, t, stagger=0.09):
-    return (f'    tl.fromTo("{sel}", {{ opacity: 0, scale: 1.45, filter: "blur(10px)" }}, '
-            f'{{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.32, ease: "expo.out", stagger: {stagger} }}, {t:.2f});')
+    return (f'    tl.fromTo("{sel}", {{ opacity: 0, scale: 1.45 }}, '
+            f'{{ opacity: 1, scale: 1, duration: 0.32, ease: "expo.out", stagger: {stagger} }}, {t:.2f});')
 
 
 def _later(i):
@@ -251,6 +251,7 @@ def c4(c, pal, d):
         fg = ink(bg)
         big = it["big"] + it.get("u", "")
         bars = fit_bars(it.get("bars"), 3)
+        gap = ""
         rows = f'<div class="pop">{icon(proof_icon(items, i), 600, fg, 4.5)}</div>'
         if bars:
             rows = ""
@@ -266,12 +267,13 @@ def c4(c, pal, d):
                 rows += (f'<div class="band" style="top: {j * rh}px"><span style="font-size: {fit(br["l"], 46, 660)}px">{E(br["l"])}</span><em>{E(br.get("t", ""))}</em>'
                          f'<div class="trk" style="background: {track}"><div class="fill" id="c4-f{i}-{j}" style="background: {band_bg}"></div>{gap if j == gj else ""}</div></div>')
                 js.append(f'    tl.fromTo("#c4-f{i}-{j}", {{ scaleX: 0 }}, {{ scaleX: {shares[j]:.4f}, duration: 0.6, ease: "expo.out" }}, {bar_at(T[i] + 0.5, j, bars):.2f});')
+        ls, lab = delta_label(it, gap, 88, 936, fg, bg, px=40)
         num = re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", it["big"].replace(",", ""))
         divs.append(f"""
       <div class="beat" id="c4-b{i}" style="{_later(i)}background: {bg}; color: {fg}">
         <div class="k pop" style="top: 250px; font-size: 40px; font-weight: 800; letter-spacing: 0.16em">{E(pr.get("eyebrow", "PERFORMANCE"))}</div>
         <div class="k pop" style="top: 330px; font-family: Outfit, NotoKR; font-weight: 800; font-size: {fit(big, 330, 940)}px; line-height: 1; white-space: nowrap"><span id="c4-n{i}">{E(it["big"])}</span><span style="font-size: 0.4em">{E(it.get("u", ""))}</span></div>
-        <div class="k pop" style="top: 710px; font-size: {fit(it["l"], 88, 936)}px">{E(it["l"])}</div>
+        <div class="k pop" style="top: 710px; font-size: {ls}px">{lab}</div>
         <div class="k pop" style="top: 836px; font-size: {fit_lines(it.get("s"), 48, 926)}px; font-weight: 700; line-height: 1.4">{E_br(it.get("s", ""))}</div>
         <div style="position: absolute; left: 72px; right: 72px; top: 1050px; height: 620px">{rows}</div>
       </div>""")

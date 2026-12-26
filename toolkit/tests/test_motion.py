@@ -14,6 +14,7 @@ import build_c  # noqa: E402
 import build_def  # noqa: E402
 import build_ghi  # noqa: E402
 import build_j  # noqa: E402
+import build_k  # noqa: E402
 import captions  # noqa: E402
 import icons  # noqa: E402
 import illust  # noqa: E402
@@ -62,6 +63,56 @@ class BarGap(unittest.TestCase):
         self.assertIsNone(self.gap(A, [0.87, 0.85])[0])
         self.assertIsNone(self.gap(A, [0.87, 0.54], 1, 1.5)[0])
         self.assertIsNone(v.bar_gap("g", A, [A["bars"][1]], [0.5], 1, 4, "#112233")[0])
+
+
+class DeltaLabel(unittest.TestCase):
+    """The stated change is seen once in every template: on the bars where it fits, else as a badge beside the label."""
+    def scenes(self, items):
+        with open(EXAMPLE, encoding="utf-8") as f:
+            c = json.load(f)
+        c["proof"] = {"items": items}
+        pal = build.PALETTES["amber"]
+        return {"A": build.s4_stats(c, pal), "B": build_b.b4(c, pal, 12), "C": build_c.c4(c, pal, 12), "D": build_def.d4(c, pal, 13),
+                "F": build_def.f4(c, pal, 12), "G": build_ghi.g4(c, pal, 13), "H": build_ghi.h3(c, pal, 13), "I": build_ghi.i3(c, pal, 13),
+                "J": build_j.j4(c, pal, 12), "K": build_k.k4(c, pal, 12)}
+
+    def test_said_once(self):
+        far = [{"l": "대조군", "v": 100, "t": "100"}, {"l": "본 특허", "v": 20, "t": "20", "hi": True}]
+        near = [{"l": "대조군", "v": 100, "t": "100"}, {"l": "본 특허", "v": 97, "t": "97", "hi": True}]
+        for bars in (far, near, None):
+            it = {"l": "점도", "big": "20", "u": "%", "delta": "80% 감소"}
+            for name, html in self.scenes([dict(it, bars=bars) if bars else it]).items():
+                self.assertEqual(html.count(">80% 감소</"), 1, (name, bars))
+
+    def test_no_badge_when_nothing_is_stated(self):
+        for name, html in self.scenes([{"l": "점도", "big": "20", "u": "%"}]).items():
+            self.assertNotIn('class="dlt"', html, name)
+
+    def test_long_label_leaves_room(self):
+        size, html = v.delta_label({"l": "저장 후 최종 점도 유지율", "delta": "50.5% 감소"}, "", 64, 760, "#123")
+        self.assertLessEqual(build.em_width("저장 후 최종 점도 유지율") * size + build.em_width("50.5% 감소") * 32 + 58, 760)
+        self.assertGreaterEqual(size, 28)
+        self.assertIn("&lt;b&gt;", v.delta_label({"l": "<b>", "delta": "x"}, "", 64, 760, "#123")[1])
+
+
+class SharpText(unittest.TestCase):
+    def test_no_blur_tween(self):
+        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts")
+        for f in sorted(os.listdir(folder)):
+            if f.endswith(".py"):
+                with open(os.path.join(folder, f), encoding="utf-8") as fh:
+                    self.assertNotIn('filter: "blur(', fh.read(), f)
+
+    def test_last_frame_holds_every_result(self):
+        with open(EXAMPLE, encoding="utf-8") as f:
+            c = json.load(f)
+        self.assertGreaterEqual(len(c["proof"]["items"]), 2)
+        self.assertIn('class="s4-tiles"', build.s4_stats(c, build.PALETTES["amber"]))
+
+    def test_round_cover_keeps_the_corners(self):
+        with mock.patch.object(v, "cover_file", return_value="fig-p1-IM1.jpg"):
+            self.assertIn("max-width: 68%", v.cover_figure({}, 540))
+            self.assertIn("max-width: 78%", v.cover_figure({}, 540, "40px"))
 
 
 class Camera(unittest.TestCase):

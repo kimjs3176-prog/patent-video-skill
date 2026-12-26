@@ -20,7 +20,7 @@ import figtext  # noqa: E402
 from build import beat_mark, step_mark, line_count, name_size, em_width, reading_starts, contact, contact_label, disclaimer, holder_line, E, E_br, fit, rgba  # noqa: E402
 from build_def import count, darken, grad_text, plain, pop, scene, tint, up  # noqa: E402
 from icons import icon  # noqa: E402
-from visuals import key_facts, lone_tall, tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, lead_first, particle_text, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
+from visuals import key_facts, lone_tall, tile_art, proof_icon, ITEM_CSS, spotlight, call_ring, camera_walk, walk_zoom, bar_gap, bar_grow, item_swap, same_chart, bar_max, delta_label, fit_bars, fig_markers, bar_at, add_transitions, blobs, copy_figures, fig_boxes, grain, lead_first, particle_text, pick_figures, row_figures, process_icon, clean_steps  # noqa: E402
 
 
 def oneline(s):
@@ -236,6 +236,7 @@ def g4(c, pal, d):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
         keep = same_chart(items, i)
+        gap = ""
         ghost = "".join(ch for ch in big if ch.isdigit()).lstrip("0")[:2] or big[:2]  # 0.024 → 24, not 00
         if bars:
             mx = bar_max(it, bars)
@@ -268,13 +269,14 @@ def g4(c, pal, d):
             right = (f'<div style="position: absolute; left: 1120px; top: 240px; width: 560px; height: 560px; border: 2px solid #0e0e0e; display: flex; align-items: center; justify-content: center">'
                      f'<div style="position: absolute; right: -2px; top: -2px; width: 90px; height: 90px; background: {RED}"></div>{icon(proof_icon(items, i), 320, "#0e0e0e", 3)}</div>')
             js.append(draw(f"#g4-k{i} .ic", T[i] + 0.4))
+        ls, lab = delta_label(it, gap, 56, 780, RED, shrink=False)
         blocks += f"""
       <div class="blk" id="g4-k{i}">
         <div class="ar" style="position: absolute; right: -40px; top: 80px; font-size: 900px; font-weight: 900; line-height: 0.8; letter-spacing: -0.06em; color: #0e0e0e; opacity: 0.05; white-space: nowrap" data-layout-ignore id="g4-gh{i}">{E(ghost)}</div>
         <div class="lt" id="g4-l{i}" style="position: absolute; left: 160px; top: 170px; width: 800px">
           <div class="lab"><span class="ar">03</span> — {E(pr.get("eyebrow", "PERFORMANCE"))}</div>
           <div class="big ar" style="margin-top: 40px; font-size: {fit(big + u, 250, 780)}px"><span id="g4-n{i}">{E(big)}</span><small>{E(u)}</small></div>
-          <div class="h" style="margin-top: 44px; font-size: 56px">{E(it["l"])}</div>
+          <div class="h" style="margin-top: 44px; font-size: {ls}px">{lab}</div>
           <div class="sub" style="margin-top: 20px">{E_br(it.get("s", ""))}</div>
         </div><div class="rt" id="g4-r{i}">{right}</div></div>"""
         js += item_swap("g4", i, T, keep)
@@ -629,6 +631,7 @@ def h3(c, pal, d):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
         keep = same_chart(items, i)
+        gap = ""
         if bars:
             mx = bar_max(it, bars)
             shares = [max(0.02, min(1, br["v"] / mx)) for br in bars]
@@ -646,12 +649,13 @@ def h3(c, pal, d):
             right = (f'<div style="position: absolute; left: 1100px; top: 210px; width: 600px; height: 600px; border-radius: 50%; background: {rgba(node, 0.16)}; display: flex; align-items: center; justify-content: center">'
                      f'<div class="card" style="width: 400px; height: 400px; border-radius: 50%; display: flex; align-items: center; justify-content: center">{icon(proof_icon(items, i), 220, ct, 4)}</div></div>')
             js.append(draw(f"#h3-k{i} .ic", T[i] + 0.4))
+        ls, lab = delta_label(it, gap, 54, 672, darken(core, 0.12), shrink=False)
         blocks += f"""
       <div class="blk" id="h3-k{i}">
         <div class="h3c lt" id="h3-l{i}" style="left: 120px; padding: 0 64px">
           <div class="eye"><span class="mr">{E(pr.get("eyebrow", "PERFORMANCE"))}</span></div>
           <div class="big mr" style="margin-top: 36px; font-size: {fit(big + u, 200, 672)}px"><span id="h3-n{i}">{E(big)}</span><small>{E(u)}</small></div>
-          <div class="h" style="margin-top: 36px; font-size: 54px">{E(it["l"])}</div>
+          <div class="h" style="margin-top: 36px; font-size: {ls}px">{lab}</div>
           <div class="sub" style="margin-top: 18px">{E_br(it.get("s", ""))}</div></div><div class="rt" id="h3-r{i}">{right}</div></div>"""
         js += item_swap("h3", i, T, keep)
         js.append(count(f"h3-n{i}", big, T[i]))
@@ -963,6 +967,7 @@ def i3(c, pal, d):
         big, u = it["big"], it.get("u", "")
         bars = fit_bars(it.get("bars"), 4)
         keep = same_chart(items, i)
+        gap = ""
         if bars:
             mx = bar_max(it, bars)
             ws = [max(0.01, min(1, br["v"] / mx)) for br in bars]
@@ -992,12 +997,13 @@ def i3(c, pal, d):
             right = (f'<div style="position: absolute; left: 1140px; top: 200px; width: 560px; height: 620px; background: #efeadf; border: 1px solid #d8d3c7; display: flex; align-items: center; justify-content: center">'
                      f'{icon(proof_icon(items, i), 300, "#121212", 2.6)}</div>')
             js.append(draw(f"#i3-k{i} .ic", T[i] + 0.4))
+        ls, lab = delta_label(it, gap, 52, 780, NEWS_RED, shrink=False)
         blocks += f"""
       <div class="blk" id="i3-k{i}">
         <div class="lt" id="i3-l{i}" style="position: absolute; left: 120px; top: 170px; width: 800px">
           <div class="kick">{E(pr.get("eyebrow", "PERFORMANCE"))} · {i + 1}/{len(items)}</div>
           <div class="big" style="margin-top: 48px; font-size: {fit(big + u, 210, 780)}px"><span id="i3-n{i}">{E(big)}</span><small>{E(u)}</small></div>
-          <div style="margin-top: 36px; font-size: 52px; font-weight: 800; letter-spacing: -0.03em">{E(it["l"])}</div>
+          <div style="margin-top: 36px; font-size: {ls}px; font-weight: 800; letter-spacing: -0.03em">{lab}</div>
           <div class="dek" style="margin-top: 18px">{E_br(it.get("s", ""))}</div></div>
         <div style="position: absolute; left: 960px; top: 170px; width: 1px; height: 760px; background: #cfc9bb"></div><div class="rt" id="i3-r{i}">{right}</div></div>"""
         js += item_swap("i3", i, T, keep)

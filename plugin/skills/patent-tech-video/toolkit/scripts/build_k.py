@@ -472,7 +472,7 @@ def k4(c, pal, d):
     form = variety.pick(c, "k-column")
     for i, it in enumerate(items):
         big, keep, bars = it["big"], same_chart(items, i), fit_bars(it.get("bars"), 4)
-        dl = delta_text(it) if bars else ""
+        dl = delta_text(it)
         ls = max(40, min(56, fit_lines(it["l"], 56, 1300)))
         lt = (f'<div class="ey">{E(pr.get("eyebrow", "PERFORMANCE"))}</div><div class="lb" style="font-size: {ls}px">{E(it["l"])}</div>'
               f'<div class="bn" style="font-size: {fit(big + it.get("u", ""), 190, 640)}px"><span id="{p}-n{i}">{E(big)}</span><small>{E(it.get("u", ""))}</small></div>'
