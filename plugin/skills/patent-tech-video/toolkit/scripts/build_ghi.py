@@ -865,7 +865,7 @@ def i1(c, pal, d):
     facts = [ch for ch in c["chips"][:4]] if line_count(hl, hs, 1020) <= 2 else []
 
     def strip_width(px):
-        return sum(max(em_width(ch["k"]) * 28, em_width(ch["v"]) * px + em_width(ch.get("u", "")) * 28 + 6) * 1.04 + 44 for ch in facts)
+        return sum(max(em_width(ch["k"]) * 30, em_width(ch["v"]) * px + em_width(ch.get("u", "")) * 30 + 6) * 1.04 + 44 for ch in facts)
     while facts and strip_width(36) > 1020:
         facts = facts[:-1]
     fpx = next((q for q in range(48, 36, -1) if strip_width(q) <= 1020), 36)  # one size along the strip
@@ -884,9 +884,9 @@ def i1(c, pal, d):
     css = i_css() + """
     .fx { flex: 1 1 auto; box-sizing: border-box; padding: 20px 22px 18px; border-left: 1px solid #cfc9bb; white-space: nowrap; }
     .fx:first-child { border-left: 0; padding-left: 0; }
-    .fx small { display: block; font-size: 28px; color: #555; }
+    .fx small { display: block; font-size: 30px; color: #555; }
     .fx b { display: block; font-weight: 700; line-height: 1.3; margin-top: 4px; color: #a4161a; }
-    .fx em { font-style: normal; font-size: 28px; letter-spacing: 0; font-weight: 500; margin-left: 5px; color: #555; }"""
+    .fx em { font-style: normal; font-size: 30px; letter-spacing: 0; font-weight: 500; margin-left: 5px; color: #555; }"""
     js = fjs + (['    tl.fromTo("#i1-fx", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 2.2);', up("#i1-fx .fx", 2.3, 0.18)] if facts else []) + [up("#i1-k", 0.35),
                 '    tl.fromTo("#i1-t", { opacity: 0.25, y: 24 }, { opacity: 1, y: 0, duration: 1.1, ease: "expo.out" }, 0.3);',
                 up("#i1-s", 1.4), up("#i1-by", 2.0),

@@ -353,6 +353,14 @@ class VoiceByResult(unittest.TestCase):
         self.assertEqual(starts("소비자 75명 평가에서 점수가 비교예보다 높았습니다."), even)  # a line about all of them
         self.assertEqual(starts("수집량은 95%입니다. 경사각 80°에서도 88%입니다."), even)  # told one by one
 
+    def test_a_figure_with_a_closing_zero_and_results_told_together(self):
+        items = [{"l": "전체 기호도", "big": "5.30"}, {"l": "식감", "big": "5.25"}, {"l": "맛", "big": "5.15"}]
+        line = "유지를 20 g 넣었을 때 전체 기호도가 7점 만점에 5.3점으로 가장 높았습니다. 식감과 맛도 가장 좋았습니다."
+        self.assertEqual(list(narration.told_items(line, items)), [0, 1])
+        self.assertGreater(narration.first_item_hold(line, items), 5)
+        self.assertEqual([narration._same_value(x) for x in ("5.30", "4.0", "10", "0.05", "1.050%", "100.0")], ["5.3", "4", "10", "0.05", "1.05%", "100"])
+        self.assertNotIn("전체 기호도가 7점", captions.chunks(line, 20))
+
     def test_a_late_figure_is_told_with_its_result(self):
         c = {"proof": {"items": [{"l": "멜라닌 억제", "big": "84.3", "u": "%"}, {"l": "효소 저해", "big": "43.1", "u": "%"}]}}
         line = "농도를 높일수록 멜라닌 생성이 줄었습니다. 최대 84.3%까지 억제했습니다."

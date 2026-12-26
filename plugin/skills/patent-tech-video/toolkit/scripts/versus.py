@@ -183,7 +183,7 @@ def core(c, pal, d, T):
            f'    tl.to("#vs-ray", {{ opacity: 0, duration: 0.2 }}, {t_light + SWEEP - .1:.2f});',
            f'    tl.fromTo("#vs-q", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }}, {t_quote:.2f});',
            *([f'    tl.fromTo(".vs-wo", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4, stagger: 0.14 }}, {t_old + .4:.2f});'] if T["way"] else []),
-           f'    tl.fromTo(".vt", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4 }}, 0.5);']
+           '    tl.fromTo(".vt", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.5);']
     for i, n in enumerate(new):
         x = xs["n"][i]
         t = t_light + SWEEP * math.acos(1 - 2 * x / 1920) / math.pi  # when the light is over it
