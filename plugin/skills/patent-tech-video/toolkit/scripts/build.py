@@ -346,9 +346,9 @@ def s1(c, pal):
     tl.fromTo("#s1-g1", {{ x: -60, opacity: 0.6 }}, {{ x: 140, opacity: 1, duration: 6, ease: "none" }}, 0);
     tl.fromTo("#s1-g2", {{ x: 80, opacity: 0.5 }}, {{ x: -120, opacity: 1, duration: 6, ease: "none" }}, 0);
     tl.fromTo("#s1-ribbon", {{ xPercent: -95, rotation: -9 }}, {{ xPercent: 95, rotation: -9, duration: 1.3, ease: "power3.inOut" }}, 0.15);
-    tl.fromTo("#s1-eyebrow", {{ opacity: 0.25, filter: "blur(10px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }}, 0);
-    tl.fromTo("#s1-name .c", {{ opacity: 0, filter: "blur(24px)", scale: 1.25 }}, {{ opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.7, ease: "expo.out", stagger: 0.05 }}, 1.1);
-    tl.fromTo("#s1-sub", {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }}, 2.5);
+    tl.fromTo("#s1-eyebrow", {{ opacity: 0.25, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, 0);
+    tl.fromTo("#s1-name .c", {{ opacity: 0, y: 26, scale: 1.12 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "expo.out", stagger: 0.05 }}, 1.1);
+    tl.fromTo("#s1-sub", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, 2.5);
     tl.fromTo("#s1-meta", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.7, ease: "expo.out" }}, 3.2);
     tl.fromTo(".s1-rg", {{ scale: 0.35, opacity: 0.9 }}, {{ scale: 1.45, opacity: 0, duration: 2.6, ease: "power2.out", stagger: 0.45, immediateRender: false }}, 1.0);
     tl.fromTo("#s1-line", {{ scaleX: 0 }}, {{ scaleX: 1, duration: 0.9, ease: "expo.inOut" }}, 2.3);
@@ -416,9 +416,9 @@ def s2(c, pal):
     ORDER.forEach((n, i) => {{
       const t = 1.7 + i * 0.4;
       tl.fromTo("#s2-l" + n, {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.5, ease: "power2.out" }}, t);
-      tl.fromTo("#s2-c" + n, {{ opacity: 0, scale: 0.9, filter: "blur(10px)" }}, {{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.6, ease: "expo.out" }}, t + 0.1);
+      tl.fromTo("#s2-c" + n, {{ opacity: 0, scale: 0.92, y: 18 }}, {{ opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "expo.out" }}, t + 0.1);
     }});
-    tl.fromTo("#s2-title", {{ opacity: 0, filter: "blur(14px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }}, 3.6);
+    tl.fromTo("#s2-title", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, 3.6);
 {walk}
     window.__timelines["s2"] = tl;
   </script>
@@ -496,7 +496,7 @@ def s3(c, pal):
     const CIRC = {circ:.1f};
     tl.fromTo("#s3-glow", {{ x: -40 }}, {{ x: 120, duration: {DUR["s3"]}, ease: "none" }}, 0);
     tl.fromTo(".s3-row .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.8, ease: "power2.out", stagger: 0.05 }}, 0.6);
-    tl.fromTo(["#s3-eyebrow", "#s3-title"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
+    tl.fromTo(["#s3-eyebrow", "#s3-title"], {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
     tl.fromTo(".s3-row", {{ opacity: 0, x: 30 }}, {{ opacity: 1, x: 0, duration: 0.6, ease: "expo.out", stagger: 0.06 }}, 0.4);
     tl.fromTo("#s3-sel", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5, ease: "expo.out" }}, T[0]);
     tl.fromTo("#s3-dial", {{ opacity: 0, scale: 0.9 }}, {{ opacity: 1, scale: 1, duration: 0.8, ease: "expo.out" }}, 0.4);
@@ -506,13 +506,13 @@ def s3(c, pal):
       if (i > 0) {{
         tl.to("#s3-sel", {{ y: i * {row_h}, duration: 0.6, ease: "expo.inOut" }}, t - 0.1);
         tl.to("#s3-r" + (i - 1), {{ color: "#9a9aae", duration: 0.4 }}, t);
-        tl.to("#s3-b" + (i - 1), {{ opacity: 0, filter: "blur(12px)", duration: 0.3, ease: "power3.in" }}, t - 0.3);
+        tl.to("#s3-b" + (i - 1), {{ opacity: 0, y: -16, duration: 0.3, ease: "power3.in" }}, t - 0.3);
       }}
       tl.to("#s3-r" + i, {{ color: "#ffffff", duration: 0.4 }}, t + 0.1);
-      tl.fromTo("#s3-b" + i, {{ opacity: 0, filter: "blur(16px)", scale: 0.94 }}, {{ opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.7, ease: "expo.out" }}, t);
+      tl.fromTo("#s3-b" + i, {{ opacity: 0, y: 18, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "expo.out" }}, t);
       tl.to("#s3-arc", {{ strokeDashoffset: CIRC * (1 - (i + 1) / T.length), duration: 0.8, ease: "expo.inOut" }}, t);
     }});
-    tl.fromTo("#s3-note", {{ opacity: 0, filter: "blur(8px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }}, T[T.length - 1] + 0.4);
+    tl.fromTo("#s3-note", {{ opacity: 0, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, T[T.length - 1] + 0.4);
     window.__timelines["s3"] = tl;
   </script>
 </template>
@@ -552,9 +552,9 @@ def step_mark(html, times):
     return html.replace("  <script>", f'  <!-- process-beats: {" ".join(f"{t:.2f}" for t in times)} -->\n  <script>', 1)
 
 
-def s4_stats(c, pal, recap=False):
-    """recap (template S): each figure carries the change the content states (items[].delta) or '동일', and a tile per figure stays
-    along the bottom once shown, so the last frame holds all of them instead of only the last one."""
+def s4_stats(c, pal, recap=True):
+    """Each figure carries the change the content states (items[].delta) or '동일'. recap: with two or more results a tile per
+    figure stays along the bottom once shown, so the last frame holds all of them instead of only the last one."""
     from visuals import ITEM_CSS, bar_gap, bar_grow, bar_max, delta_text, item_swap, proof_icon, same_chart
     a, b, cc = pal
     pr = c["proof"]
@@ -569,7 +569,7 @@ def s4_stats(c, pal, recap=False):
     for i, it in enumerate(items):
         big = it["big"]
         keep = same_chart(items, i, 99)
-        dl = delta_text(it) if recap else ""
+        dl = delta_text(it)
         dl_html = f'<span class="dl{" same" if dl == "동일" else ""}">{E(dl)}</span>' if dl else ""
         if recap:
             tiles.append(f'<div class="s4-tile" id="s4-t{i}"><div class="tl">{E(it["l"])}</div><div class="tv"><b>{E(big)}</b><small>{E(it.get("u", ""))}</small>{dl_html}</div></div>')
@@ -585,7 +585,7 @@ def s4_stats(c, pal, recap=False):
             top = 560 - up - (n * rh) // 2
             shares = [max(0.004, min(1, br["v"] / mx)) for br in bars]
             t0 = T[i] + (0.05 if keep else 0.75)
-            gj, gap, gjs = bar_gap(f"s4-h{i}", it if not recap else {}, bars, shares, t0 + 1.6, (T[i + 1] if i + 1 < k else DUR["s4"] - 0.6) - 0.1, b, "#14141c", 840)
+            gj, gap, gjs = bar_gap(f"s4-h{i}", {}, bars, shares, t0 + 1.6, (T[i + 1] if i + 1 < k else DUR["s4"] - 0.6) - 0.1, b, "#14141c", 840)
             bar_js += [x.strip() for x in gjs]
             rows = [f'<div class="s4-grid" style="top: 38px; height: {(n - 1) * rh + 16 + bh}px" data-layout-ignore></div>']  # under the tracks
             for j, br in enumerate(bars):
@@ -613,7 +613,7 @@ def s4_stats(c, pal, recap=False):
     for i in range(k):
         swap += [x.strip() for x in item_swap("s4", i, T, same_chart(items, i, 99))]
         swap.append(count_js(f"#s4-l{i} .num", items[i]["big"], T[i], 1.1, "expo.out"))
-        if recap and delta_text(items[i]):  # no change stated: no badge to bring in
+        if delta_text(items[i]):  # no change stated: no badge to bring in
             swap.append(f'tl.fromTo("#s4-l{i} .dl", {{ opacity: 0, scale: 0.5 }}, {{ opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }}, {T[i] + 1.5:.2f});')
         if recap:
             swap.append(f'tl.fromTo("#s4-t{i}", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }}, {min(T[i] + 2.0, DUR["s4"] - 1.2):.2f});')
@@ -727,7 +727,7 @@ def s4_anatomy(c, pal):
     const tl = gsap.timeline({{ paused: true }});
     {enter("s4")}
     tl.fromTo("#s4-glow", {{ x: -40 }}, {{ x: 160, duration: {DUR["s4"]}, ease: "none" }}, 0);
-    tl.fromTo(["#s4-eyebrow", "#s4-title", "#s4-src"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
+    tl.fromTo(["#s4-eyebrow", "#s4-title", "#s4-src"], {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
     tl.fromTo("#s4-card", {{ opacity: 0, scale: 0.96 }}, {{ opacity: 1, scale: 1, duration: 0.7, ease: "expo.out" }}, 0.2);
     {chr(10).join(fm_js)}
     tl.fromTo(["#s4-img", "#s4-fm"], {{ scale: 1 }}, {{ scale: 1.08, duration: {DUR["s4"] - 1}, ease: "none" }}, 0.8);
@@ -777,7 +777,7 @@ def s5(c, pal):
   <script>
     const tl = gsap.timeline({{ paused: true }});
     {enter("s5")}
-    tl.fromTo(["#s5-eyebrow", "#s5-head"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.3);
+    tl.fromTo(["#s5-eyebrow", "#s5-head"], {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.3);
     tl.fromTo(".s5-tile", {{ opacity: 0, y: 30, scale: 0.96 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "expo.out", stagger: 0.08 }}, 0.9);
     tl.fromTo("#s5-big .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut", stagger: 0.1 }}, 1.1);
 {walk}
@@ -847,7 +847,7 @@ def sf(c, pal):
     const tl = gsap.timeline({{ paused: true }});
     {enter("sf")}
     tl.fromTo("#sf-glow", {{ x: -120 }}, {{ x: 120, duration: {d}, ease: "none" }}, 0);
-    tl.fromTo(["#sf-eyebrow", "#sf-title"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
+    tl.fromTo(["#sf-eyebrow", "#sf-title"], {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
     tl.fromTo(".sf-c", {{ opacity: 0, y: 60, rotationX: 18, transformPerspective: 1400 }}, {{ opacity: 1, y: 0, rotationX: 0, duration: 1.0, ease: "expo.out", stagger: 0.16 }}, 0.5);
     {f'tl.fromTo(".sf-c img", {{ scale: 0.94 }}, {{ scale: 1, duration: {d - 0.6:.1f}, ease: "power1.out" }}, 0.5);' if figs else ""}
     {'tl.fromTo(".kf", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.8, ease: "expo.out", stagger: 0.22 }, 1.0);' if facts else ""}
@@ -895,7 +895,7 @@ def s6(c, pal):
     const tl = gsap.timeline({{ paused: true }});
     {enter("s6")}
     tl.fromTo("#s6-glow", {{ x: -80 }}, {{ x: 80, duration: {DUR["s6"]}, ease: "none" }}, 0);
-    tl.fromTo(["#s6-eyebrow", "#s6-title"], {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
+    tl.fromTo(["#s6-eyebrow", "#s6-title"], {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.1 }}, 0.2);
     tl.to("#s6-in", {{ scale: 1.03, duration: {DUR["s6"] - 0.8}, ease: "none" }}, 0.8);  // after the entry settle ends
     for (let i = 0; i < {n}; i++) {{
       const t = 0.8 + i * 0.45;
@@ -948,8 +948,8 @@ def s7(c, pal):
     tl.fromTo("#s7-g1", {{ x: -60 }}, {{ x: 120, duration: {DUR["s7"]}, ease: "none" }}, 0);
     tl.fromTo("#s7-g2", {{ x: 60 }}, {{ x: -120, duration: {DUR["s7"]}, ease: "none" }}, 0);
     tl.fromTo("#s7-ribbon", {{ xPercent: -95, rotation: 8 }}, {{ xPercent: 95, rotation: 8, duration: 1.2, ease: "power3.inOut" }}, 0.2);
-    tl.fromTo("#s7-name", {{ opacity: 0, scale: 1.15, filter: "blur(24px)" }}, {{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.9, ease: "expo.out" }}, 0.7);
-    tl.fromTo("#s7-sub", {{ opacity: 0, filter: "blur(12px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }}, 1.2);
+    tl.fromTo("#s7-name", {{ opacity: 0, scale: 1.08, y: 20 }}, {{ opacity: 1, scale: 1, y: 0, duration: 0.9, ease: "expo.out" }}, 0.7);
+    tl.fromTo("#s7-sub", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }}, 1.2);
     tl.to("#s7-in", {{ opacity: 0, duration: 0.8, ease: "power2.in" }}, {DUR["s7"] - 0.9});  // fade out at the end
     tl.fromTo("#s7-card", {{ opacity: 0, scale: 0.92 }}, {{ opacity: 1, scale: 1, duration: 0.7, ease: "expo.out" }}, 1.7);
     tl.fromTo(".s7-row", {{ opacity: 0, x: -20 }}, {{ opacity: 1, x: 0, duration: 0.6, ease: "expo.out", stagger: 0.2 }}, 2.0);
