@@ -573,16 +573,30 @@ def f_title(tid, text, top, size=96, two=80):
     return f'<div class="t" id="{tid}" style="top: {top}px; font-size: {px}px">{grad_text(text, "acc")}</div>'
 
 
+def _step_measurement_in(note, big, unit):
+    """Match the whole measurement, including qualifiers and ratio units. Ignore spacing
+    between tokens, never inside a number ('5 0' is not '50')."""
+    if not re.search(r"\d", big) or not (unit.strip() or ":" in big):
+        return False
+    tokens = re.findall(r"\d+(?:[.,]\d+)*|[A-Za-z]+|[가-힣]+|\S", big + " " + unit)
+    pattern = r"\s*".join(map(re.escape, tokens))
+    for match in re.finditer(pattern, note):
+        # An endpoint, signed number, ratio component or shorter unit is not a repeat.
+        left, right = note[:match.start()], note[match.end():]
+        if re.search(r"(?:[\d./~∼～〜–—−±+<>=≤≥-]|\d\s*[:,])\s*$|[A-Za-z]$", left):
+            continue
+        if re.match(r"[\dA-Za-z²³µμ]|[.,]\d|\s*[:/~∼～〜–—−±%‰^⁻-]", right):
+            continue
+        return True
+    return False
+
+
 def step_line(st):
-    """'48시간 · 80% 에탄올로 추출'; the note alone when it already gives the value with its unit ('외피 착색률 30% 미만', not
-    '30% 미만 · 외피 착색률 30% 미만'). '40~60시간 · 40~60℃에서 말려' keeps both."""
+    """Show the original value and note unless the note already gives the full measurement."""
     big, unit, note = str(st.get("big") or ""), st.get("u") or "", st.get("d") or ""
     if not big or not note:
         return note or big + unit
-    said, first = re.sub(r"\s", "", note), re.sub(r"\s", "", big)
-    kind = "" if ":" in big else (unit.split() or [""])[0]  # % of '% 미만'; a ratio is itself without a unit
-    given = re.search(r"\d", big) and (kind or ":" in big) and re.search(rf"(?<![\d.]){re.escape(first + kind)}(?![\dA-Za-z/])", said)
-    return note if given else f"{big}{unit} · {note}"
+    return note if _step_measurement_in(note, big, unit) else f"{big}{unit} · {note}"
 
 
 def f3(c, pal, d):

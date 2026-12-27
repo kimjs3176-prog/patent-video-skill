@@ -361,16 +361,6 @@ class VoiceByResult(unittest.TestCase):
         self.assertEqual([narration._same_value(x) for x in ("5.30", "4.0", "10", "0.05", "1.050%", "100.0")], ["5.3", "4", "10", "0.05", "1.05%", "100"])
         self.assertNotIn("전체 기호도가 7점", captions.chunks(line, 20))
 
-    def test_a_step_line_gives_its_value_once(self):
-        line = build_def.step_line
-        self.assertEqual(line({"big": "30", "u": "% 미만", "d": "외피 착색률 30% 미만"}), "외피 착색률 30% 미만")
-        self.assertEqual(line({"big": "50", "u": "% 미만", "d": "착색률 30~50%"}), "착색률 30~50%")
-        self.assertEqual(line({"big": "20~28", "u": "시간", "d": "20~25℃ 물에 불림"}), "20~28시간 · 20~25℃ 물에 불림")
-        self.assertEqual(line({"big": "40~60", "u": "시간", "d": "40~60℃에서 말려 가루로"}), "40~60시간 · 40~60℃에서 말려 가루로")
-        self.assertEqual(line({"big": "1:5", "u": "w/v", "d": "80% 에탄올을 1:5 비율로"}), "80% 에탄올을 1:5 비율로")
-        self.assertEqual(line({"big": "3", "u": "회", "d": "같은 과정을 되풀이"}), "3회 · 같은 과정을 되풀이")
-        self.assertEqual(line({"big": "", "d": "체로 거름"}), "체로 거름")
-
     def test_a_late_figure_is_told_with_its_result(self):
         c = {"proof": {"items": [{"l": "멜라닌 억제", "big": "84.3", "u": "%"}, {"l": "효소 저해", "big": "43.1", "u": "%"}]}}
         line = "농도를 높일수록 멜라닌 생성이 줄었습니다. 최대 84.3%까지 억제했습니다."
@@ -463,6 +453,81 @@ class KeptAndNone(unittest.TestCase):
         self.assertEqual(narration._value_line(dict(l="경도 유지", big="1.6", u="배")), "경도 유지 효과는 1.6배입니다.")
         self.assertEqual(narration._value_line(dict(l="경도 유지", big="92", u="%")), "경도는 92%로 유지됐습니다.")
         self.assertEqual(narration._value_line(dict(l="독성 반응", big="0", u="건")), "독성 반응은 없었습니다.")
+
+
+class StepLine(unittest.TestCase):
+    def test_only_a_complete_measurement_is_redundant(self):
+        for big, unit, note in [
+            ("30", "% 미만", "외피 착색률 30% 미만"),
+            ("50", "% 미만", "착색률 50 %미만일 때"),
+            ("50", "% 이상", "착색률: 50% 이상"),
+            ("5", "% w/v", "농도 5% w/v 유지"),
+            ("0.50", "mg/L 이상", "농도 0.50 mg/L 이상 유지"),
+            ("30~50", "%", "착색률 30 ~ 50%"),
+            ("1:5", "w/v", "시료를 1:5 w/v로 혼합"),
+            ("1:5", "", "1:5 비율로 혼합"),
+            ("50", "% 미만", "30~50% 중 50% 미만"),
+        ]:
+            with self.subTest(note=note):
+                self.assertEqual(build_def.step_line({"big": big, "u": unit, "d": note}), note)
+
+    def test_keep_missing_or_different_conditions_and_units(self):
+        for big, unit, note in [
+            ("50", "% 미만", "착색률 30~50%"),
+            ("50", "% 미만", "착색률 50%"),
+            ("50", "% 미만", "착색률 50% 이하"),
+            ("60", "% 이상", "수분 함량 60%"),
+            ("60", "% 이상", "수분 함량 60% 초과"),
+            ("5", "% w/v", "농도 5% v/v 유지"),
+            ("5", "mg/L 이상", "5 mg/L 미만"),
+            ("1:5", "w/v", "80% 에탄올을 1:5 비율로"),
+            ("1:5", "w/v", "1:5 v/v로 혼합"),
+            ("1:5", "w/v", "1:5 w/w로 혼합"),
+            ("20~28", "시간", "20~25℃ 물에 불림"),
+            ("40~60", "시간", "40~60℃에서 말려 가루로"),
+            ("3", "회", "같은 과정을 되풀이"),
+        ]:
+            with self.subTest(note=note):
+                self.assertEqual(build_def.step_line({"big": big, "u": unit, "d": note}), f"{big}{unit} · {note}")
+
+    def test_never_match_part_of_a_number_range_ratio_or_unit(self):
+        for big, unit, note in [
+            ("50", "%", "착색률 30~50%"),
+            ("50", "% 미만", "30 – 50% 미만"),
+            ("30", "%", "30% ~ 50%"),
+            ("5", "℃", "−5℃에서 보관"),
+            ("5", "mg", "0.5 mg 첨가"),
+            ("50", "%", "150% 증가"),
+            ("50", "%", "5 0%"),
+            ("500", "g", "1,500 g 첨가"),
+            ("1:5", "w/v", "2:1:5 w/v"),
+            ("1:5", "", "1:5:2 혼합"),
+            ("1:5", "", "1:5.5 혼합"),
+            ("1:5", "w/v", "1:50 w/v"),
+            ("5", "mg", "5 mg / L"),
+            ("5", "m", "5 mm"),
+            ("5", "m", "5 m²"),
+        ]:
+            with self.subTest(note=note):
+                self.assertEqual(build_def.step_line({"big": big, "u": unit, "d": note}), f"{big}{unit} · {note}")
+
+    def test_template_f_keeps_conditions_in_its_step_rows(self):
+        steps = [
+            dict(n="선별", big="50", u="% 미만", d="착색률 30~50%"),
+            dict(n="혼합", big="1:5", u="w/v", d="1:5 비율로 혼합"),
+            dict(n="건조", big="30", u="℃ 이상", d="30℃ 이상 유지"),
+        ]
+        c = v.clean_steps(dict(hero="apple", process=dict(title="공정", steps=steps)))
+        scene = build_def.f3(c, build.PALETTES["blue"], 6.5)
+        rows = re.findall(r'<span style="font-size: \d+px">([^<]*)</span>', scene)
+        self.assertEqual(rows, [build.E(s) for s in ("50% 미만 · 착색률 30~50%", "1:5w/v · 1:5 비율로 혼합", "30℃ 이상 유지")])
+
+    def test_missing_fields(self):
+        line = build_def.step_line
+        self.assertEqual(line({"big": "", "d": "체로 거름"}), "체로 거름")
+        self.assertEqual(line({"big": "0", "u": "℃ 이하"}), "0℃ 이하")
+        self.assertEqual(line({"big": "3", "d": "3분 가열"}), "3 · 3분 가열")
+        self.assertEqual(line({}), "")
 
 
 class StepPictures(unittest.TestCase):
