@@ -573,14 +573,28 @@ def f_title(tid, text, top, size=96, two=80):
     return f'<div class="t" id="{tid}" style="top: {top}px; font-size: {px}px">{grad_text(text, "acc")}</div>'
 
 
+def step_line(st):
+    """'48시간 · 80% 에탄올로 추출'; the note alone when it already gives the value with its unit ('외피 착색률 30% 미만', not
+    '30% 미만 · 외피 착색률 30% 미만'). '40~60시간 · 40~60℃에서 말려' keeps both."""
+    big, unit, note = str(st.get("big") or ""), st.get("u") or "", st.get("d") or ""
+    if not big or not note:
+        return note or big + unit
+    said, first = re.sub(r"\s", "", note), re.sub(r"\s", "", big)
+    kind = "" if ":" in big else (unit.split() or [""])[0]  # % of '% 미만'; a ratio is itself without a unit
+    given = re.search(r"\d", big) and (kind or ":" in big) and re.search(rf"(?<![\d.]){re.escape(first + kind)}(?![\dA-Za-z/])", said)
+    return note if given else f"{big}{unit} · {note}"
+
+
 def f3(c, pal, d):
     a, b, cc = pal
     steps = c["process"]["steps"][:6]
     rh = min(320, 1200 // len(steps))
+    marks = [process_icon(c, st) for st in steps]  # the same picture down the whole list says nothing: numbers instead
     rows = ""
     for i, st in enumerate(steps):
-        line = (st["big"] + st.get("u", "") + " · " if st["big"] else "") + st["d"]
-        rows += (f'<div class="ck" id="f3-r{i}" style="top: {i * rh}px"><i id="f3-b{i}">{icon(process_icon(c, st), 84, "#ffffff", 6)}</i>'
+        line = step_line(st)
+        mark = icon(marks[i], 84, "#ffffff", 6) if len(set(marks)) > 1 or len(steps) < 3 else f'<em>{i + 1}</em>'
+        rows += (f'<div class="ck" id="f3-r{i}" style="top: {i * rh}px"><i id="f3-b{i}">{mark}</i>'
                  f'<div><b style="font-size: {fit(st["n"], 64, 710)}px">{E(st["n"])}</b><span style="font-size: {fit(line, 42, 710)}px">{E(line)}</span></div></div>')
     body = f"""
       {f_title("f3-t", c["process"]["title"], 260)}
@@ -588,7 +602,8 @@ def f3(c, pal, d):
     css = f_css(pal) + """
     .ck { position: absolute; left: 0; right: 0; height: 150px; display: flex; align-items: center; gap: 36px; }
     .ck i { width: 136px; height: 136px; flex: none; border-radius: 38px; background: #e4e4e8; display: flex; align-items: center; justify-content: center; }
-    .ck svg { opacity: 0; }
+    .ck svg, .ck em { opacity: 0; }
+    .ck em { font-style: normal; font-size: 72px; font-weight: 800; line-height: 1; color: #fff; }
     .ck b { display: block; line-height: 1.25; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
     .ck span { display: block; line-height: 1.35; font-weight: 600; color: #6e6e73; white-space: nowrap; }"""
     js = [up("#f3-t", 0.3)]
@@ -600,7 +615,7 @@ def f3(c, pal, d):
         t = 0.8 + i * gap
         js.append(up(f"#f3-r{i}", t, 0, 0.6, 30))
         js.append(f'    tl.to("#f3-b{i}", {{ backgroundColor: "{darken(b, 0.25)}", duration: 0.3 }}, {t + 0.45:.2f});')
-        js.append(f'    tl.to("#f3-b{i} svg", {{ opacity: 1, duration: 0.2 }}, {t + 0.5:.2f});')
+        js.append(f'    tl.to("#f3-b{i} > *", {{ opacity: 1, duration: 0.2 }}, {t + 0.5:.2f});')
     return step_mark(scene("f3", 1080, 1920, css, body, "\n".join(js), "wht"), [0.8 + i * gap for i in range(len(steps))])
 
 

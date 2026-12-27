@@ -341,6 +341,9 @@ def speak(text):
     # 1:10 비율 → 1 대 10 비율, 1:2:3 → 1 대 2 대 3, 1:0.5의 중량비, 1:1 (w/w); a bare 10:30 stays a time
     t = re.sub(r"\d[\d,]*(?:\.\d+)?(?:\s*:\s*\d[\d,]*(?:\.\d+)?)+(?=\s*(?:비율|비|의 비율|의 중량비|의 부피비|의 몰비|중량비|부피비|몰비|로 혼합|으로 혼합|(?:으)?로 (?:섞|나누|나눈|배분|조합)|\s*(?:(?:으로|로)\s*)?(?:혼합|희석|배합)|\s*희석|\s*\(?(?:중량|부피) 대))",
                lambda m: re.sub(r"\s*:\s*", " 대 ", m.group()), t)
+    # the ratio named before it: 당산비 25:1, 혼합비는 1:2 → 25 대 1
+    t = re.sub(r"((?:당산|중량|부피|질량|용적|몰|혼합|배합|조성|구성|종횡|투입)비|비율)((?:은|는|이|가|을|를)?\s*\(?)(\d[\d,]*(?:\.\d+)?(?:\s*:\s*\d[\d,]*(?:\.\d+)?)+)(?![\d:])",
+               lambda m: m[1] + m[2] + re.sub(r"\s*:\s*", " 대 ", m[3]), t)
     # a light/dark cycle: 16/8 h 광주기 → 16 대 8 시간 (the two add up to a day; 1/2 h stays a fraction)
     t = re.sub(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{1,2})\s*(?:h|hr|시간)(?![A-Za-z가-힣/])",
                lambda m: f"{m.group(1)} 대 {m.group(2)} 시간" if int(m.group(1)) + int(m.group(2)) == 24 else m.group(), t)
@@ -439,6 +442,8 @@ def speak(text):
                + m.group(1), t)  # 0.3 g/L/day, 10 kg/ha/년, 10 g/L/h
     t = re.sub(r"(\d(?:\.\d+)?)\s+-\s*(\d)", r"\1에서 \2", t)
     t = re.sub(r"(pH\s*\d+(?:\.\d+)?)\s*-\s*(?=\d)", r"\1에서 ", t)  # pH 6.5-7.0 (bare hyphens elsewhere stay: numbers, dates)
+    # a pack, not a product: 500 mL × 20병 → 500 밀리리터 20병
+    t = re.sub(rf"(\d\s*(?:{spoken}))\s*[×xX]\s*(?=\d+\s*(?:병|봉|포|팩|캔|통|박스|상자|개입|개들이|매)(?![가-힣]))", r"\1 ", t)
     t = re.sub(rf"(\d\s*(?:{spoken}))\s*[×xX]\s*(?=\d)", r"\1 곱하기 ", t)
     t = re.sub(rf"(\d\s*(?:{spoken}))\s*[~∼〜]\s*(?=\d)", r"\1에서 ", t)  # 300 nm~400 nm: a range with the unit on both ends  # 10 mm × 20 mm: the sizes of a part
     # an inequality before a figure is read after it: <5% → 5퍼센트 미만, ≤ 40℃ → 40도 이하, <5 mg/L → 리터당 5 밀리그램 미만
