@@ -213,6 +213,35 @@ def fig_drawing(c, pr, sid, ox, oy, iw, ih, t0):
     return html, js
 
 
+def marker_width(label):
+    return max(48, 18 * len(label) + 22)
+
+
+def spread_markers(pts, widths, width, height, size=48, gap=4):
+    """Centres for the numeral pills so that none covers another: two parts drawn close together (310 and 330) had one numeral
+    half under the other. Each pair moves apart by the smaller of the two overlaps, half each, inside the picture's box; a
+    pill that covers nothing stays on its part."""
+    at = [list(p) for p in pts]
+    for _ in range(60):
+        moved = False
+        for i in range(len(at)):
+            for j in range(i + 1, len(at)):
+                dx, dy = at[j][0] - at[i][0], at[j][1] - at[i][1]
+                ox, oy = (widths[i] + widths[j]) / 2 + gap - abs(dx), size + gap - abs(dy)
+                if ox <= 0.5 or oy <= 0.5:
+                    continue
+                moved = True
+                k, over, d = (0, ox, dx) if ox <= oy else (1, oy, dy)
+                way = 1 if d >= 0 else -1
+                at[i][k] -= way * over / 2
+                at[j][k] += way * over / 2
+        for a, w in zip(at, widths):
+            a[0], a[1] = min(max(a[0], w / 2), width - w / 2), min(max(a[1], size / 2), height - size / 2)
+        if not moved:
+            break
+    return at
+
+
 def fig_markers(c, pr, sid, box, t0, step, color=None, text="#ffffff"):
     """The anatomy drawing's overlay: the figure is first drawn from its own strokes (fig_drawing), then a marker per
     part that has x/y (fractions of the figure image) shows the drawing's reference numeral, popping in time with its row
@@ -230,16 +259,20 @@ def fig_markers(c, pr, sid, box, t0, step, color=None, text="#ffffff"):
     iw, ih = fw * s, fh * s
     ox, oy = (bw - iw) / 2, (bh - ih) / 2
     html, js = "", []
+    shown = [p for p in parts if "x" in p and "y" in p]
+    centres = [(ox + p["x"] * iw, oy + p["y"] * ih) for p in shown]
+    pills = iter(spread_markers(centres, [marker_width(str(p.get("ref") or "")) for p in shown], bw, bh))
     for i, p in enumerate(parts):
         if "x" not in p or "y" not in p:
             continue
+        mx, my = next(pills)
         px, py = ox + p["x"] * iw, oy + p["y"] * ih
         lab = str(p.get("ref", "")) if p.get("ref") not in (None, "") else ""
         lab = lab.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")  # a numeral, but it is written into HTML
-        w = max(48, 18 * len(lab) + 22)
+        w = marker_width(str(p.get("ref") or ""))
         html += (f'<i id="{sid}-fr{i}" style="position: absolute; left: {px - 24:.0f}px; top: {py - 24:.0f}px; width: 48px; height: 48px; border-radius: 50%; '
                  f'border: 3px solid {col}; opacity: 0"></i>'
-                 f'<div id="{sid}-fm{i}" style="position: absolute; left: {px - w / 2:.0f}px; top: {py - 24:.0f}px; width: {w}px; height: 48px; border-radius: 24px; '
+                 f'<div id="{sid}-fm{i}" style="position: absolute; left: {mx - w / 2:.0f}px; top: {my - 24:.0f}px; width: {w}px; height: 48px; border-radius: 24px; '
                  f'background: {col}; border: 3px solid #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.35); color: {text}; font-size: 28px; font-weight: 800; '
                  f'line-height: 42px; text-align: center; white-space: nowrap; opacity: 0">{lab}</div>')
         t = t0 + i * step

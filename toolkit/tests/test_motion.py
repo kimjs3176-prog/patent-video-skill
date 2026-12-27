@@ -489,6 +489,18 @@ class StepPictures(unittest.TestCase):
                     if re.search(r"\.(v|tv|bg|y|big|bn|wv)\)? small \{", line):
                         self.assertIn("letter-spacing", line, f"{os.path.basename(f)}:{i}")
 
+    def test_numerals_on_a_drawing_do_not_cover_each_other(self):
+        w = [76, 76, 76]
+        pts = [(497, 330), (436, 330), (100, 600)]
+        out = v.spread_markers(pts, w, 676, 676)
+        self.assertGreaterEqual(out[0][0] - out[1][0], 79)
+        self.assertEqual(tuple(out[2]), pts[2])  # alone: stays on its part
+        same = v.spread_markers([(5, 5), (5, 5), (5, 5)], w, 676, 676)
+        for i in range(3):
+            self.assertTrue(38 <= same[i][0] <= 638 and 24 <= same[i][1] <= 652)
+            for j in range(i):
+                self.assertTrue(abs(same[i][0] - same[j][0]) >= 76 or abs(same[i][1] - same[j][1]) >= 48, same)
+
 
 class RoundTicks(unittest.TestCase):
     def test_axis_labels_are_round_and_sit_where_they_say(self):
