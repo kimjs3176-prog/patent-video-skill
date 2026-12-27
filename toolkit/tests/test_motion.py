@@ -361,6 +361,16 @@ class VoiceByResult(unittest.TestCase):
         self.assertEqual([narration._same_value(x) for x in ("5.30", "4.0", "10", "0.05", "1.050%", "100.0")], ["5.3", "4", "10", "0.05", "1.05%", "100"])
         self.assertNotIn("전체 기호도가 7점", captions.chunks(line, 20))
 
+    def test_a_step_line_gives_its_value_once(self):
+        line = build_def.step_line
+        self.assertEqual(line({"big": "30", "u": "% 미만", "d": "외피 착색률 30% 미만"}), "외피 착색률 30% 미만")
+        self.assertEqual(line({"big": "50", "u": "% 미만", "d": "착색률 30~50%"}), "착색률 30~50%")
+        self.assertEqual(line({"big": "20~28", "u": "시간", "d": "20~25℃ 물에 불림"}), "20~28시간 · 20~25℃ 물에 불림")
+        self.assertEqual(line({"big": "40~60", "u": "시간", "d": "40~60℃에서 말려 가루로"}), "40~60시간 · 40~60℃에서 말려 가루로")
+        self.assertEqual(line({"big": "1:5", "u": "w/v", "d": "80% 에탄올을 1:5 비율로"}), "80% 에탄올을 1:5 비율로")
+        self.assertEqual(line({"big": "3", "u": "회", "d": "같은 과정을 되풀이"}), "3회 · 같은 과정을 되풀이")
+        self.assertEqual(line({"big": "", "d": "체로 거름"}), "체로 거름")
+
     def test_a_late_figure_is_told_with_its_result(self):
         c = {"proof": {"items": [{"l": "멜라닌 억제", "big": "84.3", "u": "%"}, {"l": "효소 저해", "big": "43.1", "u": "%"}]}}
         line = "농도를 높일수록 멜라닌 생성이 줄었습니다. 최대 84.3%까지 억제했습니다."
