@@ -179,7 +179,7 @@ def b3(c, pal, d):
     .b3-r.on .node svg {{ stroke: #fff; }}
     .b3-r .n {{ position: absolute; left: 120px; top: 0; height: 60px; line-height: 60px; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; }}
     .b3-r .d {{ position: absolute; left: 120px; top: 68px; font-weight: 600; color: {SUB}; white-space: nowrap; }}
-    .b3-r .big {{ position: absolute; right: 0; top: 0; height: 60px; line-height: 60px; font-family: Outfit, NotoKR; font-weight: 800; color: {acc}; white-space: nowrap; }}
+    .b3-r .big {{ position: absolute; right: 0; top: 0; height: 60px; line-height: 60px; font-family: Outfit, NotoKR; font-weight: 800; color: {darken(acc, 0.12)}; white-space: nowrap; }}
     .b3-r .big small {{ letter-spacing: 0; font-size: 0.68em; font-weight: 700; margin-left: 0.12em; }}"""
     js = "\n".join(
         # every step stands there pale from the start, so the card is never half empty; its turn lights it up
