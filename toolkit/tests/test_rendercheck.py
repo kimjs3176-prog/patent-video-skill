@@ -114,6 +114,12 @@ class RenderCheckTest(unittest.TestCase):
         self.assertEqual([g[0] for g in got], ["s1"])
         self.assertLess(got[0][4], rendercheck.MIN_HEARD)
 
+    def test_one_sound_written_two_ways_is_not_a_misreading(self):
+        same = pronounce._letters
+        self.assertEqual(same("평균하므로 오차가"), same("평균함으로 오차가"))
+        self.assertNotEqual(same("하므로"), same("하무로"))
+        self.assertEqual(same("손으로 물로"), "손으로물로")
+
     def test_word_alignment_failure_falls_back_to_each_lines_stretch(self):
         class Seg:
             def __init__(self, text):

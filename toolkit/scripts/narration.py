@@ -294,7 +294,8 @@ def speak(text):
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(h|hr|min|s|d)⁻¹(?![A-Za-z])", lambda m: f"{ {'h': '시간', 'hr': '시간', 'min': '분', 's': '초', 'd': '일'}[m.group(2)]}당 {m.group(1)}", t)
     t = re.sub(r"(?<![A-Za-z])[Vv]it\.?\s*(?=[A-EK](?![A-Za-z]))", "비타민 ", t)
     # light intensity (PPFD): 200 μmol/m²/s → 제곱미터 초당 200 마이크로몰
-    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*[μµ]mol\s*(?:/\s*m²\s*/\s*s|m⁻²\s*s⁻¹|·m⁻²·s⁻¹)", r"제곱미터 초당 \1 마이크로몰", t)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?(?:\s*[~∼〜–—]\s*\d[\d,]*(?:\.\d+)?)?)\s*[μµ]mol\s*(?:/\s*m²|[·∙⋅]?\s*m⁻²)\s*(?:/\s*s|[·∙⋅]?\s*s⁻¹)(?![A-Za-z])",
+               r"제곱미터 초당 \1 마이크로몰", t)  # ·s⁻¹ is already /s here
     t = re.sub(r"Δ\s*(?=[\dA-Za-z가-힣])", "델타 ", t)  # ΔE 2.5, Δ 3 → 델타
     # Greek letters were left to the voice: β-카로틴 → 베타 카로틴, α-토코페롤, Ψ (μ stays a unit prefix)
     t = re.sub(r"([αβγδεκλσθωψΨΩ])(?:\s*-\s*(?=[A-Za-z가-힣\d]))?", lambda m: {"α": "알파", "β": "베타", "γ": "감마", "δ": "델타", "ε": "엡실론", "κ": "카파", "λ": "람다", "σ": "시그마", "θ": "세타", "ω": "오메가", "ψ": "프사이", "Ψ": "프사이", "Ω": "옴"}[m.group(1)] + (" " if "-" in m.group() else ""), t)
@@ -427,7 +428,7 @@ def speak(text):
     t = re.sub(r"((?:\d[\d,]*(?:\.\d+)?\s*곱하기\s*)?(?:\d[\d,]*(?:\.\d+)?의 (?:마이너스 )?\d+제곱|\d[\d,]*(?:\.\d+)?))\s*S\s*/\s*(cm|m)(?![A-Za-z])",
                lambda m: f"{PER.get(m.group(2), '미터')}당 {m.group(1)} 지멘스", t)
     # a rate after a spoken unit: 3,250 킬로그램/10a → 10아르당 3,250 킬로그램, 2 밀리그램/L → 리터당 2 밀리그램
-    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|ea|a|mL|dL|L|kg|g|t|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z])(?!(?<=[가-힣])(?!입니다|이며|이고|이다|이어|이었|였|인 |일 때|이하|이상|미만)[가-힣])",
+    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|ea|a|mL|dL|L|kg|g|t|min|hr|h|s|cm|주|개체|개|마리|포기|그루|송이|상자|박스|봉지|포트|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z])(?!(?<=[가-힣])(?!입니다|이며|이고|이다|이어|이었|였|인 |일 때|이하|이상|미만)[가-힣])",
                lambda m: _say(("하루 " if m.group(2) in ("일", "day") else f"{PER.get(m.group(2), m.group(2))}당 ") + m.group(1), m.group(3)), t)
     # over a numbered area, the way a planting density is written: 100주/3.3㎡ → 3.3 제곱미터당 100주, 25 킬로그램/3.3㎡
     t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:만\s*)?(?:{spoken}|{COUNTS}|주|원))\s*/\s*(\d[\d,]*(?:\.\d+)?\s*(?:{AREAS}))(?![가-힣])",

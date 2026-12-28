@@ -40,7 +40,9 @@ def _pcm(path):
 
 def _letters(s):
     s = s.replace("%", "퍼센트").replace("℃", "도").replace("°C", "도")
-    return re.sub(r"[^0-9A-Za-z가-힣]", "", s)
+    s = re.sub(r"[^0-9A-Za-z가-힣]", "", s)
+    # 평균함으로 and 평균하므로 are one sound: the recogniser may write either, so ㅁ + 으로 is compared as 므로
+    return re.sub(r"([가-힣])으로", lambda m: chr(ord(m.group(1)) - 16) + "므로" if (ord(m.group(1)) - 0xAC00) % 28 == 16 else m.group(0), s)
 
 
 _NATIVE = {"한": 1, "하나": 1, "두": 2, "둘": 2, "세": 3, "셋": 3, "네": 4, "넷": 4, "다섯": 5, "여섯": 6, "일곱": 7, "여덟": 8,
