@@ -429,6 +429,10 @@ def speak(text):
     # a rate after a spoken unit: 3,250 킬로그램/10a → 10아르당 3,250 킬로그램, 2 밀리그램/L → 리터당 2 밀리그램
     t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:{spoken}))\s*/\s*(10a|ha|ea|a|mL|dL|L|kg|g|t|min|hr|h|s|cm|주|개체|개|마리|포기|그루|웰|well|회|평|분|초|시간|일|day|head|mol|{AREAS})(?:{_PART})?(?![A-Za-z])(?!(?<=[가-힣])(?!입니다|이며|이고|이다|이어|이었|였|인 |일 때|이하|이상|미만)[가-힣])",
                lambda m: _say(("하루 " if m.group(2) in ("일", "day") else f"{PER.get(m.group(2), m.group(2))}당 ") + m.group(1), m.group(3)), t)
+    # over a numbered area, the way a planting density is written: 100주/3.3㎡ → 3.3 제곱미터당 100주, 25 킬로그램/3.3㎡
+    t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:만\s*)?(?:{spoken}|{COUNTS}|주|원))\s*/\s*(\d[\d,]*(?:\.\d+)?\s*(?:{AREAS}))(?![가-힣])",
+               r"\2당 \1", t)
+    t = re.sub(r"(?<![\w-])([2-5])[- ]?way(?![A-Za-z])", r"\1웨이", t)  # 3-way 밸브
     # a count per area, time or container: 5마리/㎡ → 제곱미터당 5마리, 100주/10a → 10아르당 100주, 2,500톤/년 → 연간 2,500톤 (the slash
     # was a pause: 5마리, 제곱미터). 주 is a plant only over an area: 2주/월 is weeks
     t = re.sub(rf"(\d[\d,]*(?:\.\d+)?(?:에서 \d[\d,]*(?:\.\d+)?)?\s*(?:만\s*)?(?:(?:{COUNTS})\s*/\s*({AREAS}|10a|ha|a|kg|L|min|h|분|초|시간|일|월|년|주|그루|포기|상자|박스|포트|봉지|트레이|\d+ (?:그램|밀리리터|킬로그램))|"
