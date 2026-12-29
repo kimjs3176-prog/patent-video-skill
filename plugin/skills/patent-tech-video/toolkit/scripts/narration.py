@@ -246,6 +246,11 @@ def speak(text):
     # whole unit, so the per rules below read it: 그램당 12 밀리그램 GAE. Left as it was, the voice said 슬래시 g
     t = re.sub(r"(?<![A-Za-z])((?:m|μ|µ|n)?(?:g|mol|M))\s+([A-Z]{1,3}E|TEAC|[Tt]rolox)\s*/\s*(100\s*g|kg|g|100\s*mL|mL|L)(?![A-Za-z])", r"\1/\3 \2", t)
     t = re.sub(r"[φΦ⌀∅]\s*(?=\d)", "지름 ", t)  # φ20 mm
+    # food figures: an enzyme's activity (500 U/g), a texture in newtons (경도 3.2 N; N alone is nitrogen), wort in degrees Plato
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?(?:\s*[~∼〜–]\s*\d[\d,]*(?:\.\d+)?)?)\s*(m?)(?:U|units?)\s*/\s*(mL|ml|L|mg|g|kg)(?![A-Za-z])",
+               lambda m: f"{PER.get(m[3], '밀리그램')}당 {m[1]} {'밀리' if m[2] else ''}유닛", t)
+    t = re.sub(r"((?:경도|강도|절단력|전단력|씹힘성|파단력|하중|응집력)[^\d\n.]{0,8}\d[\d,]*(?:\.\d+)?)\s*N(?![A-Za-z/·∙⋅])", r"\1 뉴턴", t)
+    t = re.sub(r"(\d)\s*°\s*P(?![A-Za-z])", r"\1 플라토", t)
     # greenhouse figures: a heat transmittance (4.5 W/m²·K, °C), a heat load (1,200 kcal/㎡·h), a frame type (1-2W형, not watts),
     # opening hours (06:30~18:00; one clock time alone stays as written, it may be a ratio)
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(k?)W\s*/\s*\(?(?:m²|m2|제곱미터)\s*[·∙⋅]?\s*(K|℃|°C)(?![A-Za-z])\)?",
