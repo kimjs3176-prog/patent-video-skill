@@ -246,6 +246,19 @@ def speak(text):
     # whole unit, so the per rules below read it: 그램당 12 밀리그램 GAE. Left as it was, the voice said 슬래시 g
     t = re.sub(r"(?<![A-Za-z])((?:m|μ|µ|n)?(?:g|mol|M))\s+([A-Z]{1,3}E|TEAC|[Tt]rolox)\s*/\s*(100\s*g|kg|g|100\s*mL|mL|L)(?![A-Za-z])", r"\1/\3 \2", t)
     t = re.sub(r"[φΦ⌀∅]\s*(?=\d)", "지름 ", t)  # φ20 mm
+    # greenhouse figures: a heat transmittance (4.5 W/m²·K, °C), a heat load (1,200 kcal/㎡·h), a frame type (1-2W형, not watts),
+    # opening hours (06:30~18:00; one clock time alone stays as written, it may be a ratio)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(k?)W\s*/\s*\(?(?:m²|m2|제곱미터)\s*[·∙⋅]?\s*(K|℃|°C)(?![A-Za-z])\)?",
+               lambda m: f"제곱미터 {'켈빈' if m[3] == 'K' else '도'}당 {m[1]} {'킬로' if m[2] else ''}와트", t)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(k?)cal\s*/\s*\(?(?:m²|m2|제곱미터)\s*[·∙⋅/]?\s*hr?(?![A-Za-z·∙⋅])\)?",
+               lambda m: f"제곱미터 시간당 {m[1]} {'킬로' if m[2] else ''}칼로리", t)
+    t = re.sub(r"(?<![\d.~-])(\d)-(\d)\s*([WS])형", lambda m: f"{m[1]} 다시 {m[2]} {'더블유' if m[3] == 'W' else '에스'}형", t)
+    t = re.sub(r"(?<![\d:])([01]?\d|2[0-4]):([0-5]\d)\s*[~∼〜–-]\s*([01]?\d|2[0-4]):([0-5]\d)(?![\d:])",
+               lambda m: "에서 ".join(f"{int(h)}시" + (f" {int(n)}분" if int(n) else "") for h, n in ((m[1], m[2]), (m[3], m[4])))
+               if m[1] != m[3] and ("00" in (m[2], m[4]) or m[1][0] == "0") else m[0], t)  # 1:20~1:30 희석 is a ratio
+    t = re.sub(r"(?<![\d:.])(\d):(\d+(?:\.\d+)?)\s*[~∼〜–]\s*\1:(\d+(?:\.\d+)?)(?![\d:])", r"\1 대 \2에서 \1 대 \3", t)
+    t = re.sub(r"((?:폭|너비|길이|높이|깊이|두께|지름|직경)\s*\d[\d,.]*\s*[A-Za-zμ㎜㎝]+)\s*[×xX]\s*(?=(?:폭|너비|길이|높이|깊이|두께)\s*\d)", r"\1, ", t)  # 폭 7 m × 길이 50 m
+    t = re.sub(r"((?:경사도?|구배|기울기|축척)\s*)1\s*/\s*(\d[\d,]*)(?![\d/.])", r"\1\2분의 1", t)
     t = re.sub(r"(\d\s*k?V)\s*/\s*(\d+(?:\.\d+)?)\s*(m?)A(?![A-Za-z])", lambda m: f"{m[1]}, {m[2]} {'밀리' if m[3] else ''}암페어", t)  # 12V/5A
     # an ampere is told from a grade or a group (5 A급, A 처리구) by the voltage or the word 전류 before it
     t = re.sub(r"(\dk?\s?(?:V|볼트)[\s,·]*|전류[^\d\n.]{0,6})(\d+(?:\.\d+)?)\s*A(?![A-Za-z0-9가-힣/·])", r"\1\2 암페어", t)  # 12 V 5 A, 전류 0.5 A
