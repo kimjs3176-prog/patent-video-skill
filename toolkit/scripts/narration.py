@@ -252,6 +252,14 @@ def speak(text):
     t = re.sub(r"(?<![A-Za-z])NO(?:₃⁻?|3)\s*-\s*N(?![A-Za-z])", "질산태 질소", t)
     t = re.sub(r"([가-힣]+(?:\s*:\s*[가-힣]+)+)\s*=\s*(\d+(?:\.\d+)?(?:\s*:\s*\d+(?:\.\d+)?)+)",
                lambda m: _say(re.sub(r"\s*:\s*", ", ", m[1]), "은") + " " + re.sub(r"\s*:\s*", " 대 ", m[2]), t)
+    # cosmetics, ferments and seed: SPF 50+, PA++++, a fermenter's air (0.5 vvm), 5 L×2기, a cross's generation (BC₃F₂), a log range
+    t = re.sub(r"(?<![A-Za-z])(SPF\s*\d+)\s*\+", r"\1 플러스", t)
+    t = re.sub(r"(?<![A-Za-z])PA\s*(\+{1,4})(?!\+)", lambda m: "PA " + ("", "투 ", "쓰리 ", "포 ")[len(m[1]) - 1] + "플러스", t)
+    t = re.sub(r"(\d)\s*vvm(?![A-Za-z])", r"\1 브이브이엠", t)
+    t = re.sub(r"(\d\s*(?:L|㎥|m³|톤|리터|kg))\s*[×xX]\s*(?=\d+\s*(?:기|대|개|조)(?![가-힣]))", r"\1 ", t)
+    t = re.sub(r"(?<![A-Za-z])(?:BC[₀-₉]+)?F[₀-₉]+(?![A-Za-z₀-₉])", lambda m: m.group().translate(str.maketrans(_SUB, "0123456789")), t)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*[~∼〜–]\s*(\d[\d,]*(?:\.\d+)?)\s*log\s*(CFU|cfu|PFU|pfu)\s*/\s*(g|mL|ml)(?![A-Za-z])",
+               lambda m: f"{PER[m[4]]}당 {m[1]}에서 {m[2]} 로그 {m[3]}", t)
     # food figures: an enzyme's activity (500 U/g), a texture in newtons (경도 3.2 N; N alone is nitrogen), wort in degrees Plato
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?(?:\s*[~∼〜–]\s*\d[\d,]*(?:\.\d+)?)?)\s*(m?)(?:U|units?)\s*/\s*(mL|ml|L|mg|g|kg)(?![A-Za-z])",
                lambda m: f"{PER.get(m[3], '밀리그램')}당 {m[1]} {'밀리' if m[2] else ''}유닛", t)
