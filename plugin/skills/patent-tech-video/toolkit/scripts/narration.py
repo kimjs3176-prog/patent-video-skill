@@ -246,6 +246,12 @@ def speak(text):
     # whole unit, so the per rules below read it: 그램당 12 밀리그램 GAE. Left as it was, the voice said 슬래시 g
     t = re.sub(r"(?<![A-Za-z])((?:m|μ|µ|n)?(?:g|mol|M))\s+([A-Z]{1,3}E|TEAC|[Tt]rolox)\s*/\s*(100\s*g|kg|g|100\s*mL|mL|L)(?![A-Za-z])", r"\1/\3 \2", t)
     t = re.sub(r"[φΦ⌀∅]\s*(?=\d)", "지름 ", t)  # φ20 mm
+    # livestock and compost figures: a fall in one unit (COD 350→40 mg/L), NH₃-N, a ratio after an equals sign (질소:인산:칼리=3:1:2)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*(?:→|->)\s*(?=\d[\d,]*(?:\.\d+)?\s*(?:%|[A-Za-zμµ℃㎎㎏㎖]))", r"\1에서 ", t)
+    t = re.sub(r"(?<![A-Za-z])NH(?:₃|3)\s*-\s*N(?![A-Za-z])", "암모니아태 질소", t)
+    t = re.sub(r"(?<![A-Za-z])NO(?:₃⁻?|3)\s*-\s*N(?![A-Za-z])", "질산태 질소", t)
+    t = re.sub(r"([가-힣]+(?:\s*:\s*[가-힣]+)+)\s*=\s*(\d+(?:\.\d+)?(?:\s*:\s*\d+(?:\.\d+)?)+)",
+               lambda m: _say(re.sub(r"\s*:\s*", ", ", m[1]), "은") + " " + re.sub(r"\s*:\s*", " 대 ", m[2]), t)
     # food figures: an enzyme's activity (500 U/g), a texture in newtons (경도 3.2 N; N alone is nitrogen), wort in degrees Plato
     t = re.sub(r"(\d[\d,]*(?:\.\d+)?(?:\s*[~∼〜–]\s*\d[\d,]*(?:\.\d+)?)?)\s*(m?)(?:U|units?)\s*/\s*(mL|ml|L|mg|g|kg)(?![A-Za-z])",
                lambda m: f"{PER.get(m[3], '밀리그램')}당 {m[1]} {'밀리' if m[2] else ''}유닛", t)
