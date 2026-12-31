@@ -252,6 +252,11 @@ def speak(text):
     t = re.sub(r"(?<![A-Za-z])NO(?:₃⁻?|3)\s*-\s*N(?![A-Za-z])", "질산태 질소", t)
     t = re.sub(r"([가-힣]+(?:\s*:\s*[가-힣]+)+)\s*=\s*(\d+(?:\.\d+)?(?:\s*:\s*\d+(?:\.\d+)?)+)",
                lambda m: _say(re.sub(r"\s*:\s*", ", ", m[1]), "은") + " " + re.sub(r"\s*:\s*", " 대 ", m[2]), t)
+    # field and machine figures: a soil's exchange capacity (12 cmol(+)/kg), a power in ps, a supply (220V/60Hz), a nitrogen rate (N 9 kg/10a)
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*cmol\s*(?:\(\s*\+\s*\)|c|⁺|\+)?\s*(?:/\s*kg|[·∙⋅]?\s*kg⁻¹)(?![A-Za-z])", r"킬로그램당 \1 센티몰", t)
+    t = re.sub(r"(\d)\s*(?:ps|PS|hp|HP)(?![A-Za-z/])", r"\1 마력", t)
+    t = re.sub(r"(\d\s*V)\s*/\s*(?=\d+(?:\.\d+)?\s*Hz(?![A-Za-z]))", r"\1, ", t)
+    t = re.sub(r"(?<![A-Za-z0-9-])N(?=\s+\d[\d,]*(?:\.\d+)?\s*kg\s*/\s*(?:10\s*a|ha)(?![A-Za-z]))", "질소", t)
     # cosmetics, ferments and seed: SPF 50+, PA++++, a fermenter's air (0.5 vvm), 5 L×2기, a cross's generation (BC₃F₂), a log range
     t = re.sub(r"(?<![A-Za-z])(SPF\s*\d+)\s*\+", r"\1 플러스", t)
     t = re.sub(r"(?<![A-Za-z])PA\s*(\+{1,4})(?!\+)", lambda m: "PA " + ("", "투 ", "쓰리 ", "포 ")[len(m[1]) - 1] + "플러스", t)
