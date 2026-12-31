@@ -67,6 +67,21 @@ file), SHA-256 `3d1bea374ab1b703cc5c4105358eec63c4465efdc573931dc116e34a0a190c1b
 video loads this copy; only when it is missing or changed does a video load the same version from jsDelivr, with an
 integrity hash (`scripts/gsapjs.py`).
 
+## three.js and the 3D data (templates L, M, N)
+
+| Item | Version | License | Use |
+|---|---|---|---|
+| three.js | 0.188.0 | MIT (Copyright 2010-2026 Three.js Authors) | draws the 3D scenes of templates L, M and N inside the page |
+
+`assets/vendor/three.iife.min.js` is `build/three.module.js` of the npm package three@0.188.0 bundled into one file with
+esbuild 0.25.5 (`--bundle --format=iife --global-name=THREE --minify --legal-comments=inline`), SHA-256
+`6893bc0cf9e1ad3ecfc6daf9194c5edd7d65fd28d492dae85f03d55b973277be`; its licence comment is kept.
+
+`assets/vendor/s3d.js`, `flow.js` and `props.js` are this repository's own work (MIT). `flow.js` is the output of
+`toolkit/3d-src/cpp/flow.cpp` (compiled with g++), `props.js` of `toolkit/3d-src/blender/props.py` (run with Blender's
+Python module `bpy` 5.3.1). Blender (GPL) and g++ are tools used to make these data files; no part of either is
+distributed, and the meshes are generated from the script, not taken from any asset library.
+
 ## Render check method
 
 `scripts/framecheck.py` (blank, low-contrast and frozen scenes in a render) follows the method and thresholds of the strip

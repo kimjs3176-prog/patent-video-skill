@@ -802,6 +802,7 @@ TEMPLATES = {
 
 
 TEMPLATES["E"] = TEMPLATES["D"][:5] + (NAVY["#08190f"],)
+PLANS = {}  # template → f(content) giving its TEMPLATES entry for that content, where the scenes depend on it (build_3d: L)
 
 
 import versus  # noqa: E402  (it draws with this file's colours, so it comes after them)
@@ -810,7 +811,7 @@ import versus  # noqa: E402  (it draws with this file's colours, so it comes aft
 def plan_for(tpl, c):
     """TEMPLATES[tpl] for this content: what stands in the place of its drawings' scene (a claim to quote, a moving picture of the key
     condition, the drawings as a blueprint) and, in J and K, the order of the middle scenes (variety)."""
-    w, h, total, slots, scenes, bg = TEMPLATES[tpl]
+    w, h, total, slots, scenes, bg = PLANS[tpl](c) if tpl in PLANS else TEMPLATES[tpl]
     if tpl in optscenes.QUOTES and optscenes.quote_on(c):
         qid, make = optscenes.QUOTES[tpl]
         total, slots = optscenes.slots_quote(c, total, slots, qid)
