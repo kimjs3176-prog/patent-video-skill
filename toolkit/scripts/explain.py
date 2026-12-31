@@ -382,7 +382,7 @@ def scene(tpl, c, pal, d):
         T = {"ink": "#ffffff", "sub": A.rgba("#ffffff", 0.8), "acc": pal[0], "line": "rgba(255, 255, 255, 0.2)", "glass": "rgba(255, 255, 255, 0.1)", "page": (1080, 1920), "d": d}
         css, body, js = core(c, T, (90, 900), (90, 500, 900, 650), (190, 1190, 1600), 88, 1620)
         return D.scene(SID, 1080, 1920, D.f_css(pal) + css, body, "\n".join(js), "dep")
-    if tpl in ("D", "E"):
+    if tpl in ("D", "E", "L", "M", "N"):  # L, M, N (build_3d) are D in their own colours
         T = {"ink": "#13261c", "sub": "#5d6862", "acc": D.darken(pal[1], 0.38), "line": "rgba(19, 38, 28, 0.13)", "glass": "rgba(255, 255, 255, 0.7)", "page": (1920, 1080), "d": d}
         css, body, js = core(c, T, **WIDE)
         return D.scene(SID, 1920, 1080, D.d_css(pal) + css, body, "\n".join(js), "light")

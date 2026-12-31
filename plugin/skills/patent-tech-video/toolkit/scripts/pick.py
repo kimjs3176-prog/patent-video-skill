@@ -20,7 +20,8 @@ from visuals import is_value  # noqa: E402
 
 WIDE, TALL = "AJHEDGIK", "CBF"  # also the order that settles equal scores
 NAMES = {"A": "언팩·시그니처", "B": "카드뉴스", "C": "키네틱", "D": "그린 에디토리얼", "E": "네이비 에디토리얼", "F": "스테이트먼트",
-         "G": "스위스 그리드", "H": "오가닉 소프트테크", "I": "뉴스룸 에디토리얼", "J": "일러스트 스토리", "K": "아이소메트릭"}
+         "G": "스위스 그리드", "H": "오가닉 소프트테크", "I": "뉴스룸 에디토리얼", "J": "일러스트 스토리", "K": "아이소메트릭",
+         "L": "3D 분해도", "M": "3D 단면 투시", "N": "3D 디오라마"}  # L, M, N are made on request only: AUTO does not choose them (WIDE)
 
 # (template, points, reason, words of the title / sub / headline)
 WORDS = [(t, n, why, re.compile(rx)) for t, n, why, rx in (

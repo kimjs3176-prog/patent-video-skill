@@ -61,7 +61,7 @@ patents/1020190145266.srt   ← 자막
 ## 주요 기능
 
 - **특허마다 다른 모션** — "무엇이 바뀌나·흐르나·알아보나"를 먼저 뽑아(특징 구조화) 시그니처 템플릿 S의 장면으로 만듭니다.
-- **템플릿 11종** — A~K(S는 A의 시그니처 장면). 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
+- **템플릿 14종** — A~N(S는 A의 시그니처 장면. L·M·N은 three.js 3D). 같은 콘텐츠 JSON 하나로 16:9·9:16을 모두 뽑습니다.
 - **도면마다 공보의 실제 이름** — "도 7 · 광검출기의 확대사시도"처럼 공보의 도면 설명에서 번호와 이름을 읽어 붙이고(`figtext.py`), 구조도·사진을 시험 그래프보다 먼저 크게 보여 줍니다. 번호가 확실하지 않으면 쪽수만 적습니다.
 - **도면을 그래픽으로** — 흑백 선 도면은 선을 자동으로 뽑아 그려 내고(`figtrace.py`), "부호의 설명" 대조표와 측정 격자(`figmap.py`)로 부품 위치에 표식을 찍습니다.
 - **장면에 맞춘 자막 분량** — 자막은 장면이 시작하고 약 0.6초 뒤 나와 다음 장면 직전까지 머뭅니다. 그 시간에 읽을 수 있는 만큼(공백 제외 초당 약 9자)만 앞 문장부터 남기고, 첫 문장도 안 되면 콘텐츠로 만든 짧은 문장으로 바꿉니다. 그마저 안 되는 장면만 `NO-FIT`으로 알려 줍니다. `narration.py --check-captions`로 빌드 없이 미리 확인합니다.
@@ -158,7 +158,7 @@ flowchart LR
   B --> C[특징 구조화<br/>signature]
   C --> D[콘텐츠 JSON<br/>수치·대본]
   D --> E{validate<br/>sigcheck}
-  E --> F[템플릿 빌드<br/>A~K · S]
+  E --> F[템플릿 빌드<br/>A~N · S]
   F --> G[자막<br/>장면별 대본]
   G --> H[HyperFrames<br/>check · render<br/>화면 검사]
   H --> I[patents/출원번호<br/>.mp4 · .jpg · .srt]
@@ -196,6 +196,14 @@ flowchart LR
   <tr>
     <td><b>J 일러스트</b> · 16:9 · 60초<br><sub>특허 분야에 맞춘 배경과 직접 그린 캐릭터·대상물이 움직이는 그림형. 쉬운 설명·일반인 대상</sub><br><img src="docs/previews/template-j.jpg" alt="템플릿 J"></td>
     <td><b>K 아이소메트릭</b> · 16:9 · 60초<br><sub>비스듬히 내려다본 블록 세계. 공정은 생산 라인, 수치는 솟아오르는 기둥. 시설·설비·유통, 공정 설명</sub><br><img src="docs/previews/template-k.jpg" alt="템플릿 K"></td>
+  </tr>
+  <tr>
+    <td><b>L 3D 분해도</b> · 16:9 · 60초<br><sub>three.js 실제 3D. 기계가 부품으로 분해되고 이름표가 붙는다. 장치·설비 특허</sub><br><img src="docs/previews/template-l.jpg" alt="템플릿 L"></td>
+    <td><b>M 3D 단면 투시</b> · 16:9 · 60초<br><sub>잘라 낸 용기 속으로 입자가 흐르며 단계마다 색이 바뀐다. 여과·건조·발효 같은 공정</sub><br><img src="docs/previews/template-m.jpg" alt="템플릿 M"></td>
+  </tr>
+  <tr>
+    <td><b>N 3D 디오라마</b> · 16:9 · 60초<br><sub>온실·밭·축사·공장 미니어처 위에서 공정이 정거장처럼 이어진다. 재배·현장 설비</sub><br><img src="docs/previews/template-n.jpg" alt="템플릿 N"></td>
+    <td><sub>L·M·N은 <code>--template</code>으로 지정할 때만 만듭니다(자동 선별 제외). 모형은 낱말로 고른 <b>개념 모형</b>이며 화면에 그렇게 적힙니다. 제작 소스(Blender·C++·three.js 묶음)는 <code>toolkit/3d-src/</code>.</sub></td>
   </tr>
 </table>
 

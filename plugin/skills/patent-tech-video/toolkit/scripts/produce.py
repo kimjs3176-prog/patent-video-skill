@@ -95,8 +95,8 @@ def options(argv):
             die(f"unknown argument {a!r} (see the usage at the top of tools/produce.py)")
         i += 1
     o["template"] = o["template"].upper()
-    if o["template"] not in ("AUTO", *"ABCDEFGHIJKS"):  # the keys of BUILDERS, S (ALIAS: made as A), and AUTO (pick.py)
-        die(f"--template {o['template']}: auto, or one of A-K or S")
+    if o["template"] not in ("AUTO", *"ABCDEFGHIJKLMNS"):  # the keys of BUILDERS, S (ALIAS: made as A), and AUTO (pick.py)
+        die(f"--template {o['template']}: auto, or one of A-N or S")
     if o["look"] is not None and not re.fullmatch(r"new|[0-9]{1,6}", o["look"]):
         die(f"--look {o['look']}: new, or a number (0 the first look)")
     if "--vertical" in argv and o["template"] not in ("AUTO", "B", "C", "F"):
@@ -169,6 +169,7 @@ import build_def  # noqa: E402
 import build_ghi  # noqa: E402
 import build_j  # noqa: E402
 import build_k  # noqa: E402
+import build_3d  # noqa: E402
 import build_sig  # noqa: E402
 import sigcheck  # noqa: E402
 import variety  # noqa: E402
@@ -224,7 +225,8 @@ def has_signature(path):
 BUILDERS = {"A": build_a_or_signature, "B": build_b.build, "C": build_c.build,
             "D": lambda p: build_def.build("D", p), "E": lambda p: build_def.build("E", p), "F": lambda p: build_def.build("F", p),
             "G": lambda p: build_ghi.build("G", p), "H": lambda p: build_ghi.build("H", p), "I": lambda p: build_ghi.build("I", p),
-            "J": build_j.build, "K": build_k.build}
+            "J": build_j.build, "K": build_k.build,
+            "L": lambda p: build_3d.build("L", p), "M": lambda p: build_3d.build("M", p), "N": lambda p: build_3d.build("N", p)}
 ALIAS = {"S": "A"}  # S (signature) is A since A adds the signature scenes itself; E stays a template: D in navy
 
 

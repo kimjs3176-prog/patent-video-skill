@@ -20,7 +20,7 @@ import sigcheck  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPNO = re.compile(r"\d{13}")
 FIGURE = re.compile(r"fig-p\d+-[A-Za-z0-9_-]+\.(jpg|png)")  # a bare file name in data/patents/<appno>/
-TEMPLATES = tuple("ABCDEFGHIJKS")
+TEMPLATES = tuple("ABCDEFGHIJKLMNS")
 # word-break: keep-all never wraps inside a space-free word, so a long compound (바이러스명) runs off the frame, or with
 # overflow-wrap: anywhere is cut at whatever syllable meets the edge. The tightest boxes (the 9:16 covers C c1-sub, B b1-sub,
 # F f1-t) hold 10 Hangul syllables and cut 11; 9em (10 syllables by em_width) leaves room for its estimate of Latin capitals.
@@ -151,7 +151,7 @@ def _check(path, template, warn):
         if errs:
             return errs
     if c.get("template") not in (None, "") and str(c["template"]).upper() not in TEMPLATES:
-        errs.append(f"template 잘못됨: {_show(c['template'])} (A~K 또는 S, 자동 선별은 필드 삭제)")
+        errs.append(f"template 잘못됨: {_show(c['template'])} (A~N 또는 S, 자동 선별은 필드 삭제)")
     if c["palette"] not in PALETTES:
         errs.append(f"palette 잘못됨: {c['palette']}")
     icons = [c["hero"]] + [a["icon"] for a in c["apps"]] + [i.get("icon") for i in c["proof"].get("items", []) if i.get("icon")]
@@ -335,7 +335,7 @@ if __name__ == "__main__":
         tpl = (args[i + 1:i + 2] or [""])[0].upper()
         args = args[:i] + args[i + 2:]
         if tpl != "AUTO" and tpl not in TEMPLATES:
-            sys.exit(f"validate: --template {tpl or '?'}: auto, or one of A-K or S")
+            sys.exit(f"validate: --template {tpl or '?'}: auto, or one of A-N or S")
     bad = nw = 0
     for p in args:
         w = []
