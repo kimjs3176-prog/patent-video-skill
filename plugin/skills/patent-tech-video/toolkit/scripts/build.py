@@ -626,7 +626,7 @@ def s4_stats(c, pal, recap=True):
                 swap.append(f'tl.to("#s4-t{i - 1}", {{ borderColor: "rgba(255,255,255,0.12)", duration: 0.4 }}, {T[i]:.2f});')
         if not items[i].get("bars"):
             swap.append(f'tl.fromTo("#s4-rg{i}", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut" }}, {T[i] + 0.1:.2f});')
-            swap.append(f'tl.fromTo("#s4-r{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", stagger: 0.1 }}, {T[i] + 0.2:.2f});')
+            swap.append(f'tl.fromTo("#s4-r{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.9, ease: "power2.out", stagger: 0.06 }}, {T[i] + 0.15:.2f});')
     return head("s4", pal) + f"""
     #s4-glow {{ left: -200px; top: 100px; background: radial-gradient(circle, {rgba(b, 0.3)} 0%, {rgba(cc, 0.12)} 42%, rgba(0,0,0,0) 66%); }}
     #s4-eyebrow {{ left: 140px; top: {150 - up + (36 if recap else 0)}px; }}

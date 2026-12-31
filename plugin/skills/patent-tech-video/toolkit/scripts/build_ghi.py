@@ -269,7 +269,7 @@ def g4(c, pal, d):
         else:
             right = (f'<div style="position: absolute; left: 1120px; top: 240px; width: 560px; height: 560px; border: 2px solid #0e0e0e; display: flex; align-items: center; justify-content: center">'
                      f'<div style="position: absolute; right: -2px; top: -2px; width: 90px; height: 90px; background: {RED}"></div>{icon(proof_icon(items, i), 320, "#0e0e0e", 3)}</div>')
-            js.append(draw(f"#g4-k{i} .ic", T[i] + 0.4))
+            js.append(draw(f"#g4-k{i} .ic", T[i] + 0.15))
         ls, lab = delta_label(it, gap, 56, 780, RED, shrink=False)
         blocks += f"""
       <div class="blk" id="g4-k{i}">
@@ -652,7 +652,7 @@ def h3(c, pal, d):
         else:
             right = (f'<div style="position: absolute; left: 1100px; top: 210px; width: 600px; height: 600px; border-radius: 50%; background: {rgba(node, 0.16)}; display: flex; align-items: center; justify-content: center">'
                      f'<div class="card" style="width: 400px; height: 400px; border-radius: 50%; display: flex; align-items: center; justify-content: center">{icon(proof_icon(items, i), 220, ct, 4)}</div></div>')
-            js.append(draw(f"#h3-k{i} .ic", T[i] + 0.4))
+            js.append(draw(f"#h3-k{i} .ic", T[i] + 0.15))
         ls, lab = delta_label(it, gap, 54, 672, darken(core, 0.12), shrink=False)
         blocks += f"""
       <div class="blk" id="h3-k{i}">
@@ -1016,7 +1016,7 @@ def i3(c, pal, d):
         else:
             right = (f'<div style="position: absolute; left: 1140px; top: 200px; width: 560px; height: 620px; background: #efeadf; border: 1px solid #d8d3c7; display: flex; align-items: center; justify-content: center">'
                      f'{icon(proof_icon(items, i), 300, "#121212", 2.6)}</div>')
-            js.append(draw(f"#i3-k{i} .ic", T[i] + 0.4))
+            js.append(draw(f"#i3-k{i} .ic", T[i] + 0.15))
         ls, lab = delta_label(it, gap, 52, 780, NEWS_RED, shrink=False)
         blocks += f"""
       <div class="blk" id="i3-k{i}">

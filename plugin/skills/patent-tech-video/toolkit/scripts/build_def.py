@@ -388,7 +388,7 @@ def d4(c, pal, d):
         </div><div class="rt" id="d4-r{i}">{right}</div></div>"""
         js += item_swap("d4", i, T, keep)
         js.append(count(f"d4-n{i}", big, T[i]))
-        js.append(f'    tl.fromTo("#d4-k{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut" }}, {T[i] + 0.4:.2f});' if not bars else "")
+        js.append(f'    tl.fromTo("#d4-k{i} .ic", {{ strokeDasharray: 1, strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 0.9, ease: "power2.out" }}, {T[i] + 0.15:.2f});' if not bars else "")
     body = f"""{grad_defs("d4-lg", darken(a1, 0.3), darken(a3, 0.2))}{blocks}<div class="foot2" id="d4-src">{E(c.get("source", ""))}</div>"""
     css += "\n    .blk, .rt { position: absolute; inset: 0; }" + ITEM_CSS
     js.append(up("#d4-src", 0.7, dist=16) if c.get("source") else "")
