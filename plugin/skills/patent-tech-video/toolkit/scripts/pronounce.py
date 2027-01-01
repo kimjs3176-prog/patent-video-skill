@@ -66,11 +66,16 @@ def _sino_value(w):
     return total + part + d
 
 
-def _numbers(s):
-    """The figures a line says, written in digits whichever way they were said (다섯 단계, 오십 배, 50배 → 5, 50, 50)."""
+def _digits(s):
+    """A line with its counted numbers in digits whichever way they were said (세 번, 3번 → 3 번; 오십 배 → 50 배)."""
     s = re.sub(r"(?<![가-힣])(" + "|".join(sorted(_NATIVE, key=len, reverse=True)) + r")" + _COUNTER,
                lambda m: str(_NATIVE[m.group(1)]), s)
-    s = re.sub(r"(?<![가-힣\d])([일이삼사오육칠팔구십백천만]{2,}|[십백천만])" + _COUNTER, lambda m: str(_sino_value(m.group(1))), s)
+    return re.sub(r"(?<![가-힣\d])([일이삼사오육칠팔구십백천만]{2,}|[십백천만])" + _COUNTER, lambda m: str(_sino_value(m.group(1))), s)
+
+
+def _numbers(s):
+    """The figures a line says, written in digits whichever way they were said (다섯 단계, 오십 배, 50배 → 5, 50, 50)."""
+    s = _digits(s)
     return re.findall(r"\d+(?:\.\d+)?", s.replace(",", ""))
 
 
@@ -125,7 +130,7 @@ def check(out):
             segs2, _ = _model.transcribe(_pcm(mp3), language="ko", beam_size=5, initial_prompt=meant)
             hinted = " ".join(s.text.strip() for s in segs2).strip()
             ratio2, why2 = _compare(meant, hinted)
-            if not why2 and _letters(meant) != _letters(hinted):  # with the line given, a right clip comes back exactly
+            if not why2 and _letters(_digits(meant)) != _letters(_digits(hinted)):  # with the line given, a right clip comes back exactly
                 why2 = [f"with the line as a hint heard {_differ(meant, hinted)}"]
             note = f"\n  hinted {hinted}"
             if not why2:
