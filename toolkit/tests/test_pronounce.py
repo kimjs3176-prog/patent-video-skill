@@ -31,6 +31,12 @@ class Compare(unittest.TestCase):
         self.assertEqual(_compare("액화 공정 없이 완성하는 쌀맥주.", "액화 공정 없이 완성하는 쌀국수.")[1], [])
         self.assertEqual(_differ("액화 공정 없이 완성하는 쌀맥주.", "액화 공정 없이 완성하는 쌀국수."), "'국수' for '맥주'")
 
+    def test_counted_number_written_either_way_is_one_clip(self):  # 세 번 heard as 3번 was reported as a wrong reading
+        from pronounce import _digits, _letters
+        self.assertEqual(_letters(_digits("세 번 되풀이해 모아 농축합니다.")), _letters(_digits("3번 되풀이해 모아 농축합니다.")))
+        self.assertNotEqual(_letters(_digits("세 번 되풀이해 모아 농축합니다.")), _letters(_digits("네 번 되풀이해 모아 농축합니다.")))
+        self.assertEqual(_digits("세척한 뒤"), "세척한 뒤")
+
 
 if __name__ == "__main__":
     unittest.main()
